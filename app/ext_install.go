@@ -20,6 +20,11 @@ type loadedExtCatalog struct {
 	manifest ext.Manifest
 }
 
+type scannedExtCatalogs struct {
+	loaded []loadedExtCatalog
+	issues map[string][]string
+}
+
 func (a *App) showExtensionCatalog() bool {
 	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
 		return true
@@ -88,22 +93,31 @@ func (a *App) applyExtensionFacts(rec data.Record, facts map[string]any) {
 	facts["extInstallable"] = strings.TrimSpace(rec.Text("installPkg")) != "" || inCatalog
 }
 
-func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, store *data.Store) ([]ext.Result, []loadedExtCatalog, error) {
+func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, store *data.Store) ([]ext.Result, scannedExtCatalogs, error) {
 	res, err := mgr.Discover(ctx, dirs, store)
-	var catalogs []loadedExtCatalog
+	catalogs := scannedExtCatalogs{issues: map[string][]string{}}
 	for _, r := range res {
-		if r.Status == ext.StatusHealthy && r.Binary != "" {
-			if m, cerr := ext.LoadCatalog(ctx, r.Binary); cerr == nil && len(m.Schemas) > 0 {
-				catalogs = append(catalogs, loadedExtCatalog{binary: r.Binary, manifest: m})
+		if r.Status != ext.StatusHealthy || r.Binary == "" {
+			continue
+		}
+		m, loadErr := ext.LoadCatalog(ctx, r.Binary)
+		var rejection *ext.CatalogRejection
+		switch {
+		case errors.As(loadErr, &rejection):
+			for _, problem := range rejection.Problems {
+				catalogs.issues[r.Name] = append(catalogs.issues[r.Name], problem.Error())
 			}
+		case loadErr == nil && len(m.Schemas) > 0:
+			catalogs.loaded = append(catalogs.loaded, loadedExtCatalog{binary: r.Binary, manifest: m})
 		}
 	}
 	return res, catalogs, err
 }
 
-func (a *App) mountLoadedCatalogs(catalogs []loadedExtCatalog) int {
+func (a *App) mountLoadedCatalogs(catalogs scannedExtCatalogs) int {
+	a.ext.catalogIssues = catalogs.issues
 	mounted := 0
-	for _, lc := range catalogs {
+	for _, lc := range catalogs.loaded {
 		if merr := a.MountCatalog(lc.binary, lc.manifest); merr == nil {
 			mounted += len(lc.manifest.Schemas)
 		}

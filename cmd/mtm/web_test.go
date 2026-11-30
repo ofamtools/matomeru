@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,28 @@ import (
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 )
+
+func TestWebOpenRemoteBaseURL(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "a plan.md")
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"web", "open", file, "--base-url", "https://viewer.example.test", "--no-open", "--json"}, strings.NewReader(""), &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("mtm web open exited %d: %s", code, stderr.String())
+	}
+	var out struct {
+		URL    string `json:"url"`
+		File   string `json:"file"`
+		Opened bool   `json:"opened"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
+		t.Fatalf("decode output: %v", err)
+	}
+	got, err := url.Parse(out.URL)
+	if err != nil || got.Scheme != "https" || got.Host != "viewer.example.test" || got.Path != "/md/view" ||
+		got.Query().Get("file") != file || out.File != file || out.Opened {
+		t.Fatalf("unexpected remote open output: %s", stdout.String())
+	}
+}
 
 func TestWebURLCommand(t *testing.T) {
 	dir, err := os.MkdirTemp("/tmp", "mtm-web-*")

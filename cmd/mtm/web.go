@@ -15,8 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/mdweb"
+	"ofam.dev/ochazuke/config"
 	"ofam.dev/oden"
 )
 
@@ -26,6 +28,11 @@ func mtmWebCommand() oden.Command {
 		Type:        "string",
 		Description: "Unix domain socket path (default: $MTM_SOCKET or ~/.local/share/matomeru/mtm.sock)",
 	}
+	baseURLParam := oden.Parameter{
+		Name:        "base-url",
+		Type:        "string",
+		Description: "Reachable HTTP(S) URL of the viewer host. FILE is an absolute path on that host.",
+	}
 	serveParams := []oden.Parameter{
 		{Name: "host", Type: "string", Default: "127.0.0.1", Description: "Bind host address"},
 		{Name: "port", Type: "int", Default: "4173", Description: "TCP port (0 picks an available port)"},
@@ -34,11 +41,13 @@ func mtmWebCommand() oden.Command {
 	}
 	openParams := []oden.Parameter{
 		socketParam,
+		baseURLParam,
 		{Name: "no-open", Type: "bool", Description: "Print the URL without launching the browser"},
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	urlParams := []oden.Parameter{
 		socketParam,
+		baseURLParam,
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	actionsParams := []oden.Parameter{
@@ -91,8 +100,8 @@ func mtmWebCommand() oden.Command {
 			},
 			{
 				Name:       "open",
-				Summary:    "open a local Markdown or Mermaid file via the running mtm daemon",
-				Usage:      "<FILE> [--socket PATH] [--no-open] [--json]",
+				Summary:    "open a Markdown or Mermaid file via a local or remote mtm viewer",
+				Usage:      "<FILE> [--socket PATH] [--base-url URL] [--no-open] [--json]",
 				Parameters: openParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(openParams)
@@ -101,9 +110,9 @@ func mtmWebCommand() oden.Command {
 					}
 					pos := p.Positional()
 					if len(pos) != 1 {
-						return errors.New("usage: mtm web open <FILE> [--socket PATH] [--no-open] [--json]")
+						return errors.New("usage: mtm web open <FILE> [--socket PATH] [--base-url URL] [--no-open] [--json]")
 					}
-					viewURL, absPath, err := resolveDaemonMarkdownURL(c.Context, p.String("socket"), pos[0])
+					viewURL, absPath, err := resolveMarkdownURL(c.Context, p.String("socket"), p.String("base-url"), pos[0])
 					if err != nil {
 						return err
 					}
@@ -127,8 +136,8 @@ func mtmWebCommand() oden.Command {
 			},
 			{
 				Name:       "url",
-				Summary:    "print the running mtm daemon URL for a local Markdown or Mermaid file",
-				Usage:      "<FILE> [--socket PATH] [--json]",
+				Summary:    "print the local or remote mtm viewer URL for a Markdown or Mermaid file",
+				Usage:      "<FILE> [--socket PATH] [--base-url URL] [--json]",
 				Parameters: urlParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(urlParams)
@@ -137,9 +146,9 @@ func mtmWebCommand() oden.Command {
 					}
 					pos := p.Positional()
 					if len(pos) != 1 {
-						return errors.New("usage: mtm web url <FILE> [--socket PATH] [--json]")
+						return errors.New("usage: mtm web url <FILE> [--socket PATH] [--base-url URL] [--json]")
 					}
-					viewURL, absPath, err := resolveDaemonMarkdownURL(c.Context, p.String("socket"), pos[0])
+					viewURL, absPath, err := resolveMarkdownURL(c.Context, p.String("socket"), p.String("base-url"), pos[0])
 					if err != nil {
 						return err
 					}
@@ -183,6 +192,9 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 		return fmt.Errorf("stat %q: %w", absTarget, err)
 	}
 	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath}
+	if webMDAutoRefresh(configDir()) {
+		cfg.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
+	}
 	if !st.IsDir() {
 		cfg.RootDir = filepath.Dir(absTarget)
 		cfg.DefaultFile = filepath.Base(absTarget)
@@ -226,7 +238,31 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	}
 }
 
-func resolveDaemonMarkdownURL(ctx context.Context, socketFlag, fileArg string) (string, string, error) {
+func webMDAutoRefresh(cfgDir string) bool {
+	if cfgDir == "" {
+		return true
+	}
+	raw, err := os.ReadFile(filepath.Join(cfgDir, "settings.json"))
+	if err != nil {
+		return true
+	}
+	settings, err := config.LoadSettings(raw, app.DefaultSettings())
+	return err != nil || settings.Bool(app.SetWebMDAutoRefresh, true)
+}
+
+func resolveMarkdownURL(ctx context.Context, socketFlag, baseURL, fileArg string) (string, string, error) {
+	if baseURL != "" {
+		base, err := url.Parse(baseURL)
+		if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Hostname() == "" ||
+			base.User != nil || base.ForceQuery || base.RawQuery != "" || base.Fragment != "" {
+			return "", "", errors.New("--base-url must be an HTTP(S) URL without credentials, query, or fragment")
+		}
+		if !filepath.IsAbs(fileArg) {
+			return "", "", errors.New("--base-url requires an absolute file path on the viewer host")
+		}
+		absPath := filepath.Clean(fileArg)
+		return markdownViewURL(base, absPath), absPath, nil
+	}
 	absPath, err := filepath.Abs(fileArg)
 	if err != nil {
 		return "", "", fmt.Errorf("resolve file %q: %w", fileArg, err)
@@ -244,8 +280,17 @@ func resolveDaemonMarkdownURL(ctx context.Context, socketFlag, fileArg string) (
 	if st.MCPURL == "" {
 		return "", "", errors.New("mtm daemon HTTP server is disabled")
 	}
-	base := strings.TrimRight(st.MCPURL, "/")
-	return base + "/md/view?file=" + url.QueryEscape(absPath), absPath, nil
+	base, err := url.Parse(st.MCPURL)
+	if err != nil {
+		return "", "", fmt.Errorf("parse daemon HTTP URL: %w", err)
+	}
+	return markdownViewURL(base, absPath), absPath, nil
+}
+
+func markdownViewURL(base *url.URL, file string) string {
+	view := base.JoinPath("md", "view")
+	view.RawQuery = url.Values{"file": {file}}.Encode()
+	return view.String()
 }
 
 func streamDaemonWebActions(ctx context.Context, socketFlag, fileFlag string, stdout interface{ Write([]byte) (int, error) }) error {

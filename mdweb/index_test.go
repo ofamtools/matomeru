@@ -9,8 +9,62 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
+
+func TestIndexAutoRefresh(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		interval time.Duration
+	}{
+		{name: "on", interval: DefaultIndexRefreshInterval},
+		{name: "off"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				docs := t.TempDir()
+				saved := filepath.Join(t.TempDir(), "index.json")
+				existing := filepath.Join(docs, "existing.md")
+				mustWriteFile(t, existing, "# Before")
+				h := NewHandler(Config{BasePath: "/md", AllowAnyLocalFile: true, IndexPath: saved, IndexRefreshInterval: tc.interval})
+				defer h.Close()
+				if _, err := h.Index().Scan(docs, true); err != nil {
+					t.Fatal(err)
+				}
+				synctest.Wait()
+				mustWriteFile(t, existing, "# Updated title")
+				mustWriteFile(t, filepath.Join(docs, "new.md"), "# New document")
+				time.Sleep(DefaultIndexRefreshInterval)
+				synctest.Wait()
+
+				r := httptest.NewRecorder()
+				h.ServeHTTP(r, httptest.NewRequest(http.MethodGet, "/md/api/index", nil))
+				snap := decodeSnapshot(t, r)
+				if tc.interval == 0 {
+					if snap.Count != 1 || snap.Entries[0].Title != "Before" {
+						t.Fatalf("manual-only index changed: %+v", snap.Entries)
+					}
+					snap, err := h.Index().Refresh()
+					if err != nil || snap.Count != 2 {
+						t.Fatalf("manual refresh: %+v, %v", snap.Entries, err)
+					}
+					return
+				}
+				titles := map[string]bool{}
+				for _, entry := range snap.Entries {
+					titles[entry.Title] = true
+				}
+				if snap.Count != 2 || !titles["Updated title"] || !titles["New document"] {
+					t.Fatalf("automatic refresh: %+v", snap.Entries)
+				}
+				if disk := NewIndexStore(saved, docs).Snapshot(); disk.Count != snap.Count {
+					t.Fatalf("automatic refresh was not persisted: %+v", disk.Entries)
+				}
+			})
+		})
+	}
+}
 
 func mustTouchTime(t *testing.T, path string, ts time.Time) {
 	t.Helper()
@@ -154,8 +208,13 @@ func TestIndexScanBaseDirRecursiveAndPairing(t *testing.T) {
 	byTitle := map[string]IndexEntry{}
 	for _, e := range snap.Entries {
 		byTitle[e.Title] = e
+		rel, err := filepath.Rel(base, e.Dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir := "/" + filepath.ToSlash(rel) + "/"
 		for _, bad := range []string{".git", "node_modules", ".worktrees"} {
-			if strings.Contains(e.MarkdownPath, bad) || strings.Contains(e.HTMLPath, bad) {
+			if strings.Contains(dir, "/"+bad+"/") {
 				t.Errorf("ignored directory %q leaked into entry: %+v", bad, e)
 			}
 		}

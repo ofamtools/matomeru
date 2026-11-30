@@ -78,6 +78,8 @@ type Config struct {
 	// WebIndexPath optionally overrides the persistent JSON index file for the
 	// daemon's /md web viewer. Default: mdweb-index.json alongside SocketPath.
 	WebIndexPath string
+	// DisableWebIndexAutoRefresh leaves /md index refresh under manual control.
+	DisableWebIndexAutoRefresh bool
 }
 
 type paneMeta struct {
@@ -348,11 +350,15 @@ func (s *Server) Start(ctx context.Context) error {
 		if webIndexPath == "" && s.socketPath != "" {
 			webIndexPath = filepath.Join(filepath.Dir(s.socketPath), "mdweb-index.json")
 		}
-		mdHandler := mdweb.NewHandler(mdweb.Config{
+		webConfig := mdweb.Config{
 			BasePath:          "/md",
 			AllowAnyLocalFile: true,
 			IndexPath:         webIndexPath,
-		})
+		}
+		if !s.cfg.DisableWebIndexAutoRefresh {
+			webConfig.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
+		}
+		mdHandler := mdweb.NewHandler(webConfig)
 		mux := http.NewServeMux()
 		mux.Handle("/md", http.RedirectHandler("/md/", http.StatusMovedPermanently))
 		mux.Handle("/md/", mdHandler)

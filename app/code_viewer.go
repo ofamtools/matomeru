@@ -196,6 +196,9 @@ func (a *App) registerCodeViewerHandlers() {
 	} {
 		a.handle(id, a.handleModal)
 	}
+	for id := range codeMotionAliases {
+		a.handle(id, a.handleModal)
+	}
 }
 
 func (a *App) activeCodeViewer() *codeViewerModal {
@@ -563,8 +566,20 @@ var codeMotionHandlers = map[string]func(*views.CodeViewerState, core.Command){
 	CmdCodeHunkPrev:        func(st *views.CodeViewerState, _ core.Command) { st.NextHighlight(-1) },
 }
 
+var codeMotionAliases = map[string]string{
+	"motion.word.next": CmdCodeMotionWordNext,
+	"motion.word.prev": CmdCodeMotionWordPrev,
+	"motion.word.end":  CmdCodeMotionWordEnd,
+	"motion.start":     CmdCodeMotionLineStart,
+	"motion.end":       CmdCodeMotionLineEnd,
+}
+
 func (m *codeViewerModal) handleMotion(c core.Command) (modal.Result, bool) {
-	fn, ok := codeMotionHandlers[c.ID]
+	id := c.ID
+	if alias, ok := codeMotionAliases[id]; ok {
+		id = alias
+	}
+	fn, ok := codeMotionHandlers[id]
 	if !ok {
 		return modal.Result{}, false
 	}
