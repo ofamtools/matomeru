@@ -116,7 +116,9 @@ func sortedProjectIDs(ids map[string]bool) []string {
 }
 
 // ProjectScope includes project panes linked to a scoped task, selected by the
-// caller's pane grouping, or nested below another scoped pane.
+// caller's pane grouping, or nested below another scoped pane. A pane seed only
+// names a pane: the store's current record decides whether it exists and is
+// shown, so a seed held from before an archive never brings the pane back.
 func (s *Store) ProjectScope(projectID string, paneSeeds []Record, includeArchived bool) (ProjectScope, error) {
 	tasks, taskIDs, err := s.projectTasks(projectID, includeArchived)
 	if err != nil {
@@ -128,34 +130,11 @@ func (s *Store) ProjectScope(projectID string, paneSeeds []Record, includeArchiv
 	}
 	scope := ProjectScope{Tasks: tasks, TaskIDs: taskIDs, PaneIDs: map[string]bool{}}
 	scope.indexRelations(taskRelations)
-	for _, p := range paneSeeds {
-		if !scope.PaneIDs[p.ID] {
-			scope.PaneIDs[p.ID] = true
-			scope.Panes = append(scope.Panes, p)
-		}
-	}
 	allPanes, err := s.Query(Query{Kind: KindPane, IncludeArchived: includeArchived})
 	if err != nil {
 		return ProjectScope{}, err
 	}
-	children := map[string][]Record{}
-	for _, p := range allPanes.Items {
-		if parent, ok := p.RefField("parentPane"); ok && parent.Kind == KindPane {
-			children[parent.ID] = append(children[parent.ID], p)
-		}
-		if scope.containsRecord(p) && !scope.PaneIDs[p.ID] {
-			scope.PaneIDs[p.ID] = true
-			scope.Panes = append(scope.Panes, p)
-		}
-	}
-	for i := 0; i < len(scope.Panes); i++ {
-		for _, child := range children[scope.Panes[i].ID] {
-			if !scope.PaneIDs[child.ID] {
-				scope.PaneIDs[child.ID] = true
-				scope.Panes = append(scope.Panes, child)
-			}
-		}
-	}
+	scope.collectPanes(paneSeeds, allPanes.Items)
 	paneRelations, err := s.projectRelations(KindPane, scope.PaneIDs)
 	if err != nil {
 		return ProjectScope{}, err
@@ -165,6 +144,40 @@ func (s *Store) ProjectScope(projectID string, paneSeeds []Record, includeArchiv
 	scope.Relations = slices.CompactFunc(scope.Relations, func(a, b Relation) bool { return a.ID == b.ID })
 	scope.indexRelations(scope.Relations)
 	return scope, nil
+}
+
+// collectPanes fills the scope's panes from shown, the store's panes that may
+// appear: the seeded ones, the ones linked to the scope, and their descendants.
+func (scope *ProjectScope) collectPanes(paneSeeds, shown []Record) {
+	add := func(p Record) {
+		if !scope.PaneIDs[p.ID] {
+			scope.PaneIDs[p.ID] = true
+			scope.Panes = append(scope.Panes, p)
+		}
+	}
+	byID := make(map[string]Record, len(shown))
+	for _, p := range shown {
+		byID[p.ID] = p
+	}
+	for _, seed := range paneSeeds {
+		if fresh, ok := byID[seed.ID]; ok {
+			add(fresh)
+		}
+	}
+	children := map[string][]Record{}
+	for _, p := range shown {
+		if parent, ok := p.RefField("parentPane"); ok && parent.Kind == KindPane {
+			children[parent.ID] = append(children[parent.ID], p)
+		}
+		if scope.containsRecord(p) {
+			add(p)
+		}
+	}
+	for i := 0; i < len(scope.Panes); i++ {
+		for _, child := range children[scope.Panes[i].ID] {
+			add(child)
+		}
+	}
 }
 
 func (scope ProjectScope) contains(ref core.Ref) bool {

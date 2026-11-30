@@ -516,7 +516,7 @@ func pagePickBadges(unread, pinned bool, pageKind string) []ui.Badge {
 }
 
 func (a *App) sectionPanePickItems(ws projectWorkspaceData) []picker.Item {
-	nodes := data.BuildTree(ws.panes, "parentPane", "", a.nav.showArchived)
+	nodes := data.BuildTree(ws.panes, "parentPane", "", a.treeIncludesArchived(data.KindPane))
 	schema := a.schema(data.KindPane)
 	var out []picker.Item
 	var walk func(ns []data.TreeNode, depth int, parentFocus string, ancestors []string)
