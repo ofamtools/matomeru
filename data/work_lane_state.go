@@ -26,7 +26,7 @@ func (s *Store) LanesOfTask(task core.Ref) ([]Record, error) { return s.lanesOfT
 
 // TaskLaneStates returns the state of every lane working on task: the lanes
 // whose "task" field names it first, then the lanes that only track it. A
-// lane linked both ways is listed once. Pane is the first pane claiming the
+// lane linked both ways is listed once, and an archived lane is never listed. Pane is the first pane claiming the
 // lane.
 func TaskLaneStates(s *Store, task core.Ref) ([]LaneState, error) {
 	lanes, err := s.LanesOfTask(task)
@@ -40,7 +40,7 @@ func TaskLaneStates(s *Store, task core.Ref) ([]LaneState, error) {
 	seen := map[string]bool{}
 	var out []LaneState
 	for _, lane := range append(lanes, tracked...) {
-		if lane.Kind != KindLane || seen[lane.ID] {
+		if lane.Kind != KindLane || lane.ArchiveStatus != ArchiveActive || seen[lane.ID] {
 			continue
 		}
 		seen[lane.ID] = true
@@ -104,8 +104,11 @@ func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, erro
 	}
 	for _, lane := range lanes.Items {
 		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), Pane: panes[lane.ID], UpdatedAt: lane.UpdatedAt}
+		if lane.ArchiveStatus != ArchiveActive {
+			continue
+		}
 		states[lane.ID] = state
-		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask && lane.ArchiveStatus == ArchiveActive {
+		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask {
 			add(task.ID, state)
 		}
 	}
