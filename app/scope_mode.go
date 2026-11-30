@@ -34,7 +34,7 @@ const (
 )
 
 func scopeModeCommandSpecs() []core.CommandSpec {
-	projParam := []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID (defaults to focused or active project)"}}
+	projParam := []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task (defaults to focused or active project)"}}
 	return []core.CommandSpec{
 		spec(CmdScopeCycle, "Cycle active scope mode (global -> today -> pinned project)"),
 		{
@@ -171,7 +171,7 @@ func (a *App) resolvePinProjectID(s core.State, c core.Command) string {
 		return ""
 	}
 	for _, key := range []string{"project", "id"} {
-		if id := strings.TrimSpace(c.Arg(key)); id != "" {
+		if id := refArgID(c, key, data.KindTask); id != "" {
 			return a.Store.RootProjectID(id)
 		}
 	}

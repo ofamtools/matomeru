@@ -446,8 +446,8 @@ func queueCommandSpecs() []core.CommandSpec {
 	return []core.CommandSpec{
 		spec(CmdQueueOpen, "Open Queues & Dispatch"),
 		{ID: CmdQueueTaskAdd, Description: "Add a task to a named agent queue, optionally starting it or applying a preset", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "task", Type: core.ParamString, Description: "task ID; default is the focused task"},
-			{Name: "queue", Type: core.ParamString, Description: "queue name; omitted opens the queue picker"},
+			{Name: "task", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "task; default is the focused task"},
+			{Name: "queue", Type: core.ParamRef, RefKinds: []string{data.KindQueue}, Description: "queue (record or name); omitted opens the queue picker"},
 			{Name: "start", Type: core.ParamBool, Default: false, Description: "also dispatch the task to an agent"},
 			{Name: "preset", Type: core.ParamString, Description: "optional harness/model preset for dispatch"},
 		}},

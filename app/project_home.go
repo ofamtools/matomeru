@@ -557,7 +557,7 @@ func (a *App) resolveProjectTargetRef(s core.State, c core.Command) (core.Ref, b
 		return core.Ref{}, false
 	}
 	for _, key := range []string{"project", "id"} {
-		if id := strings.TrimSpace(c.Arg(key)); id != "" {
+		if id := refArgID(c, key, data.KindTask); id != "" {
 			if rootID := a.Store.RootProjectID(id); rootID != "" {
 				return core.Ref{Kind: data.KindTask, ID: rootID}, true
 			}

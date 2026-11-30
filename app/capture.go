@@ -36,7 +36,7 @@ func captureModalCommandSpecs() []core.CommandSpec {
 			ID:          CmdCaptureCompose,
 			Description: "Open the global Dictation / Compose Capture modal from anywhere",
 			Params: []core.ParamSpec{
-				{Name: "pane", Type: core.ParamString, Description: "optional target agent pane ID (defaults to active pinned agent)"},
+				{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional target agent pane (defaults to active pinned agent)"},
 				{Name: "captureId", Type: core.ParamString, Description: "optional existing capture ID to view or edit"},
 				{Name: "source", Type: core.ParamString, Enum: data.CaptureSources, Default: data.CaptureSourceCompose, Description: "capture source (compose or dictation)"},
 				{Name: "initialText", Type: core.ParamString, Description: "optional initial text to pre-fill"},
@@ -191,7 +191,7 @@ func (a *App) openCaptureCompose(s core.State, c core.Command) core.StepResult {
 	captureID := strings.TrimSpace(c.Arg("captureId"))
 	source := normalizeCaptureSource(c.Arg("source"))
 	initialText := c.Arg("initialText")
-	targetPaneID := strings.TrimSpace(c.Arg("pane"))
+	targetPaneID := refArgID(c, "pane", data.KindPane)
 	projectID := a.defaultCaptureProjectID(s)
 
 	if captureID != "" && a.Store != nil {
