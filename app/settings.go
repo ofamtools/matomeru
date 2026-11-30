@@ -396,10 +396,6 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetFocusRailOnExit, true, "when an active terminal or side split exits, detach, move focus to the left rail, and select the next pane"),
 		flag(SetFocusRailOnDetach, true, "when detaching from a live terminal (ctrl+a d), move focus back to the left pane rail"),
 		flag(SetExtensionsShowCatalog, true, "show uninstalled OFAM catalog tools as available in 4 Extensions"),
-		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),
-		flag(SetWebMDAutoRefresh, true, "automatically refresh registered Markdown web index sources (applies when starting the server)"),
-		{Name: SetWebMDBaseURL, Type: core.ParamString, Default: "", Description: "HTTP(S) base URL for web open and web url (empty discovers the local daemon)"},
-		{Name: SetWebListenAddr, Type: core.ParamString, Default: "", Description: "daemon HTTP listen address for MCP and Markdown (empty uses loopback, applies on a fresh daemon start)"},
 		{Name: SetExtensionsGoPrivate, Type: core.ParamString, Default: "ofam.dev", Description: "GOPRIVATE value used when installing OFAM extensions via go install"},
 		enum(SetFocusHintsStyle, FocusHintsInline, "how focus jump hints (g f) display labels: inline on screen, overlay picker, or both", FocusHintsInline, FocusHintsOverlay, FocusHintsBoth),
 		flag(SetFocusHintsDrilldown, false, "drill into focus hints from outside in (tabs & rails first, then items inside a chosen rail)"),
@@ -502,6 +498,10 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
+		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),
+		flag(SetWebMDAutoRefresh, true, "automatically refresh registered Markdown web index sources (applies when starting the server)"),
+		{Name: SetWebMDBaseURL, Type: core.ParamString, Default: "", Description: "HTTP(S) base URL for web open and web url (empty discovers the local daemon)"},
+		{Name: SetWebListenAddr, Type: core.ParamString, Default: "", Description: "daemon HTTP listen address for MCP and Markdown (empty uses loopback, applies on a fresh daemon start)"},
 	}
 }
 
