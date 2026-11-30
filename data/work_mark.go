@@ -32,7 +32,7 @@ type workMarkRule struct {
 // Colors follow the Neon Work proposal's gutter palette.
 var workMarkRules = []workMarkRule{
 	{
-		WorkMark: WorkMark{Key: "needs-you", Glyph: "!", Tone: "work.mark.needs", Label: "Needs you", Meaning: "API gate / review"},
+		WorkMark: WorkMark{Key: "needs-you", Glyph: "!", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
 		color:    "#e0af68",
 		match: func(in WorkMarkInput) bool {
 			return in.NeedsYou || slices.Contains(in.LaneStates, "gate_api") ||

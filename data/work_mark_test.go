@@ -50,7 +50,7 @@ func TestDeriveWorkMark(t *testing.T) {
 
 func TestWorkMarkCatalogAndTheme(t *testing.T) {
 	want := []WorkMark{
-		{Glyph: "!", Key: "needs-you", Tone: "work.mark.needs", Label: "Needs you", Meaning: "API gate / review"},
+		{Glyph: "!", Key: "needs-you", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
 		{Glyph: "●", Key: "running", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
 		{Glyph: "◐", Key: "sent", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
 		{Glyph: "◎", Key: "queued", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
