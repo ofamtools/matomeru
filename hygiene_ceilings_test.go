@@ -460,7 +460,7 @@ var traitComplianceCeilings = map[string]int{
 // codeDefinedInstanceCeilings are the instances still defined in Go, by
 // category. Each moves to config/data files and its ceiling to zero.
 var codeDefinedInstanceCeilings = map[string]int{
-	instSchemaLiteral:  31,
+	instSchemaLiteral:  10,
 	instSpaceEntry:     4,
 	instStandalonePage: 8,
 	instViewsPageSpec:  5,
