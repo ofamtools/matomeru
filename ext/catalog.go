@@ -259,7 +259,7 @@ func catalogDecodeProblems(doc []byte, decodeErr error) []error {
 	}
 	var typeErr *json.UnmarshalTypeError
 	if len(problems) == 0 || !errors.As(decodeErr, &typeErr) ||
-		(typeErr.Field != "bindings" && !strings.HasPrefix(typeErr.Field, "bindings.")) {
+		!slices.Contains(strings.Split(typeErr.Field, "."), "bindings") {
 		problems = append(problems, decodeErr)
 	}
 	return problems
