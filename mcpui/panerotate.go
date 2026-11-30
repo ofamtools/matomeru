@@ -220,6 +220,8 @@ func (p *PaneTools) Rotate(ctx context.Context, actor core.Actor, args PaneRotat
 		OnDone:   args.OnDone,
 		By:       args.By,
 	}
+	// A pane has no project field: its project is the root of its task
+	// (Store.RootProjectID), so the task carries the project over.
 	if task, ok := old.RefField("task"); ok {
 		spawn.Task = task.ID
 	}
