@@ -39,7 +39,7 @@ func queueSchema() Schema {
 		// A queue is a named line of agent work: tasks and lanes join it by
 		// queueName (or the queue ref), and agent panes watch it.
 		Kind: KindQueue, Title: "Queue", Plural: "Queues", SummaryField: "title",
-		Fields: []FieldSpec{
+		Fields: append([]FieldSpec{
 			{Name: "title", Type: core.ParamString, Required: true, Description: "queue name; tasks and lanes join it by this name"},
 			strFmt("description", "what the queue is for", ShowFormatMarkdown),
 			refTo("project", KindTask, "project (root task) the queue belongs to; empty is shared by every project"),
@@ -49,7 +49,7 @@ func queueSchema() Schema {
 			{Name: FieldWatchIntervalSec, Type: core.ParamInt, Default: DefaultWatchIntervalSec, Description: "seconds between polls for schedule watchers"},
 			{Name: "orchestratorDefault", Type: core.ParamBool, Default: false, Description: "new agents for this queue start as orchestrators by default"},
 			{Name: "includeContextDefault", Type: core.ParamBool, Default: true, Description: "dispatch prompts include the project's default and official context by default"},
-		},
+		}, queueAgentFields()...),
 		DefaultColumns: []string{"title", "project", FieldWatchMode, "defaultHarness", "defaultCwd"},
 		Relations: universalRelations(
 			RelationSpec{Kind: RelClaim, Title: "Worked by", TargetKinds: []string{KindPane}, Direction: DirectionOutgoing},

@@ -67,6 +67,7 @@ type QueuePageSpec struct {
 	// whose items and lane detail are shown.
 	Queues      []data.QueueProgress
 	ActiveQueue string
+	AgentChips  map[string]string // queue name -> formatted agent configuration
 	// Items are the active queue's rows in display order (already filtered
 	// and grouped by the caller).
 	Items       []QueueItemRow
@@ -120,7 +121,7 @@ func QueuePageView(spec QueuePageSpec) ui.ViewNode {
 
 	children := []ui.ViewNode{queueHeader(spec, active)}
 	if len(spec.Queues) > 0 {
-		children = append(children, queueProgressStrip(QueueStripID, spec.Queues, active))
+		children = append(children, queueProgressStrip(QueueStripID, spec.Queues, active, spec.AgentChips))
 	}
 	for _, q := range spec.Queues {
 		if q.Name == active {
@@ -189,10 +190,10 @@ func rowNeedsAttention(item QueueItemRow) bool {
 // Queue -> Lanes -> Child Lanes -> AI Checklist. It is the same component on
 // the Queue Page and on the Project Portal Homepage.
 func QueueProgressStripView(id string, queues []data.QueueProgress) ui.ViewNode {
-	return queueProgressStrip(id, queues, "")
+	return queueProgressStrip(id, queues, "", nil)
 }
 
-func queueProgressStrip(id string, queues []data.QueueProgress, active string) ui.ViewNode {
+func queueProgressStrip(id string, queues []data.QueueProgress, active string, agentChips map[string]string) ui.ViewNode {
 	if id == "" {
 		id = QueueStripID
 	}
@@ -216,6 +217,7 @@ func queueProgressStrip(id string, queues []data.QueueProgress, active string) u
 		line.write(fmt.Sprintf(" %3d%%", int(math.Round(q.Ratio*100))), queueRatioTone(q.Ratio, q.Total))
 		line.write("  ", "")
 		queueCounts(&line, q)
+		appendQueueAgentChip(&line, agentChips[q.Name])
 		lines = append(lines, fixed(ui.ViewNode{
 			ID:    fmt.Sprintf("%s.%d", id, i),
 			Kind:  ui.KindText,

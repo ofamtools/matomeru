@@ -323,7 +323,7 @@ func (a *App) buildPaneLaunchWithPrompt(pane data.Record, prompt string) (string
 		maps.Copy(env, hEnv)
 		return cmd, env, false, entry.Shell
 	}
-	argv, hEnv, delivered := harness.BuildLaunchCommandWithPrompt(entry, a.paneMCPURL(pane.ID), pane.ID, prompt)
+	argv, hEnv, delivered := harness.BuildLaunchCommandWithPrompt(entry.WithModel(pane.Text(dispatchPaneModelField)), a.paneMCPURL(pane.ID), pane.ID, prompt)
 	maps.Copy(env, hEnv)
 	if len(argv) > 0 {
 		cmd = harness.ShellJoin(argv)
