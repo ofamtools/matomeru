@@ -28,6 +28,7 @@ type embeddedSkill struct {
 
 var embeddedSkills = []embeddedSkill{
 	{name: "ofam-wave-release", embedPath: "assets/skills/ofam-wave-release/SKILL.md"},
+	{name: "neon-handoff", embedPath: "assets/skills/neon-handoff/SKILL.md"},
 }
 
 var ofamSkillPrefixes = []string{
