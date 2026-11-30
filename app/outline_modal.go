@@ -469,6 +469,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	if res.ParentID != "" && h != nil && h.ParentField != "" {
 		fields[h.ParentField] = core.Ref{Kind: meta.kind, ID: res.ParentID}
 	}
+	a.setOutlineCaptureReadiness(fields, meta.kind, a.editTreeID(meta), title)
 	created, cs, err := a.Store.Create(data.CreateInput{Kind: meta.kind, Fields: fields}, User)
 	if err != nil {
 		a.fail("new "+strings.ToLower(schema.Title), err)

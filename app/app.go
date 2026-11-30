@@ -944,6 +944,7 @@ func (a *App) register() {
 	a.registerFiles()
 	a.registerQueue()
 	a.registerWorkSection()
+	a.registerRefiner()
 	a.registerThreads()
 	a.registerSessions()
 	a.registerFocus()

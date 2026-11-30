@@ -78,6 +78,7 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 		mtmAboutCommand(g),
 		mtmConfigCommand(),
 		mtmRecordCommand(g),
+		mtmRefinerCommand(g),
 		mtmMCPCommand(g),
 		mtmAgentCommand(),
 		mtmHookCommand(),

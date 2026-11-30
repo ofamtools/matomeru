@@ -8,7 +8,7 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetWorkShowExtrasInline: true, SetWorkQueueInherited: true, SetWorkUnreviewedDoneDot: true,
 		SetWorkHideFinalStatuses: false, SetWorkMarkGutter: true,
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
-		SetRefinerPromptSegment: "", SetRefinerFoldOriginals: true,
+		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
 	}
 	specs := workSettingSpecs()
 	if len(specs) != len(want) {
