@@ -125,6 +125,7 @@ func TestOutlineAutoSuggestCleanSlateReAnchorWithoutDumpingChildren(t *testing.T
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.Close() })
+	blankCleanSlateForTest(a)
 	d := NewDriver(a, 120, 32)
 
 	// Open clean slate (`b`) from Runs (no background project list): completely blank canvas hiding Project Phoenix and its legacy children.

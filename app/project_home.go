@@ -320,7 +320,7 @@ func projectHomeBindings() []core.Binding {
 		hidden(bind(n, ScopeProjectOverview, "N", CmdContextAddOfficial, "add official context")),
 		bind(n, views.ScopeProjectNav, "g s", CmdProjectSectionPick, "jump to section"),
 		bind(n, views.ScopeProjectContent, "g s", CmdProjectSectionPick, "jump to section"),
-	}, append(projectHomeDashboardBindings(), projectSectionPickerBindings()...)...)
+	}, append(append(projectHomeDashboardBindings(), projectSectionPickerBindings()...), cleanSlatePickerBindings()...)...)
 }
 
 // registerProjectHomeHandlers registers all Project Page command handlers.

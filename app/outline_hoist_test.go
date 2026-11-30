@@ -139,6 +139,7 @@ func TestOutlineCleanSlateVisualIsolationAndDraftCleanup(t *testing.T) {
 	}
 	t.Cleanup(func() { a.Close() })
 	enableLegacyPagesForTest(a, SpacePanes)
+	blankCleanSlateForTest(a)
 	d := NewDriver(a, 120, 32)
 
 	// 1. Pressing `b` from 1 Panes opens an instant blank clean-slate canvas without hoisting or creating placeholder rows.

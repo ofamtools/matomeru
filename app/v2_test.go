@@ -100,7 +100,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetCaptureComposeEnabled: true, SetPinnedAgentChrome: true, SetFeaturesDomainNav: true, SetYankDefaultFormat: YankFormatRef, SetPasteContextual: true,
 		SetRemindersTopNavTab: true, SetReminderToasts: true, SetOutlineRescoping: true, SetShowLegacyPanesWorkPages: false,
 		SetProjectsHomeStarredGrid: true, SetProjectsHomeCardMaxHeight: defaultHomeCardMaxHeight, SetPageHydrateRefCards: true, SetBuiltinCustomActions: true, SetFinalViewDimAncestors: true, SetOpenShowInTab: true, SetContextualUndo: true,
-		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true}
+		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
+		SetOutlineCleanSlateProjectPicker: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}

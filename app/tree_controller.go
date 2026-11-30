@@ -490,7 +490,7 @@ func (a *App) treeSyncKey(rev int64, kind, treeID string, cs *cleanSlateState) s
 		expFP = fmt.Sprintf("%v:%v:%v:%s", a.inlineNoteThreadsEnabled(), a.showNoteIndicatorsEnabled(), a.outlineGutterEnabled(), sortedTrueKeys(a.trees.expandedThreads))
 	}
 	if cs != nil {
-		csFP = "1:" + sortedTrueKeys(cs.roots)
+		csFP = "1:" + cleanSlateSyncKey(cs)
 	}
 	csFP += a.focusOutlineKey(kind) + a.outlineViewSyncSuffix(treeID)
 	return fmt.Sprintf("%d|%s|%s|%v|%s|%s|%s|%v:%v:%v:%v:%v:%v", rev, kind, treeID, a.nav.showArchived, a.archiveAnimCacheKey(), expFP, csFP, st.RowSemanticStyling, st.StatusIcons, gap, guides, wrap, a.outlineStartCollapsed())

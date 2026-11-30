@@ -261,6 +261,7 @@ const (
 	SetFeaturesOutline                 = "features.outline"
 	SetProjectNavMode                  = "ui.projectNavMode"
 	SetProjectSectionPickerNested      = "ui.projectSectionPickerNested"
+	SetOutlineCleanSlateProjectPicker  = "outline.cleanSlateProjectPicker"
 	SetCaptureComposeEnabled           = "ui.captureComposeEnabled"
 	SetPinnedAgentChrome               = "ui.pinnedAgentChrome"
 	SetYankDefaultFormat               = "yank.defaultFormat"
@@ -477,6 +478,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetFeaturesOutline, true, "render the Features page content as a unified interactive clean-slate outline across Features, Concepts, Views, Props, and Raw Ideas"),
 		flag(SetProjectNavPriorityOrder, true, "order Project Portal left nav as Home, Panes, Tasks, Lanes, Pages, Documents first (off restores legacy section grouping order)"),
 		enum(SetProjectNavMode, views.ProjectNavModeSections, "Project Portal left-nav layout: sections (grouped by record type) or by-pane (panes as top-level items with pages, questions, lanes, and context grouped underneath)", views.ProjectNavModeSections, views.ProjectNavModeByPane),
+		flag(SetOutlineCleanSlateProjectPicker, true, "start the Outline clean slate (b) from a nested project picker and root it at the picked project (off: instant blank canvas)"),
 		flag(SetProjectSectionPickerNested, true, "allow drilling down into section items inside the Project Portal g s picker (off: flat section-only picker)"),
 		flag(SetCaptureComposeEnabled, true, "enable global dictation/compose capture modal (g i / alt+c) and persistent capture log"),
 		flag(SetPinnedAgentChrome, true, "show active pinned agent indicator chip in the top chrome bar"),

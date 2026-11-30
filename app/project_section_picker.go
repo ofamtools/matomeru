@@ -41,21 +41,26 @@ func projectSectionPickerSpecs() []core.CommandSpec {
 }
 
 func projectSectionPickerBindings() []core.Binding {
-	sc := projectSectionsModalID
-	return []core.Binding{
-		when(bind(ModePicker, sc, "l", CmdProjectSectionPickDrill, "drill into items"), "facts.canDrillDown"),
-		hidden(when(bind(ModePicker, sc, "right", CmdProjectSectionPickDrill, "drill into items"), "facts.canDrillDown")),
-		hidden(when(bind(ModePicker, sc, "tab", CmdProjectSectionPickDrill, "drill into items"), "facts.canDrillDown")),
-		when(bind(ModePicker, sc, "h", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack"),
-		hidden(when(bind(ModePicker, sc, "left", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack")),
-		hidden(when(bind(ModePicker, sc, "shift+tab", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack")),
-		hidden(when(bind(ModePicker, sc, "backspace", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack")),
+	return nestedPickerBindings(projectSectionsModalID, "drill into items", "back to sections")
+}
 
-		when(bind(ModePickerFilter, sc, "tab", CmdProjectSectionPickDrill, "drill into items"), "facts.canDrillDown"),
-		hidden(when(bind(ModePickerFilter, sc, "right", CmdProjectSectionPickDrill, "drill into items"), "facts.canDrillDown")),
-		when(bind(ModePickerFilter, sc, "shift+tab", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack"),
-		hidden(when(bind(ModePickerFilter, sc, "left", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack && facts.query == \"\"")),
-		hidden(when(bind(ModePickerFilter, sc, "backspace", CmdProjectSectionPickBack, "back to sections"), "facts.canStepBack && facts.query == \"\"")),
+// nestedPickerBindings are the drill / step-back key rows every nested picker
+// shares; a picker opts in by scope and names what its two levels hold.
+func nestedPickerBindings(sc, drill, back string) []core.Binding {
+	return []core.Binding{
+		when(bind(ModePicker, sc, "l", CmdProjectSectionPickDrill, drill), "facts.canDrillDown"),
+		hidden(when(bind(ModePicker, sc, "right", CmdProjectSectionPickDrill, drill), "facts.canDrillDown")),
+		hidden(when(bind(ModePicker, sc, "tab", CmdProjectSectionPickDrill, drill), "facts.canDrillDown")),
+		when(bind(ModePicker, sc, "h", CmdProjectSectionPickBack, back), "facts.canStepBack"),
+		hidden(when(bind(ModePicker, sc, "left", CmdProjectSectionPickBack, back), "facts.canStepBack")),
+		hidden(when(bind(ModePicker, sc, "shift+tab", CmdProjectSectionPickBack, back), "facts.canStepBack")),
+		hidden(when(bind(ModePicker, sc, "backspace", CmdProjectSectionPickBack, back), "facts.canStepBack")),
+
+		when(bind(ModePickerFilter, sc, "tab", CmdProjectSectionPickDrill, drill), "facts.canDrillDown"),
+		hidden(when(bind(ModePickerFilter, sc, "right", CmdProjectSectionPickDrill, drill), "facts.canDrillDown")),
+		when(bind(ModePickerFilter, sc, "shift+tab", CmdProjectSectionPickBack, back), "facts.canStepBack"),
+		hidden(when(bind(ModePickerFilter, sc, "left", CmdProjectSectionPickBack, back), "facts.canStepBack && facts.query == \"\"")),
+		hidden(when(bind(ModePickerFilter, sc, "backspace", CmdProjectSectionPickBack, back), "facts.canStepBack && facts.query == \"\"")),
 	}
 }
 

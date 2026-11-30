@@ -33,19 +33,22 @@ func (a *App) cleanSlateStateFor(kind, treeID string, create bool) *cleanSlateSt
 	return &a.trees.outlineCleanSlate
 }
 
-func filterCleanSlateNode(nd data.TreeNode, hidden map[string]bool) data.TreeNode {
+// filterCleanSlateNode drops the children a clean slate hides, at any depth:
+// hidden maps a node ID to the child IDs that were there before the slate was
+// anchored on it.
+func filterCleanSlateNode(nd data.TreeNode, hidden map[string]map[string]bool) data.TreeNode {
 	if len(hidden) == 0 || len(nd.Children) == 0 {
 		return nd
 	}
-	cp := nd
+	drop := hidden[nd.Record.ID]
 	kids := make([]data.TreeNode, 0, len(nd.Children))
 	for _, ch := range nd.Children {
-		if !hidden[ch.Record.ID] {
-			kids = append(kids, ch)
+		if !drop[ch.Record.ID] {
+			kids = append(kids, filterCleanSlateNode(ch, hidden))
 		}
 	}
-	cp.Children = kids
-	return cp
+	nd.Children = kids
+	return nd
 }
 
 // visibleTreeRoots are the top-level nodes an outline shows: the clean
@@ -58,7 +61,7 @@ func (a *App) visibleTreeRoots(all []data.TreeNode, cs *cleanSlateState, kind st
 	filtered := make([]data.TreeNode, 0, len(cs.roots))
 	for _, nd := range all {
 		if cs.roots[nd.Record.ID] {
-			filtered = append(filtered, filterCleanSlateNode(nd, cs.hiddenChildren[nd.Record.ID]))
+			filtered = append(filtered, filterCleanSlateNode(nd, cs.hiddenChildren))
 		}
 	}
 	return filtered
@@ -164,42 +167,25 @@ func (a *App) outlineCleanSlate(s core.State, _ core.Command) core.StepResult {
 		a.runOutlineEditCancel()
 	}
 
-	var (
-		tm         *tree.Model
-		kind       = data.KindTask
-		treeID     = outlineTree
-		isWork     = false
-		openModal  = false
-		returnMode = ModeOutline
-	)
 	switch {
-	case a.Modal() == "outline":
-		tm = a.trees.outlineModel()
 	case s.ActivePage == SpaceFeatures && a.Modal() == "":
 		return a.outlineCleanSlateFeatures(s)
-	case a.inWorkTree(s):
-		kind = a.workKind()
-		tm = a.trees.workModel(kind)
-		treeID = workTable
-		isWork = true
-		returnMode = ModeNormal
-	default:
-		tm = a.trees.outlineModel()
-		openModal = true
+	case a.Modal() != "outline" && a.inWorkTree(s):
+		kind := a.workKind()
+		tm := a.trees.workModel(kind)
+		tm.ClearHoist()
+		cs := a.cleanSlateStateFor(kind, workTable, true)
+		cs.active = true
+		cs.roots = map[string]bool{}
+		a.runTreeStartAdd(tm, kind, workTable, true, ModeNormal, false)
+		a.say("clean slate · type title · enter adds next · tab indents · esc exits edit")
+		return core.Next(withMode(s, ModeOutlineEdit))
 	}
-
-	tm.ClearHoist()
-	cs := a.cleanSlateStateFor(kind, treeID, true)
-	cs.active = true
-	cs.roots = map[string]bool{}
-
-	a.runTreeStartAdd(tm, kind, treeID, isWork, returnMode, false)
-	a.say("clean slate · type title · enter adds next · tab indents · esc exits edit")
-
-	if openModal {
-		return core.Next(a.pushModal(s, a.newOutlineModal()))
+	// The Outline: pick the project the slate starts in, else a blank canvas.
+	if res, ok := a.cleanSlateProjectPick(s); ok {
+		return res
 	}
-	return core.Next(withMode(s, ModeOutlineEdit))
+	return core.Next(a.startOutlineCleanSlate(s, nil))
 }
 
 func (a *App) outlineCleanSlateExit(s core.State, c core.Command) core.StepResult {
