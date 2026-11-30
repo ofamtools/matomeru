@@ -135,6 +135,8 @@ type Server struct {
 	// handoffs keeps each agent pane's rolling handoff document current in
 	// the background; nil without a store.
 	handoffs *mcpui.HandoffManager
+	// budget calls handoffs on each pane's budget ok -> warn edge.
+	budget paneBudgetWatch
 
 	subsMu sync.Mutex
 	subs   map[*frameSubscriber]struct{}
@@ -752,6 +754,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 		s.mu.Unlock()
 		s.telemetry.clearPane(id)
 		s.forgetPaneHooks(id)
+		s.budget.forget(id)
 		s.notifyPaneChanged(id)
 		if err != nil {
 			return Response{OK: false, Error: err.Error()}, false
@@ -812,6 +815,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			}, false
 		}
 		s.telemetry.recordEvent(ev, s.clock())
+		s.notePaneBudget(ev.PaneID)
 		if s.cfg.Store != nil {
 			s.indexHookEvent(ev)
 		}

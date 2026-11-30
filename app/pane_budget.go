@@ -8,6 +8,7 @@ import (
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/harness"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/expr"
@@ -15,14 +16,9 @@ import (
 
 const (
 	// Read from settings.json only (lists have no row in the settings form).
-	setAgentBudgets       = "agent.budgets"       // []data.BudgetRule
-	setAgentContextLimits = "agent.contextLimits" // []data.ContextLimitRule
-	setPaneStyleRules     = "ui.paneStyleRules"   // []paneStyleRule
-
-	// paneStateField is the pane field D7e writes; paneStateDeprecated marks
-	// a pane kept for reading that takes no new work.
-	paneStateField      = "paneState"
-	paneStateDeprecated = "deprecated"
+	setAgentBudgets       = agentcfg.SetAgentBudgets       // []data.BudgetRule
+	setAgentContextLimits = agentcfg.SetAgentContextLimits // []data.ContextLimitRule
+	setPaneStyleRules     = "ui.paneStyleRules"            // []paneStyleRule
 )
 
 //go:embed theme_tokens.json
@@ -43,12 +39,13 @@ type paneStyleRule struct {
 // paneAlertDefaultSettings are the defaults of the list settings above,
 // decoded afresh so no caller shares another's lists.
 func paneAlertDefaultSettings() map[string]any {
-	budgets, limits := data.DefaultBudgetSettings()
 	var rules []any
 	if err := json.Unmarshal(config.StripJSONC(defaultPaneStyleRules), &rules); err != nil {
 		panic("app: pane_style_rules.json: " + err.Error())
 	}
-	return map[string]any{setAgentBudgets: budgets, setAgentContextLimits: limits, setPaneStyleRules: rules}
+	out := agentcfg.BudgetSettingDefaults()
+	out[setPaneStyleRules] = rules
+	return out
 }
 
 // paneAlertConfig is the budget and style rules read from one Settings value.
@@ -72,7 +69,7 @@ func (a *App) paneAlerts() *paneAlertConfig {
 			v, _ := s.Raw(key)
 			return v
 		}
-		c.budget = data.ParseBudgetConfig(raw(setAgentBudgets), raw(setAgentContextLimits))
+		c.budget = agentcfg.BudgetConfigFrom(s)
 		if s != nil {
 			c.alert = s.Bool(SetContextBudgetAlert, true)
 		}
@@ -144,7 +141,7 @@ func (a *App) paneAlertFacts(pane data.Record) map[string]any {
 		"turnCount":      snap.TurnCount,
 		"contextPctUsed": snap.ContextPctUsed,
 		"contextPctLeft": snap.ContextPctLeft,
-		"deprecated":     pane.Text(paneStateField) == paneStateDeprecated,
+		"deprecated":     data.IsPaneDeprecated(pane),
 	}
 	env := facts
 	if !cfg.alert {

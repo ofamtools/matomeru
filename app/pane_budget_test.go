@@ -41,7 +41,7 @@ func setupBudgetFixture(t *testing.T) *budgetFixture {
 	f := &budgetFixture{app: a}
 	f.over = mk(map[string]any{"title": "neon: design", "harness": "antigravity", "runStatus": "running"})
 	f.calm = mk(map[string]any{"title": "claude: parser", "harness": "claude", "runStatus": "running"})
-	f.deprecated = mk(map[string]any{"title": "claude: old", "harness": "claude", "runStatus": "idle", paneStateField: paneStateDeprecated})
+	f.deprecated = mk(map[string]any{"title": "claude: old", "harness": "claude", "runStatus": "idle", data.FieldPaneState: data.PaneStateDeprecated})
 	a.setTelemetry(&daemon.TelemetryResult{Telemetry: map[string]*daemon.PaneTelemetry{
 		f.over.ID: {PaneID: f.over.ID, Harness: "antigravity", State: daemon.StateRunning,
 			Usage: &data.UsageSnapshot{Model: "neon-3-ultra", PromptCount: 7, TurnCount: 120, ContextTokens: 300000}},
