@@ -82,7 +82,7 @@ func TestIdeaPromoteCreatesLinkedTask(t *testing.T) {
 	}
 	parent, _ := task.RefField("parent")
 	if task.Kind != KindTask || task.Text("workStatus") != "todo" || task.Text("title") != "Offline mode" ||
-		task.Text("description") != "sync later" || parent.ID != proj.ID || task.Bool("forAgent") {
+		task.Text("description") != "sync later" || parent.ID != proj.ID || task.Bool("forAgent") || Readiness(*task) != ReadinessRaw {
 		t.Fatalf("promoted task: %+v", task)
 	}
 	links, err := s.RelatedRecords(task.Ref(), RelPromotedFrom, Outgoing)

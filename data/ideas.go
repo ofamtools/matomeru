@@ -39,7 +39,8 @@ func IsIdea(rec Record) bool {
 	if rec.Kind == KindConcept {
 		return strings.TrimSpace(rec.Text(FieldConceptStatus)) == ConceptStatusIdea
 	}
-	return strings.TrimSpace(rec.Text("workStatus")) == IdeaMarker || rec.Bool(IdeaMarker)
+	return strings.TrimSpace(rec.Text(FieldReadiness)) == ReadinessIdea ||
+		strings.TrimSpace(rec.Text("workStatus")) == IdeaMarker || rec.Bool(IdeaMarker)
 }
 
 // CanAutoDispatch reports whether an agent queue, dispatch or auto-triage may
@@ -88,8 +89,9 @@ func (s *Store) CaptureIdea(in IdeaCaptureInput, actor core.Actor) (*Record, err
 }
 
 // PromoteIdeaInput returns the fields of the actionable task an idea becomes:
-// a todo task in the idea's project, not flagged for agents. Promotion only
-// makes the work actionable; queueing it stays a separate owner choice.
+// a raw todo task in the idea's project, not flagged for agents. Promotion
+// only makes the work actionable; refining and queueing it stay separate
+// owner choices.
 func PromoteIdeaInput(idea Record) (CreateInput, error) {
 	if !IsIdea(idea) {
 		return CreateInput{}, fmt.Errorf("data: %s is not an idea", RefText(idea.Ref()))
@@ -102,7 +104,7 @@ func PromoteIdeaInput(idea Record) (CreateInput, error) {
 	if desc == "" {
 		desc = strings.TrimSpace(idea.Text("summary"))
 	}
-	fields := map[string]any{"title": title, "workStatus": "todo", "forAgent": false}
+	fields := map[string]any{"title": title, "workStatus": "todo", "forAgent": false, FieldReadiness: ReadinessRaw}
 	if desc != "" {
 		fields["description"] = desc
 	}
