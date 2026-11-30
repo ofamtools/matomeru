@@ -141,30 +141,52 @@ func decodeSetting(v, into any) {
 // exact model, then a glob over the model, then the harness, then "default".
 // It returns -1 when none fits.
 func matchBudget(snap UsageSnapshot, matches []string) int {
-	lower := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
-	model, harness, harnessID := lower(snap.Model), lower(snap.Harness), lower(snap.HarnessID)
-	best, bestRank := -1, 4
+	who := budgetSubject{model: lowerTrim(snap.Model), harness: lowerTrim(snap.Harness), harnessID: lowerTrim(snap.HarnessID)}
+	best, bestRank := -1, budgetRankNone
 	for i, raw := range matches {
-		m := lower(raw)
-		glob := strings.ContainsAny(m, "*?[")
-		rank := 4
-		switch {
-		case m == "":
-		case model != "" && m == model:
-			rank = 0
-		case model != "" && glob && globMatch(m, model):
-			rank = 1
-		case (harness != "" && m == harness) || (harnessID != "" && (m == harnessID || (glob && globMatch(m, harnessID)))):
-			rank = 2
-		case m == budgetMatchDefault:
-			rank = 3
-		}
-		if rank < bestRank {
+		if rank := who.rank(lowerTrim(raw)); rank < bestRank {
 			best, bestRank = i, rank
 		}
 	}
 	return best
 }
+
+// budgetRankNone is the rank of a match row that does not fit.
+const budgetRankNone = 4
+
+// budgetSubject is the lower-cased model and harness names a match row is
+// checked against.
+type budgetSubject struct{ model, harness, harnessID string }
+
+// rank is how well the match row m fits: 0 exact model, 1 model glob,
+// 2 harness, 3 "default", budgetRankNone otherwise.
+func (w budgetSubject) rank(m string) int {
+	glob := strings.ContainsAny(m, "*?[")
+	switch {
+	case m == "":
+		return budgetRankNone
+	case w.model != "" && m == w.model:
+		return 0
+	case w.model != "" && glob && globMatch(m, w.model):
+		return 1
+	case w.matchesHarness(m, glob):
+		return 2
+	case m == budgetMatchDefault:
+		return 3
+	}
+	return budgetRankNone
+}
+
+// matchesHarness reports whether m names the hook adapter's harness, or the
+// harnesses.json entry exactly or by glob.
+func (w budgetSubject) matchesHarness(m string, glob bool) bool {
+	if w.harness != "" && m == w.harness {
+		return true
+	}
+	return w.harnessID != "" && (m == w.harnessID || (glob && globMatch(m, w.harnessID)))
+}
+
+func lowerTrim(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
 
 // globMatch is path.Match, plus a literal reading of "*text*": a model name
 // may hold glob characters of its own ("claude-opus-4[1m]").

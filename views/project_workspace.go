@@ -503,11 +503,7 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		"navExpandable": item.Expandable,
 		"navExpanded":   item.Expanded,
 	}
-	for k, v := range item.Facts {
-		if _, own := facts[k]; !own {
-			facts[k] = v
-		}
-	}
+	addMissingFacts(facts, item.Facts)
 	row := ui.ViewNode{
 		ID:        ProjectNavPrefix + item.Key,
 		Kind:      ui.KindText,
@@ -710,4 +706,14 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 		}
 	}
 	return dst
+}
+
+// addMissingFacts copies into facts each of extra's facts that facts does not
+// already hold.
+func addMissingFacts(facts, extra map[string]any) {
+	for k, v := range extra {
+		if _, own := facts[k]; !own {
+			facts[k] = v
+		}
+	}
 }

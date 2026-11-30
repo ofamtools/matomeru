@@ -58,42 +58,55 @@ type transcriptUsageLine struct {
 // over. It reports false when the file cannot be read.
 func (t *TranscriptUsage) Scan(path string) (UsageSnapshot, bool) {
 	path = strings.TrimSpace(path)
-	if path == "" {
-		return t.snap, false
-	}
-	f, err := os.Open(path)
-	if err != nil {
+	f, size, ok := openTranscript(path)
+	if !ok {
 		return t.snap, false
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || info.IsDir() {
-		return t.snap, false
-	}
-	if path != t.path || info.Size() < t.offset {
+	if path != t.path || size < t.offset {
 		*t = TranscriptUsage{path: path}
 	}
-	if info.Size() == t.offset {
+	if size == t.offset {
 		return t.snap, true
 	}
 	skipPartial := false
-	if t.offset == 0 && info.Size() > usageFirstScanBytes {
-		t.offset = info.Size() - usageFirstScanBytes
+	if t.offset == 0 && size > usageFirstScanBytes {
+		t.offset = size - usageFirstScanBytes
 		skipPartial = true // the first line of a tail is cut mid-record
 	}
 	if _, err := f.Seek(t.offset, io.SeekStart); err != nil {
 		return t.snap, false
 	}
-	r := bufio.NewReaderSize(f, 256*1024)
+	return t.snap, t.readLines(bufio.NewReaderSize(f, 256*1024), skipPartial)
+}
+
+// openTranscript opens the transcript file at path and returns its size; it
+// reports false for an empty path, a directory or an unreadable file.
+func openTranscript(path string) (*os.File, int64, bool) {
+	if path == "" {
+		return nil, 0, false
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, 0, false
+	}
+	info, err := f.Stat()
+	if err != nil || info.IsDir() {
+		_ = f.Close()
+		return nil, 0, false
+	}
+	return f, info.Size(), true
+}
+
+// readLines ingests every complete line of r, advancing t.offset past each,
+// and skips the first when skipPartial. It reports false on a read error.
+func (t *TranscriptUsage) readLines(r *bufio.Reader, skipPartial bool) bool {
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
 			// A line without its newline is still being written: leave it
 			// for the next scan.
-			if !errors.Is(err, io.EOF) {
-				return t.snap, false
-			}
-			break
+			return errors.Is(err, io.EOF)
 		}
 		t.offset += int64(len(line))
 		if skipPartial {
@@ -102,7 +115,6 @@ func (t *TranscriptUsage) Scan(path string) (UsageSnapshot, bool) {
 		}
 		t.ingest(bytes.TrimSpace(line))
 	}
-	return t.snap, true
 }
 
 func (t *TranscriptUsage) ingest(line []byte) {
@@ -120,21 +132,28 @@ func (t *TranscriptUsage) ingest(line []byte) {
 			t.snap.PromptCount++
 		}
 	case rec.Type == "assistant" && rec.Message != nil:
-		// Claude writes one record per content block of the same response.
-		if rec.Message.ID == "" || rec.Message.ID != t.lastMsgID {
-			t.snap.TurnCount++
-		}
-		t.lastMsgID = rec.Message.ID
-		if m := rec.Message.Model; m != "" && m != "<synthetic>" {
-			t.snap.Model = m
-		}
-		if u := rec.Message.Usage; u != nil {
-			if n := u.Input + u.CacheCreation + u.CacheRead; n > 0 {
-				t.snap.ContextTokens = n
-			}
-		}
+		t.ingestAssistant(rec)
 	case rec.Payload != nil:
 		t.ingestCodex(rec)
+	}
+}
+
+// ingestAssistant counts a Claude assistant record: one turn per response
+// (Claude writes one record per content block of the same response), its
+// model and its context tokens.
+func (t *TranscriptUsage) ingestAssistant(rec transcriptUsageLine) {
+	msg := rec.Message
+	if msg.ID == "" || msg.ID != t.lastMsgID {
+		t.snap.TurnCount++
+	}
+	t.lastMsgID = msg.ID
+	if m := msg.Model; m != "" && m != "<synthetic>" {
+		t.snap.Model = m
+	}
+	if u := msg.Usage; u != nil {
+		if n := u.Input + u.CacheCreation + u.CacheRead; n > 0 {
+			t.snap.ContextTokens = n
+		}
 	}
 }
 

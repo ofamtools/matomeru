@@ -148,7 +148,7 @@ var parallelModalChromeCeilings = map[string]int{}
 // cyclomaticCeilings ratchets per-function McCabe cyclomatic complexity (> 12)
 // across app/, views/, and data/. Keys use "relPath:FuncName" or "relPath:(Recv).Method".
 var cyclomaticCeilings = map[string]int{
-	"app/about.go:FormatAboutMarkdown":                                          37,
+	"app/about.go:FormatAboutMarkdown":                                          33,
 	"app/about.go:buildAboutInfoWithCatalogs":                                   61,
 	"app/app.go:(App).register":                                                 41,
 	"app/app.go:New":                                                            23,

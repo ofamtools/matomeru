@@ -559,23 +559,7 @@ func FormatAboutMarkdown(info AboutInfo) string {
 		b.WriteString("- *(no extensions discovered)*\n\n")
 	} else {
 		for _, e := range info.Extensions {
-			line := fmt.Sprintf("- **%s**", e.Name)
-			if e.Version != "" {
-				line += fmt.Sprintf(" `%s`", e.Version)
-			}
-			if e.Status != "" {
-				line += " · " + e.Status
-			}
-			if e.Binary != "" {
-				line += fmt.Sprintf(" · `%s`", e.Binary)
-			}
-			if len(e.Nouns) > 0 {
-				line += " · nouns: " + strings.Join(e.Nouns, ", ")
-			}
-			b.WriteString(line + "\n")
-			for _, issue := range e.CatalogIssues {
-				fmt.Fprintf(&b, "  - Catalog rejected: %s\n", issue)
-			}
+			writeAboutExtension(&b, e)
 		}
 		b.WriteString("\n")
 	}
@@ -624,4 +608,26 @@ func (a *App) aboutOpen(s core.State, _ core.Command) core.StepResult {
 	})
 	a.say("about matomeru · j/k scroll · esc/q closes")
 	return core.Next(a.pushModal(s, m))
+}
+
+// writeAboutExtension writes one extension's About line and the catalog rows
+// it rejected.
+func writeAboutExtension(b *strings.Builder, e AboutExtensionInfo) {
+	line := fmt.Sprintf("- **%s**", e.Name)
+	if e.Version != "" {
+		line += fmt.Sprintf(" `%s`", e.Version)
+	}
+	if e.Status != "" {
+		line += " · " + e.Status
+	}
+	if e.Binary != "" {
+		line += fmt.Sprintf(" · `%s`", e.Binary)
+	}
+	if len(e.Nouns) > 0 {
+		line += " · nouns: " + strings.Join(e.Nouns, ", ")
+	}
+	b.WriteString(line + "\n")
+	for _, issue := range e.CatalogIssues {
+		fmt.Fprintf(b, "  - Catalog rejected: %s\n", issue)
+	}
 }

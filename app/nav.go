@@ -523,13 +523,20 @@ var groupMotionAliases = map[string]string{
 	"motion.group.prev": "motion.block.prev",
 }
 
+// groupMotionAlias maps a group motion to the block motion that implements
+// it; any other id is returned as is.
+func groupMotionAlias(id string) string {
+	if alias, ok := groupMotionAliases[id]; ok {
+		return alias
+	}
+	return id
+}
+
 func (a *App) motion(s core.State, c core.Command) core.StepResult {
 	if a.Modal() != "" {
 		return a.handleModal(s, c)
 	}
-	if alias, ok := groupMotionAliases[c.ID]; ok {
-		c.ID = alias
-	}
+	c.ID = groupMotionAlias(c.ID)
 	if a.Engine.Mode(s) == ModePage {
 		return a.pageScrollMotion(s, c)
 	}
