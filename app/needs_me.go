@@ -3,7 +3,10 @@ package app
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
+	"sync"
+	"weak"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -91,36 +94,35 @@ func (a *App) workProjectScope(s core.State) string {
 	return a.standaloneQueueProjectScope()
 }
 
-// loadNeedsMe gathers only the current project's tasks and their related
-// questions, lanes and panes, or everything in global scope. Live pane facts
-// override stale stored state without being written back to the store.
+type needsMeKey struct {
+	store   weak.Pointer[data.Store]
+	project string
+}
+
+type needsMeSnapshot struct {
+	rev int64
+	in  data.NeedsMeInput
+}
+
+// needsMeCache holds the stored (not live) input per store and project scope,
+// valid for one store revision. Weak keys keep closed stores collectable.
+var needsMeCache = struct {
+	sync.Mutex
+	inputs map[needsMeKey]needsMeSnapshot
+	loads  int // store reads, for tests
+}{inputs: map[needsMeKey]needsMeSnapshot{}}
+
+// loadNeedsMe loads the what-needs-me input globally (all tasks, questions,
+// lanes, panes and their claim/track/about relations in one batch), narrows it
+// to projectID when set, and caches that stored input per store revision.
+// Live pane facts override stale stored state on each call without being
+// written back or cached.
 func (a *App) loadNeedsMe(projectID string) ([]data.NeedsMeEntry, error) {
-	var in data.NeedsMeInput
-	for _, source := range []struct {
-		kind string
-		dest *[]data.Record
-	}{
-		{data.KindTask, &in.Tasks}, {data.KindQuestion, &in.Questions},
-		{data.KindLane, &in.Lanes}, {data.KindPane, &in.Panes},
-	} {
-		result, err := a.Store.Query(data.Query{Kind: source.kind})
-		if err != nil {
-			return nil, err
-		}
-		*source.dest = result.Items
+	in, err := a.needsMeInput(projectID)
+	if err != nil {
+		return nil, err
 	}
-	for _, records := range [][]data.Record{in.Lanes, in.Questions, in.Panes} {
-		for _, rec := range records {
-			links, err := a.Store.Related(rec.Ref(), "", data.Both)
-			if err != nil {
-				return nil, err
-			}
-			in.Relations = append(in.Relations, links...)
-		}
-	}
-	if projectID != "" {
-		in = a.scopeNeedsMe(in, projectID)
-	}
+	in.Panes = slices.Clone(in.Panes)
 	for i, pane := range in.Panes {
 		state, pt, pending := a.effectiveHookState(pane.ID)
 		if state == "" {
@@ -137,6 +139,46 @@ func (a *App) loadNeedsMe(projectID string) ([]data.NeedsMeEntry, error) {
 		in.Panes[i] = pane
 	}
 	return data.NeedsMe(in), nil
+}
+
+func (a *App) needsMeInput(projectID string) (data.NeedsMeInput, error) {
+	rev := a.storeRev()
+	key := needsMeKey{store: weak.Make(a.Store), project: projectID}
+	needsMeCache.Lock()
+	defer needsMeCache.Unlock()
+	if cached, ok := needsMeCache.inputs[key]; ok && cached.rev == rev {
+		return cached.in, nil
+	}
+	for old := range needsMeCache.inputs {
+		if old.store.Value() == nil {
+			delete(needsMeCache.inputs, old)
+		}
+	}
+	needsMeCache.loads++
+	var in data.NeedsMeInput
+	for _, source := range []struct {
+		kind string
+		dest *[]data.Record
+	}{
+		{data.KindTask, &in.Tasks}, {data.KindQuestion, &in.Questions},
+		{data.KindLane, &in.Lanes}, {data.KindPane, &in.Panes},
+	} {
+		result, err := a.Store.Query(data.Query{Kind: source.kind})
+		if err != nil {
+			return in, err
+		}
+		*source.dest = result.Items
+	}
+	rels, err := a.Store.RelationsOfKinds(data.RelClaim, data.RelTrack, data.RelAbout)
+	if err != nil {
+		return in, err
+	}
+	in.Relations = rels
+	if projectID != "" {
+		in = a.scopeNeedsMe(in, projectID)
+	}
+	needsMeCache.inputs[key] = needsMeSnapshot{rev: rev, in: in}
+	return in, nil
 }
 
 func (a *App) scopeNeedsMe(in data.NeedsMeInput, projectID string) data.NeedsMeInput {

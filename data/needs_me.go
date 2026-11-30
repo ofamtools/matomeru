@@ -59,7 +59,14 @@ func NeedsMe(in NeedsMeInput) []NeedsMeEntry {
 	}
 	lanes := map[string][]Record{}
 	claims := map[string]string{}
+	tracked := map[core.Ref]map[string]bool{}
 	for _, rel := range in.Relations {
+		if rel.Kind == RelTrack && IsTaskRef(rel.To) {
+			if tracked[rel.From] == nil {
+				tracked[rel.From] = map[string]bool{}
+			}
+			tracked[rel.From][rel.To.ID] = true
+		}
 		if rel.Kind == RelClaim && IsPaneRef(rel.To) && claims[rel.From.ID] == "" {
 			claims[rel.From.ID] = rel.To.ID
 		}
@@ -72,10 +79,8 @@ func NeedsMe(in NeedsMeInput) []NeedsMeEntry {
 		if task, ok := lane.RefField("task"); ok && IsTaskRef(task) {
 			tasks[task.ID] = true
 		}
-		for _, rel := range in.Relations {
-			if rel.From == lane.Ref() && rel.Kind == RelTrack && IsTaskRef(rel.To) {
-				tasks[rel.To.ID] = true
-			}
+		for id := range tracked[lane.Ref()] {
+			tasks[id] = true
 		}
 		for task := range tasks {
 			lanes[task] = append(lanes[task], lane)
@@ -162,4 +167,17 @@ func (s *Store) MarkWorkReviewed(refs []core.Ref, at time.Time, actor core.Actor
 		patches = append(patches, PatchInput{Ref: ref, Fields: map[string]any{FieldOwnerReviewedAt: at.UTC().Format(time.RFC3339Nano)}})
 	}
 	return s.PatchMany(patches, "work.mark_reviewed", "owner reviewed work", actor)
+}
+
+// RelationsOfKinds returns every relation whose kind is one of kinds, in one
+// query, in the store's usual relation order.
+func (s *Store) RelationsOfKinds(kinds ...string) ([]Relation, error) {
+	if len(kinds) == 0 {
+		return nil, nil
+	}
+	args := make([]any, len(kinds))
+	for i, k := range kinds {
+		args[i] = k
+	}
+	return queryRelations(s.db, "kind IN (?"+strings.Repeat(",?", len(kinds)-1)+")", args...)
 }
