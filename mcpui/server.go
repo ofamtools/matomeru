@@ -39,6 +39,7 @@ const (
 // then curated project context tools.
 func Tools(router *Router, dataTools *DataTools) []ToolSpec {
 	out := append(router.ToolSpecs(), NewLaneTools(nil).ToolSpecs()...)
+	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, dataTools.ToolSpecs()...)
 	out = append(out, NewTriageTools(nil).ToolSpecs()...)
 	out = append(out, NewPaneSearchTools(nil).ToolSpecs()...)
@@ -97,6 +98,7 @@ func NewToolbox(store *data.Store, router *Router) *Toolbox {
 // ToolSpecs lists every tool.
 func (b *Toolbox) ToolSpecs() []ToolSpec {
 	out := append(b.Router.ToolSpecs(), b.Lanes.ToolSpecs()...)
+	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, b.Data.ToolSpecs()...)
 	if b.Triage != nil {
 		out = append(out, b.Triage.ToolSpecs()...)
@@ -238,6 +240,8 @@ func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw j
 	getenv := b.envFunc(ctx)
 	lanes := b.lanesFor(ctx, getenv)
 	switch {
+	case NewWorkIdeaTools(nil).HasTool(name):
+		return NewWorkIdeaTools(b.Data.store).Call(ctx, actor, name, raw)
 	case b.Data.HasTool(name):
 		dataTools := *b.Data
 		dataTools.Getenv = getenv
