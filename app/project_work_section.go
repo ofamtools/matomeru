@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -107,7 +108,7 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 	spec := views.WorkSectionSpec{
 		ActiveView: view.ID,
 		Body:       a.buildProjectSectionBody(s, ws, view.Section),
-		Hint:       "v view",
+		Hint:       "alt+v view",
 	}
 	for _, v := range workViewSpecs {
 		spec.Tabs = append(spec.Tabs, views.WorkViewTab{ID: v.ID, Label: v.Label, Extra: v.Extra})
@@ -116,7 +117,16 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 		spec.Grouping = a.workGrouping(ws.projectKey)
 		spec.GroupingLabel = workGroupingLabels[spec.Grouping]
 		spec.Grouped = spec.Grouping != WorkGroupingProjectTree
-		spec.Hint = "v view · b group"
+		spec.Hint = "alt+v view · b group"
+		// Key guards on the outline panel read the panel's facts, so the
+		// focused row's "this is a virtual row" fact is lifted onto it.
+		if row := spec.Body.Find(projectOutlineTree); row != nil {
+			spec.Body.Facts = maps.Clone(spec.Body.Facts)
+			if spec.Body.Facts == nil {
+				spec.Body.Facts = map[string]any{}
+			}
+			spec.Body.Facts["workGroup"] = row.Facts["workGroup"] == true
+		}
 	}
 	return views.WorkSectionView(spec)
 }

@@ -77,6 +77,18 @@ queue:Not queued
 		}
 	}
 
+	// With no feature (or no queue) anywhere there is no lone leftover
+	// header: every grouping draws the plain tree.
+	var plain []string
+	outlineOf(GroupWorkItems(items, WorkGroupingProjectTree, nil, nil), 0, &plain)
+	for _, grouping := range []string{WorkGroupingDomainFeature, WorkGroupingQueue} {
+		var got []string
+		outlineOf(GroupWorkItems(items, grouping, nil, nil), 0, &got)
+		if strings.Join(got, "\n") != strings.Join(plain, "\n") {
+			t.Errorf("%s with no memberships:\n%s\nwant the plain tree:\n%s", grouping, strings.Join(got, "\n"), strings.Join(plain, "\n"))
+		}
+	}
+
 	groups := GroupWorkItems(items, WorkGroupingDomainFeature, featuresOf, queueOf)
 	alias := groups[1].Children[0].Children[1]
 	parsed, ok := ParseWorkGroupID(alias.ID)

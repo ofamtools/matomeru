@@ -89,6 +89,10 @@ func ParseWorkGroupID(id string) (GroupNode, bool) {
 //   - queue: Queue › items, by the queue an item names itself; the rest stay
 //     beneath their parent or land in the unqueued group.
 //
+// When no item has a feature (or none is queued) the only group would be
+// the leftover one, so the items come back flat with no header: a project
+// that has not adopted features yet looks like the plain outline.
+//
 // featuresOf and queueOf report an item's own membership, not an inherited
 // one. Either may be nil.
 func GroupWorkItems(items []TreeNode, grouping string, featuresOf func(Record) []WorkFeature, queueOf func(Record) string) []GroupNode {
@@ -178,6 +182,11 @@ func groupWorkByFeature(items []TreeNode, featuresOf func(Record) []WorkFeature)
 			})
 		}
 	})
+	if len(order) == 0 {
+		// Nothing is sorted into a feature yet: a lone Unsorted header would
+		// only add a level, so the items are drawn flat, as the plain outline.
+		return unsorted.Children
+	}
 	slices.SortStableFunc(order, func(x, y *featureGroup) int { return compareWorkFeatures(x.feature, y.feature) })
 
 	var out []GroupNode
@@ -248,6 +257,10 @@ func groupWorkByQueue(items []TreeNode, queueOf func(Record) string) []GroupNode
 		}
 		return cmp.Compare(strings.ToLower(x), strings.ToLower(y))
 	})
+	if len(names) == 1 && names[0] == "" {
+		// Nothing is queued: no lone "Not queued" header, the items flat.
+		return byQueue[""].Children
+	}
 	out := make([]GroupNode, 0, len(names))
 	for _, name := range names {
 		g := *byQueue[name]
