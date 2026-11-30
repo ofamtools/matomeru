@@ -110,6 +110,7 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 		Body:       a.buildProjectSectionBody(s, ws, view.Section),
 		Hint:       "alt+v view",
 	}
+	spec.NeedsMeStrip = a.workNeedsMeStrip(ws.projectID)
 	for _, v := range workViewSpecs {
 		spec.Tabs = append(spec.Tabs, views.WorkViewTab{ID: v.ID, Label: v.Label, Extra: v.Extra})
 	}

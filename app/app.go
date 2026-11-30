@@ -953,6 +953,7 @@ func (a *App) register() {
 	a.registerReminders()
 	a.registerIdeas()
 	a.registerNeedsMe()
+	a.handle(CmdWorkLegend, a.workLegendOpen)
 	a.registerPinnedAgents()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
