@@ -44,8 +44,10 @@ const (
 )
 
 func refinerCommandSpecs() []core.CommandSpec {
-	run := spec(cmdRefinerRun, "Refine selected raw work or raw work in the current project")
-	run.Meta = map[string]any{"cli": "mtm refiner run [ID...] [--project ID]", "mcp": run.ID}
+	// run and review are record actions too, so ; on a task offers them; the
+	// palette, CLI and MCP reach them exactly as before.
+	run := recordSpec(cmdRefinerRun, "Refine selected raw work or raw work in the current project", []string{data.KindTask}, "")
+	run.Meta["cli"], run.Meta["mcp"] = "mtm refiner run [ID...] [--project ID]", run.ID
 	settle := func(id, description, cli string) core.CommandSpec {
 		cmd := recordSpec(id, description, []string{data.KindTask}, "", "editing")
 		cmd.Meta["cli"] = "mtm refiner " + cli
@@ -58,7 +60,7 @@ func refinerCommandSpecs() []core.CommandSpec {
 	commit := core.CommandSpec{ID: cmdRefinerReviewCommit, Description: "Apply pending refinement edits", Meta: map[string]any{"internal": true, "actionLog": false}}
 	return []core.CommandSpec{
 		run,
-		spec(cmdRefinerReview, "Review and edit open refinement proposals"),
+		recordSpec(cmdRefinerReview, "Review and edit open refinement proposals", []string{data.KindTask}, ""),
 		move, commit,
 		settle(cmdRefinerApprove, "Approve the selected refinement proposals", "approve ID..."),
 		queue,

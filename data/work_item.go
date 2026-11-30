@@ -1,6 +1,7 @@
 package data
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -35,6 +36,50 @@ func Readiness(rec Record) string {
 		return ReadinessIdea
 	}
 	return ReadinessRefined
+}
+
+// ReadinessCycle is the order the owner steps a task's readiness through by
+// hand. Proposed is the refiner's state and is only ever set explicitly.
+var ReadinessCycle = []string{ReadinessRefined, ReadinessRaw, ReadinessIdea}
+
+// NextReadiness returns the readiness after current in ReadinessCycle; a
+// value outside the cycle starts it over.
+func NextReadiness(current string) string {
+	i := slices.Index(ReadinessCycle, current)
+	return ReadinessCycle[(i+1)%len(ReadinessCycle)]
+}
+
+// SetTaskReadiness sets each task's readiness in one undoable change set. An
+// empty readiness steps each task to the next value in ReadinessCycle.
+func (s *Store) SetTaskReadiness(refs []core.Ref, readiness string, actor core.Actor) (*ChangeSet, error) {
+	readiness = strings.TrimSpace(readiness)
+	if readiness != "" && !slices.Contains([]string{ReadinessIdea, ReadinessRaw, ReadinessProposed, ReadinessRefined}, readiness) {
+		return nil, fmt.Errorf("data: unknown readiness %q (idea, raw, proposed, refined)", readiness)
+	}
+	return s.write(actor, "work.readiness.cycle", "set task readiness", 0, false, func(t *txn) error {
+		seen := map[core.Ref]bool{}
+		for _, ref := range refs {
+			if seen[ref] {
+				continue
+			}
+			seen[ref] = true
+			if !IsTaskRef(ref) {
+				return fmt.Errorf("data: %s is not a task", RefText(ref))
+			}
+			rec, err := s.loadRecord(t.tx, ref)
+			if err != nil {
+				return err
+			}
+			next := readiness
+			if next == "" {
+				next = NextReadiness(Readiness(*rec))
+			}
+			if err := t.patch(PatchInput{Ref: ref, Fields: map[string]any{FieldReadiness: next, FieldIdeaPromotedAt: nil}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // IsOwnerReviewed reports whether the owner has reviewed rec's finished work.
