@@ -954,6 +954,7 @@ func (a *App) register() {
 	a.registerIdeas()
 	a.registerNeedsMe()
 	a.handle(CmdWorkLegend, a.workLegendOpen)
+	a.registerWorkExtras()
 	a.registerPinnedAgents()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()

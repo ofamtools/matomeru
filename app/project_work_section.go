@@ -127,6 +127,7 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 				spec.Body.Facts = map[string]any{}
 			}
 			spec.Body.Facts["workGroup"] = row.Facts["workGroup"] == true
+			spec.Body.Facts["workExtra"] = row.Facts["workExtra"] == true
 		}
 	}
 	return views.WorkSectionView(spec)
