@@ -481,6 +481,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 	}
 
 	dotOnly := a.projectNavUnreadDotOnlyEnabled()
+	zoomed := inChildPane && a.paneZoomed() && zoomPaneSite(&activeBody)
 	return views.ProjectWorkspaceView(views.ProjectWorkspaceSpec{
 		ProjectID: ws.projectID, Title: groupName, Subtitle: strings.Join(subParts, " · "),
 		Ref: projRef, Badges: badges, NavRatio: navRatio, NavTitle: navTitle, NavMode: navMode, HideHeader: hideHeader,
@@ -497,6 +498,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 			"inChildPaneView": inChildPane,
 			"navMode":         navMode,
 		},
+		Zoomed: zoomed,
 	})
 }
 

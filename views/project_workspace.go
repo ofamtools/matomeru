@@ -129,6 +129,7 @@ type ProjectWorkspaceSpec struct {
 	NavMode       string
 	NavBadges     []ui.Badge
 	HideHeader    bool
+	Zoomed        bool  // the active body is a zoomed pane: draw it alone, without the header and the nav
 	UnreadDotOnly *bool // nil or true: color only the leading ● ball on unread nav rows; false: legacy whole-row warning tint
 	NavOptions    ProjectNavOptions
 	Ref           *core.Ref
@@ -311,6 +312,10 @@ func ProjectWorkspaceView(spec ProjectWorkspaceSpec) ui.ViewNode {
 	children := []ui.ViewNode{split}
 	if !spec.HideHeader {
 		children = []ui.ViewNode{header, split}
+	}
+	if spec.Zoomed {
+		facts["zoomed"] = true
+		children = []ui.ViewNode{contentPanel}
 	}
 
 	return ui.ViewNode{
