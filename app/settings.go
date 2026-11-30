@@ -269,6 +269,8 @@ const (
 	SetProjectNavMode                  = "ui.projectNavMode"
 	SetProjectSectionPickerNested      = "ui.projectSectionPickerNested"
 	SetOutlineCleanSlateProjectPicker  = "outline.cleanSlateProjectPicker"
+	SetActionsContextChainPicker       = "actions.contextChainPicker"
+	SetActionsContextRelationsLimit    = "actions.contextRelationsLimit"
 	SetCaptureComposeEnabled           = "ui.captureComposeEnabled"
 	SetPinnedAgentChrome               = "ui.pinnedAgentChrome"
 	SetYankDefaultFormat               = "yank.defaultFormat"
@@ -488,6 +490,8 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetProjectNavPriorityOrder, true, "order Project Portal left nav as Home, Panes, Tasks, Lanes, Pages, Documents first (off restores legacy section grouping order)"),
 		enum(SetProjectNavMode, views.ProjectNavModeSections, "Project Portal left-nav layout: sections (grouped by record type) or by-pane (panes as top-level items with pages, questions, lanes, and context grouped underneath)", views.ProjectNavModeSections, views.ProjectNavModeByPane),
 		flag(SetOutlineCleanSlateProjectPicker, true, "start the Outline clean slate (b) from a nested project picker and root it at the picked project (off: instant blank canvas)"),
+		flag(SetActionsContextChainPicker, true, "open record actions (;) on a picker of the context chain and each item's direct relations, then drill into the actions of the highlighted one (off: actions of the focused record only)"),
+		{Name: SetActionsContextRelationsLimit, Type: core.ParamInt, Default: defaultContextRelationsLimit, Description: "most direct relations listed under each context-chain item in the record actions (;) picker (1 to 50)"},
 		flag(SetProjectSectionPickerNested, true, "allow drilling down into section items inside the Project Portal g s picker (off: flat section-only picker)"),
 		flag(SetCaptureComposeEnabled, true, "enable global dictation/compose capture modal (g i / alt+c) and persistent capture log"),
 		flag(SetPinnedAgentChrome, true, "show active pinned agent indicator chip in the top chrome bar"),

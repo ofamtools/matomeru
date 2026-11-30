@@ -16,13 +16,13 @@ func TestTaskLineageRewriteBindingAndMenus(t *testing.T) {
 			t.Fatalf("palette has no %s", id)
 		}
 	}
-	d.Keys(";")
+	d.Keys(";", "l")
 	for _, id := range []string{CmdTaskRewrite, CmdTaskSplit, CmdTaskJoin} {
-		if !slices.Contains(pickerIDs(a, "record.actions"), id) {
+		if !slices.Contains(pickerIDs(a, recordActionsVerbsModalID), id) {
 			t.Fatalf("task action picker has no %s", id)
 		}
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 	d.Keys("g", "W")
 	m := a.activeLaunchForm()
 	if m == nil || m.Model().Title != "Rewrite Task" {

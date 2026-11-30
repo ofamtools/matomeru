@@ -116,20 +116,20 @@ esac
 	_ = d.Frame()
 
 	// Row 0 (ready=true): both actions visible in `;` Actions.
-	d.Keys(";")
-	ids := pickerIDs(a, "record.actions")
+	d.Keys(";", "l")
+	ids := pickerIDs(a, recordActionsVerbsModalID)
 	if !slices.Contains(ids, "w.item.purge") || !slices.Contains(ids, "w.item.hidden-when-not-ready") {
 		t.Fatalf("expected both actions on ready item, got %v", ids)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 
 	// Row 1 (ready=false): HideWhenFalse hides the second action; X refuses with expanded RefuseMessage.
-	d.Keys("j", ";")
-	ids2 := pickerIDs(a, "record.actions")
+	d.Keys("j", ";", "l")
+	ids2 := pickerIDs(a, recordActionsVerbsModalID)
 	if !slices.Contains(ids2, "w.item.purge") || slices.Contains(ids2, "w.item.hidden-when-not-ready") {
 		t.Fatalf("HideWhenFalse not respected on non-ready item: %v", ids2)
 	}
-	d.Keys("esc", "esc", "X")
+	d.Keys("esc", "esc", "esc", "esc", "X")
 	if a.Modal() == "confirm" {
 		t.Fatal("guard refusal should not open confirm modal")
 	}

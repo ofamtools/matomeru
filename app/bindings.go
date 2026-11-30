@@ -908,6 +908,7 @@ func DefaultBindings() []core.Binding {
 	out = append(out, paneSearchBindings()...)
 	out = append(out, laneBarBindings()...)
 	out = append(out, projectHomeBindings()...)
+	out = append(out, dataBindings()...)
 	out = append(out, projectPortalBindings()...)
 	out = append(out, noteDeckBindings()...)
 	out = append(out, projectTabsBindings()...)

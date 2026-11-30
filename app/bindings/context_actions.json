@@ -1,0 +1,6 @@
+[
+  {"mode": "picker", "scope": "record.actions.targets", "keys": ["l"], "command": "motion.right", "hint": "actions for ref"},
+  {"mode": "picker", "scope": "record.actions.targets", "keys": ["right"], "command": "motion.right", "hint": "actions for ref", "hidden": true},
+  {"mode": "picker", "scope": "record.actions.verbs", "keys": ["h"], "command": "motion.left", "hint": "back to refs"},
+  {"mode": "picker", "scope": "record.actions.verbs", "keys": ["left"], "command": "motion.left", "hint": "back to refs", "hidden": true}
+]

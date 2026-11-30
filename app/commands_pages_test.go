@@ -579,15 +579,15 @@ esac
 	_ = d.Frame()
 
 	// Verify `;` Actions puts df.culprit.clean at the top!
-	d.Keys(";")
-	if a.Modal() != "record.actions" {
+	d.Keys(";", "l")
+	if a.Modal() != recordActionsVerbsModalID {
 		t.Fatalf("; did not open record actions: %q", a.Modal())
 	}
-	actionIDs := pickerIDs(a, "record.actions")
+	actionIDs := pickerIDs(a, recordActionsVerbsModalID)
 	if len(actionIDs) == 0 || actionIDs[0] != "df.culprit.clean" {
 		t.Fatalf("expected %q at top of ; Actions on df.culprit, got %v", "df.culprit.clean", actionIDs)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 
 	// Row 0 is rebuildable ("go-build-cache"): X opens Wave 4 confirmation dialog.
 	d.Keys("X")
