@@ -287,15 +287,22 @@ func ComposePrompt(segmentID string, tagIDs []string, rawPrompt string, cfg Prom
 		d.Warnings = append(d.Warnings, err.Error())
 		seg, _ = cfg.Get(cmp.Or(cfg.Default, DefaultPromptSegmentID))
 	}
+	return composeSegment(seg, tagIDs, rawPrompt, cfg, profiles, true, "", d), err
+}
+
+func composeSegment(seg PromptSegment, tagIDs []string, rawPrompt string, cfg PromptSegmentCatalog, profiles AgentProfileCatalog, useDefault bool, profileID string, d ComposedDispatch) ComposedDispatch {
 	d.SegmentID = seg.ID
-	if p, ok := profiles.DefaultProfile(); ok {
-		d.Profile, d.ProfileSource = p, "default"
+	if useDefault {
+		if p, ok := profiles.DefaultProfile(); ok {
+			d.Profile, d.ProfileSource = p, "default"
+		}
 	}
 	var instructions []string
 	layers := append([]PromptSegment{seg}, resolveTags(append(slices.Clone(seg.Tags), tagIDs...), cfg, &d)...)
 	for _, layer := range layers {
 		d.selectProfile(layer, profiles)
 	}
+	d.selectProfile(PromptSegment{ID: "explicit", ProfileID: profileID}, profiles)
 	for _, layer := range layers {
 		d.applyOverrides(layer)
 		if s := strings.TrimSpace(layer.Instructions); s != "" {
@@ -310,7 +317,7 @@ func ComposePrompt(segmentID string, tagIDs []string, rawPrompt string, cfg Prom
 		lead = "" // the template places the instructions itself
 	}
 	d.Prompt = joinNonEmpty(d.Profile.PromptPrefix, lead, body, d.Profile.PromptSuffix)
-	return d, err
+	return d
 }
 
 func resolveTags(ids []string, cfg PromptSegmentCatalog, d *ComposedDispatch) []PromptSegment {
