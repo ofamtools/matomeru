@@ -538,6 +538,10 @@ func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
 	fileParam := r.URL.Query().Get("file")
 	if fileParam == "" {
 		fileParam = h.pickDefaultFile()
+		if target := h.defaultFilesURL(fileParam); target != "" {
+			http.Redirect(w, r, target, http.StatusFound)
+			return
+		}
 	}
 	if fileParam == "" {
 		h.renderIndexResponse(w, r)

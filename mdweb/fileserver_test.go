@@ -154,6 +154,41 @@ func TestFileServerAnyLocalFileMode(t *testing.T) {
 	}
 }
 
+// The start page of `mtm web serve` hands over to the file server when the
+// viewer has nothing to render.
+func TestStartPageRedirectsToFileServer(t *testing.T) {
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	writeTree(t, root, map[string]string{"index.html": "<h1>hi</h1>", "assets/a.css": "body{}"})
+
+	// `mtm web serve dir/index.html`: the default file is not Markdown.
+	h := NewHandler(Config{RootDir: root, DefaultFile: "index.html"})
+	defer h.Close()
+	rec := get(h, "/")
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/files/index.html" {
+		t.Fatalf("non-Markdown default file: status=%d location=%q", rec.Code, rec.Header().Get("Location"))
+	}
+	if rec := get(h, rec.Header().Get("Location")); rec.Code != http.StatusOK || rec.Body.String() != "<h1>hi</h1>" {
+		t.Fatalf("redirect target: status=%d body=%q", rec.Code, rec.Body.String())
+	}
+
+	// `mtm web serve dir` with no Markdown in it: the directory browser.
+	dirOnly := NewHandler(Config{RootDir: root})
+	defer dirOnly.Close()
+	rec = get(dirOnly, "/")
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/files/" {
+		t.Fatalf("directory without Markdown: status=%d location=%q", rec.Code, rec.Header().Get("Location"))
+	}
+	if rec := get(dirOnly, "/files/"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Open index.html") {
+		t.Fatalf("directory browser: status=%d", rec.Code)
+	}
+
+	// A Markdown document still opens in the viewer.
+	writeTree(t, root, map[string]string{"notes.md": "# Notes\n"})
+	if rec := get(dirOnly, "/"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Notes") {
+		t.Fatalf("directory with Markdown: status=%d", rec.Code)
+	}
+}
+
 func queryEscapePath(p string) string {
 	return strings.TrimPrefix(ViewURL("", p), "/view?file=")
 }

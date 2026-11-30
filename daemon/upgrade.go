@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -202,7 +203,7 @@ func (s *Server) execUpgrade(binary, handoffPath string, keepFiles []*os.File) {
 	}
 	s.mu.Lock()
 	unixLn := s.unixLn
-	httpSrv := s.httpSrv
+	httpSrv, tsSrv := s.httpSrv, s.tsSrv
 	s.mu.Unlock()
 	if unixLn != nil {
 		if ul, ok := unixLn.(*net.UnixListener); ok {
@@ -210,8 +211,12 @@ func (s *Server) execUpgrade(binary, handoffPath string, keepFiles []*os.File) {
 		}
 		_ = unixLn.Close()
 	}
-	if httpSrv != nil {
-		_ = httpSrv.Close()
+	// The Tailscale listener is not handed over: close it so its port is free
+	// for the upgraded daemon to bind again.
+	for _, srv := range []*http.Server{httpSrv, tsSrv} {
+		if srv != nil {
+			_ = srv.Close()
+		}
 	}
 
 	env := make([]string, 0, len(os.Environ())+1)

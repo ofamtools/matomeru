@@ -62,6 +62,24 @@ func fileServerPath(path string) (string, bool) {
 	return "", false
 }
 
+// defaultFilesURL is where the start page goes when the viewer has nothing
+// to render there: to the default file when it is not Markdown or Mermaid
+// (`mtm web serve page.html`), to the directory browser when the served root
+// holds no document the viewer found. It is "" when the viewer should answer:
+// def (the picked default document) renders, or any local file is served.
+func (h *Handler) defaultFilesURL(def string) string {
+	if h.cfg.AllowAnyLocalFile {
+		return ""
+	}
+	if def == "" {
+		return FilesURL(h.basePath, ".", true)
+	}
+	if isRenderableFile(def) {
+		return ""
+	}
+	return FilesURL(h.basePath, def, false)
+}
+
 // resolveFileTreePath maps the part of the URL after "/files" to a path on
 // disk and to the display path links are built from: the absolute path when
 // any local file may be served, the path relative to the root otherwise.

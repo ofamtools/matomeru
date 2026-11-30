@@ -211,6 +211,12 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	}()
 
 	viewURL := "http://" + ln.Addr().String() + "/"
+	if !st.IsDir() {
+		// A file the viewer does not render is opened from the file server.
+		if u := mdweb.PathURL("", cfg.DefaultFile, false); strings.HasPrefix(u, "/files/") {
+			viewURL = "http://" + ln.Addr().String() + u
+		}
+	}
 	_, _ = fmt.Fprintf(stdout, "mtm web listening on %s\nserving: %s\n", viewURL, absTarget)
 	if tailscale {
 		ip := daemon.DetectTailscaleIP()

@@ -196,3 +196,26 @@ func TestDaemonTailscaleAccessOff(t *testing.T) {
 		t.Fatalf("TailscaleURL = %q with web.tailscaleAccess off", got)
 	}
 }
+
+// An in-place upgrade does not hand the Tailscale listener over, so it must
+// be closed before exec: the upgraded daemon binds the same port again.
+func TestExecUpgradeClosesTailscaleListener(t *testing.T) {
+	srv, _ := startTailscaleDaemon(t, true)
+	addr := strings.TrimPrefix(srv.TailscaleURL(), "http://")
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatalf("dial tailscale listener before upgrade: %v", err)
+	}
+	_ = conn.Close()
+
+	execed := false
+	srv.cfg.ExecFunc = func(string, []string, []string) error { execed = true; return nil }
+	srv.execUpgrade("mtm", filepath.Join(t.TempDir(), "handoff.json"), nil)
+	if !execed {
+		t.Fatal("execUpgrade did not reach exec")
+	}
+	if conn, err := net.Dial("tcp", addr); err == nil {
+		_ = conn.Close()
+		t.Fatalf("tailscale listener %s still accepts connections after the upgrade closed it", addr)
+	}
+}
