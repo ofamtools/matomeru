@@ -56,7 +56,10 @@ func (a *App) kindOfTable(id string) string {
 	if id == workTable {
 		return a.workKind()
 	}
-	for _, sp := range spaces {
+	if props, ok := a.configuredTable(id); ok {
+		return props.Noun
+	}
+	for _, sp := range a.spaceDefs() {
 		if sp.table == id {
 			return sp.kind
 		}
@@ -217,7 +220,10 @@ func (a *App) refreshSpaceTable(id string, tbl *table.Model) *table.Model {
 	if id == railTable {
 		return a.rail()
 	}
-	for _, sp := range spaces {
+	if props, ok := a.configuredTable(id); ok {
+		return a.records(id, props.Noun)
+	}
+	for _, sp := range a.spaceDefs() {
 		if sp.table == id {
 			if kind := a.kindOfTable(id); kind != "" {
 				return a.records(id, kind)

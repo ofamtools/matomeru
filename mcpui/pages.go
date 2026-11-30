@@ -1,20 +1,12 @@
 package mcpui
 
-import "ofam.dev/ochazuke/ui"
+import (
+	"ofam.dev/matomeru/internal/config"
+	"ofam.dev/ochazuke/ui"
+)
 
 // CreatePageArgs are the arguments of ui.create_page.
-type CreatePageArgs struct {
-	Pane     string      `json:"pane,omitempty"`
-	Task     string      `json:"task,omitempty"`
-	ID       string      `json:"id,omitempty"`
-	Title    string      `json:"title"`
-	Slug     string      `json:"slug,omitempty"`
-	PageKind string      `json:"pageKind,omitempty"`
-	Pinned   bool        `json:"pinned,omitempty"`
-	BaseDir  string      `json:"baseDir,omitempty"`
-	Cwd      string      `json:"cwd,omitempty"`
-	Root     ui.ViewNode `json:"root"`
-}
+type CreatePageArgs = config.PageDefinition
 
 // UpdatePageArgs are the arguments of ui.update_page. Page is a page ID, or
 // a slug within Pane. The content is given as node, card or root; they are

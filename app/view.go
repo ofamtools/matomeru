@@ -626,6 +626,9 @@ func (a *App) spaceForTab(s core.State, tb topTabDef) ui.ViewNode {
 	if tb.dynamic {
 		return a.projectTabSpaceWithTitle(s, tb.projectID, tb.projectTitle())
 	}
+	if page, ok := a.renderDataPage(tb.id); ok {
+		return page
+	}
 	switch tb.id {
 	case SpacePanes:
 		return a.panesSpace(s)
@@ -880,7 +883,7 @@ func (a *App) showPage(ref core.Ref, focusID string) ui.ViewNode {
 }
 
 // listSpace is a space that is one noun's table beside the focused record's
-// details (Runs, Extensions).
+// details for spaces that still use the legacy definition.
 func (a *App) listSpace(sp spaceDef) ui.ViewNode {
 	schema := a.schema(sp.kind)
 	tbl := a.records(sp.table, sp.kind)
@@ -889,13 +892,13 @@ func (a *App) listSpace(sp spaceDef) ui.ViewNode {
 		Children: []ui.ViewNode{text("", "Nothing is selected.", "muted")}}
 	if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {
 		if rec, err := a.Store.Get(*row.Ref); err == nil {
-			detail = a.detail(sp, schema, *rec)
+			detail = a.detail(sp.id+".detail", schema, *rec)
 		}
 	}
 	return ui.ViewNode{ID: sp.id + ".split", Kind: ui.KindSplit, Ratio: 0.5, Gap: 1, Children: []ui.ViewNode{index, detail}}
 }
 
-func (a *App) detail(sp spaceDef, schema data.Schema, rec data.Record) ui.ViewNode {
+func (a *App) detail(id string, schema data.Schema, rec data.Record) ui.ViewNode {
 	var rows []any
 	var long []ui.ViewNode
 	for _, f := range schema.Fields {
@@ -940,14 +943,14 @@ func (a *App) detail(sp spaceDef, schema data.Schema, rec data.Record) ui.ViewNo
 			rows = append(rows, []any{views.Label(f.Name), shown})
 		}
 	}
-	props := ui.ViewNode{ID: sp.id + ".detail.props", Kind: ui.KindTable, Box: layout.Constraints{FixedH: 2 + len(rows)}, Props: map[string]any{
+	props := ui.ViewNode{ID: id + ".props", Kind: ui.KindTable, Box: layout.Constraints{FixedH: 2 + len(rows)}, Props: map[string]any{
 		"columns": []any{map[string]any{"key": "field", "title": "Field", "width": 14}, map[string]any{"key": "value", "title": "Value"}},
 		"rows":    rows,
 	}}
 	body := append([]ui.ViewNode{props}, long...)
-	return ui.ViewNode{ID: sp.id + ".detail", Kind: ui.KindPanel, Border: true, Title: views.Title(schema, rec),
+	return ui.ViewNode{ID: id, Kind: ui.KindPanel, Border: true, Title: views.Title(schema, rec),
 		Badges:   views.StatusBadges(schema, rec),
-		Children: []ui.ViewNode{{ID: sp.id + ".detail.scroll", Kind: ui.KindScroll, Props: map[string]any{"scrollKey": data.RefText(rec.Ref())}, Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: body}}}}}
+		Children: []ui.ViewNode{{ID: id + ".scroll", Kind: ui.KindScroll, Props: map[string]any{"scrollKey": data.RefText(rec.Ref())}, Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: body}}}}}
 }
 
 // --- overlays -------------------------------------------------------------------

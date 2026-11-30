@@ -95,8 +95,10 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/data", ochazuke + "/ui"},
 		forbidDeps: noTea,
 	},
+	mod + "/defaults/pages": {},
 	mod + "/internal/config": {
-		allow: []string{mod + "/data", ochazuke + "/config", ochazuke + "/core"},
+		allow:      []string{mod + "/data", mod + "/defaults/pages", ochazuke + "/config", ochazuke + "/core", ochazuke + "/ui"},
+		forbidDeps: noTea,
 	},
 	// MCP Open UI: ViewNode data over the store.
 	mod + "/mcpui": {
@@ -121,7 +123,7 @@ var policies = map[string]policy{
 	// catalog's views are ViewNode data, so ext reads ui's types; it draws
 	// nothing and stays free of Bubble Tea.
 	mod + "/ext": {
-		allow:      []string{mod + "/data", mod + "/runs", mod + "/actions", ochazuke + "/core", ochazuke + "/ui"},
+		allow:      []string{mod + "/data", mod + "/runs", mod + "/actions", mod + "/internal/config", ochazuke + "/core", ochazuke + "/ui"},
 		forbidDeps: noTea,
 	},
 	// File handlers: rules as data and the matching of a target to them.
