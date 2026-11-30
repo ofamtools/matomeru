@@ -26,6 +26,10 @@ func (a *App) pushModal(s core.State, m modal.Modal) core.State {
 	if a.modals == nil {
 		a.modals = modal.NewStack()
 	}
+	if a.modals.Empty() {
+		origin := s
+		a.modalOrigin = &origin
+	}
 	return a.modals.Push(s, m)
 }
 

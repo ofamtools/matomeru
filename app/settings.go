@@ -271,6 +271,7 @@ const (
 	SetRepoAutoHarvestPanes            = "repo.autoHarvestPanes"
 	SetRichAddToQueue                  = "ui.richAddToQueue"
 	SetPaletteRunRow                   = "ui.palette.runRow"
+	SetRefPickerFromHere               = "ui.refPicker.fromHere"
 	SetTOCStyle                        = "panes.tocStyle"
 	SetSearchHighlight                 = "ui.searchHighlight"
 	SetOutlineAutoSuggest              = "outline.autoSuggest"
@@ -502,6 +503,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetRepoAutoHarvestPanes, true, "automatically register git repositories discovered from pane working directories"),
 		flag(SetRichAddToQueue, true, "open the named-queue picker (Add / Add & Start / Add with Preset) when adding a task to the queue (off: instant enqueue to default queue)"),
 		flag(SetPaletteRunRow, true, "show a Run row under the command palette's arguments: enter on a field picks or edits it, enter on Run runs the command (off: no Run row; ctrl+s or ctrl+enter runs)"),
+		flag(SetRefPickerFromHere, true, "list the focused record, the selection and the focused record's refs first in record pickers, badged \"from here\" (off: one flat list)"),
 		enum(SetTOCStyle, views.TOCStyleAuto, "pane Pages TOC style: auto (follows panes.compactTOC), compact (1-line rows), tight (compact bordered cards), or spacious (full bordered cards)", views.TOCStyleAuto, views.TOCStyleCompact, views.TOCStyleTight, views.TOCStyleSpacious),
 		flag(SetSearchHighlight, true, "highlight matching spans inline during non-destructive in-page search (\\)"),
 		flag(SetOutlineAutoSuggest, true, "suggest existing outline items while typing new items (re-anchors clean-slate top-level items to existing projects)"),
