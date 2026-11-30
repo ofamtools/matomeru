@@ -28,35 +28,6 @@ var MsgKinds = []string{MsgKindRequest, MsgKindReport, MsgKindBlocked, MsgKindRe
 
 const messageSubjectMaxRunes = 72
 
-func messageSchema() Schema {
-	return Schema{
-		Kind:         KindMessage,
-		Title:        "Message",
-		Plural:       "Messages",
-		SummaryField: "subject",
-		Fields: []FieldSpec{
-			str("subject", "one-line subject; derived from body when omitted"),
-			strFmt("body", "message body", ShowFormatMarkdown),
-			{Name: "msgKind", Type: core.ParamString, Enum: MsgKinds, Default: MsgKindNote, Description: "request, report, blocked, review_request, approved, rejected or note"},
-			refTo("fromPane", KindPane, "sending pane (empty when sent by a person or script)"),
-			refTo("toPane", KindPane, "recipient pane"),
-			refTo("lane", KindLane, "lane the message is about"),
-			str("thread", "thread key; replies share it (empty = this message starts a thread)"),
-			{Name: "artifacts", Type: core.ParamList, ShowFormat: ShowFormatList, Description: "paths, URLs or kind:id references the message points at"},
-			str("readAt", "when the recipient acknowledged the message (RFC 3339; empty = unread)"),
-		},
-		DefaultColumns: []string{"subject", "msgKind", "fromPane", "toPane", "lane", "readAt"},
-		Relations:      universalRelations(),
-		FactFields:     []string{"msgKind"},
-		BadgeRules: []BadgeRule{
-			{When: `fields.msgKind == "blocked"`, Text: "blocked", Tone: "error"},
-			{When: `fields.msgKind == "review_request"`, Text: "review", Tone: "accent"},
-			{When: `fields.msgKind == "approved"`, Text: "approved", Tone: "success"},
-			{When: `fields.msgKind == "rejected"`, Text: "rejected", Tone: "error"},
-		},
-	}
-}
-
 // MessageInput describes one mailbox message to send.
 type MessageInput struct {
 	From      string   `json:"from,omitempty"`

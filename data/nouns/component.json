@@ -1,0 +1,83 @@
+{
+  "kind": "component",
+  "title": "Component",
+  "plural": "Components",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "component id (table, tree, form, picker, ...)"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "what the component draws"
+    },
+    {
+      "name": "traits",
+      "type": "list",
+      "description": "traits the component carries"
+    },
+    {
+      "name": "facts",
+      "type": "list",
+      "description": "Facts the component exposes"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "traits",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "icon": "▦",
+  "position": 340
+}

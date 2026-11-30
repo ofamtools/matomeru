@@ -1,0 +1,82 @@
+{
+  "kind": "triage.rule",
+  "title": "Triage rule",
+  "plural": "Triage rules",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "what the rule is for"
+    },
+    {
+      "name": "when",
+      "type": "string",
+      "description": "expression over the signal's fields: source == \"github\" && author == \"dependabot[bot]\"",
+      "showFormat": "code"
+    },
+    {
+      "name": "action",
+      "type": "string",
+      "default": "mark_noise",
+      "enum": [
+        "mark_noise",
+        "mark_actionable",
+        "snooze",
+        "tag",
+        "relate_task"
+      ],
+      "description": "what to do with a signal the rule matches"
+    },
+    {
+      "name": "actionValue",
+      "type": "string",
+      "description": "the tag to add, the task ID to relate, or how long to snooze (24h)"
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "default": 0,
+      "description": "rules run from the highest priority to the lowest"
+    },
+    {
+      "name": "enabled",
+      "type": "bool",
+      "default": true,
+      "description": "a rule that is off is kept and never runs"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "when",
+    "action",
+    "actionValue",
+    "priority",
+    "enabled"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 120
+}

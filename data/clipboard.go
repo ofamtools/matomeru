@@ -37,35 +37,6 @@ var (
 
 const fieldCopiedAt = "copiedAt"
 
-func clipSchema() Schema {
-	return Schema{
-		Kind:         KindClip,
-		Title:        "Clip",
-		Plural:       "Clips",
-		SummaryField: "title",
-		Fields: []FieldSpec{
-			str("title", "one-line label; derived from content when omitted"),
-			strFmt("content", "the text, path, URL, code or reference that is copied", ShowFormatMarkdown),
-			{Name: "clipKind", Type: core.ParamString, Enum: ClipKinds, Default: ClipKindText, Description: "text, path, url, code or ref"},
-			{Name: "authorKind", Type: core.ParamString, Enum: ClipAuthorKinds, Default: ClipAuthorOwner, Description: "who shared the clip: owner or agent"},
-			refTo("fromPane", KindPane, "pane the clip was shared from"),
-			refTo("project", KindTask, "project the clip belongs to"),
-			str(fieldCopiedAt, "when the clip was last copied to a clipboard (RFC 3339)"),
-		},
-		DefaultColumns: []string{"title", "clipKind", "authorKind", "fromPane", "project", fieldCopiedAt},
-		Relations:      universalRelations(),
-		FactFields:     []string{"clipKind", "authorKind"},
-		BadgeRules: []BadgeRule{
-			{When: `fields.authorKind == "agent"`, Text: "agent", Tone: "accent"},
-			{When: `fields.authorKind == "owner"`, Text: "owner", Tone: "muted"},
-			{When: `fields.clipKind == "path"`, Text: "path", Tone: "info"},
-			{When: `fields.clipKind == "url"`, Text: "url", Tone: "info"},
-			{When: `fields.clipKind == "code"`, Text: "code", Tone: "warning"},
-			{When: `fields.clipKind == "ref"`, Text: "ref", Tone: "success"},
-		},
-	}
-}
-
 // ClipInput describes one clip to put on the shared clipboard.
 type ClipInput struct {
 	Title      string `json:"title,omitempty"`

@@ -1,0 +1,184 @@
+{
+  "kind": "capture",
+  "title": "Capture",
+  "plural": "Captures",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "short title derived from the captured text"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "captured dictation or composed prompt text",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "captureStatus",
+      "type": "string",
+      "default": "captured",
+      "enum": [
+        "captured",
+        "sent",
+        "draft",
+        "failed",
+        "archived"
+      ],
+      "description": "delivery lifecycle of this capture (captured, sent, draft, failed, archived)"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "default": "compose",
+      "enum": [
+        "compose",
+        "dictation"
+      ],
+      "description": "how the capture was entered (compose or dictation)"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "target agent pane the capture was sent to"
+    },
+    {
+      "name": "project",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "active project when captured"
+    },
+    {
+      "name": "sentAt",
+      "type": "string",
+      "description": "when the capture was last sent to an agent pane (RFC 3339)"
+    },
+    {
+      "name": "error",
+      "type": "string",
+      "description": "delivery error detail when captureStatus is failed"
+    },
+    {
+      "name": "attachments",
+      "type": "list",
+      "description": "attached files, images, URLs, or context references",
+      "showFormat": "list"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "captureStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "captured",
+          "label": "Captured",
+          "tone": "accent",
+          "rowTone": "row.active",
+          "icon": "●",
+          "iconTone": "accent",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "sent",
+          "label": "Sent",
+          "tone": "state.done",
+          "rowTone": "row.dim",
+          "icon": "↗",
+          "iconTone": "state.done",
+          "position": 1,
+          "ends": true
+        },
+        {
+          "name": "draft",
+          "label": "Draft",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "muted",
+          "position": 2,
+          "open": true
+        },
+        {
+          "name": "failed",
+          "label": "Failed",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "✕",
+          "iconTone": "state.errored",
+          "position": 3,
+          "open": true
+        },
+        {
+          "name": "archived",
+          "label": "Archived",
+          "tone": "muted",
+          "rowTone": "row.dim",
+          "icon": "·",
+          "iconTone": "muted",
+          "position": 4,
+          "ends": true,
+          "archives": true
+        }
+      ],
+      "default": "captured",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "captureStatus",
+    "pane",
+    "project",
+    "source",
+    "sentAt"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 190,
+  "factFields": [
+    "captureStatus",
+    "source"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.source == \"dictation\"",
+      "text": "dictation",
+      "tone": "info"
+    },
+    {
+      "when": "fields.captureStatus == \"failed\"",
+      "text": "failed",
+      "tone": "error"
+    }
+  ]
+}

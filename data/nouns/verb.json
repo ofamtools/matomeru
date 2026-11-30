@@ -1,0 +1,106 @@
+{
+  "kind": "verb",
+  "title": "Verb",
+  "plural": "Verbs",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "required": true,
+      "description": "command id (noun.verb), the name bindings, the palette, CLI and MCP call it by"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "short display name"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the verb does"
+    },
+    {
+      "name": "category",
+      "type": "string",
+      "description": "verb group (navigation, lifecycle, inspection, configuration, ...)"
+    },
+    {
+      "name": "noun",
+      "type": "ref",
+      "refKinds": [
+        "noun"
+      ],
+      "description": "noun the verb acts on"
+    },
+    {
+      "name": "cli",
+      "type": "string",
+      "description": "CLI spelling"
+    },
+    {
+      "name": "mcp",
+      "type": "string",
+      "description": "MCP tool name"
+    },
+    {
+      "name": "composedOf",
+      "type": "list",
+      "description": "atomic actions a composed verb runs, in order"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "id",
+    "noun",
+    "category",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "id",
+  "icon": "▸",
+  "position": 310
+}

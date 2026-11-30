@@ -1,0 +1,117 @@
+{
+  "kind": "note",
+  "title": "Note",
+  "plural": "Notes",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "note title"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "the note",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "filePath",
+      "type": "path",
+      "description": "file on disk",
+      "contentFile": true
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the note belongs to"
+    },
+    {
+      "name": "authorKind",
+      "type": "string",
+      "default": "owner",
+      "enum": [
+        "owner",
+        "agent",
+        "system"
+      ],
+      "description": "who authored the note"
+    },
+    {
+      "name": "authorLabel",
+      "type": "string",
+      "description": "display name of the note author"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane the note was written from"
+    },
+    {
+      "name": "readAt",
+      "type": "string",
+      "description": "when the owner read the note (RFC 3339)"
+    },
+    {
+      "name": "attachments",
+      "type": "list",
+      "description": "attached files, images, URLs, or context references",
+      "showFormat": "list"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "body",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "About",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 60,
+  "factFields": [
+    "authorKind"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.authorKind == \"agent\"",
+      "text": "agent",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.authorKind == \"system\"",
+      "text": "system",
+      "tone": "muted"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "kind": "extension",
+  "title": "Extension",
+  "plural": "Extensions",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "extension name"
+    },
+    {
+      "name": "binary",
+      "type": "string",
+      "description": "binary that serves the extension"
+    },
+    {
+      "name": "runStatus",
+      "type": "string",
+      "default": "offline",
+      "enum": [
+        "healthy",
+        "degraded",
+        "offline",
+        "available"
+      ],
+      "description": "observed health"
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "what the extension adds",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "capabilities",
+      "type": "list",
+      "description": "what the extension can do (nouns, pages, MCP tools)",
+      "showFormat": "list"
+    },
+    {
+      "name": "commands",
+      "type": "list",
+      "description": "extension-specific commands, such as setup",
+      "showFormat": "list"
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "description": "version the binary reports"
+    },
+    {
+      "name": "installPkg",
+      "type": "string",
+      "description": "Go module package for go install"
+    },
+    {
+      "name": "category",
+      "type": "string",
+      "description": "catalog group: core or optional"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "runStatus",
+      "title": "Health",
+      "values": [
+        {
+          "name": "healthy",
+          "label": "Healthy",
+          "tone": "state.done",
+          "rowTone": "row.active",
+          "icon": "●",
+          "iconTone": "state.done",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "degraded",
+          "label": "Degraded",
+          "tone": "warning",
+          "rowTone": "row.attention",
+          "icon": "◐",
+          "iconTone": "warning",
+          "position": 1,
+          "open": true
+        },
+        {
+          "name": "offline",
+          "label": "Offline",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "muted",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "available",
+          "label": "Available",
+          "tone": "accent",
+          "rowTone": "row.muted",
+          "icon": "↓",
+          "iconTone": "accent",
+          "position": 3,
+          "open": true
+        }
+      ],
+      "default": "offline",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "runStatus",
+    "binary",
+    "summary"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "position": 100,
+  "uniqueFields": [
+    "name"
+  ]
+}

@@ -4,8 +4,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-
-	"ofam.dev/ochazuke/core"
 )
 
 // Named-queue vocabulary shared by tasks, lanes, panes and queue records.
@@ -33,41 +31,6 @@ const (
 
 // WatchModes lists the watch cadences in display order.
 var WatchModes = []string{WatchModeOnDone, WatchModeSchedule, WatchModeManual}
-
-func queueSchema() Schema {
-	return Schema{
-		// A queue is a named line of agent work: tasks and lanes join it by
-		// queueName (or the queue ref), and agent panes watch it.
-		Kind: KindQueue, Title: "Queue", Plural: "Queues", SummaryField: "title",
-		Fields: append([]FieldSpec{
-			{Name: "title", Type: core.ParamString, Required: true, Description: "queue name; tasks and lanes join it by this name"},
-			strFmt("description", "what the queue is for", ShowFormatMarkdown),
-			refTo("project", KindTask, "project (root task) the queue belongs to; empty is shared by every project"),
-			str("defaultHarness", "agent harness a new agent started for this queue runs"),
-			{Name: "defaultCwd", Type: core.ParamPath, Description: "working directory a new agent started for this queue opens in"},
-			{Name: FieldWatchMode, Type: core.ParamString, Enum: WatchModes, Default: WatchModeManual, Description: "default cadence for agents watching the queue: on_done, schedule, or manual"},
-			{Name: FieldWatchIntervalSec, Type: core.ParamInt, Default: DefaultWatchIntervalSec, Description: "seconds between polls for schedule watchers"},
-			{Name: "orchestratorDefault", Type: core.ParamBool, Default: false, Description: "new agents for this queue start as orchestrators by default"},
-			{Name: "includeContextDefault", Type: core.ParamBool, Default: true, Description: "dispatch prompts include the project's default and official context by default"},
-		}, queueAgentFields()...),
-		DefaultColumns: []string{"title", "project", FieldWatchMode, "defaultHarness", "defaultCwd"},
-		Relations: universalRelations(
-			RelationSpec{Kind: RelClaim, Title: "Worked by", TargetKinds: []string{KindPane}, Direction: DirectionOutgoing},
-		),
-	}
-}
-
-// queueNameField and queueRefField put a task or a lane in a named queue.
-func queueNameField() FieldSpec {
-	// No schema default: a record that names no queue is in DefaultQueueName
-	// on read (NormalizeQueueName), so only records that were put in a queue
-	// carry the field.
-	return FieldSpec{Name: FieldQueueName, Type: core.ParamString, Description: `named agent queue this belongs to; empty is "default"`}
-}
-
-func queueRefField() FieldSpec {
-	return refTo(FieldQueue, KindQueue, "named queue record this belongs to; wins over queueName")
-}
 
 // NormalizeQueueName trims name and maps empty to DefaultQueueName.
 func NormalizeQueueName(name string) string {

@@ -1,0 +1,83 @@
+{
+  "kind": "trait",
+  "title": "Trait",
+  "plural": "Traits",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "trait id (filter, motion, fold, select, ...)"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "behaviour the trait adds to a component"
+    },
+    {
+      "name": "verbs",
+      "type": "list",
+      "description": "verbs the trait contributes"
+    },
+    {
+      "name": "facts",
+      "type": "list",
+      "description": "Facts the trait exposes to bindings"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "description",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "icon": "⚑",
+  "position": 330
+}

@@ -582,7 +582,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check(": inspect actions lists every action with its keys", a.Modal() == "inspect" && a.Mode() == ModeInspect && k.has("Inspect actions", unboundBadge, "a inspect.bind"))
 	k.keep("Actions inspector")
 	k.Keys("esc", "esc", "g", "n", "/")
-	k.Type("modes")
+	k.Type("inspect modes")
 	k.Keys("enter")
 	k.check("g n lists the modes too", a.Modal() == "inspect" && k.has("Inspect modes", "passthrough", "base normal"))
 	k.Keys("esc", "esc", "g", "n", "/")

@@ -1,0 +1,167 @@
+{
+  "kind": "schedule.occurrence",
+  "title": "Occurrence",
+  "plural": "Occurrences",
+  "fields": [
+    {
+      "name": "schedule",
+      "type": "ref",
+      "refKinds": [
+        "schedule"
+      ],
+      "description": "schedule this is one due time of"
+    },
+    {
+      "name": "dueAt",
+      "type": "string",
+      "description": "when it was due (RFC 3339)"
+    },
+    {
+      "name": "dueDate",
+      "type": "string",
+      "description": "local calendar day YYYY-MM-DD for daily check-off history and nightly reset"
+    },
+    {
+      "name": "outcomeStatus",
+      "type": "string",
+      "default": "pending",
+      "enum": [
+        "pending",
+        "done",
+        "skipped",
+        "failed"
+      ],
+      "description": "what came of it"
+    },
+    {
+      "name": "checkedAt",
+      "type": "string",
+      "description": "when the outcome was recorded (RFC 3339)"
+    },
+    {
+      "name": "checkOff",
+      "type": "bool",
+      "default": false,
+      "description": "true when this occurrence records a daily habit check-off"
+    },
+    {
+      "name": "ackRequired",
+      "type": "bool",
+      "default": false,
+      "description": "true while a persistent notification awaits owner acknowledgement"
+    },
+    {
+      "name": "acknowledgedAt",
+      "type": "string",
+      "description": "when the owner acknowledged this notification (RFC 3339)"
+    },
+    {
+      "name": "notifiedAt",
+      "type": "string",
+      "description": "when the notification was fired (RFC 3339)"
+    },
+    {
+      "name": "ttlSeconds",
+      "type": "int",
+      "default": 30,
+      "description": "temporary notification TTL in seconds"
+    },
+    {
+      "name": "notifyChannel",
+      "type": "string",
+      "enum": [
+        "both",
+        "mtm",
+        "os",
+        "none"
+      ],
+      "description": "delivery channel used when this occurrence fired"
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "description": "notification message snapshot"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "outcomeStatus",
+      "title": "Outcome",
+      "values": [
+        {
+          "name": "pending",
+          "label": "Pending",
+          "tone": "warning",
+          "rowTone": "row.attention",
+          "icon": "○",
+          "iconTone": "warning",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 1,
+          "ends": true
+        },
+        {
+          "name": "skipped",
+          "label": "Skipped",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "–",
+          "iconTone": "muted",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "failed",
+          "label": "Failed",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "✕",
+          "iconTone": "state.errored",
+          "position": 3,
+          "ends": true
+        }
+      ],
+      "default": "pending",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "dueAt",
+    "outcomeStatus",
+    "checkedAt",
+    "schedule"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "dueAt",
+  "position": 80
+}

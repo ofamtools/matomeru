@@ -1,0 +1,151 @@
+{
+  "kind": "signal",
+  "title": "Signal",
+  "plural": "Signals",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "what happened"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where it came from: github, slack, ci, mail"
+    },
+    {
+      "name": "eventKind",
+      "type": "string",
+      "description": "what kind of event it is: mention, review_request, failure"
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "description": "who or what caused it"
+    },
+    {
+      "name": "container",
+      "type": "string",
+      "description": "where it happened: a repository, a channel, a thread"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "the text of the event",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "description": "link to the event"
+    },
+    {
+      "name": "occurredAt",
+      "type": "string",
+      "description": "when it happened (RFC 3339)"
+    },
+    {
+      "name": "triageState",
+      "type": "string",
+      "default": "unreviewed",
+      "enum": [
+        "unreviewed",
+        "actionable",
+        "noise",
+        "done"
+      ],
+      "description": "where the signal stands in triage"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the signal belongs to"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "triageState",
+      "title": "Triage",
+      "values": [
+        {
+          "name": "unreviewed",
+          "label": "Unreviewed",
+          "tone": "warning",
+          "rowTone": "row.attention",
+          "icon": "●",
+          "iconTone": "warning",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "actionable",
+          "label": "Actionable",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 1,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "noise",
+          "label": "Noise",
+          "tone": "muted",
+          "rowTone": "row.dim",
+          "icon": "·",
+          "iconTone": "muted",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 3,
+          "ends": true
+        }
+      ],
+      "default": "unreviewed",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "source",
+    "author",
+    "triageState",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 110
+}

@@ -1,0 +1,167 @@
+{
+  "kind": "context",
+  "title": "Context",
+  "plural": "Context",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "display label"
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "required": true,
+      "description": "URL, PR reference, file path, or code snippet",
+      "showFormat": "text"
+    },
+    {
+      "name": "contextKind",
+      "type": "string",
+      "default": "url",
+      "enum": [
+        "url",
+        "pr",
+        "file",
+        "doc",
+        "gdoc",
+        "sheet",
+        "code"
+      ],
+      "description": "kind of context item"
+    },
+    {
+      "name": "language",
+      "type": "string",
+      "description": "language tag for code blocks/snippets"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "default": "response",
+      "enum": [
+        "prompt",
+        "response",
+        "screen",
+        "tool",
+        "curated"
+      ],
+      "description": "where the context item came from"
+    },
+    {
+      "name": "official",
+      "type": "bool",
+      "default": false,
+      "description": "curated official project context automatically included for agents"
+    },
+    {
+      "name": "pinned",
+      "type": "bool",
+      "default": false,
+      "description": "pinned for quick access on the Project Page"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "why this context item matters to agents and humans",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "line",
+      "type": "int",
+      "description": "optional 1-based line number"
+    },
+    {
+      "name": "col",
+      "type": "int",
+      "description": "optional 1-based column number"
+    },
+    {
+      "name": "canonKey",
+      "type": "string",
+      "description": "canonical deduplication key"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane where the context item appeared"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the context item belongs to"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "contextKind",
+    "value",
+    "pane",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 150,
+  "factFields": [
+    "official",
+    "pinned",
+    "contextKind",
+    "source"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.official == true",
+      "text": "official · auto",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.pinned == true && fields.official != true",
+      "text": "pinned",
+      "tone": "info"
+    },
+    {
+      "when": "fields.contextKind == \"gdoc\"",
+      "text": "gdoc",
+      "tone": "info"
+    },
+    {
+      "when": "fields.contextKind == \"sheet\"",
+      "text": "sheet",
+      "tone": "success"
+    },
+    {
+      "when": "fields.contextKind == \"code\"",
+      "text": "code",
+      "tone": "accent"
+    }
+  ]
+}

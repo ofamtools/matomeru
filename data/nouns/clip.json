@@ -1,0 +1,131 @@
+{
+  "kind": "clip",
+  "title": "Clip",
+  "plural": "Clips",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "one-line label; derived from content when omitted"
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "description": "the text, path, URL, code or reference that is copied",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "clipKind",
+      "type": "string",
+      "default": "text",
+      "enum": [
+        "text",
+        "path",
+        "url",
+        "code",
+        "ref"
+      ],
+      "description": "text, path, url, code or ref"
+    },
+    {
+      "name": "authorKind",
+      "type": "string",
+      "default": "owner",
+      "enum": [
+        "owner",
+        "agent"
+      ],
+      "description": "who shared the clip: owner or agent"
+    },
+    {
+      "name": "fromPane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane the clip was shared from"
+    },
+    {
+      "name": "project",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "project the clip belongs to"
+    },
+    {
+      "name": "copiedAt",
+      "type": "string",
+      "description": "when the clip was last copied to a clipboard (RFC 3339)"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "clipKind",
+    "authorKind",
+    "fromPane",
+    "project",
+    "copiedAt"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 210,
+  "factFields": [
+    "clipKind",
+    "authorKind"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.authorKind == \"agent\"",
+      "text": "agent",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.authorKind == \"owner\"",
+      "text": "owner",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.clipKind == \"path\"",
+      "text": "path",
+      "tone": "info"
+    },
+    {
+      "when": "fields.clipKind == \"url\"",
+      "text": "url",
+      "tone": "info"
+    },
+    {
+      "when": "fields.clipKind == \"code\"",
+      "text": "code",
+      "tone": "warning"
+    },
+    {
+      "when": "fields.clipKind == \"ref\"",
+      "text": "ref",
+      "tone": "success"
+    }
+  ]
+}

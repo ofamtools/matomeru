@@ -1,0 +1,99 @@
+{
+  "kind": "setting",
+  "title": "Setting",
+  "plural": "Settings",
+  "fields": [
+    {
+      "name": "key",
+      "type": "string",
+      "required": true,
+      "description": "setting key in settings.json"
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "description": "value type"
+    },
+    {
+      "name": "default",
+      "type": "string",
+      "description": "built-in default value"
+    },
+    {
+      "name": "enum",
+      "type": "list",
+      "description": "allowed values of an enum setting"
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "description": "effective value"
+    },
+    {
+      "name": "group",
+      "type": "string",
+      "description": "Settings page group"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the setting changes"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "key",
+    "value",
+    "default",
+    "group",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "key",
+  "icon": "⚙",
+  "position": 350
+}

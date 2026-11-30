@@ -1,0 +1,131 @@
+{
+  "kind": "concept",
+  "title": "Concept",
+  "plural": "Concepts",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "name of the concept"
+    },
+    {
+      "name": "conceptKind",
+      "type": "string",
+      "default": "feature",
+      "enum": [
+        "page",
+        "noun",
+        "verb",
+        "view",
+        "feature",
+        "prop",
+        "binding",
+        "setting",
+        "workflow"
+      ],
+      "description": "what the concept describes or suggests"
+    },
+    {
+      "name": "targetKind",
+      "type": "string",
+      "description": "optional key of the concept's target"
+    },
+    {
+      "name": "conceptStatus",
+      "type": "string",
+      "default": "idea",
+      "enum": [
+        "idea",
+        "proposed",
+        "active",
+        "implemented",
+        "retired"
+      ],
+      "description": "where the concept stands"
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "short description of the concept"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "details of the concept",
+      "showFormat": "markdown"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "conceptStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "idea",
+          "label": "Idea",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "proposed",
+          "label": "Proposed",
+          "position": 1,
+          "open": true
+        },
+        {
+          "name": "active",
+          "label": "Active",
+          "position": 2,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "implemented",
+          "label": "Implemented",
+          "position": 3,
+          "ends": true
+        },
+        {
+          "name": "retired",
+          "label": "Retired",
+          "position": 4,
+          "ends": true
+        }
+      ],
+      "default": "idea"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "conceptKind",
+    "conceptStatus",
+    "targetKind",
+    "summary"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 160
+}

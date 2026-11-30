@@ -1,0 +1,114 @@
+{
+  "kind": "noun",
+  "title": "Noun",
+  "plural": "Nouns",
+  "fields": [
+    {
+      "name": "kind",
+      "type": "string",
+      "required": true,
+      "description": "the noun's kind, its key in every ref (task, lane, noun)"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "singular display name"
+    },
+    {
+      "name": "plural",
+      "type": "string",
+      "description": "plural display name"
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "glyph every presentation form starts from"
+    },
+    {
+      "name": "summaryField",
+      "type": "string",
+      "description": "field that titles a record"
+    },
+    {
+      "name": "position",
+      "type": "int",
+      "description": "order among the nouns, lowest first"
+    },
+    {
+      "name": "fields",
+      "type": "list",
+      "description": "the noun's fields, each a field definition"
+    },
+    {
+      "name": "statusColumns",
+      "type": "list",
+      "description": "the noun's status columns and their values"
+    },
+    {
+      "name": "relations",
+      "type": "list",
+      "description": "relation sections the noun shows"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "what the noun is for"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "kind",
+    "title",
+    "plural",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "kind",
+  "icon": "◇",
+  "position": 300
+}

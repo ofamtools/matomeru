@@ -1,0 +1,181 @@
+{
+  "kind": "run",
+  "title": "Run",
+  "plural": "Runs",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "label"
+    },
+    {
+      "name": "command",
+      "type": "string",
+      "description": "command line",
+      "showFormat": "code"
+    },
+    {
+      "name": "cwd",
+      "type": "path",
+      "description": "working directory"
+    },
+    {
+      "name": "runStatus",
+      "type": "string",
+      "default": "queued",
+      "enum": [
+        "queued",
+        "running",
+        "done",
+        "failed",
+        "cancelled"
+      ],
+      "description": "observed job state"
+    },
+    {
+      "name": "exitCode",
+      "type": "int",
+      "description": "exit status"
+    },
+    {
+      "name": "output",
+      "type": "string",
+      "description": "captured output",
+      "showFormat": "code"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the run belongs to"
+    },
+    {
+      "name": "args",
+      "type": "list",
+      "description": "argv the run executed directly, when it did not run under a shell",
+      "showFormat": "list"
+    },
+    {
+      "name": "startedAt",
+      "type": "string",
+      "description": "when the run started (RFC 3339)"
+    },
+    {
+      "name": "finishedAt",
+      "type": "string",
+      "description": "when the run ended (RFC 3339)"
+    },
+    {
+      "name": "durationMs",
+      "type": "int",
+      "description": "how long the run took, in milliseconds"
+    },
+    {
+      "name": "outputTruncated",
+      "type": "bool",
+      "description": "only the tail of the output is kept"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "runStatus",
+      "title": "State",
+      "values": [
+        {
+          "name": "queued",
+          "label": "Queued",
+          "tone": "state.planned",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "state.planned",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "running",
+          "label": "Running",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 1,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "failed",
+          "label": "Failed",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "✕",
+          "iconTone": "state.errored",
+          "position": 3,
+          "ends": true
+        },
+        {
+          "name": "cancelled",
+          "label": "Cancelled",
+          "tone": "state.cancelled",
+          "rowTone": "row.cancelled",
+          "icon": "✕",
+          "iconTone": "state.cancelled",
+          "position": 4,
+          "ends": true
+        }
+      ],
+      "default": "queued",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "runStatus",
+    "exitCode",
+    "command",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 90,
+  "styleRules": [
+    {
+      "when": "fields.exitCode != 0 && fields.exitCode != null",
+      "target": "exitCode",
+      "tone": "error"
+    }
+  ]
+}

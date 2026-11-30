@@ -1,0 +1,110 @@
+{
+  "kind": "binding",
+  "title": "Binding",
+  "plural": "Bindings",
+  "fields": [
+    {
+      "name": "key",
+      "type": "string",
+      "required": true,
+      "description": "key or key sequence"
+    },
+    {
+      "name": "verb",
+      "type": "ref",
+      "refKinds": [
+        "verb"
+      ],
+      "description": "verb the key runs"
+    },
+    {
+      "name": "mode",
+      "type": "ref",
+      "refKinds": [
+        "mode"
+      ],
+      "description": "mode the binding is active in"
+    },
+    {
+      "name": "scope",
+      "type": "string",
+      "description": "scope the key works in"
+    },
+    {
+      "name": "when",
+      "type": "string",
+      "description": "guard expression over Facts"
+    },
+    {
+      "name": "args",
+      "type": "object",
+      "description": "arguments passed to the verb"
+    },
+    {
+      "name": "hint",
+      "type": "string",
+      "description": "short label shown in key hints"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "hint text shown in help and the footer"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "key",
+    "verb",
+    "mode",
+    "when",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "key",
+  "icon": "⌨",
+  "position": 320
+}

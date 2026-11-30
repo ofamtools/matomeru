@@ -1,0 +1,131 @@
+{
+  "kind": "message",
+  "title": "Message",
+  "plural": "Messages",
+  "fields": [
+    {
+      "name": "subject",
+      "type": "string",
+      "description": "one-line subject; derived from body when omitted"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "message body",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "msgKind",
+      "type": "string",
+      "default": "note",
+      "enum": [
+        "request",
+        "report",
+        "blocked",
+        "review_request",
+        "approved",
+        "rejected",
+        "note"
+      ],
+      "description": "request, report, blocked, review_request, approved, rejected or note"
+    },
+    {
+      "name": "fromPane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "sending pane (empty when sent by a person or script)"
+    },
+    {
+      "name": "toPane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "recipient pane"
+    },
+    {
+      "name": "lane",
+      "type": "ref",
+      "refKinds": [
+        "lane"
+      ],
+      "description": "lane the message is about"
+    },
+    {
+      "name": "thread",
+      "type": "string",
+      "description": "thread key; replies share it (empty = this message starts a thread)"
+    },
+    {
+      "name": "artifacts",
+      "type": "list",
+      "description": "paths, URLs or kind:id references the message points at",
+      "showFormat": "list"
+    },
+    {
+      "name": "readAt",
+      "type": "string",
+      "description": "when the recipient acknowledged the message (RFC 3339; empty = unread)"
+    }
+  ],
+  "defaultColumns": [
+    "subject",
+    "msgKind",
+    "fromPane",
+    "toPane",
+    "lane",
+    "readAt"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "subject",
+  "position": 200,
+  "factFields": [
+    "msgKind"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.msgKind == \"blocked\"",
+      "text": "blocked",
+      "tone": "error"
+    },
+    {
+      "when": "fields.msgKind == \"review_request\"",
+      "text": "review",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.msgKind == \"approved\"",
+      "text": "approved",
+      "tone": "success"
+    },
+    {
+      "when": "fields.msgKind == \"rejected\"",
+      "text": "rejected",
+      "tone": "error"
+    }
+  ]
+}

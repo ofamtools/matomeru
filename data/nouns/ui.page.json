@@ -1,0 +1,126 @@
+{
+  "kind": "ui.page",
+  "title": "Page",
+  "plural": "Pages",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "page title"
+    },
+    {
+      "name": "slug",
+      "type": "string",
+      "description": "stable name within the pane's site"
+    },
+    {
+      "name": "pageKind",
+      "type": "string",
+      "default": "custom",
+      "enum": [
+        "screen",
+        "questions",
+        "decisions",
+        "plan",
+        "response",
+        "custom",
+        "outline",
+        "signals"
+      ],
+      "description": "what the page is for"
+    },
+    {
+      "name": "pinned",
+      "type": "bool",
+      "description": "kept at the top of the table of contents"
+    },
+    {
+      "name": "root",
+      "type": "object",
+      "description": "the page's ViewNode tree",
+      "showFormat": "viewNode"
+    },
+    {
+      "name": "markdown",
+      "type": "string",
+      "description": "Markdown content for a page without a canvas",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "baseDir",
+      "type": "path",
+      "description": "base directory for relative Markdown links; defaults to the document file directory, cwd, linked pane directory, or project directory"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "inline page body",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "page summary",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "viewedAt",
+      "type": "string",
+      "description": "when the owner last viewed the page (RFC 3339)"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane whose site holds the page"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the page belongs to"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "pageKind",
+    "pinned",
+    "pane",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 40,
+  "uniqueFields": [
+    "slug"
+  ],
+  "uniqueScope": "pane",
+  "unreadField": "viewedAt"
+}
