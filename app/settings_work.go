@@ -1,6 +1,9 @@
 package app
 
-import "ofam.dev/ochazuke/core"
+import (
+	agentcfg "ofam.dev/matomeru/internal/config"
+	"ofam.dev/ochazuke/core"
+)
 
 // The Work Unification settings, declared once: the keys, their defaults and
 // the accessors the unified Work views, marks and the refiner read. Every
@@ -16,14 +19,14 @@ const (
 	SetWorkNeedsMeStrip       = "work.needsMeStrip"
 	SetWorkTaskIdeas          = "work.taskIdeas"
 	SetWorkIdeasShowPromoted  = "work.ideasShowPromoted"
-	SetRefinerAutoAccept      = "refiner.autoAccept"
-	SetRefinerAgentProfile    = "refiner.agentProfile"
-	SetRefinerPromptSegment   = "refiner.promptSegment"
-	SetRefinerFoldOriginals   = "refiner.foldOriginals"
+	SetRefinerAutoAccept      = agentcfg.RefinerAutoAcceptKey
+	SetRefinerAgentProfile    = agentcfg.RefinerAgentProfileKey
+	SetRefinerPromptSegment   = agentcfg.RefinerPromptSegmentKey
+	SetRefinerFoldOriginals   = agentcfg.RefinerFoldOriginalsKey
 	WorkGroupingDomainFeature = "domain_feature"
 	WorkGroupingProjectTree   = "project_tree"
 	WorkGroupingQueue         = "queue"
-	defaultRefinerProfile     = "refiner-default"
+	defaultRefinerProfile     = agentcfg.DefaultRefinerAgentProfile
 )
 
 // WorkGroupings lists the groupings the unified Work outline offers, default
@@ -49,10 +52,10 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(SetWorkTaskIdeas, true, "include task ideas alongside concept ideas on Ideas"),
 		flag(SetWorkIdeasShowPromoted, false, "show retained task ideas that have already been promoted"),
 		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
-		flag(SetRefinerAutoAccept, false, "accept the refiner's proposed items at once instead of waiting for the owner"),
+		flag(SetRefinerAutoAccept, agentcfg.DefaultRefinerAutoAccept, "accept the refiner's proposed items at once instead of waiting for the owner"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
-		text(SetRefinerPromptSegment, "refiner", "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
-		flag(SetRefinerFoldOriginals, true, "fold the raw originals under the refined item they became"),
+		text(SetRefinerPromptSegment, agentcfg.DefaultRefinerPromptSegment, "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
+		flag(SetRefinerFoldOriginals, agentcfg.DefaultRefinerFoldOriginals, "fold the raw originals under the refined item they became"),
 	}
 }
 

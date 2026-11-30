@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"ofam.dev/ochazuke/config"
 )
 
 // Segment kinds. A type is the base classification of a prompt by its goal;
@@ -408,45 +405,4 @@ func LoadAgentCatalogs(dir string) (AgentCatalogs, error) {
 // Compose is ComposePrompt over the bundled catalogs.
 func (c AgentCatalogs) Compose(segmentID string, tagIDs []string, rawPrompt string) (ComposedDispatch, error) {
 	return ComposePrompt(segmentID, tagIDs, rawPrompt, c.Segments, c.Profiles)
-}
-
-// RefinerSettings holds the dispatch and settlement settings for headless clients.
-type RefinerSettings struct {
-	AgentProfile  string
-	PromptSegment string
-	AutoAccept    bool
-	FoldOriginals bool
-}
-
-func LoadRefinerSettings(dir string) (RefinerSettings, error) {
-	var raw []byte
-	if dir != "" {
-		var err error
-		raw, err = os.ReadFile(filepath.Join(dir, "settings.json"))
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return RefinerSettings{}, err
-		}
-	}
-	settings, err := config.LoadSettings(raw, nil)
-	if err != nil {
-		return RefinerSettings{}, err
-	}
-	return RefinerSettings{
-		AgentProfile:  cmp.Or(strings.TrimSpace(settings.String("refiner.agentProfile", "")), "refiner-default"),
-		PromptSegment: settings.String("refiner.promptSegment", "refiner"),
-		AutoAccept:    settings.Bool("refiner.autoAccept", false),
-		FoldOriginals: settings.Bool("refiner.foldOriginals", true),
-	}, nil
-}
-
-// CompleteRefinerDispatch checks that the requested profile was selected and
-// uses its own system prompt when no segment was requested.
-func CompleteRefinerDispatch(dispatch ComposedDispatch, profileID string) (ComposedDispatch, error) {
-	if dispatch.Profile.ID != profileID || strings.TrimSpace(dispatch.Profile.Harness) == "" {
-		return dispatch, fmt.Errorf("refiner: profile %q must exist and specify an agent harness", profileID)
-	}
-	if dispatch.SegmentID == "" {
-		dispatch.Prompt = joinNonEmpty(dispatch.SystemPrompt, dispatch.Prompt)
-	}
-	return dispatch, nil
 }
