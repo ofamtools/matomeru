@@ -89,7 +89,7 @@ func nextNeedsMeIndex(entries []data.NeedsMeEntry, last core.Ref) int {
 
 func (a *App) workProjectScope(s core.State) string {
 	if project := a.activeProjectWorkspaceKey(s); project != "" {
-		return strings.TrimPrefix(project, "task:")
+		return strings.TrimPrefix(project, data.RefText(core.Ref{Kind: data.KindTask}))
 	}
 	return a.standaloneQueueProjectScope()
 }
@@ -190,48 +190,67 @@ func (a *App) scopeNeedsMe(in data.NeedsMeInput, projectID string) data.NeedsMeI
 			out.Tasks = append(out.Tasks, task)
 		}
 	}
-	linked := func(rec data.Record, relation string) bool {
-		if task, _ := rec.RefField("task"); tasks[task] {
-			return true
-		}
-		if project, _ := rec.RefField("project"); project.ID == projectID {
-			return true
-		}
-		for _, rel := range in.Relations {
-			if rel.Kind == relation && ((rel.From == rec.Ref() && tasks[rel.To]) || (rel.To == rec.Ref() && tasks[rel.From])) {
-				return true
-			}
-		}
-		return false
-	}
-	panes := map[string]bool{}
-	for _, task := range out.Tasks {
-		if pane, ok := task.RefField("agentDispatchedPane"); ok {
-			panes[pane.ID] = true
-		}
-	}
+	scope := needsMeScope{projectID: projectID, tasks: tasks, relations: in.Relations}
+	panes := scope.dispatchedPanes(out.Tasks)
 	for _, lane := range in.Lanes {
-		if !linked(lane, data.RelTrack) {
+		if !scope.linked(lane, data.RelTrack) {
 			continue
 		}
 		out.Lanes = append(out.Lanes, lane)
-		for _, rel := range in.Relations {
-			if rel.From == lane.Ref() && rel.Kind == data.RelClaim && data.IsPaneRef(rel.To) {
-				panes[rel.To.ID] = true
-			}
-		}
+		scope.addClaimedPanes(panes, lane)
 	}
 	for _, q := range in.Questions {
-		if linked(q, data.RelAbout) {
+		if scope.linked(q, data.RelAbout) {
 			out.Questions = append(out.Questions, q)
 		}
 	}
 	for _, pane := range in.Panes {
-		if panes[pane.ID] || linked(pane, data.RelAbout) {
+		if panes[pane.ID] || scope.linked(pane, data.RelAbout) {
 			out.Panes = append(out.Panes, pane)
 		}
 	}
 	return out
+}
+
+// needsMeScope decides which records belong to one project: those that point
+// at an in-scope task, name the project, or relate to an in-scope task.
+type needsMeScope struct {
+	projectID string
+	tasks     map[core.Ref]bool
+	relations []data.Relation
+}
+
+func (sc needsMeScope) linked(rec data.Record, relation string) bool {
+	if task, _ := rec.RefField("task"); sc.tasks[task] {
+		return true
+	}
+	if project, _ := rec.RefField("project"); project.ID == sc.projectID {
+		return true
+	}
+	for _, rel := range sc.relations {
+		if rel.Kind == relation && ((rel.From == rec.Ref() && sc.tasks[rel.To]) || (rel.To == rec.Ref() && sc.tasks[rel.From])) {
+			return true
+		}
+	}
+	return false
+}
+
+func (sc needsMeScope) dispatchedPanes(tasks []data.Record) map[string]bool {
+	panes := map[string]bool{}
+	for _, task := range tasks {
+		if pane, ok := task.RefField("agentDispatchedPane"); ok {
+			panes[pane.ID] = true
+		}
+	}
+	return panes
+}
+
+func (sc needsMeScope) addClaimedPanes(panes map[string]bool, lane data.Record) {
+	for _, rel := range sc.relations {
+		if rel.From == lane.Ref() && rel.Kind == data.RelClaim && data.IsPaneRef(rel.To) {
+			panes[rel.To.ID] = true
+		}
+	}
 }
 
 func (a *App) openNeedsMeEntry(s core.State, entry data.NeedsMeEntry) core.State {
