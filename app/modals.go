@@ -725,7 +725,7 @@ func (a *App) paletteSpaceEntries() []palette.Entry {
 			Defaults: defaults,
 		})
 	}
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if listed[sp.id] {
 			continue
 		}

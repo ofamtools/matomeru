@@ -138,7 +138,7 @@ func (a *App) topTabs() []topTabDef {
 	if !showLegacy && a.projectsTopNavTabEnabled() {
 		out = append(out, topTabDef{id: SpaceProjects, title: "Projects"})
 	}
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if sp.legacy && !showLegacy {
 			continue
 		}
@@ -170,7 +170,7 @@ func (a *App) canStartOnSpace(id string) bool {
 	if a.isValidTopTab(id) {
 		return true
 	}
-	if slices.ContainsFunc(spaces, func(sp spaceDef) bool { return sp.id == id }) {
+	if slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }) {
 		return true
 	}
 	return standalonePages[id].render != nil
@@ -190,8 +190,9 @@ func (a *App) visibleTabsForRender(activePage string) (tabs []topTabDef, active 
 		return tabs, len(tabs), &sp
 	}
 	if active < 0 {
-		if idx := slices.IndexFunc(spaces, func(sp spaceDef) bool { return sp.id == activePage }); idx >= 0 {
-			sp := spaces[idx]
+		defs := a.spaceDefs()
+		if idx := slices.IndexFunc(defs, func(sp spaceDef) bool { return sp.id == activePage }); idx >= 0 {
+			sp := defs[idx]
 			tabs = append(tabs, topTabDef{id: sp.id, title: sp.title, unlisted: true})
 			return tabs, len(tabs) - 1, nil
 		}

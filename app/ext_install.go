@@ -107,7 +107,7 @@ func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, 
 			for _, problem := range rejection.Problems {
 				catalogs.issues[r.Name] = append(catalogs.issues[r.Name], problem.Error())
 			}
-		case loadErr == nil && len(m.Schemas) > 0:
+		case loadErr == nil && (len(m.Schemas) > 0 || len(m.Pages) > 0):
 			catalogs.loaded = append(catalogs.loaded, loadedExtCatalog{binary: r.Binary, manifest: m})
 		}
 	}

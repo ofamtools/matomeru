@@ -59,7 +59,7 @@ type appPageEntry struct {
 var appSpacePickMeta = map[string]appPageEntry{
 	SpacePanes:      {title: "Panes", subtitle: "Live terminals, pane sites, and project overviews", keywords: []string{"app", "space", "panes", "terminals"}},
 	SpaceWork:       {title: "Work", subtitle: "Tasks tree and global noun views", keywords: []string{"app", "space", "work", "tasks"}},
-	SpaceRuns:       {title: "Runs", subtitle: "Command runs and captured output", keywords: []string{"app", "space", "runs"}},
+	SpaceRuns:       {subtitle: "Command runs and captured output", keywords: []string{"app", "space", "runs"}},
 	SpaceExtensions: {title: "Extensions", subtitle: "Discovered o-* tools and setup", keywords: []string{"app", "space", "extensions"}},
 	SpaceProjects:   {title: "Projects", subtitle: "All projects directory with live Home overview preview", keywords: []string{"app", "space", "projects", "directory"}},
 	SpaceReminders:  {title: "Reminders", subtitle: "Daily check-offs, scheduled notifications, and history log", keywords: []string{"app", "space", "reminders", "daily", "notifications", "alerts", "schedule"}},
@@ -101,7 +101,7 @@ func (a *App) pagesPickAppItems() []picker.Item {
 		}
 		appendEntry(ap.id, ap.title, ap.subtitle, ap.key, "muted", ap.keywords)
 	}
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if listed[sp.id] {
 			continue
 		}

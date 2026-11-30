@@ -115,6 +115,7 @@ func (a *App) MountCatalog(binary string, m ext.Manifest) error {
 			a.warn("ext bindings (%s): %v", m.Name, err)
 		}
 	}
+	a.mountPageDefinitions(binary, m.Pages)
 	a.viewMemo.gen++
 	return nil
 }

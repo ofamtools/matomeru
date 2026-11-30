@@ -54,18 +54,19 @@ const (
 // its table shows fewer columns: the panel has the rest.
 type spaceDef struct {
 	id, title, table, kind string
+	focus                  string
 	columns                []table.Column
 	legacy                 bool
 }
 
-var spaces = []spaceDef{
+var legacySpaces = []spaceDef{
 	{id: SpacePanes, title: "Panes", table: railTable, kind: data.KindPane, legacy: true},
 	{id: SpaceWork, title: "Work", table: workTable, kind: data.KindTask, legacy: true},
-	{id: SpaceRuns, title: "Runs", table: runsTable, kind: data.KindRun, columns: []table.Column{
-		{Key: "title", Title: "Run"}, {Key: "runStatus", Title: "State", Width: 9}, {Key: "exitCode", Title: "Exit", Width: 4, Align: "right"}, {Key: views.FlagsField, Title: "Flags", Width: 5}}},
 	{id: SpaceExtensions, title: "Extensions", table: extTable, kind: data.KindExtension, columns: []table.Column{
 		{Key: "name", Title: "Extension"}, {Key: "runStatus", Title: "Health", Width: 11}, {Key: "binary", Title: "Binary", Width: 12}, {Key: views.FlagsField, Title: "Flags", Width: 5}}},
 }
+
+var spaces = bundledSpaces()
 
 type standalonePageDef struct {
 	title  string
@@ -204,6 +205,7 @@ type App struct {
 	pendingState      []func(core.State) core.State
 	trees             *treeController
 	viewMemo          viewMemoState
+	pageData          *pageData
 	cfg               *ConfigController
 	bind              *BindingsController
 	nav               *NavController
@@ -266,6 +268,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 		a.loadConfig(dir)
 		a.loadDrafts(dir)
 	}
+	a.initPageData()
 	a.initFilters()
 	a.initFiles()
 	a.initQueue()
@@ -292,8 +295,8 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.register()
 
 	frames := make([]core.Frame, 0, len(spaces)+3+len(standalonePages))
-	for _, sp := range spaces {
-		frames = append(frames, core.Frame{ID: sp.id, Mode: ModeNormal, FocusID: sp.table})
+	for _, sp := range a.spaceDefs() {
+		frames = append(frames, core.Frame{ID: sp.id, Mode: ModeNormal, FocusID: firstNonEmpty(sp.focus, sp.table)})
 	}
 	frames = append(frames,
 		core.Frame{ID: SpaceProjects, Mode: ModeNormal, FocusID: projectsDirTable},

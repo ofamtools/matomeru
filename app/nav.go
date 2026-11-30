@@ -143,9 +143,9 @@ func (a *App) defaultFocus(s core.State) string {
 	if page, ok := standalonePages[s.ActivePage]; ok {
 		return page.focus
 	}
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if sp.id == s.ActivePage {
-			return sp.table
+			return firstNonEmpty(sp.focus, sp.table)
 		}
 	}
 	return ""
@@ -672,7 +672,7 @@ func (a *App) recordJump(from, to jumpEntry) {
 
 func (a *App) openSpace(s core.State, id string) core.State {
 	switch {
-	case id == SpaceJobs || slices.ContainsFunc(spaces, func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id):
+	case id == SpaceJobs || slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id):
 	case id == SpaceProjects:
 		if !a.projectsTopNavTabEnabled() {
 			a.say("Projects tab is disabled (projects.topNavTab.enabled=false)")
