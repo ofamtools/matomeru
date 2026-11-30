@@ -74,20 +74,22 @@ func Translate(harness, eventOverride string, raw []byte) Result {
 		}
 	}
 
+	var res Result
 	switch h {
 	case "claude":
-		return translateClaude(evName, payload)
+		res = translateClaude(evName, payload)
 	case "codex":
-		return translateCodex(evName, payload)
+		res = translateCodex(evName, payload)
 	case "omp":
-		return translateOMP(evName, payload)
+		res = translateOMP(evName, payload)
 	case "gemini":
-		return translateGemini(h, evName, payload)
+		res = translateGemini(h, evName, payload)
 	case "antigravity":
-		return translateAntigravity(evName, payload)
+		res = translateAntigravity(evName, payload)
 	default:
-		return translateGeneric(h, evName, payload)
+		res = translateGeneric(h, evName, payload)
 	}
+	return withUsage(res, h, payload)
 }
 
 func detectHarness(payload map[string]any) string {
@@ -841,27 +843,6 @@ func translateNotification(harness string, payload map[string]any) Result {
 
 func okResult(ev HookEvent) Result {
 	return Result{Event: ev}
-}
-
-// sanitizePayload copies payload fields while intentionally dropping
-// statusline/token/usage metadata and cwd overrides.
-func sanitizePayload(in map[string]any) map[string]any {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string]any, len(in))
-	for k, v := range in {
-		switch strings.ToLower(k) {
-		case "cwd", "agent_cwd", "statusline", "status_line", "tokens", "usage", "token_usage", "cost", "cost_usd", "context_window":
-			continue
-		default:
-			out[k] = v
-		}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
 }
 
 func toolSummary(tool string, input map[string]any) string {

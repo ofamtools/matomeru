@@ -1,0 +1,1 @@
+{"hook_event_name":"agent_end","session_id":"o1","model":{"id":"gpt-6.1-sol","contextWindow":400000},"contextUsage":{"tokens":120000,"percent":30}}

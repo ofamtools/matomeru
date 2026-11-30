@@ -8,7 +8,7 @@ package matomeru_deps_test
 // pre-existing non-UI files above 1,000 lines. Zero exceptions are permitted
 // in app/ or views/, and a file back under 1,000 lines loses its entry.
 var legacyCeilings = map[string]int{
-	"agenthook/adapters.go": 1032,
+	"agenthook/adapters.go": 1013,
 	"data/store.go":         1546,
 	"mcpui/datatools.go":    1195,
 	"mcpui/mcpui.go":        1130,

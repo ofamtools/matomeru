@@ -343,7 +343,11 @@ func telemetryFingerprint(res *daemon.TelemetryResult) string {
 		if pt == nil {
 			continue
 		}
-		fmt.Fprintf(&b, "t:%s|%s|%s|%s|%d|%s\n", id, pt.State, pt.Tool, pt.Summary, pt.SubagentCount, pt.Harness)
+		fmt.Fprintf(&b, "t:%s|%s|%s|%s|%d|%s", id, pt.State, pt.Tool, pt.Summary, pt.SubagentCount, pt.Harness)
+		if u := pt.Usage; u != nil {
+			fmt.Fprintf(&b, "|u:%s|%d|%d|%d|%d", u.Model, u.PromptCount, u.TurnCount, u.ContextTokens, u.ContextLimit)
+		}
+		b.WriteByte('\n')
 	}
 	for _, p := range res.PendingApprovals {
 		if p == nil {

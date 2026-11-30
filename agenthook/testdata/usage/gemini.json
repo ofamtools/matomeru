@@ -1,0 +1,1 @@
+{"hook_event_name":"AfterAgent","session_id":"g1","llm_request":{"model":"gemini-3-pro"},"llm_response":{"usageMetadata":{"promptTokenCount":91000,"candidatesTokenCount":420,"totalTokenCount":91420}}}

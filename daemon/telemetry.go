@@ -117,6 +117,8 @@ type telemetryStore struct {
 	// transcripts remembers the mtime+size of each pane's transcript at its
 	// last checklist read, so an unchanged file is never read again.
 	transcripts map[string]transcriptStamp
+	// usage holds each pane's usage sources (hooks and transcript).
+	usage map[string]*paneUsage
 }
 
 func newTelemetryStore() *telemetryStore {
@@ -124,6 +126,7 @@ func newTelemetryStore() *telemetryStore {
 		panes:       map[string]*PaneTelemetry{},
 		pending:     map[string]*pendingEntry{},
 		transcripts: map[string]transcriptStamp{},
+		usage:       map[string]*paneUsage{},
 	}
 }
 
@@ -154,6 +157,7 @@ func (ts *telemetryStore) recordEvent(ev HookEvent, now time.Time) {
 	onDone := ts.onDone
 	ts.mu.Unlock()
 	ts.refreshTranscriptChecklist(ev.PaneID)
+	ts.refreshTranscriptUsage(ev.PaneID, now)
 	if done != nil && onDone != nil {
 		onDone(*done)
 	}
@@ -206,7 +210,9 @@ func (ts *telemetryStore) applyEventLocked(ev HookEvent, now time.Time) *AgentDo
 		}
 		pt.SubagentCount = len(pt.ActiveSubagents)
 	}
-	return stateEdgeEvent(pt, prevState, sanitizeTurnText(ev.Response), now)
+	edge := stateEdgeEvent(pt, prevState, sanitizeTurnText(ev.Response), now)
+	ts.ingestHookUsageLocked(pt, ev, edge)
+	return edge
 }
 
 // stateEdgeEvent returns the bus event of pt's state change from prevState:
@@ -382,6 +388,7 @@ func (ts *telemetryStore) clearPane(paneID string) {
 	ts.mu.Lock()
 	delete(ts.panes, paneID)
 	delete(ts.transcripts, paneID)
+	delete(ts.usage, paneID)
 	var toCancel []*pendingEntry
 	for id, entry := range ts.pending {
 		if entry.info.PaneID == paneID {
@@ -403,6 +410,7 @@ func (ts *telemetryStore) reset(reason string) {
 	ts.mu.Lock()
 	ts.panes = map[string]*PaneTelemetry{}
 	ts.transcripts = map[string]transcriptStamp{}
+	ts.usage = map[string]*paneUsage{}
 	all := ts.pending
 	ts.pending = map[string]*pendingEntry{}
 	ts.mu.Unlock()
@@ -428,6 +436,10 @@ func (ts *telemetryStore) snapshot(paneID string) (map[string]*PaneTelemetry, []
 		cp := *pt
 		cp.Payload = cloneMap(pt.Payload)
 		cp.Checklist = pt.Checklist.Clone()
+		if pt.Usage != nil {
+			u := *pt.Usage
+			cp.Usage = &u
+		}
 		if len(pt.RecentTurns) > 0 {
 			cp.RecentTurns = slices.Clone(pt.RecentTurns)
 		}

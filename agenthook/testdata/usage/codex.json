@@ -1,0 +1,1 @@
+{"type":"agent-turn-complete","thread-id":"t1","turn-id":"u1","model":"gpt-6.2-sol","last-assistant-message":"done","info":{"total_token_usage":{"input_tokens":77960,"cached_input_tokens":53504,"output_tokens":309,"total_tokens":78269},"last_token_usage":{"input_tokens":39132,"cached_input_tokens":38784,"output_tokens":147,"total_tokens":39279},"model_context_window":475000}}

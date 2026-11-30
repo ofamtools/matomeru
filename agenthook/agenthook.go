@@ -81,6 +81,9 @@ type HookEvent struct {
 	RequestID      string         `json:"requestId,omitempty"`
 	Payload        map[string]any `json:"payload,omitempty"`
 	TimeoutMs      int64          `json:"timeoutMs,omitempty"`
+	// Usage is the typed model/context usage read from the raw payload
+	// before sanitizePayload drops the usage blobs; nil when it holds none.
+	Usage *UsageSnapshot `json:"usage,omitempty"`
 }
 
 // DaemonResponse is the newline-delimited JSON response from the daemon.

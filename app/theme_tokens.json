@@ -1,0 +1,16 @@
+{
+  // Matomeru's default theme tokens, in themes.json form: laid over the
+  // chosen preset and under the user's themes.json. Colours name the
+  // preset's roles, so every preset gives them its own palette.
+  "tones": {
+    // A pane over its context/prompt budget (agent.budgets max* thresholds).
+    "budget.over.nav": {"fg": "#000000", "bg": "error", "bold": true},
+    "budget.over.border": {"fg": "error", "bg": "#000000", "bold": true},
+    // A pane past a warn* threshold, before it crosses max*.
+    "budget.warn.nav": {"fg": "#000000", "bg": "warning"},
+    "budget.warn.border": {"fg": "warning", "bg": "#000000"},
+    // A deprecated pane (paneState "deprecated"): kept readable, sends no new work.
+    "pane.deprecated.nav": {"fg": "muted", "dim": true},
+    "pane.deprecated.border": {"fg": "muted", "dim": true}
+  }
+}

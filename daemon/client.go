@@ -339,6 +339,7 @@ func (c *Client) HookEvent(ctx context.Context, ev HookEvent) (*HookEventResult,
 		RequestID:      ev.RequestID,
 		Payload:        ev.Payload,
 		TimeoutMs:      ev.TimeoutMs,
+		Usage:          ev.Usage,
 	}, timeout)
 	if err != nil {
 		return nil, err
