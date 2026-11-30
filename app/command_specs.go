@@ -45,6 +45,7 @@ func CommandSpecs() []core.CommandSpec {
 	base = append(base, refinerCommandSpecs()...)
 	base = append(base, ideasCommandSpecs()...)
 	base = append(base, needsMeCommandSpecs()...)
+	base = append(base, workExtrasCommandSpecs()...)
 	base = append(base, threadsCommandSpecs()...)
 	base = append(base, sessionsCommandSpecs()...)
 	base = append(base, focusCommandSpecs()...)

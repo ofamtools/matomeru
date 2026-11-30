@@ -90,6 +90,7 @@ func (a *App) enrichTaskTreeNode(rec data.Record, nd *tree.Node, threads map[str
 		nd.GutterTone = "icon.unread"
 	}
 	a.applyWorkMark(rec, nd, a.workMarkLaneStates())
+	a.applyWorkExtras(rec, nd)
 
 	if a.showNoteIndicatorsEnabled() {
 		if len(notes) > 0 {
@@ -128,64 +129,67 @@ func (a *App) attachTaskThreadNodes(nodes []tree.Node, threads map[string][]data
 			if !a.trees.expandedThreads[ns[i].ID] {
 				continue
 			}
-			notes := threads[ns[i].ID]
-			if len(notes) == 0 {
-				continue
+			if drawer := a.taskDrawerRows(ns[i].ID, a.threadNoteNodes(ns[i].ID, threads[ns[i].ID])); len(drawer) > 0 {
+				ns[i].Children = append(drawer, ns[i].Children...)
 			}
-			noteNodes := make([]tree.Node, 0, len(notes))
-			for _, note := range notes {
-				noteRef := note.Ref()
-				authorKind := strings.TrimSpace(note.Text("authorKind"))
-				if authorKind == "" {
-					authorKind = "owner"
-				}
-				icon := "●"
-				iconTone := "info"
-				gutterTone := "muted"
-				switch authorKind {
-				case "agent":
-					icon = "◆"
-					iconTone = "accent"
-					gutterTone = "accent"
-				case "system":
-					icon = "·"
-					iconTone = "muted"
-				}
-				var badges []ui.Badge
-				if authorKind == "agent" && strings.TrimSpace(note.Text("readAt")) == "" {
-					badges = append(badges, ui.Badge{Text: "● new", Tone: "warning"})
-				}
-				if v, ok := note.Value("attachments"); ok {
-					if atts := data.DecodeAttachments(v); len(atts) > 0 {
-						badges = append(badges, ui.Badge{Text: fmt.Sprintf("📎 %d", len(atts)), Tone: "info"})
-					}
-				}
-				var meta []ui.TreeMeta
-				if !note.CreatedAt.IsZero() {
-					meta = append(meta, ui.TreeMeta{Text: formatRelativeTimeShort(note.CreatedAt, a.now()), Tone: "muted"})
-				}
-				noteNodes = append(noteNodes, tree.Node{
-					ID:         threadNoteIDPrefix + note.ID,
-					Scope:      data.KindNote,
-					Ref:        &noteRef,
-					Gutter:     "│",
-					GutterTone: gutterTone,
-					Icon:       icon,
-					IconTone:   iconTone,
-					Label:      formatThreadNoteLabel(note),
-					Badges:     badges,
-					Meta:       meta,
-					Facts: map[string]any{
-						"isThreadNote": true,
-						"parentTaskID": ns[i].ID,
-						"authorKind":   authorKind,
-					},
-				})
-			}
-			ns[i].Children = append(noteNodes, ns[i].Children...)
 		}
 	}
 	walk(nodes)
+}
+
+// threadNoteNodes are a task's inline note rows.
+func (a *App) threadNoteNodes(taskID string, notes []data.Record) []tree.Node {
+	noteNodes := make([]tree.Node, 0, len(notes))
+	for _, note := range notes {
+		noteRef := note.Ref()
+		authorKind := strings.TrimSpace(note.Text("authorKind"))
+		if authorKind == "" {
+			authorKind = "owner"
+		}
+		icon := "●"
+		iconTone := "info"
+		gutterTone := "muted"
+		switch authorKind {
+		case "agent":
+			icon = "◆"
+			iconTone = "accent"
+			gutterTone = "accent"
+		case "system":
+			icon = "·"
+			iconTone = "muted"
+		}
+		var badges []ui.Badge
+		if authorKind == "agent" && strings.TrimSpace(note.Text("readAt")) == "" {
+			badges = append(badges, ui.Badge{Text: "● new", Tone: "warning"})
+		}
+		if v, ok := note.Value("attachments"); ok {
+			if atts := data.DecodeAttachments(v); len(atts) > 0 {
+				badges = append(badges, ui.Badge{Text: fmt.Sprintf("📎 %d", len(atts)), Tone: "info"})
+			}
+		}
+		var meta []ui.TreeMeta
+		if !note.CreatedAt.IsZero() {
+			meta = append(meta, ui.TreeMeta{Text: formatRelativeTimeShort(note.CreatedAt, a.now()), Tone: "muted"})
+		}
+		noteNodes = append(noteNodes, tree.Node{
+			ID:         threadNoteIDPrefix + note.ID,
+			Scope:      data.KindNote,
+			Ref:        &noteRef,
+			Gutter:     "│",
+			GutterTone: gutterTone,
+			Icon:       icon,
+			IconTone:   iconTone,
+			Label:      formatThreadNoteLabel(note),
+			Badges:     badges,
+			Meta:       meta,
+			Facts: map[string]any{
+				"isThreadNote": true,
+				"parentTaskID": taskID,
+				"authorKind":   authorKind,
+			},
+		})
+	}
+	return noteNodes
 }
 
 func formatRelativeTimeShort(t, now time.Time) string {
@@ -276,7 +280,7 @@ func (a *App) refuseLockedThreadEdit() {
 func hasNonNoteSubtasks(nd tree.Node) bool {
 	for _, ch := range nd.Children {
 		if ch.Facts != nil {
-			if isNote, ok := ch.Facts["isThreadNote"].(bool); ok && isNote {
+			if isNote, ok := ch.Facts["isThreadNote"].(bool); (ok && isNote) || ch.Facts["workExtra"] == true {
 				continue
 			}
 		}
@@ -304,7 +308,7 @@ func (a *App) toggleTaskThread(tm *tree.Model, treeID string, isWork bool, taskI
 		return false
 	}
 	currentlyExpanded := a.trees.expandedThreads[taskID]
-	if !currentlyExpanded && len(notes) == 0 {
+	if !currentlyExpanded && a.taskDrawerEmpty(taskID, len(notes)) {
 		a.say("no notes on %s · press r to reply", a.title(core.Ref{Kind: data.KindTask, ID: taskID}))
 		return false
 	}
@@ -312,7 +316,7 @@ func (a *App) toggleTaskThread(tm *tree.Model, treeID string, isWork bool, taskI
 	if currentlyExpanded {
 		delete(a.trees.expandedThreads, taskID)
 		if tm != nil {
-			if row, ok := tm.Focused(); ok && isThreadNoteRow(row) && threadNoteParentTaskID(row) == taskID {
+			if row, ok := tm.Focused(); ok && isTaskDrawerRow(row) && threadNoteParentTaskID(row) == taskID {
 				tm.SelectedID = taskID
 			}
 			a.syncTreeModel(tm, data.KindTask, treeID)
@@ -354,14 +358,13 @@ func (a *App) handleLeafTaskFoldThread(tm *tree.Model, treeID string, isWork boo
 		return false
 	}
 	row, ok := tm.Focused()
-	if !ok || row.Draft || row.ID == "" || isThreadNoteRow(row) {
+	if !ok || row.Draft || row.ID == "" || isTaskDrawerRow(row) {
 		return false
 	}
 	if row.Node.Facts == nil {
 		return false
 	}
-	hasNotes, _ := row.Node.Facts["hasNotes"].(bool)
-	if !hasNotes || hasNonNoteSubtasks(row.Node) {
+	if !taskDrawerHasRows(row.Node) || hasNonNoteSubtasks(row.Node) {
 		return false
 	}
 	expanded := a.trees != nil && a.trees.expandedThreads[row.ID]
@@ -387,13 +390,8 @@ func (a *App) focusedTaskAndNote(s core.State, c core.Command) (taskID, noteID s
 	if tm, kind, treeID, _, active := a.activeTree(s); active && kind == data.KindTask {
 		a.syncTreeModel(tm, kind, treeID)
 		if row, has := tm.Focused(); has && !row.Draft && row.ID != "" {
-			if isThreadNoteRow(row) {
-				nid, _ := strings.CutPrefix(row.ID, threadNoteIDPrefix)
-				if pid := threadNoteParentTaskID(row); pid != "" {
-					return pid, nid, true
-				}
-			} else {
-				return row.ID, "", true
+			if tid, nid, found := taskOfTreeRow(row); found {
+				return tid, nid, true
 			}
 		}
 	}
@@ -547,7 +545,7 @@ func (a *App) taskThreadToggle(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	taskID := row.ID
-	if isThreadNoteRow(row) {
+	if isTaskDrawerRow(row) {
 		taskID = threadNoteParentTaskID(row)
 	}
 	a.toggleTaskThread(tm, treeID, isWork, taskID)
