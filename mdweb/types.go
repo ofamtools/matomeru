@@ -116,6 +116,8 @@ type DocumentIR struct {
 	Blocks   []BlockNode   `json:"blocks"`
 	Widgets  []WidgetSpec  `json:"widgets"`
 	Stats    DocumentStats `json:"stats"`
+	// AssetsViaQuery is a rendering hint (see LinkContext.AssetsViaQuery).
+	AssetsViaQuery bool `json:"-"`
 }
 
 // ParseOptions configures ParseMarkdown.

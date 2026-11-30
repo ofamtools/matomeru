@@ -89,7 +89,7 @@ func TestStandaloneServerWorkflow(t *testing.T) {
 		`/static/beautiful-mermaid.js`,
 		`/static/app.js`,
 		`window.__MD_LIVE__`,
-		`/assets?file=demo.md&amp;src=images%2Flogo.svg`,
+		`src="/files/images/logo.svg"`,
 		`data-mermaid-flippable="1"`,
 		`data-mermaid-dir="LR"`,
 	} {
@@ -449,7 +449,7 @@ func TestDaemonModeArbitraryLocalFiles(t *testing.T) {
 		`"basePath":"/md"`,
 		`/md/static/app.css`,
 		`/md/static/app.js`,
-		`/md/assets?file=`,
+		`/md/files/`,
 		`id="live-toggle"`,
 	} {
 		if !strings.Contains(viewHTML, want) {

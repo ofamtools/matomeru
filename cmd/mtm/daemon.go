@@ -15,23 +15,25 @@ import (
 	"ofam.dev/matomeru/agenthook"
 	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
+	iconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/ptyhost"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/oden"
 )
 
 type daemonStatusOutput struct {
-	Running   bool    `json:"running"`
-	PID       int     `json:"pid,omitempty"`
-	Version   string  `json:"version,omitempty"`
-	Commit    string  `json:"commit,omitempty"`
-	Dirty     bool    `json:"dirty,omitempty"`
-	Match     bool    `json:"match,omitempty"`
-	Socket    string  `json:"socket"`
-	MCPURL    string  `json:"mcpURL,omitempty"`
-	PaneCount int     `json:"paneCount"`
-	Uptime    string  `json:"uptime,omitempty"`
-	UptimeSec float64 `json:"uptimeSec,omitempty"`
+	Running      bool    `json:"running"`
+	PID          int     `json:"pid,omitempty"`
+	Version      string  `json:"version,omitempty"`
+	Commit       string  `json:"commit,omitempty"`
+	Dirty        bool    `json:"dirty,omitempty"`
+	Match        bool    `json:"match,omitempty"`
+	Socket       string  `json:"socket"`
+	MCPURL       string  `json:"mcpURL,omitempty"`
+	TailscaleURL string  `json:"tailscaleURL,omitempty"`
+	PaneCount    int     `json:"paneCount"`
+	Uptime       string  `json:"uptime,omitempty"`
+	UptimeSec    float64 `json:"uptimeSec,omitempty"`
 }
 
 func mtmAgentCommand() oden.Command {
@@ -135,17 +137,18 @@ func mtmDaemonCommand(g globalOpts) oden.Command {
 					}
 					bi := daemon.CurrentBuildInfo()
 					out := daemonStatusOutput{
-						Running:   true,
-						PID:       st.PID,
-						Version:   st.Version,
-						Commit:    st.Commit,
-						Dirty:     st.Dirty,
-						Match:     bi.SameBuild(st),
-						Socket:    st.Socket,
-						MCPURL:    st.MCPURL,
-						PaneCount: st.PaneCount,
-						Uptime:    st.Uptime,
-						UptimeSec: st.UptimeSec,
+						Running:      true,
+						PID:          st.PID,
+						Version:      st.Version,
+						Commit:       st.Commit,
+						Dirty:        st.Dirty,
+						Match:        bi.SameBuild(st),
+						Socket:       st.Socket,
+						MCPURL:       st.MCPURL,
+						TailscaleURL: st.TailscaleURL,
+						PaneCount:    st.PaneCount,
+						Uptime:       st.Uptime,
+						UptimeSec:    st.UptimeSec,
 					}
 					if p.Format() == "json" {
 						return printJSON(c.Stdout, out)
@@ -169,8 +172,12 @@ func mtmDaemonCommand(g globalOpts) oden.Command {
 					if !out.Match {
 						matchStr = "MISMATCH (binary is " + bi.Version + " " + bi.ShortSHA + ")"
 					}
-					_, werr := fmt.Fprintf(c.Stdout, "running:   true\npid:       %d\nversion:   %s (%s) [%s]\nsocket:    %s\nmcpURL:    %s\npaneCount: %d\nuptime:    %s\n",
-						out.PID, dVer, dCommit, matchStr, out.Socket, mcpURL, out.PaneCount, out.Uptime)
+					tsURL := out.TailscaleURL
+					if tsURL == "" {
+						tsURL = "(off)"
+					}
+					_, werr := fmt.Fprintf(c.Stdout, "running:   true\npid:       %d\nversion:   %s (%s) [%s]\nsocket:    %s\nmcpURL:    %s\ntailscale: %s\npaneCount: %d\nuptime:    %s\n",
+						out.PID, dVer, dCommit, matchStr, out.Socket, mcpURL, tsURL, out.PaneCount, out.Uptime)
 					return werr
 				},
 			},
@@ -292,11 +299,12 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 
 	sock := daemon.ResolveSocketPath(socketFlag)
 	srv, err := daemon.New(daemon.Config{
-		SocketPath:     sock,
-		MCPAddr:        mcpAddr,
-		Store:          store,
-		HooksPath:      daemon.HooksPath(configDir()),
-		RefreshSchemas: schemas.Refresh,
+		SocketPath:      sock,
+		MCPAddr:         mcpAddr,
+		Store:           store,
+		HooksPath:       daemon.HooksPath(configDir()),
+		TailscaleAccess: iconfig.WebTailscaleAccess(configDir()),
+		RefreshSchemas:  schemas.Refresh,
 	})
 	if err != nil {
 		return err

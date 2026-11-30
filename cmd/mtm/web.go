@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,14 +32,18 @@ func mtmWebCommand() oden.Command {
 		{Name: "port", Type: "int", Default: "4173", Description: "TCP port (0 picks an available port)"},
 		{Name: "open", Type: "bool", Description: "Open the rendered page in the default browser"},
 		{Name: "index", Type: "string", Description: "Persistent index JSON file path (default: ~/.local/share/matomeru/mdweb-index.json)"},
+		{Name: "tailscale", Type: "bool", Description: "Also listen on this host's Tailscale address, for Tailscale peers only"},
 	}
+	tailscaleParam := oden.Parameter{Name: "tailscale", Type: "bool", Description: "Use the daemon's Tailscale URL, reachable from Tailscale peers"}
 	openParams := []oden.Parameter{
 		socketParam,
+		tailscaleParam,
 		{Name: "no-open", Type: "bool", Description: "Print the URL without launching the browser"},
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	urlParams := []oden.Parameter{
 		socketParam,
+		tailscaleParam,
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	actionsParams := []oden.Parameter{
@@ -48,8 +53,8 @@ func mtmWebCommand() oden.Command {
 
 	return oden.Command{
 		Name:       "web",
-		Summary:    "serve or open interactive Markdown and Mermaid files in the browser",
-		Usage:      "[PATH] [--port PORT] [--host ADDR] [--open] | open <FILE> | url <FILE> | actions [--file PATH]",
+		Summary:    "serve or open Markdown, Mermaid and any other local file or directory in the browser",
+		Usage:      "[PATH] [--port PORT] [--host ADDR] [--tailscale] [--open] | open <PATH> | url <PATH> | actions [--file PATH]",
 		Category:   "Daemon",
 		Parameters: serveParams,
 		Handle: func(c *oden.Ctx) error {
@@ -59,19 +64,19 @@ func mtmWebCommand() oden.Command {
 			}
 			pos := p.Positional()
 			if len(pos) > 1 {
-				return errors.New("usage: mtm web [PATH] [--port PORT] [--host ADDR] [--open]")
+				return errors.New("usage: mtm web [PATH] [--port PORT] [--host ADDR] [--tailscale] [--open]")
 			}
 			target := "."
 			if len(pos) == 1 {
 				target = pos[0]
 			}
-			return runWebServe(c.Context, target, p.String("host"), p.Int("port"), p.Bool("open"), p.String("index"), c.Stdout)
+			return runWebServe(c.Context, target, p.String("host"), p.Int("port"), p.Bool("open"), p.Bool("tailscale"), p.String("index"), c.Stdout)
 		},
 		Children: []oden.Command{
 			{
 				Name:       "serve",
 				Summary:    "run a standalone interactive Markdown HTML server for a file or directory",
-				Usage:      "[PATH] [--port PORT] [--host ADDR] [--open] [--index PATH]",
+				Usage:      "[PATH] [--port PORT] [--host ADDR] [--tailscale] [--open] [--index PATH]",
 				Parameters: serveParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(serveParams)
@@ -80,19 +85,19 @@ func mtmWebCommand() oden.Command {
 					}
 					pos := p.Positional()
 					if len(pos) > 1 {
-						return errors.New("usage: mtm web serve [PATH] [--port PORT] [--host ADDR] [--open] [--index PATH]")
+						return errors.New("usage: mtm web serve [PATH] [--port PORT] [--host ADDR] [--tailscale] [--open] [--index PATH]")
 					}
 					target := "."
 					if len(pos) == 1 {
 						target = pos[0]
 					}
-					return runWebServe(c.Context, target, p.String("host"), p.Int("port"), p.Bool("open"), p.String("index"), c.Stdout)
+					return runWebServe(c.Context, target, p.String("host"), p.Int("port"), p.Bool("open"), p.Bool("tailscale"), p.String("index"), c.Stdout)
 				},
 			},
 			{
 				Name:       "open",
-				Summary:    "open a local Markdown or Mermaid file via the running mtm daemon",
-				Usage:      "<FILE> [--socket PATH] [--no-open] [--json]",
+				Summary:    "open a local file or directory via the running mtm daemon",
+				Usage:      "<PATH> [--tailscale] [--socket PATH] [--no-open] [--json]",
 				Parameters: openParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(openParams)
@@ -101,9 +106,9 @@ func mtmWebCommand() oden.Command {
 					}
 					pos := p.Positional()
 					if len(pos) != 1 {
-						return errors.New("usage: mtm web open <FILE> [--socket PATH] [--no-open] [--json]")
+						return errors.New("usage: mtm web open <PATH> [--tailscale] [--socket PATH] [--no-open] [--json]")
 					}
-					viewURL, absPath, err := resolveDaemonMarkdownURL(c.Context, p.String("socket"), pos[0])
+					viewURL, absPath, err := resolveDaemonWebURL(c.Context, p.String("socket"), pos[0], p.Bool("tailscale"))
 					if err != nil {
 						return err
 					}
@@ -127,8 +132,8 @@ func mtmWebCommand() oden.Command {
 			},
 			{
 				Name:       "url",
-				Summary:    "print the running mtm daemon URL for a local Markdown or Mermaid file",
-				Usage:      "<FILE> [--socket PATH] [--json]",
+				Summary:    "print the running mtm daemon URL for a local file or directory",
+				Usage:      "<PATH> [--tailscale] [--socket PATH] [--json]",
 				Parameters: urlParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(urlParams)
@@ -137,9 +142,9 @@ func mtmWebCommand() oden.Command {
 					}
 					pos := p.Positional()
 					if len(pos) != 1 {
-						return errors.New("usage: mtm web url <FILE> [--socket PATH] [--json]")
+						return errors.New("usage: mtm web url <PATH> [--tailscale] [--socket PATH] [--json]")
 					}
-					viewURL, absPath, err := resolveDaemonMarkdownURL(c.Context, p.String("socket"), pos[0])
+					viewURL, absPath, err := resolveDaemonWebURL(c.Context, p.String("socket"), pos[0], p.Bool("tailscale"))
 					if err != nil {
 						return err
 					}
@@ -173,7 +178,7 @@ func mtmWebCommand() oden.Command {
 	}
 }
 
-func runWebServe(ctx context.Context, target, host string, port int, openBrowser bool, indexPath string, stdout interface{ Write([]byte) (int, error) }) error {
+func runWebServe(ctx context.Context, target, host string, port int, openBrowser, tailscale bool, indexPath string, stdout interface{ Write([]byte) (int, error) }) error {
 	absTarget, err := filepath.Abs(target)
 	if err != nil {
 		return fmt.Errorf("resolve path %q: %w", target, err)
@@ -193,24 +198,43 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	if host == "" {
 		host = "127.0.0.1"
 	}
-	addr := fmt.Sprintf("%s:%d", host, port)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", addr, err)
 	}
-	defer ln.Close()
+	listeners := []net.Listener{ln}
+	defer func() {
+		for _, l := range listeners {
+			_ = l.Close()
+		}
+	}()
 
 	viewURL := "http://" + ln.Addr().String() + "/"
 	_, _ = fmt.Fprintf(stdout, "mtm web listening on %s\nserving: %s\n", viewURL, absTarget)
+	if tailscale {
+		ip := daemon.DetectTailscaleIP()
+		if ip == nil {
+			return errors.New("--tailscale: this host has no Tailscale address (is Tailscale connected?)")
+		}
+		tsAddr := net.JoinHostPort(ip.String(), strconv.Itoa(ln.Addr().(*net.TCPAddr).Port))
+		tsLn, err := net.Listen("tcp", tsAddr)
+		if err != nil {
+			return fmt.Errorf("listen %s: %w", tsAddr, err)
+		}
+		listeners = append(listeners, tsLn)
+		_, _ = fmt.Fprintf(stdout, "tailscale: http://%s/\n", tsLn.Addr().String())
+	}
 	if openBrowser {
 		_ = openBrowserURL(viewURL)
 	}
 
-	srv := &http.Server{Handler: h}
-	errCh := make(chan error, 1)
-	go func() {
-		errCh <- srv.Serve(ln)
-	}()
+	// Whatever address is bound, only this host and Tailscale peers are served.
+	srv := &http.Server{Handler: daemon.TailscaleAccessMiddleware(h)}
+	errCh := make(chan error, len(listeners))
+	for _, l := range listeners {
+		go func() { errCh <- srv.Serve(l) }()
+	}
 
 	select {
 	case <-ctx.Done():
@@ -226,26 +250,35 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	}
 }
 
-func resolveDaemonMarkdownURL(ctx context.Context, socketFlag, fileArg string) (string, string, error) {
-	absPath, err := filepath.Abs(fileArg)
+// resolveDaemonWebURL returns the running daemon's URL for a local path: the
+// viewer for a Markdown or Mermaid file, the file server for any other file,
+// the directory browser for a directory. With tailscale it is built on the
+// daemon's Tailscale URL instead of the loopback one.
+func resolveDaemonWebURL(ctx context.Context, socketFlag, pathArg string, tailscale bool) (string, string, error) {
+	absPath, err := filepath.Abs(pathArg)
 	if err != nil {
-		return "", "", fmt.Errorf("resolve file %q: %w", fileArg, err)
+		return "", "", fmt.Errorf("resolve path %q: %w", pathArg, err)
 	}
-	if st, err := os.Stat(absPath); err != nil {
+	info, err := os.Stat(absPath)
+	if err != nil {
 		return "", "", fmt.Errorf("stat %q: %w", absPath, err)
-	} else if st.IsDir() {
-		return "", "", fmt.Errorf("%q is a directory; pass a .md or .mmd file or run `mtm web %s`", absPath, fileArg)
 	}
 	sock := daemon.ResolveSocketPath(socketFlag)
 	st, err := daemon.NewClient(sock).Status(ctx)
 	if err != nil {
-		return "", "", fmt.Errorf("mtm daemon not running on %s (start `mtm` or run `mtm web %s`): %w", sock, fileArg, err)
+		return "", "", fmt.Errorf("mtm daemon not running on %s (start `mtm` or run `mtm web %s`): %w", sock, pathArg, err)
 	}
 	if st.MCPURL == "" {
 		return "", "", errors.New("mtm daemon HTTP server is disabled")
 	}
-	base := strings.TrimRight(st.MCPURL, "/")
-	return base + "/md/view?file=" + url.QueryEscape(absPath), absPath, nil
+	base := st.MCPURL
+	if tailscale {
+		if st.TailscaleURL == "" {
+			return "", "", errors.New(`the mtm daemon has no Tailscale web listener: this host had no Tailscale address when the daemon started, or settings.json sets "web.tailscaleAccess": false (connect Tailscale, then run ` + "`mtm daemon upgrade`)")
+		}
+		base = st.TailscaleURL
+	}
+	return strings.TrimRight(base, "/") + mdweb.PathURL("/md", absPath, info.IsDir()), absPath, nil
 }
 
 func streamDaemonWebActions(ctx context.Context, socketFlag, fileFlag string, stdout interface{ Write([]byte) (int, error) }) error {

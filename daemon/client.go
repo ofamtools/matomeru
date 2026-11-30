@@ -176,17 +176,18 @@ func (c *Client) Status(ctx context.Context) (*StatusResult, error) {
 		return nil, err
 	}
 	return &StatusResult{
-		PID:       resp.PID,
-		Socket:    resp.Socket,
-		MCPURL:    resp.MCPURL,
-		PaneCount: resp.PaneCount,
-		Uptime:    resp.Uptime,
-		UptimeSec: resp.UptimeSec,
-		Version:   resp.Version,
-		Commit:    resp.Commit,
-		Dirty:     resp.Dirty,
-		BuiltAt:   resp.BuiltAt,
-		Binary:    resp.Binary,
+		PID:          resp.PID,
+		Socket:       resp.Socket,
+		MCPURL:       resp.MCPURL,
+		TailscaleURL: resp.TailscaleURL,
+		PaneCount:    resp.PaneCount,
+		Uptime:       resp.Uptime,
+		UptimeSec:    resp.UptimeSec,
+		Version:      resp.Version,
+		Commit:       resp.Commit,
+		Dirty:        resp.Dirty,
+		BuiltAt:      resp.BuiltAt,
+		Binary:       resp.Binary,
 
 		Generation: resp.Generation,
 	}, nil

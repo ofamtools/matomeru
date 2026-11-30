@@ -78,6 +78,12 @@ type Config struct {
 	// WebIndexPath optionally overrides the persistent JSON index file for the
 	// daemon's /md web viewer. Default: mdweb-index.json alongside SocketPath.
 	WebIndexPath string
+	// TailscaleAccess serves the web routes (/md/, /files/) on the host's
+	// Tailscale address too (settings.json "web.tailscaleAccess"). /mcp stays
+	// loopback-only either way.
+	TailscaleAccess bool
+	// DetectTailscaleIP overrides DetectTailscaleIP (for tests).
+	DetectTailscaleIP func() net.IP
 }
 
 type paneMeta struct {
@@ -102,14 +108,17 @@ type Server struct {
 	startedAt  time.Time
 	generation int // exec generation: 1 fresh, handoff+1 after an upgrade
 
-	mu        sync.Mutex
-	panes     map[string]*paneMeta
-	unixLn    net.Listener
-	httpLn    net.Listener
-	httpSrv   *http.Server
-	mdWeb     *mdweb.Handler
-	mcpURL    string
-	stopSched func()
+	mu      sync.Mutex
+	panes   map[string]*paneMeta
+	unixLn  net.Listener
+	httpLn  net.Listener
+	httpSrv *http.Server
+	mdWeb   *mdweb.Handler
+	mcpURL  string
+	// tsSrv serves the web routes on the Tailscale address; nil when off.
+	tsSrv        *http.Server
+	tailscaleURL string
+	stopSched    func()
 	// queueWatch hands queued work to agent panes that watch a queue; nil
 	// without a Store.
 	queueWatch *queueWatcher
@@ -306,72 +315,8 @@ func (s *Server) Start(ctx context.Context) error {
 		s.callbacks.restore(handoff.Hooks)
 	}
 
-	// Start shared HTTP MCP server when Store is configured and not disabled.
-	if s.cfg.Store != nil && !s.cfg.DisableMCP {
-		var httpLn net.Listener
-		var err error
-		if handoff != nil && handoff.MCPFD >= 0 {
-			httpLn, err = adoptFileListener(handoff.MCPFD, "mcp-listener")
-		} else {
-			httpLn, err = listenMCP(s.cfg.MCPAddr)
-		}
-		if err != nil {
-			_ = unixLn.Close()
-			if handoff == nil {
-				_ = os.Remove(s.socketPath)
-			}
-			return fmt.Errorf("daemon: listen mcp http %q: %w", s.cfg.MCPAddr, err)
-		}
-		box := mcpui.NewToolbox(s.cfg.Store, s.cfg.Router)
-		box.RefreshSchemas = s.cfg.RefreshSchemas
-		if box.PaneSearch != nil {
-			box.PaneSearch.LiveData = s.paneSearchLiveData
-		}
-		if box.Panes != nil {
-			box.Panes.Runtime = NewServerPaneRuntime(s)
-			box.Panes.ResolveLaunch = func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error) {
-				return ResolveHarnessLaunch(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd)
-			}
-			box.Panes.ResolveLaunchWithPrompt = func(harnessID, mcpURL, paneID, customCmd, prompt string) (mcpui.PaneLaunchSpec, error) {
-				cmd, env, delivered, err := ResolveHarnessLaunchWithPrompt(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd, prompt)
-				return mcpui.PaneLaunchSpec{Cmd: cmd, Env: env, PromptDeliveredInCmd: delivered}, err
-			}
-			box.Panes.MCPURL = func(paneID string) string {
-				if base := s.MCPURL(); base != "" {
-					return base + "/mcp/" + url.PathEscape(paneID)
-				}
-				return ""
-			}
-		}
-		mcpHandler := mcpui.NewHTTPHandlerWithToolbox(box)
-		webIndexPath := s.cfg.WebIndexPath
-		if webIndexPath == "" && s.socketPath != "" {
-			webIndexPath = filepath.Join(filepath.Dir(s.socketPath), "mdweb-index.json")
-		}
-		mdHandler := mdweb.NewHandler(mdweb.Config{
-			BasePath:          "/md",
-			AllowAnyLocalFile: true,
-			IndexPath:         webIndexPath,
-		})
-		mux := http.NewServeMux()
-		mux.Handle("/md", http.RedirectHandler("/md/", http.StatusMovedPermanently))
-		mux.Handle("/md/", mdHandler)
-		mux.Handle("/", mcpHandler)
-		httpSrv := &http.Server{Handler: mux}
-		s.mu.Lock()
-		s.httpLn = httpLn
-		s.httpSrv = httpSrv
-		s.mdWeb = mdHandler
-		s.mcpURL = "http://" + httpLn.Addr().String()
-		s.mu.Unlock()
-
-		s.wg.Add(1)
-		go func() {
-			defer s.wg.Done()
-			_ = httpSrv.Serve(httpLn)
-		}()
-	} else if handoff != nil && handoff.MCPFD >= 0 {
-		_ = os.NewFile(uintptr(handoff.MCPFD), "unused-mcp-listener").Close()
+	if err := s.startHTTP(handoff, unixLn); err != nil {
+		return err
 	}
 
 	// Start background schedule ticker when Store is configured and interval >= 0.
@@ -416,6 +361,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		s.mu.Lock()
 		unixLn := s.unixLn
 		httpSrv := s.httpSrv
+		tsSrv := s.tsSrv
 		mdWeb := s.mdWeb
 		s.panes = map[string]*paneMeta{}
 		s.mu.Unlock()
@@ -427,10 +373,12 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		if unixLn != nil {
 			_ = unixLn.Close()
 		}
-		if httpSrv != nil {
-			shutCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-			_ = httpSrv.Shutdown(shutCtx)
-			cancel()
+		for _, srv := range []*http.Server{httpSrv, tsSrv} {
+			if srv != nil {
+				shutCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				_ = srv.Shutdown(shutCtx)
+				cancel()
+			}
 		}
 		s.host.CloseAll()
 		_ = os.Remove(s.socketPath)
@@ -686,7 +634,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 	case OpStatus:
 		s.mu.Lock()
 		count := len(s.panes)
-		mcpURL := s.mcpURL
+		mcpURL, tailscaleURL := s.mcpURL, s.tailscaleURL
 		s.mu.Unlock()
 		up := s.clock().Sub(s.startedAt)
 		if up < 0 {
@@ -699,13 +647,14 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			Socket:    s.socketPath,
 			MCPURL:    mcpURL,
 			PaneCount: count, Generation: s.generation,
-			Uptime:    up.Round(time.Millisecond).String(),
-			UptimeSec: up.Seconds(),
-			Version:   bi.Version,
-			Commit:    bi.Commit,
-			Dirty:     bi.Dirty,
-			BuiltAt:   bi.BuiltAt,
-			Binary:    bi.Binary,
+			TailscaleURL: tailscaleURL,
+			Uptime:       up.Round(time.Millisecond).String(),
+			UptimeSec:    up.Seconds(),
+			Version:      bi.Version,
+			Commit:       bi.Commit,
+			Dirty:        bi.Dirty,
+			BuiltAt:      bi.BuiltAt,
+			Binary:       bi.Binary,
 		}, false
 
 	case OpOpen:
