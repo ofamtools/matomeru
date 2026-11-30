@@ -1,0 +1,107 @@
+package app
+
+import "ofam.dev/ochazuke/core"
+
+// The Work Unification settings, declared once: the keys, their defaults and
+// the accessors the unified Work views, marks and the refiner read. Every
+// one is an opt-out; nothing here branches on a noun.
+const (
+	SetUnifiedWorkNav         = "ui.unifiedWorkNav"
+	SetWorkDefaultGrouping    = "work.defaultGrouping"
+	SetWorkShowExtrasInline   = "work.showExtrasInline"
+	SetWorkQueueInherited     = "work.queueInheritedBadge"
+	SetWorkUnreviewedDoneDot  = "work.unreviewedDoneDot"
+	SetWorkHideFinalStatuses  = "work.hideFinalStatuses"
+	SetWorkMarkGutter         = "work.markGutter"
+	SetRefinerAutoAccept      = "refiner.autoAccept"
+	SetRefinerAgentProfile    = "refiner.agentProfile"
+	SetRefinerPromptSegment   = "refiner.promptSegment"
+	SetRefinerFoldOriginals   = "refiner.foldOriginals"
+	WorkGroupingDomainFeature = "domain_feature"
+	WorkGroupingProjectTree   = "project_tree"
+	WorkGroupingQueue         = "queue"
+	defaultRefinerProfile     = "refiner-default"
+)
+
+// WorkGroupings lists the groupings the unified Work outline offers, default
+// first.
+var WorkGroupings = []string{WorkGroupingDomainFeature, WorkGroupingProjectTree, WorkGroupingQueue}
+
+// workSettingSpecs returns the Work Unification settings in display order.
+func workSettingSpecs() []core.ParamSpec {
+	flag := func(name string, def bool, desc string) core.ParamSpec {
+		return core.ParamSpec{Name: name, Type: core.ParamBool, Default: def, Description: desc}
+	}
+	text := func(name, def, desc string) core.ParamSpec {
+		return core.ParamSpec{Name: name, Type: core.ParamString, Default: def, Description: desc}
+	}
+	return []core.ParamSpec{
+		flag(SetUnifiedWorkNav, true, "show one Work entry in the Project Portal nav (off restores the separate Tasks, Lanes, Queues and Threads entries)"),
+		{Name: SetWorkDefaultGrouping, Type: core.ParamString, Enum: WorkGroupings, Default: WorkGroupingDomainFeature, Description: "how the unified Work outline groups items when it opens (domain_feature, project_tree, or queue)"},
+		flag(SetWorkShowExtrasInline, true, "show a work item's lanes, panes and notes inline beneath it in the Work outline"),
+		flag(SetWorkQueueInherited, true, "show the queue an item inherits from its parent as a badge beside the item"),
+		flag(SetWorkUnreviewedDoneDot, true, "mark finished work the owner has not reviewed yet with a dot"),
+		flag(SetWorkHideFinalStatuses, false, "hide done and cancelled work items from the Work outline by default"),
+		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
+		flag(SetRefinerAutoAccept, false, "accept the refiner's proposed items at once instead of waiting for the owner"),
+		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
+		text(SetRefinerPromptSegment, "", "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
+		flag(SetRefinerFoldOriginals, true, "fold the raw originals under the refined item they became"),
+	}
+}
+
+// workFlag reads a Work Unification bool, falling back to def when no
+// settings are loaded.
+func (a *App) workFlag(name string, def bool) bool {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return def
+	}
+	return a.cfg.Settings.Bool(name, def)
+}
+
+func (a *App) workText(name, def string) string {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return def
+	}
+	return a.cfg.Settings.String(name, def)
+}
+
+func (a *App) unifiedWorkNavEnabled() bool { return a.workFlag(SetUnifiedWorkNav, true) }
+
+func (a *App) workShowExtrasInline() bool { return a.workFlag(SetWorkShowExtrasInline, true) }
+
+func (a *App) workQueueInheritedBadge() bool { return a.workFlag(SetWorkQueueInherited, true) }
+
+func (a *App) workUnreviewedDoneDot() bool { return a.workFlag(SetWorkUnreviewedDoneDot, true) }
+
+func (a *App) workHideFinalStatuses() bool { return a.workFlag(SetWorkHideFinalStatuses, false) }
+
+func (a *App) workMarkGutterEnabled() bool { return a.workFlag(SetWorkMarkGutter, true) }
+
+func (a *App) refinerAutoAccept() bool { return a.workFlag(SetRefinerAutoAccept, false) }
+
+func (a *App) refinerFoldOriginals() bool { return a.workFlag(SetRefinerFoldOriginals, true) }
+
+// workDefaultGrouping is the configured grouping, or the default when the
+// stored value is not one of WorkGroupings.
+func (a *App) workDefaultGrouping() string {
+	g := a.workText(SetWorkDefaultGrouping, WorkGroupingDomainFeature)
+	for _, known := range WorkGroupings {
+		if g == known {
+			return g
+		}
+	}
+	return WorkGroupingDomainFeature
+}
+
+// refinerAgentProfile is the agent profile id the refiner runs as.
+func (a *App) refinerAgentProfile() string {
+	if p := a.workText(SetRefinerAgentProfile, defaultRefinerProfile); p != "" {
+		return p
+	}
+	return defaultRefinerProfile
+}
+
+// refinerPromptSegment is the prompt segment id the refiner uses; empty means
+// the profile's own prompt.
+func (a *App) refinerPromptSegment() string { return a.workText(SetRefinerPromptSegment, "") }

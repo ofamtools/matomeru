@@ -333,7 +333,7 @@ func SettingSpecs() []core.ParamSpec {
 	flag := func(name string, def bool, desc string) core.ParamSpec {
 		return core.ParamSpec{Name: name, Type: core.ParamBool, Default: def, Description: desc}
 	}
-	return []core.ParamSpec{
+	return append([]core.ParamSpec{
 		enum(SetTheme, defaultThemeName, "colour theme", ThemeNames()...),
 		enum(SetDensity, ui.DensityBalanced, "rows per form field and card spacing", ui.DensityCompact, ui.DensityBalanced, ui.DensitySpacious),
 		enum(SetBorderStyle, ui.BorderRounded, "how panels and cards are framed", ui.BorderRounded, ui.BorderSharp, ui.BorderMinimal, ui.BorderNone),
@@ -494,7 +494,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
-	}
+	}, workSettingSpecs()...)
 }
 
 // DefaultSettings are the settings and their defaults: the declared ones of
