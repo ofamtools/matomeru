@@ -17,12 +17,7 @@ func (a *App) refinerRun(s core.State, cmd core.Command) core.StepResult {
 	}
 	projectID := a.defaultCaptureProjectID(s)
 	refs, multi := a.targetRefs(s, cmd)
-	if !multi && (cmd.Target == nil || strings.HasPrefix(cmd.Source, "key:")) && len(refs) > 0 {
-		record, _ := a.Store.Get(refs[0])
-		if record == nil || !data.CanRefine(*record) || record.IsArchived() || data.IsIdea(*record) {
-			refs = nil
-		}
-	}
+	refs = a.refinableKeyTarget(cmd, refs, multi)
 	if projectID == "" && len(refs) > 0 {
 		projectID = a.Store.RootTaskID(refs[0].ID)
 	}
@@ -32,6 +27,18 @@ func (a *App) refinerRun(s core.State, cmd core.Command) core.StepResult {
 		a.clearActiveVisual(s)
 	}
 	return core.Next(s)
+}
+
+// refinableKeyTarget drops a single key-targeted ref that cannot be refined.
+func (a *App) refinableKeyTarget(cmd core.Command, refs []core.Ref, multi bool) []core.Ref {
+	if multi || len(refs) == 0 || (cmd.Target != nil && !strings.HasPrefix(cmd.Source, "key:")) {
+		return refs
+	}
+	record, _ := a.Store.Get(refs[0])
+	if record == nil || !data.CanRefine(*record) || record.IsArchived() || data.IsIdea(*record) {
+		return nil
+	}
+	return refs
 }
 
 func (a *App) composeRefiner(projectID string, refs []core.Ref) (agentcfg.ComposedDispatch, int, error) {

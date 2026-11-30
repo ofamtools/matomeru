@@ -69,10 +69,8 @@ func ProposeRefinement(s *Store, in RefineProposalInput, autoAccept bool, actor 
 	if err != nil {
 		return nil, err
 	}
-	for i, item := range in.Items {
-		if n := len(strings.Fields(item.Title)); n == 0 || n > RefinerTitleWords {
-			return nil, fmt.Errorf("refiner: item %d needs a title of 1–%d words", i+1, RefinerTitleWords)
-		}
+	if err := validateRefinerTitles(in.Items); err != nil {
+		return nil, err
 	}
 	readiness := ReadinessProposed
 	if autoAccept {
@@ -80,32 +78,44 @@ func ProposeRefinement(s *Store, in RefineProposalInput, autoAccept bool, actor 
 	}
 	created := make([]Record, 0, len(in.Items))
 	_, err = s.write(actor, "refiner.propose", "propose refinements", 0, false, func(t *txn) error {
-		sources := make([]Record, 0, len(refs))
-		for _, ref := range refs {
-			rec, err := t.refinerTask(ref, ReadinessRaw)
-			if err != nil {
-				return err
-			}
-
-			sources = append(sources, *rec)
-		}
-		placement := taskLineagePlacement(sources)
-		for _, item := range in.Items {
-			rec, err := t.createRefinerItem(item, refs, placement, taskType, relation, readiness, actor)
-			if err != nil {
-				return err
-			}
-			created = append(created, *rec)
-		}
-		if autoAccept && (len(foldOriginals) == 0 || foldOriginals[0]) {
-			return t.foldRefinerSources(refs)
-		}
-		return nil
+		return t.proposeRefinerItems(in, refs, taskType, relation, readiness, autoAccept && (len(foldOriginals) == 0 || foldOriginals[0]), actor, &created)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return created, nil
+}
+
+func validateRefinerTitles(items []ProposedItem) error {
+	for i, item := range items {
+		if n := len(strings.Fields(item.Title)); n == 0 || n > RefinerTitleWords {
+			return fmt.Errorf("refiner: item %d needs a title of 1–%d words", i+1, RefinerTitleWords)
+		}
+	}
+	return nil
+}
+
+func (t *txn) proposeRefinerItems(in RefineProposalInput, refs []core.Ref, taskType, relation, readiness string, fold bool, actor core.Actor, created *[]Record) error {
+	sources := make([]Record, 0, len(refs))
+	for _, ref := range refs {
+		rec, err := t.refinerTask(ref, ReadinessRaw)
+		if err != nil {
+			return err
+		}
+		sources = append(sources, *rec)
+	}
+	placement := taskLineagePlacement(sources)
+	for _, item := range in.Items {
+		rec, err := t.createRefinerItem(item, refs, placement, taskType, relation, readiness, actor)
+		if err != nil {
+			return err
+		}
+		*created = append(*created, *rec)
+	}
+	if fold {
+		return t.foldRefinerSources(refs)
+	}
+	return nil
 }
 
 func uniqueRefinerRefs(refs []core.Ref) []core.Ref {
@@ -155,16 +165,7 @@ func (t *txn) refinerTask(ref core.Ref, readiness string) (*Record, error) {
 
 func (t *txn) createRefinerItem(item ProposedItem, sources []core.Ref, placement map[string]any, taskType, relation, readiness string, actor core.Actor) (*Record, error) {
 	ref := core.Ref{Kind: KindTask, ID: newID()}
-	fields := map[string]any{
-		"title": strings.TrimSpace(item.Title), "description": item.Description,
-		FieldTaskType: taskType, FieldReadiness: readiness,
-	}
-	for key, value := range placement {
-		fields[key] = value
-	}
-	if item.Parent != (core.Ref{}) {
-		fields["parent"] = item.Parent
-	}
+	fields := refinerItemFields(item, placement, taskType, readiness)
 	if value, ok := fields["parent"]; ok {
 		parent, err := decodeAs[core.Ref](value)
 		if err != nil {
@@ -182,18 +183,39 @@ func (t *txn) createRefinerItem(item ProposedItem, sources []core.Ref, placement
 			return nil, err
 		}
 	}
-	for _, feature := range uniqueRefinerRefs(item.Features) {
-		if feature.Kind != KindConcept || feature.ID == "" {
-			return nil, fmt.Errorf("refiner: expected a feature concept reference, got %s", RefText(feature))
-		}
-		if _, err := t.s.loadRecord(t.tx, feature); err != nil {
-			return nil, err
-		}
-		if err := t.linkRefinerItem(ref, RelFeature, feature); err != nil {
-			return nil, err
-		}
+	if err := t.linkRefinerFeatures(ref, item.Features); err != nil {
+		return nil, err
 	}
 	return t.s.loadRecord(t.tx, ref)
+}
+
+func refinerItemFields(item ProposedItem, placement map[string]any, taskType, readiness string) map[string]any {
+	fields := map[string]any{
+		"title": strings.TrimSpace(item.Title), "description": item.Description,
+		FieldTaskType: taskType, FieldReadiness: readiness,
+	}
+	for key, value := range placement {
+		fields[key] = value
+	}
+	if item.Parent != (core.Ref{}) {
+		fields["parent"] = item.Parent
+	}
+	return fields
+}
+
+func (t *txn) linkRefinerFeatures(ref core.Ref, features []core.Ref) error {
+	for _, feature := range uniqueRefinerRefs(features) {
+		if feature.Kind != KindConcept || feature.ID == "" {
+			return fmt.Errorf("refiner: expected a feature concept reference, got %s", RefText(feature))
+		}
+		if _, err := t.s.loadRecord(t.tx, feature); err != nil {
+			return err
+		}
+		if err := t.linkRefinerItem(ref, RelFeature, feature); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (t *txn) validateRefinerParent(parent core.Ref, sources []core.Ref) error {
@@ -402,29 +424,9 @@ type refinerFeature struct {
 // RefinerHandoff returns JSON containing only active raw work and feature
 // candidates from its projects. Explicit selections take precedence over scope.
 func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body string, count int, err error) {
-	var sources []Record
-	projects := map[string]ProjectScope{}
-	if len(selected) == 0 {
-		if projectID == "" {
-			return "", 0, errors.New("refiner: select raw work or open a project")
-		}
-		scope, err := s.ProjectScope(projectID, nil, false)
-		if err != nil {
-			return "", 0, err
-		}
-		projects[projectID] = scope
-		sources = scope.Tasks
-	} else {
-		for _, ref := range uniqueRefinerRefs(selected) {
-			if ref.Kind != KindTask {
-				continue
-			}
-			record, err := s.Get(ref)
-			if err != nil {
-				return "", 0, err
-			}
-			sources = append(sources, *record)
-		}
+	sources, projects, err := s.refinerHandoffSources(projectID, selected)
+	if err != nil {
+		return "", 0, err
 	}
 	handoff := struct {
 		Sources  []refinerSource  `json:"sources"`
@@ -438,12 +440,8 @@ func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body stri
 		id := projectID
 		if len(selected) > 0 {
 			id = s.RootTaskID(source.ID)
-			if _, found := projects[id]; !found {
-				scope, err := s.ProjectScope(id, nil, false)
-				if err != nil {
-					return "", 0, err
-				}
-				projects[id] = scope
+			if err := s.ensureRefinerScope(projects, id); err != nil {
+				return "", 0, err
 			}
 		}
 		handoff.Sources = append(handoff.Sources, refinerSource{
@@ -453,9 +451,56 @@ func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body stri
 	if len(handoff.Sources) == 0 {
 		return "", 0, errors.New("refiner: no active raw work in scope")
 	}
+	if handoff.Features, err = s.refinerHandoffFeatures(projects, handoff.Features); err != nil {
+		return "", 0, err
+	}
+	raw, err := json.MarshalIndent(handoff, "", "  ")
+	return string(raw), len(handoff.Sources), err
+}
+
+func (s *Store) ensureRefinerScope(projects map[string]ProjectScope, id string) error {
+	if _, found := projects[id]; found {
+		return nil
+	}
+	scope, err := s.ProjectScope(id, nil, false)
+	if err != nil {
+		return err
+	}
+	projects[id] = scope
+	return nil
+}
+
+func (s *Store) refinerHandoffSources(projectID string, selected []core.Ref) ([]Record, map[string]ProjectScope, error) {
+	projects := map[string]ProjectScope{}
+	if len(selected) == 0 {
+		if projectID == "" {
+			return nil, nil, errors.New("refiner: select raw work or open a project")
+		}
+		scope, err := s.ProjectScope(projectID, nil, false)
+		if err != nil {
+			return nil, nil, err
+		}
+		projects[projectID] = scope
+		return scope.Tasks, projects, nil
+	}
+	var sources []Record
+	for _, ref := range uniqueRefinerRefs(selected) {
+		if ref.Kind != KindTask {
+			continue
+		}
+		record, err := s.Get(ref)
+		if err != nil {
+			return nil, nil, err
+		}
+		sources = append(sources, *record)
+	}
+	return sources, projects, nil
+}
+
+func (s *Store) refinerHandoffFeatures(projects map[string]ProjectScope, out []refinerFeature) ([]refinerFeature, error) {
 	features, err := s.Query(Query{Kind: KindConcept})
 	if err != nil {
-		return "", 0, err
+		return nil, err
 	}
 	for _, feature := range features.Items {
 		if feature.Text(FieldConceptKind) != ConceptKindFeature || IsIdea(feature) {
@@ -464,13 +509,12 @@ func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body stri
 		project, _ := feature.RefField(FieldIdeaProject)
 		for id, scope := range projects {
 			if project.ID == id || scope.RelatedIDs(KindConcept)[feature.ID] {
-				handoff.Features = append(handoff.Features, refinerFeature{
+				out = append(out, refinerFeature{
 					ID: feature.ID, Title: feature.Text("title"), Summary: feature.Text("summary"),
 				})
 				break
 			}
 		}
 	}
-	raw, err := json.MarshalIndent(handoff, "", "  ")
-	return string(raw), len(handoff.Sources), err
+	return out, nil
 }
