@@ -345,9 +345,7 @@ func (a *App) resolveDispatchPane(req dispatchTargetRequest, spec data.DispatchT
 		harnessName = "claude"
 	}
 	fields := a.newDispatchPaneFields(req, spec, harnessName)
-	if err := a.dispatchModelFields(fields, spec, harnessName); err != nil {
-		return data.Record{}, false, err
-	}
+	a.dispatchModelFields(fields, spec, harnessName)
 	pane, cs, err := a.Store.Create(data.CreateInput{Kind: data.KindPane, Fields: fields}, User)
 	if err != nil {
 		return data.Record{}, false, err
