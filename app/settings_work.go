@@ -17,7 +17,7 @@ const (
 	SetWorkHideFinalStatuses  = "work.hideFinalStatuses"
 	SetWorkMarkGutter         = "work.markGutter"
 	SetWorkMarkBadge          = "work.markBadge"
-	SetWorkMarkHidesSameIcon  = "work.markHidesSameIcon"
+	SetWorkMarkGutterDedupe   = "work.markGutterDedupe"
 	SetWorkNeedsMeStrip       = "work.needsMeStrip"
 	SetWorkTaskIdeas          = "work.taskIdeas"
 	SetWorkIdeasShowPromoted  = "work.ideasShowPromoted"
@@ -55,7 +55,7 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(SetWorkIdeasShowPromoted, false, "show retained task ideas that have already been promoted"),
 		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
 		flag(SetWorkMarkBadge, true, "show the work mark as a readable word (raw, idea, proposal, queued, sent, running, needs you, ready) beside each outline row"),
-		flag(SetWorkMarkHidesSameIcon, true, "drop a row's status icon when it is the same glyph as its work mark in the gutter, so a row never shows the same symbol twice"),
+		flag(SetWorkMarkGutterDedupe, true, "leave the work mark gutter empty when the row's status icon is already the same glyph, so a row never shows the same symbol twice"),
 		flag(SetRefinerAutoAccept, agentcfg.DefaultRefinerAutoAccept, "accept the refiner's proposed items at once instead of waiting for the owner"),
 		flag(agentcfg.RefinerPreviewPromptKey, agentcfg.DefaultRefinerPreviewPrompt, "preview and edit the refiner prompt before sending it"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
@@ -94,7 +94,7 @@ func (a *App) workMarkGutterEnabled() bool { return a.workFlag(SetWorkMarkGutter
 
 func (a *App) workMarkBadgeEnabled() bool { return a.workFlag(SetWorkMarkBadge, true) }
 
-func (a *App) workMarkHidesSameIcon() bool { return a.workFlag(SetWorkMarkHidesSameIcon, true) }
+func (a *App) workMarkGutterDedupe() bool { return a.workFlag(SetWorkMarkGutterDedupe, true) }
 
 func (a *App) refinerAutoAccept() bool { return a.workFlag(SetRefinerAutoAccept, false) }
 

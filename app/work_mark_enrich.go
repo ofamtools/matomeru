@@ -91,10 +91,11 @@ func (a *App) applyWorkMark(rec data.Record, nd *tree.Node, lanes map[string][]d
 	a.applyRefinerSourceFact(rec, nd)
 	if a.workMarkGutterEnabled() && a.outlineGutterEnabled() {
 		nd.Gutter, nd.GutterTone = mark.Glyph, mark.Tone
-		// The gutter already draws this glyph; a second copy as the status
-		// icon reads as noise ("○ ▾ ○ title").
-		if nd.Icon == mark.Glyph && a.workMarkHidesSameIcon() {
-			nd.Icon, nd.IconTone = "", ""
+		// The status icon already draws this glyph; a second copy in the
+		// gutter reads as noise ("○ ▾ ○ title"). The gutter column stays, so
+		// titles keep their alignment.
+		if nd.Icon == mark.Glyph && a.workMarkGutterDedupe() {
+			nd.Gutter, nd.GutterTone = "", ""
 		}
 	}
 	for _, rule := range data.WorkMarkBadgeRules() {

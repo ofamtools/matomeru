@@ -154,7 +154,6 @@ type FieldSpec struct {
 	VisibleWhen         string         `json:"visibleWhen,omitempty"`
 	Repeatable          bool           `json:"repeatable,omitempty"`
 	AddLabel            string         `json:"addLabel,omitempty"`
-	FormHidden          bool           `json:"formHidden,omitempty"`
 }
 
 // EffectiveRole returns the field's declared role, falling back cleanly from
@@ -586,7 +585,7 @@ func DefaultSchemas() *Registry {
 				strFmt("summary", "what happened so far", ShowFormatMarkdown),
 				refTo("task", KindTask, "task the lane works on"),
 				refTo("parentLane", KindLane, "lane this is a part of; empty for a root lane"),
-				{Name: "repo", Type: core.ParamString, FormHidden: true, Description: "repository"},
+				{Name: "repo", Type: core.ParamString, Description: "repository"},
 				str("branch", "branch the work is on"),
 				{Name: "worktree", Type: core.ParamPath, Description: "worktree directory"},
 				str("baseCommit", "commit the work started from"),
@@ -632,8 +631,8 @@ func DefaultSchemas() *Registry {
 				str("pinnedAt", "when the pane was pinned (RFC 3339)"),
 				{Name: FieldPaneState, Type: core.ParamString, Enum: PaneStates, Description: "lifecycle state: deprecated keeps the pane listed and readable but replaced by the pane that continues it; empty is normal"},
 				str(FieldHandoffAt, "when the pane's handoff document was last rewritten (RFC 3339)"),
-				{Name: FieldHandoffOffset, Type: core.ParamInt, FormHidden: true, Description: "transcript bytes the handoff document already covers"},
-				{Name: FieldHandoffTranscript, Type: core.ParamPath, FormHidden: true, Description: "transcript file handoffOffset counts in"},
+				{Name: FieldHandoffOffset, Type: core.ParamInt, Description: "transcript bytes the handoff document already covers"},
+				{Name: FieldHandoffTranscript, Type: core.ParamPath, Description: "transcript file handoffOffset counts in"},
 			},
 			StatusColumns:  []StatusColumn{paneRun},
 			DefaultColumns: []string{"title", "runStatus", "harness", "cwd", "task"},

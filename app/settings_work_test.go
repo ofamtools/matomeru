@@ -10,7 +10,7 @@ func TestWorkSettingDefaults(t *testing.T) {
 	want := map[string]any{
 		SetUnifiedWorkNav: true, SetWorkDefaultGrouping: WorkGroupingDomainFeature,
 		SetWorkShowExtrasInline: true, SetWorkQueueInherited: true, SetWorkUnreviewedDoneDot: true,
-		SetWorkHideFinalStatuses: false, SetWorkMarkGutter: true, SetWorkMarkBadge: true, SetWorkMarkHidesSameIcon: true,
+		SetWorkHideFinalStatuses: false, SetWorkMarkGutter: true, SetWorkMarkBadge: true, SetWorkMarkGutterDedupe: true,
 		SetWorkNeedsMeStrip: true, SetWorkTaskIdeas: true, SetWorkIdeasShowPromoted: false,
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
 		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,

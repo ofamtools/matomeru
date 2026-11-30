@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"ofam.dev/matomeru/actions"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -343,9 +345,14 @@ func TestWave4ActionsJSONAndNamespaceGroupedRecordActions(t *testing.T) {
 	if taskShipIdx < 0 || taskFgIdx < 0 || taskRecIdx < 0 || taskShipIdx >= taskRecIdx || taskFgIdx >= taskRecIdx {
 		t.Fatalf("expected task.* above record.* on task, got ship=%d fg=%d rec=%d ids=%v", taskShipIdx, taskFgIdx, taskRecIdx, taskIDs)
 	}
-	taskFrame := d.Frame()
-	if !strings.Contains(taskFrame, "[task]") || !strings.Contains(taskFrame, "[record]") {
-		t.Fatalf("task actions picker missing namespace headings:\n%s", taskFrame)
+	// A task has more actions than one screen shows: [task] heads the list,
+	// and [record] is a window resize away.
+	if taskFrame := d.Frame(); !strings.Contains(taskFrame, "[task]") {
+		t.Fatalf("task actions picker missing the [task] heading:\n%s", taskFrame)
+	}
+	d.Send(tea.WindowSizeMsg{Width: 120, Height: 70})
+	if taskFrame := d.Frame(); !strings.Contains(taskFrame, "[record]") {
+		t.Fatalf("task actions picker missing the [record] heading:\n%s", taskFrame)
 	}
 
 	// Execute background action task.ship from `;` and verify template expansion in created run.

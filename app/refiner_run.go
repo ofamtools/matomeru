@@ -41,7 +41,7 @@ func (a *App) refinerRun(s core.State, cmd core.Command) core.StepResult {
 // it raw, instead of the bare "no raw work".
 func (a *App) failRefinerRun(err error, focus []core.Ref) {
 	if errors.Is(err, data.ErrNoRawWork) && len(focus) > 0 {
-		if rec, _ := a.Store.Get(focus[0]); rec != nil && rec.Kind == data.KindTask && !data.CanRefine(*rec) {
+		if rec, _ := a.Store.Get(focus[0]); rec != nil && data.IsTaskRef(focus[0]) && !data.CanRefine(*rec) {
 			a.observeActionFailure(err)
 			a.say("refiner: this task is %s (not raw) — set readiness to raw (e or ; %s) first", data.Readiness(*rec), CmdWorkReadinessCycle)
 			return

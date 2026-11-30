@@ -97,20 +97,20 @@ func TestWorkMarkBadgeAndSameIconSettings(t *testing.T) {
 		name, settings string
 		fields         map[string]any
 		badges         []ui.Badge
-		icon           string
+		gutter         string
 	}{
-		{name: "legacy task reads ready, one circle", badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}},
-		{name: "raw", fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, badges: []ui.Badge{{Text: "raw", Tone: "work.mark.raw"}}, icon: "○"},
-		{name: "idea", fields: map[string]any{data.FieldReadiness: data.ReadinessIdea}, badges: []ui.Badge{{Text: "idea", Tone: "work.mark.idea"}}, icon: "○"},
-		{name: "named queue", fields: map[string]any{data.FieldQueueName: "review"}, badges: []ui.Badge{{Text: "queued", Tone: "work.mark.queued"}}, icon: "○"},
-		{name: "agent badge already says queued", fields: map[string]any{"agentStatus": data.AgentStatusQueued}, icon: "○"},
-		{name: "badge off", settings: `{"work.markBadge":false}`, fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, icon: "○"},
-		{name: "same icon kept", settings: `{"work.markHidesSameIcon":false}`, badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, icon: "○"},
-		{name: "no gutter keeps icon", settings: `{"work.markGutter":false}`, badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, icon: "○"},
+		{name: "legacy task reads ready, one circle", badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: ""},
+		{name: "raw", fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, badges: []ui.Badge{{Text: "raw", Tone: "work.mark.raw"}}, gutter: "≈"},
+		{name: "idea", fields: map[string]any{data.FieldReadiness: data.ReadinessIdea}, badges: []ui.Badge{{Text: "idea", Tone: "work.mark.idea"}}, gutter: "◇"},
+		{name: "named queue", fields: map[string]any{data.FieldQueueName: "review"}, badges: []ui.Badge{{Text: "queued", Tone: "work.mark.queued"}}, gutter: "◎"},
+		{name: "agent badge already says queued", fields: map[string]any{"agentStatus": data.AgentStatusQueued}, gutter: "◎"},
+		{name: "badge off", settings: `{"work.markBadge":false}`, fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, gutter: "≈"},
+		{name: "same glyph kept", settings: `{"work.markGutterDedupe":false}`, badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: "○"},
+		{name: "no gutter", settings: `{"work.markGutter":false}`, badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: ""},
 	} {
 		nd := node(tc.settings, tc.fields)
-		if !slices.Equal(nd.Badges, tc.badges) || nd.Icon != tc.icon {
-			t.Errorf("%s: badges=%+v icon=%q, want %+v %q", tc.name, nd.Badges, nd.Icon, tc.badges, tc.icon)
+		if !slices.Equal(nd.Badges, tc.badges) || nd.Gutter != tc.gutter || nd.Icon != "○" {
+			t.Errorf("%s: badges=%+v gutter=%q icon=%q, want %+v %q", tc.name, nd.Badges, nd.Gutter, nd.Icon, tc.badges, tc.gutter)
 		}
 	}
 }
