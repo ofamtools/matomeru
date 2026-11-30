@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -30,6 +31,7 @@ type ConfigController struct {
 	Presentations *data.PresentationRegistry
 	userSettings  map[string]any
 	themeOverlay  []byte
+	paneAlert     paneAlertConfig // budget and pane style rules, parsed per Settings
 	Handlers      *handlers.Registry
 	drafts        *form.DraftStore
 }
@@ -252,6 +254,7 @@ const (
 	SetInputReadlinePriority           = "input.readlinePriority"
 	SetInputFilterScrollMotions        = "input.filterScrollMotions"
 	SetSplitResize                     = "ui.splitResize"
+	SetContextBudgetAlert              = "ui.contextBudgetAlert"
 	SetProjectNavCompact               = "ui.projectNavCompact"
 	SetProjectNavPriorityOrder         = "ui.projectNavPriorityOrder"
 	SetBuiltinCustomActions            = "ui.builtinCustomActions"
@@ -471,6 +474,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetInputReadlinePriority, true, "keep readline keys (ctrl+f/b/d/u/l) for editing and motions in text inputs instead of opening picker modals (use alt+p/alt+i/alt+o)"),
 		flag(SetInputFilterScrollMotions, true, "use ctrl+f/b/d/u as page and half-page list motions while typing in filter fields (off: readline editing)"),
 		flag(SetSplitResize, true, "allow resizing UI splits interactively with ctrl+w >/< / +/- / ="),
+		flag(SetContextBudgetAlert, true, "style a pane's border and its nav rows when it crosses its model's context/prompt budget (agent.budgets); off keeps the budget facts and drops the styling"),
 		flag(SetProjectNavCompact, true, "use a less dense Project Portal left nav: hide zero-count badges, cap auto-expanded unread previews, and add group spacing"),
 		flag(SetRepoAutoHarvestPanes, true, "automatically register git repositories discovered from pane working directories"),
 		flag(SetRichAddToQueue, true, "open the named-queue picker (Add / Add & Start / Add with Preset) when adding a task to the queue (off: instant enqueue to default queue)"),
@@ -522,6 +526,7 @@ func DefaultSettings() map[string]any {
 	for _, sp := range SettingSpecs() {
 		out[sp.Name] = sp.Default
 	}
+	maps.Copy(out, paneAlertDefaultSettings())
 	return out
 }
 
@@ -579,8 +584,8 @@ func cardBorderStyleValue(v string) string {
 }
 
 // theme builds the theme the settings ask for: the named preset, the
-// density, border style and card border style the user set over it, then the
-// user's themes.json.
+// density, border style and card border style the user set over it,
+// Matomeru's own tokens (theme_tokens.json), then the user's themes.json.
 func (a *App) theme() ui.Theme {
 	theme := ui.DefaultDarkTheme()
 	name := a.cfg.Settings.String(SetTheme, defaultThemeName)
@@ -600,6 +605,11 @@ func (a *App) theme() ui.Theme {
 		theme.CardBorderStyle = cardBorderStyleValue(v)
 	}
 	theme = withWorkMarkTheme(theme)
+	// Matomeru's own tokens (theme_tokens.json) sit between the preset and
+	// the user's themes.json, which can restyle or blank any of them.
+	if t, err := config.LoadTheme(defaultThemeTokens, theme); err == nil {
+		theme = t
+	}
 	if len(a.cfg.themeOverlay) > 0 {
 		if t, err := config.LoadTheme(a.cfg.themeOverlay, theme); err == nil {
 			theme = t

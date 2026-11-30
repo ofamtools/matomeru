@@ -68,8 +68,8 @@ func (a *App) refreshTelemetryView(raw uint64) {
 }
 
 // shownTelemetryFingerprint is telemetryFingerprint narrowed to the scope:
-// every pane's state and every pending approval, and the tool, summary and
-// subagent count only of the panes drawn in detail.
+// every pane's state, budget state and every pending approval, and the tool,
+// summary, subagent count and usage figures only of the panes drawn in detail.
 func (a *App) shownTelemetryFingerprint() string {
 	l := &a.rt.live
 	l.telemetryMu.RLock()
@@ -84,9 +84,13 @@ func (a *App) shownTelemetryFingerprint() string {
 		if pt == nil {
 			continue
 		}
-		fmt.Fprintf(&b, "t:%s|%s|%s", id, pt.State, pt.Harness)
+		// The budget state of every pane styles its nav rows on any page.
+		fmt.Fprintf(&b, "t:%s|%s|%s|%s", id, pt.State, pt.Harness, a.paneBudgetState(id, pt))
 		if l.telView.scope == "" || l.telView.detail[id] {
 			fmt.Fprintf(&b, "|%s|%s|%d", pt.Tool, pt.Summary, pt.SubagentCount)
+			if u := pt.Usage; u != nil {
+				fmt.Fprintf(&b, "|%s|%d|%d|%d", u.Model, u.PromptCount, u.TurnCount, u.ContextTokens)
+			}
 		}
 		b.WriteByte('\n')
 	}

@@ -150,6 +150,21 @@ Configuration lives in `$MTM_CONFIG_DIR`, or `~/.config/matomeru-next`. Version 
 
 `S` opens the settings as a form. A change applies at once and is saved.
 
+### Context and prompt budget alerts
+
+Every agent pane carries its model's usage (model, user prompts, agent turns, context tokens, share of the context window used and left), read from its harness hooks and, when they send no tokens, from its session transcript. A pane that crosses a threshold is flagged where you look for it: its row in the `1 Panes` rail and in the Project Nav, and the border of its screen.
+
+| Setting (`settings.json`) | Default | Holds |
+| --- | --- | --- |
+| `ui.contextBudgetAlert` | `true` | `false` keeps the facts and drops the styling |
+| `agent.budgets` | Neon: warn at turn 50 / 40% used, over at turn 100 / 60% used; every other model: warn at 70% used, over at 85% | a list of rules: `match` plus any of `warnPrompts`/`maxPrompts`, `warnTurns`/`maxTurns`, `warnContextPctUsed`/`maxContextPctUsed`, `warnContextPctLeft`/`maxContextPctLeft` (triggers at or below), `warnContextTokens`/`maxContextTokens` |
+| `agent.contextLimits` | a table of model families | a list of `{"match", "limit"}`: the context window used when the harness reports none |
+| `ui.paneStyleRules` | deprecated, over, warn | a list of `{"when", "rowToken", "borderToken"}`: the first rule whose `when` holds over the pane's facts names its theme tokens |
+
+A rule's `match` is tried as the exact model, then as a glob over the model (`*neon*`, `*opus*`), then as the harness (`antigravity`, or a `harnesses.json` id such as `claude-fable`), then `default`. Setting a list replaces the default list.
+
+The pane's facts are `budgetState` (`ok`, `warn`, `over`), `overBudget`, `warnBudget`, `budgetReason`, `model`, `promptCount`, `turnCount`, `contextPctUsed`, `contextPctLeft` and `deprecated`. The tokens are tones you can restyle in `themes.json`: `budget.over.nav` (black on red), `budget.over.border` (red line on black), `budget.warn.nav`, `budget.warn.border`, `pane.deprecated.nav` and `pane.deprecated.border`.
+
 | Setting | Values | Default |
 | --- | --- | --- |
 | `ui.theme` | the built-in themes | `ochazuke-dark` |

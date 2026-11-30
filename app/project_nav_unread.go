@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -78,6 +79,7 @@ func (a *App) projectNavRecordFacts(schema data.Schema, rec data.Record) map[str
 	}
 	if rec.Kind == data.KindPane && rec.ID != "" {
 		facts["hasPendingApproval"] = len(a.pendingApprovalsFor(rec.ID)) > 0
+		maps.Copy(facts, a.paneAlertFacts(rec))
 	}
 	return facts
 }

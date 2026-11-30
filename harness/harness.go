@@ -949,3 +949,17 @@ func stripJSONC(src []byte) []byte {
 	}
 	return out
 }
+
+// ModelFromCommand returns the model a launch command names with --model,
+// -m or --model=NAME, or "" when it names none.
+func ModelFromCommand(argv []string) string {
+	for i, arg := range argv {
+		if v, ok := strings.CutPrefix(arg, "--model="); ok {
+			return strings.TrimSpace(v)
+		}
+		if (arg == "--model" || arg == "-m") && i+1 < len(argv) {
+			return strings.TrimSpace(argv[i+1])
+		}
+	}
+	return ""
+}

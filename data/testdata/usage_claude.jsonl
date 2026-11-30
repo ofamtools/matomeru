@@ -1,0 +1,6 @@
+{"type":"user","message":{"role":"user","content":"fix the parser"}}
+{"type":"assistant","message":{"id":"m1","model":"claude-opus-4-5","content":[{"type":"text","text":"Reading."}],"usage":{"input_tokens":10,"cache_creation_input_tokens":2000,"cache_read_input_tokens":30000,"output_tokens":50}}}
+{"type":"assistant","message":{"id":"m1","model":"claude-opus-4-5","content":[{"type":"tool_use","id":"t1","name":"Read","input":{}}],"usage":{"input_tokens":10,"cache_creation_input_tokens":2000,"cache_read_input_tokens":30000,"output_tokens":50}}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}
+{"type":"assistant","isSidechain":true,"message":{"id":"s9","model":"claude-haiku-4-5","content":[],"usage":{"input_tokens":999999}}}
+{"type":"assistant","message":{"id":"m2","model":"claude-opus-4-5","content":[{"type":"text","text":"Done."}],"usage":{"input_tokens":20,"cache_creation_input_tokens":500,"cache_read_input_tokens":40000,"output_tokens":90}}}

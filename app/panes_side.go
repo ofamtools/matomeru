@@ -234,6 +234,8 @@ func (a *App) applySideSplit(site *ui.ViewNode, pane data.Record, s core.State) 
 		Title:    content.Title,
 		Badges:   slices.Clone(content.Badges),
 		Facts:    content.Facts,
+		Tone:     content.Tone,
+		Props:    content.Props,
 		Children: []ui.ViewNode{*screen},
 	}
 

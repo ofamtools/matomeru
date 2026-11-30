@@ -784,6 +784,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			RequestID:      req.RequestID,
 			Payload:        req.Payload,
 			TimeoutMs:      req.TimeoutMs,
+			Usage:          req.Usage,
 		}
 		if ev.PaneID == "" {
 			ev.PaneID = req.ID

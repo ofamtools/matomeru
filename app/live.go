@@ -74,8 +74,11 @@ type liveState struct {
 	telemetrySeq   atomic.Uint64
 	telemetryDrawn uint64
 	telView        telemetryView
-	panes          paneWatch
-	mcpURL         string
+	// paneHarness remembers the harnesses.json id each pane was launched
+	// with, from the pane records the presenters read. UI goroutine only.
+	paneHarness map[string]string
+	panes       paneWatch
+	mcpURL      string
 
 	sysStats      *sysStatsSampler
 	sysStatsSeq   atomic.Uint64

@@ -122,6 +122,10 @@ type SiteOptions struct {
 	WrapPageScroll bool
 	// LaneHint names the key that opens the lane, shown at the end of the bar.
 	LaneHint string
+	// PaneFacts are the pane's own facts (budget, lifecycle), set on the
+	// content panel and its terminal screen. A FactBorderToken among them
+	// names the theme token of the panel's border.
+	PaneFacts map[string]any
 	// Width is the room the bar has, when known: 0 neither drops the hint
 	// nor clips.
 	Width int
@@ -421,9 +425,11 @@ func buildSiteContent(pane, active data.Record, opts SiteOptions) ui.ViewNode {
 	activeRef := active.Ref()
 	content := ui.ViewNode{ID: "site.content", Kind: ui.KindPanel, Scope: data.KindPage, Ref: &activeRef, Border: true,
 		Title: active.Text("title"), Facts: map[string]any{"siteContent": true, "pageKind": active.Text("pageKind"), "screen": isScreen(active)}}
+	maps.Copy(content.Facts, opts.PaneFacts)
+	applyBorderToken(&content)
 	if isScreen(active) {
 		content.Children = []ui.ViewNode{{ID: "site.screen", Kind: ui.KindTerminal, Scope: "terminal", Focusable: true,
-			Props: map[string]any{"streamId": pane.ID}}}
+			Facts: maps.Clone(opts.PaneFacts), Props: map[string]any{"streamId": pane.ID}}}
 		content.Badges = []ui.Badge{{Text: "live", Tone: "success"}}
 		return content
 	}
