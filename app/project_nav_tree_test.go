@@ -150,6 +150,7 @@ func setupNavTreeFixture(t *testing.T) *navTreeFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 	f.app = a
 	f.driver = NewDriver(a, 165, 34)

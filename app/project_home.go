@@ -138,6 +138,7 @@ type ProjectController struct {
 	activeProjectID       string
 	activeGroupName       string
 	activeProjectRef      *core.Ref
+	work                  workSectionState
 }
 
 func newProjectController() *ProjectController {
@@ -189,7 +190,7 @@ func (a *App) projectCtrl() *ProjectController {
 func (pc *ProjectController) activeSection(projectID string) string {
 	if pc != nil {
 		if sec := strings.TrimSpace(pc.sectionByProject[projectID]); sec != "" {
-			return sec
+			return pc.routeWorkSection(projectID, sec)
 		}
 	}
 	return "home"
@@ -234,7 +235,7 @@ func (a *App) projectOutlineAsPageEnabled() bool {
 	return a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectOutlineAsPage, true)
 }
 
-func (a *App) projectNavSectionDefs() []projectNavDef {
+func (a *App) projectNavConfiguredSectionDefs() []projectNavDef {
 	base := projectNavBaseSections(a.projectNavPriorityOrderEnabled())
 	raw := ""
 	if a.cfg != nil && a.cfg.Settings != nil {
@@ -382,7 +383,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 	focusID := ""
 	if s.ActivePage == SpacePanes || isProjectTab(s.ActivePage) {
 		focusID = s.Pages[s.ActivePage].FocusID
-		if secKey, isNode := projectNavFocusSection(focusID); secKey != "" {
+		if secKey, isNode := a.workNavFocusSection(projKey, focusID); secKey != "" {
 			if slices.ContainsFunc(defs, func(d projectNavDef) bool { return d.Key == secKey }) {
 				if secKey != activeKey {
 					pc.setOpenPageID(projKey, "")
@@ -683,6 +684,7 @@ func (a *App) projectSectionSelect(s core.State, c core.Command) core.StepResult
 	if projKey == "" {
 		projKey = pc.activeProjectKey
 	}
+	sec = a.routeWorkSection(projKey, sec)
 	a.applyProjectSectionSelection(pc, projKey, sec)
 	s = withMode(withFocus(s, projectNavPrefix+sec), ModeNormal)
 	if target := projectSectionEntryFocus(sec, a.focusables(s)); target != "" {

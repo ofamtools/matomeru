@@ -32,6 +32,7 @@ func taskSchema(work, agentStatus StatusColumn) Schema {
 			queueNameField(),
 			queueRefField(),
 			{Name: FieldReadiness, Type: core.ParamString, FormHidden: true, Enum: []string{ReadinessIdea, ReadinessRaw, ReadinessProposed, ReadinessRefined}, Description: "how far the item is thought through (idea, raw, proposed, refined); empty is a legacy task and reads as refined"},
+			{Name: FieldIdeaPromotedAt, Type: core.ParamString, FormHidden: true, Description: "when this retained idea was last promoted to a new raw task (RFC 3339)"},
 			{Name: FieldOwnerReviewedAt, Type: core.ParamString, FormHidden: true, Description: "when the owner reviewed the finished work (RFC 3339); empty means not reviewed"},
 		},
 		StatusColumns:  []StatusColumn{work, agentStatus},

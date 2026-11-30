@@ -116,6 +116,7 @@ func setupNestedSectionPickerFixture(t *testing.T) nestedSectionPickerFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 150, 36)
 

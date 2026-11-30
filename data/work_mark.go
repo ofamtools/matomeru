@@ -11,6 +11,7 @@ type WorkMarkInput struct {
 	LaneStates    []string
 	Queued        bool
 	Dispatched    bool
+	AgentWorking  bool // an agent picked the task up and is executing it
 }
 
 // WorkMark is a single gutter glyph with semantic styling and legend text.
@@ -42,7 +43,9 @@ var workMarkRules = []workMarkRule{
 	{
 		WorkMark: WorkMark{Key: "running", Glyph: "●", Tone: "work.mark.running", Label: "Running"},
 		color:    "#9ece6a",
-		match:    func(in WorkMarkInput) bool { return slices.Contains(in.LaneStates, "running") },
+		match: func(in WorkMarkInput) bool {
+			return in.AgentWorking || slices.Contains(in.LaneStates, "running")
+		},
 	},
 	{
 		WorkMark: WorkMark{Key: "sent", Glyph: "◐", Tone: "work.mark.sent", Label: "Sent"},
@@ -113,4 +116,10 @@ func DefaultWorkMarkTheme() map[string]string {
 		colors[rule.Tone] = rule.color
 	}
 	return colors
+}
+
+// WorkMarkBadgeRules projects the optional review indicator from node facts.
+// It leaves the single work glyph intact and uses the same theme vocabulary.
+func WorkMarkBadgeRules() []BadgeRule {
+	return []BadgeRule{{When: "workMarkUnreviewed && workUnreviewedDoneDot", Text: "•", Tone: "work.mark.done"}}
 }

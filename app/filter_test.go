@@ -133,6 +133,7 @@ func TestUniversalFilterableAcrossProjectTasksOutlineWorkTreeNavAndBindings(t *t
 
 func TestFilterBarBottomLeft(t *testing.T) {
 	a, d := demoLegacy(t)
+	separateWorkNavForTest(a)
 	proj, _, err := a.Store.Create(data.CreateInput{
 		Kind:   data.KindTask,
 		Fields: map[string]any{"title": "Very Long Project Workspace Name For Breadcrumb Testing"},

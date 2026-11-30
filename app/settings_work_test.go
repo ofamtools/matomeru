@@ -1,14 +1,19 @@
 package app
 
-import "testing"
+import (
+	"testing"
+
+	agentcfg "ofam.dev/matomeru/internal/config"
+)
 
 func TestWorkSettingDefaults(t *testing.T) {
 	want := map[string]any{
 		SetUnifiedWorkNav: true, SetWorkDefaultGrouping: WorkGroupingDomainFeature,
 		SetWorkShowExtrasInline: true, SetWorkQueueInherited: true, SetWorkUnreviewedDoneDot: true,
 		SetWorkHideFinalStatuses: false, SetWorkMarkGutter: true,
+		SetWorkNeedsMeStrip: true, SetWorkTaskIdeas: true, SetWorkIdeasShowPromoted: false,
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
-		SetRefinerPromptSegment: "", SetRefinerFoldOriginals: true,
+		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
 	}
 	specs := workSettingSpecs()
 	if len(specs) != len(want) {
@@ -23,5 +28,24 @@ func TestWorkSettingDefaults(t *testing.T) {
 	var a *App
 	if !a.unifiedWorkNavEnabled() || a.refinerAutoAccept() || a.workDefaultGrouping() != WorkGroupingDomainFeature || a.refinerAgentProfile() != "refiner-default" {
 		t.Error("accessors without loaded settings do not return the declared defaults")
+	}
+}
+
+func TestRefinerSettingDefaultsMatchConfig(t *testing.T) {
+	d := agentcfg.DefaultRefinerSettings()
+	want := map[string]any{
+		SetRefinerAgentProfile: d.AgentProfile, SetRefinerPromptSegment: d.PromptSegment,
+		SetRefinerAutoAccept: d.AutoAccept, SetRefinerFoldOriginals: d.FoldOriginals,
+	}
+	for _, sp := range workSettingSpecs() {
+		if def, ok := want[sp.Name]; ok {
+			if sp.Default != def {
+				t.Errorf("%s: default %v, config says %v", sp.Name, sp.Default, def)
+			}
+			delete(want, sp.Name)
+		}
+	}
+	if len(want) != 0 {
+		t.Errorf("refiner keys not declared: %v", want)
 	}
 }

@@ -251,6 +251,7 @@ func (a *App) buildProjectNavItems(defs []projectNavDef, ws projectWorkspaceData
 		"notes": len(ws.notes), "questions": len(ws.questions), "commands": len(ws.commands),
 		projectQueueSection:   a.projectOpenQueueItems(ws.projectID),
 		projectThreadsSection: a.projectThreadCount(ws.projectID),
+		projectWorkSection:    len(ws.tasks),
 	}
 	pc.resetNavTargets(ws.projectKey)
 
@@ -337,10 +338,8 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 	case "lanes":
 		return a.projectTreePanel("project.lanes", projectLanesTree, data.KindLane, "parentLane", "lanes", views.ScopeProjectContent, ws, ws.allLanes,
 			ui.Badge{Text: fmt.Sprintf("%d active", len(ws.activeLanes)), Tone: "accent"})
-	case projectQueueSection:
-		return a.projectSectionQueues(ws)
-	case projectThreadsSection:
-		return a.projectSectionThreads(ws)
+	case projectQueueSection, projectThreadsSection, projectWorkSection:
+		return a.projectSectionWorkFamily(s, ws, sec)
 	case "worktrees":
 		return a.projectSectionWorktrees(ws)
 	case "prs":
@@ -363,6 +362,17 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 	default:
 		return a.projectSectionHome(s, ws)
 	}
+}
+
+// projectSectionWorkFamily builds the sections of the Work family (the
+// queue, the threads and the unified Work entry) from one table.
+func (a *App) projectSectionWorkFamily(s core.State, ws projectWorkspaceData, sec string) ui.ViewNode {
+	build := map[string]func(core.State, projectWorkspaceData) ui.ViewNode{
+		projectQueueSection:   func(_ core.State, ws projectWorkspaceData) ui.ViewNode { return a.projectSectionQueues(ws) },
+		projectThreadsSection: func(_ core.State, ws projectWorkspaceData) ui.ViewNode { return a.projectSectionThreads(ws) },
+		projectWorkSection:    a.projectSectionWork,
+	}[sec]
+	return build(s, ws)
 }
 
 // --- Section builders -----------------------------------------------------------

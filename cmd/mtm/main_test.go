@@ -124,7 +124,7 @@ func TestMCPCommands(t *testing.T) {
 			t.Errorf("%s has no input schema", tool.Name)
 		}
 	}
-	if got := strings.Join(names, " "); !strings.HasPrefix(got, "ui.create_page ui.update_page ui.ask ui.list_pages lane.start lane.update lane.log lane.attach data.schemas") {
+	if got := strings.Join(names, " "); !strings.HasPrefix(got, "ui.create_page ui.update_page ui.ask ui.list_pages lane.start lane.update lane.log lane.attach work.idea.mark work.idea.promote work.mark_reviewed refiner.run refiner.propose refiner.approve refiner.approve_queue refiner.leave_raw refiner.deny data.schemas") {
 		t.Fatalf("tools = %s", got)
 	}
 

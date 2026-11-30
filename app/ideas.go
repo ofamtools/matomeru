@@ -22,13 +22,16 @@ import (
 const (
 	SpaceIdeas = "ideas"
 
-	CmdIdeaCapture   = "idea.capture"
-	CmdIdeaPromote   = "idea.promote"
-	CmdIdeaList      = "idea.list"
-	cmdIdeaRowsMove  = "idea.rows.move"
-	cmdIdeaOpen      = "idea.open"
-	ideaCaptureForm  = "idea.capture.form"
-	ideasFilterField = "search"
+	CmdIdeaCapture         = "idea.capture"
+	CmdIdeaPromote         = "idea.promote"
+	CmdIdeaList            = "idea.list"
+	CmdWorkIdeaMark        = "work.idea.mark"
+	CmdWorkIdeaPromote     = "work.idea.promote"
+	CmdIdeasPromotedToggle = "work.ideas.promoted.toggle"
+	cmdIdeaRowsMove        = "idea.rows.move"
+	cmdIdeaOpen            = "idea.open"
+	ideaCaptureForm        = "idea.capture.form"
+	ideasFilterField       = "search"
 )
 
 // ideasController owns the Ideas page's filterable table state.
@@ -47,6 +50,9 @@ func (a *App) initIdeas() {
 
 func ideasCommandSpecs() []core.CommandSpec {
 	return []core.CommandSpec{
+		{ID: CmdWorkIdeaMark, Description: "Toggle selected work items between idea and raw", Tags: []string{"editing"}, Params: workTaskParams(), Meta: map[string]any{"record": true, "kinds": []string{data.KindTask}}},
+		{ID: CmdWorkIdeaPromote, Description: "Promote a task idea to a new raw item, keeping its source", Tags: []string{"editing"}, Params: workTaskParams(), Meta: map[string]any{"record": true, "kinds": []string{data.KindTask}}},
+		spec(CmdIdeasPromotedToggle, "Show or hide task ideas that have already been promoted"),
 		{ID: CmdIdeaCapture, Description: "Capture an idea: exploration only, never queued or dispatched to agents", Tags: []string{"editing"}, Params: []core.ParamSpec{
 			{Name: "title", Type: core.ParamString, Description: "the idea; omitted opens the capture form"},
 			{Name: "summary", Type: core.ParamString, Description: "short description"},
@@ -86,6 +92,52 @@ func (a *App) registerIdeas() {
 	})
 	a.handle(CmdIdeaCapture, a.ideaCapture)
 	a.handle(CmdIdeaPromote, a.ideaPromote)
+	a.handle(CmdWorkIdeaMark, func(s core.State, c core.Command) core.StepResult {
+		refs, selected, err := a.workTaskTargets(s, c)
+		if err != nil {
+			a.fail("mark idea", err)
+			return core.Next(s)
+		}
+		if len(refs) == 0 {
+			a.say("no work items selected")
+			return core.Next(s)
+		}
+		cs, err := a.Store.ToggleTaskIdeas(refs, User)
+		a.wrote("toggle idea", cs, err)
+		if err == nil {
+			a.invalidateQueueViews()
+			if selected {
+				a.clearActiveVisual(s)
+			}
+		}
+		return core.Next(s)
+	})
+	a.handle(CmdWorkIdeaPromote, func(s core.State, c core.Command) core.StepResult {
+		refs, _, err := a.workTaskTargets(s, c)
+		if err != nil {
+			a.fail("promote idea", err)
+			return core.Next(s)
+		}
+		if len(refs) == 0 {
+			a.say("no work items selected")
+			return core.Next(s)
+		}
+		for _, ref := range refs {
+			task, err := a.Store.PromoteTaskIdea(ref.ID, User)
+			if err != nil {
+				a.fail("promote idea", err)
+				return core.Next(s)
+			}
+			a.say("Promoted idea to raw task %q (not queued for agents)", task.Text("title"))
+		}
+		a.invalidateQueueViews()
+		return core.Next(s)
+	})
+	a.handle(CmdIdeasPromotedToggle, func(s core.State, _ core.Command) core.StepResult {
+		a.toggleSetting(SetWorkIdeasShowPromoted, false)
+		a.viewMemo.gen++
+		return core.Next(s)
+	})
 	a.handle(cmdIdeaOpen, func(s core.State, _ core.Command) core.StepResult {
 		rec, ok := a.selectedIdea()
 		if !ok {
@@ -106,21 +158,25 @@ func (a *App) syncIdeas() {
 	if a.ideas == nil || a.Store == nil {
 		return
 	}
-	ideas, err := a.Store.Ideas("")
+	ideas, err := a.Store.IdeasWithPromoted(a.standaloneQueueProjectScope(), a.workFlag(SetWorkIdeasShowPromoted, false))
 	if err != nil {
 		a.fail("load ideas", err)
 		return
 	}
+	if !a.workFlag(SetWorkTaskIdeas, true) {
+		ideas = slices.DeleteFunc(ideas, func(rec data.Record) bool { return data.IsTaskKind(rec.Kind) })
+	}
 	rows := make([]table.Row, 0, len(ideas))
 	for _, rec := range ideas {
-		rows = append(rows, table.Row{ID: rec.ID, Cells: map[string]any{
-			ideasFilterField: rec.Text("title") + " " + rec.Text("summary"),
+		ref := rec.Ref()
+		rows = append(rows, table.Row{ID: data.RefText(ref), Ref: &ref, Cells: map[string]any{
+			ideasFilterField: rec.Text("title") + " " + rec.Text("summary") + " " + rec.Text("description"),
 		}})
 	}
 	shown := syncTableSelection(a.ideas.list, rows, "")
 	a.ideas.visible = a.ideas.visible[:0]
 	for _, r := range shown {
-		if i := slices.IndexFunc(ideas, func(rec data.Record) bool { return rec.ID == r.ID }); i >= 0 {
+		if i := slices.IndexFunc(ideas, func(rec data.Record) bool { return data.RefText(rec.Ref()) == r.ID }); i >= 0 {
 			a.ideas.visible = append(a.ideas.visible, ideas[i])
 		}
 	}
@@ -131,8 +187,11 @@ func (a *App) ideasSpace() ui.ViewNode {
 	rows := make([]views.IdeaRow, 0, len(a.ideas.visible))
 	for _, rec := range a.ideas.visible {
 		_, project := a.resolveRefTitle(rec, data.FieldIdeaProject)
+		if data.IsTaskKind(rec.Kind) {
+			project = a.title(core.Ref{Kind: data.KindTask, ID: a.Store.RootProjectID(rec.ID)})
+		}
 		rows = append(rows, views.IdeaRow{
-			ID: rec.ID, Title: rec.Text("title"), Summary: rec.Text("summary"), Project: project,
+			ID: rec.ID, Ref: rec.Ref(), Promoted: rec.Text(data.FieldIdeaPromotedAt) != "", Title: rec.Text("title"), Summary: ideaSummary(rec), Project: project,
 			Updated: ideaUpdated(rec),
 		})
 	}
@@ -140,7 +199,14 @@ func (a *App) ideasSpace() ui.ViewNode {
 	if len(rows) == 0 {
 		sel = -1
 	}
-	return views.IdeasView(views.IdeasViewSpec{Ideas: rows, SelectedIdx: sel, Now: a.now()})
+	node := views.IdeasView(views.IdeasViewSpec{Ideas: rows, SelectedIdx: sel, Now: a.now(), ShowPromoted: a.workFlag(SetWorkIdeasShowPromoted, false)})
+	if a.workFlag(SetWorkNeedsMeStrip, true) {
+		entries, err := a.loadNeedsMe(a.standaloneQueueProjectScope())
+		if err == nil {
+			node.Children = append([]ui.ViewNode{views.NeedsMeStripView(entries, -1)}, node.Children...)
+		}
+	}
+	return node
 }
 
 func ideaUpdated(rec data.Record) time.Time {
@@ -157,7 +223,7 @@ func (a *App) selectedIdea() (data.Record, bool) {
 		a.say("no idea selected")
 		return data.Record{}, false
 	}
-	i := slices.IndexFunc(a.ideas.visible, func(r data.Record) bool { return r.ID == row.ID })
+	i := slices.IndexFunc(a.ideas.visible, func(r data.Record) bool { return data.RefText(r.Ref()) == row.ID })
 	if i < 0 {
 		a.say("no idea selected")
 		return data.Record{}, false
@@ -231,7 +297,15 @@ func (a *App) ideaPromote(s core.State, c core.Command) core.StepResult {
 	if !ok {
 		return core.Next(s)
 	}
-	task, err := a.Store.PromoteIdea(id, User)
+	promote := a.Store.PromoteIdea
+	if c.Args["selected"] == true {
+		if rec, ok := a.selectedIdea(); ok && data.IsTaskRef(rec.Ref()) {
+			promote = a.Store.PromoteTaskIdea
+		}
+	} else if ref, ok := a.subject(s, c); ok && data.IsTaskRef(ref) && strings.TrimSpace(c.Arg("id")) == "" {
+		promote = a.Store.PromoteTaskIdea
+	}
+	task, err := promote(id, User)
 	if err != nil {
 		a.fail("promote idea", err)
 		return core.Next(s)
@@ -241,4 +315,11 @@ func (a *App) ideaPromote(s core.State, c core.Command) core.StepResult {
 	a.say("%s", msg)
 	a.pushToast(msg, toast.Ok)
 	return core.Next(s)
+}
+
+func ideaSummary(rec data.Record) string {
+	if summary := rec.Text("summary"); summary != "" {
+		return summary
+	}
+	return rec.Text("description")
 }

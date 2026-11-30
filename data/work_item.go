@@ -24,10 +24,11 @@ const (
 	RelFeature = "feature"
 )
 
-// Readiness returns the readiness of rec. A record without one is a legacy
-// task and reads as refined.
+// Readiness returns a known readiness. Legacy and unknown values read as
+// refined so imported or newer values never prevent work.
 func Readiness(rec Record) string {
-	if r := strings.TrimSpace(rec.Text(FieldReadiness)); r != "" {
+	switch r := strings.TrimSpace(rec.Text(FieldReadiness)); r {
+	case ReadinessIdea, ReadinessRaw, ReadinessProposed, ReadinessRefined:
 		return r
 	}
 	if IsIdea(rec) {

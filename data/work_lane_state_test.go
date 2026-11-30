@@ -1,6 +1,7 @@
 package data
 
 import (
+	"reflect"
 	"testing"
 
 	"ofam.dev/ochazuke/core"
@@ -31,5 +32,72 @@ func TestTaskLaneStatesReadsFieldAndTrackOnce(t *testing.T) {
 	}
 	if states[1].ID != tracked.ID || states[1].Status != "review" || states[1].Pane != "" {
 		t.Errorf("track-only lane = %+v", states[1])
+	}
+}
+
+func TestTaskLaneStatesForMatchesIndividual(t *testing.T) {
+	s := openTest(t)
+	a := create(t, s, KindTask, map[string]any{"title": "A"})
+	b := create(t, s, KindTask, map[string]any{"title": "B"})
+	field := create(t, s, KindLane, map[string]any{"title": "Field", "task": a.Ref(), "laneStatus": "running"})
+	tracked := create(t, s, KindLane, map[string]any{"title": "Tracked", "laneStatus": "review"})
+	archived := create(t, s, KindLane, map[string]any{"title": "Archived", "task": a.Ref(), "laneStatus": "done"})
+	archivedTrack := create(t, s, KindLane, map[string]any{"title": "ArchivedTrack", "laneStatus": "running"})
+	overridden := create(t, s, KindLane, map[string]any{"title": "Override", "task": b.Ref(), "laneStatus": "planned"})
+	for _, link := range []RelateInput{
+		{From: field.Ref(), Kind: RelTrack, To: a.Ref()},
+		{From: tracked.Ref(), Kind: RelTrack, To: a.Ref(), Position: 2},
+		{From: tracked.Ref(), Kind: RelTrack, To: b.Ref()},
+		{From: archived.Ref(), Kind: RelTrack, To: b.Ref()},
+		{From: archivedTrack.Ref(), Kind: RelTrack, To: a.Ref()},
+		{From: core.Ref{Kind: KindLane, ID: "missing"}, Kind: RelTrack, To: a.Ref()},
+		{From: field.Ref(), Kind: RelClaim, To: core.Ref{Kind: KindPane, ID: "second"}, Position: 2},
+		{From: field.Ref(), Kind: RelClaim, To: core.Ref{Kind: KindPane, ID: "first"}, Position: 1},
+	} {
+		if _, _, err := s.Relate(link, owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, lane := range []*Record{archived, archivedTrack} {
+		if _, _, err := s.Archive(lane.Ref(), owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for field, value := range map[string]any{"task": a.Ref(), "laneStatus": "review"} {
+		if _, _, err := s.SetLocalOverride(overridden.Ref(), field, value, owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids := []string{a.ID, b.ID, "no-lanes"}
+	got, err := TaskLaneStates(s, a.Ref())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range got {
+		if st.ID == archivedTrack.ID || st.ID == archived.ID {
+			t.Errorf("archived lane %s listed for task a", st.ID)
+		}
+	}
+	for _, selection := range [][]string{ids, nil, {a.ID, a.ID}, {}} {
+		batch, err := TaskLaneStatesFor(s, selection)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check := selection
+		if selection == nil {
+			check = ids
+		}
+		for _, id := range check {
+			want, err := TaskLaneStates(s, core.Ref{Kind: KindTask, ID: id})
+			if err != nil || !reflect.DeepEqual(batch[id], want) {
+				t.Errorf("task %s: batch = %+v, individual = %+v (%v)", id, batch[id], want, err)
+			}
+		}
+		if len(selection) == 0 && selection != nil && len(batch) != 0 {
+			t.Fatalf("empty selection returned %v", batch)
+		}
+		if len(selection) == 2 && len(batch) != 1 {
+			t.Fatalf("single-task selection returned %v", batch)
+		}
 	}
 }

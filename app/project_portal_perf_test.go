@@ -359,6 +359,7 @@ func TestProjectNavCompletedLaneDimmedWithOrangeUnreadDot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 
 	// Create post-startup agent lanes so they start unread.

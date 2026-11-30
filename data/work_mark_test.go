@@ -17,6 +17,7 @@ func TestDeriveWorkMark(t *testing.T) {
 		{"pushback wins", WorkMarkInput{LaneStates: []string{"running", "pushback"}}, "needs-you", false},
 		{"done awaiting review wins", WorkMarkInput{WorkStatus: "done", LaneStates: []string{"running", "review"}}, "needs-you", false},
 		{"running beats sent", WorkMarkInput{LaneStates: []string{"planned", "running"}, Dispatched: true, Queued: true, Readiness: "raw"}, "running", false},
+		{"agent working is running without a lane", WorkMarkInput{AgentWorking: true, Queued: true}, "running", false},
 		{"sent beats queued", WorkMarkInput{Dispatched: true, Queued: true, Readiness: "idea"}, "sent", false},
 		{"queued beats readiness", WorkMarkInput{Queued: true, Readiness: "proposed"}, "queued", false},
 		{"proposal", WorkMarkInput{Readiness: "proposed"}, "proposal", false},

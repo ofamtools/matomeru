@@ -294,7 +294,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/project_portal.go:(App).projectPortalOpen":                             13,
 	"app/project_portal.go:(App).resolvePortalProjectRef":                       14,
 	"app/project_sections.go:(App).buildProjectNavItems":                        16,
-	"app/project_sections.go:(App).buildProjectSectionBody":                     19,
+	"app/project_sections.go:(App).buildProjectSectionBody":                     18,
 	"app/project_sections.go:(App).projectSectionPages":                         13,
 	"app/project_tabs.go:(App).sortedProjectsDirEntries":                        37,
 	"app/record_actions.go:(App).recordActionItems":                             27,

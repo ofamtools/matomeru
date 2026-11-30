@@ -45,7 +45,7 @@ func homeContextRecords(ws projectWorkspaceData) []data.Record {
 // (projects.homeStarredGrid).
 func (a *App) homeStarredLayout(ws projectWorkspaceData, interactive bool) *views.ProjectHomeLayout {
 	out := &views.ProjectHomeLayout{CardMaxH: a.projectsHomeCardMaxHeight(), Columns: views.ProjectHomeStarredColumns}
-	for _, def := range a.projectNavSectionDefs() {
+	for _, def := range a.projectNavConfiguredSectionDefs() {
 		recordsOf, ok := homeKindRecords[def.Key]
 		if !ok {
 			continue
