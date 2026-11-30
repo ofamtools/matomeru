@@ -87,6 +87,7 @@ func (a *App) applyWorkMark(rec data.Record, nd *tree.Node, lanes map[string][]d
 	nd.Facts["workMarkLabel"] = mark.Label
 	nd.Facts["workMarkUnreviewed"] = mark.Unreviewed
 	nd.Facts["workUnreviewedDoneDot"] = a.workUnreviewedDoneDot()
+	a.applyRefinerSourceFact(rec, nd)
 	if a.workMarkGutterEnabled() && a.outlineGutterEnabled() {
 		nd.Gutter, nd.GutterTone = mark.Glyph, mark.Tone
 	}

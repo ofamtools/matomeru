@@ -53,6 +53,7 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(SetWorkIdeasShowPromoted, false, "show retained task ideas that have already been promoted"),
 		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
 		flag(SetRefinerAutoAccept, agentcfg.DefaultRefinerAutoAccept, "accept the refiner's proposed items at once instead of waiting for the owner"),
+		flag(agentcfg.RefinerPreviewPromptKey, agentcfg.DefaultRefinerPreviewPrompt, "preview and edit the refiner prompt before sending it"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
 		text(SetRefinerPromptSegment, agentcfg.DefaultRefinerPromptSegment, "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
 		flag(SetRefinerFoldOriginals, agentcfg.DefaultRefinerFoldOriginals, "fold the raw originals under the refined item they became"),
