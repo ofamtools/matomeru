@@ -414,6 +414,7 @@ func staticDomainVerbsModesViews() []views.DomainOccurrence {
 func staticDomainOccurrences() []views.DomainOccurrence {
 	out := make([]views.DomainOccurrence, 0, 48)
 	out = append(out, staticDomainIndicators()...)
+	out = append(out, workLegendIndicators()...)
 	out = append(out, staticDomainComponents()...)
 	out = append(out, staticDomainBadgesAndSignals()...)
 	out = append(out, staticDomainVerbsModesViews()...)

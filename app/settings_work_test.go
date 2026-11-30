@@ -14,6 +14,7 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetWorkNeedsMeStrip: true, SetWorkTaskIdeas: true, SetWorkIdeasShowPromoted: false,
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
 		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
+		agentcfg.RefinerPreviewPromptKey: agentcfg.DefaultRefinerPreviewPrompt,
 	}
 	specs := workSettingSpecs()
 	if len(specs) != len(want) {
@@ -36,6 +37,7 @@ func TestRefinerSettingDefaultsMatchConfig(t *testing.T) {
 	want := map[string]any{
 		SetRefinerAgentProfile: d.AgentProfile, SetRefinerPromptSegment: d.PromptSegment,
 		SetRefinerAutoAccept: d.AutoAccept, SetRefinerFoldOriginals: d.FoldOriginals,
+		agentcfg.RefinerPreviewPromptKey: agentcfg.DefaultRefinerPreviewPrompt,
 	}
 	for _, sp := range workSettingSpecs() {
 		if def, ok := want[sp.Name]; ok {

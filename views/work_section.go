@@ -30,10 +30,12 @@ type WorkSectionSpec struct {
 	GroupingLabel string
 	Grouped       bool
 	Hint          string
+	NeedsMeStrip  *ui.ViewNode
 	Body          ui.ViewNode
 }
 
-// WorkSectionView stacks a one-line tab strip over the active view's body.
+// WorkSectionView stacks the optional attention strip and one-line tabs
+// over the active view's body.
 // It keeps the body's own facts and adds the Work facts bindings guard on.
 func WorkSectionView(spec WorkSectionSpec) ui.ViewNode {
 	facts := maps.Clone(spec.Body.Facts)
@@ -50,13 +52,17 @@ func WorkSectionView(spec WorkSectionSpec) ui.ViewNode {
 	if body.Box == (layout.Constraints{}) {
 		body.Box = layout.Constraints{Flex: 1}
 	}
+	children := []ui.ViewNode{workTabStrip(spec), body}
+	if spec.NeedsMeStrip != nil {
+		children = append([]ui.ViewNode{*spec.NeedsMeStrip}, children...)
+	}
 	return ui.ViewNode{
 		ID:       WorkSectionID,
 		Kind:     ui.KindVStack,
 		Scope:    ScopeProjectContent,
 		Box:      layout.Constraints{Flex: 1},
 		Facts:    facts,
-		Children: []ui.ViewNode{workTabStrip(spec), body},
+		Children: children,
 	}
 }
 

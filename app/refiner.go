@@ -2,11 +2,37 @@ package app
 
 import (
 	"fmt"
+	"strings"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/widgets/modal"
 )
+
+const (
+	refinerApproveKey = "alt+a"
+	refinerQueueKey   = "alt+q"
+	refinerDenyKey    = "alt+d"
+	refinerRawKey     = "alt+l"
+	refinerReviewKey  = "alt+r"
+)
+
+func refinerBindings() []core.Binding {
+	var out []core.Binding
+	for _, mode := range []string{ModeNormal, ModeOutline} {
+		proposal := `facts.workMark == "proposal" && facts.archiveStatus == "active"`
+		raw := "facts.hasOpenProposals"
+		out = append(out,
+			when(bind(mode, data.KindTask, refinerApproveKey, cmdRefinerApprove, "approve proposal"), proposal),
+			when(bind(mode, data.KindTask, refinerQueueKey, cmdRefinerApproveQueue, "approve & queue proposal"), proposal),
+			when(bind(mode, data.KindTask, refinerDenyKey, cmdRefinerDeny, "deny proposal"), proposal),
+			when(bind(mode, data.KindTask, refinerRawKey, cmdRefinerLeaveRaw, "leave source raw"), raw),
+			when(bind(mode, data.KindTask, refinerReviewKey, cmdRefinerReview, "review refinements"), proposal+" || "+raw),
+		)
+	}
+	return append(out, refinerModalBindings()...)
+}
 
 const (
 	cmdRefinerRun          = mcpui.ToolRefinerRun
@@ -14,6 +40,7 @@ const (
 	cmdRefinerApproveQueue = mcpui.ToolRefinerApproveQueue
 	cmdRefinerLeaveRaw     = mcpui.ToolRefinerLeaveRaw
 	cmdRefinerDeny         = mcpui.ToolRefinerDeny
+	cmdRefinerReview       = "refiner.review"
 )
 
 func refinerCommandSpecs() []core.CommandSpec {
@@ -26,9 +53,13 @@ func refinerCommandSpecs() []core.CommandSpec {
 		return cmd
 	}
 	queue := settle(cmdRefinerApproveQueue, "Approve the selected proposals and add them to a queue", "approve-queue ID... [--queue NAME]")
-	queue.Params = []core.ParamSpec{{Name: "queue", Type: core.ParamString, Description: "Queue name or ID (empty uses the default queue)"}}
+	queue.Params = []core.ParamSpec{{Name: "queue", Type: core.ParamString, Description: "Queue name or ID (leave empty to pick a queue)"}}
+	move := core.CommandSpec{ID: cmdRefinerReviewMove, Description: "Move between refinement proposals", Meta: map[string]any{"internal": true}}
+	commit := core.CommandSpec{ID: cmdRefinerReviewCommit, Description: "Apply pending refinement edits", Meta: map[string]any{"internal": true, "actionLog": false}}
 	return []core.CommandSpec{
 		run,
+		spec(cmdRefinerReview, "Review and edit open refinement proposals"),
+		move, commit,
 		settle(cmdRefinerApprove, "Approve the selected refinement proposals", "approve ID..."),
 		queue,
 		settle(cmdRefinerLeaveRaw, "Leave the selected sources raw and dismiss their open proposals", "leave-raw ID..."),
@@ -38,6 +69,9 @@ func refinerCommandSpecs() []core.CommandSpec {
 
 func (a *App) registerRefiner() {
 	a.handle(cmdRefinerRun, a.refinerRun)
+	a.handle(cmdRefinerReview, a.openRefinerReview)
+	a.handle(cmdRefinerReviewMove, a.handleModal)
+	a.handle(cmdRefinerReviewCommit, a.commitRefinerReviewEffect)
 	a.handle(cmdRefinerApprove, a.settleRefiner("approved refinements", func(refs []core.Ref, _ core.Command) (*data.ChangeSet, error) {
 		return a.Store.RefinerApprove(refs, a.refinerFoldOriginals(), User)
 	}))
@@ -59,13 +93,35 @@ func (a *App) settleRefiner(label string, settle func([]core.Ref, core.Command) 
 			return core.Next(s)
 		}
 		refs, multi := a.targetRefs(s, cmd)
+		review, _ := a.modals.Top().(*refinerReviewModal)
+		if len(cmd.Targets) > 0 {
+			refs, multi = cmd.Targets, cmd.Args["visual"] == true
+		} else if review != nil && cmd.Target == nil {
+			if !review.commitEdits() {
+				return core.Next(s)
+			}
+			refs, multi = review.publishRefs(cmd.ID), review.multi
+		}
+		if cmd.ID == cmdRefinerApproveQueue && strings.TrimSpace(cmd.Arg("queue")) == "" {
+			return core.Next(a.pickRefinerQueue(s, refs, multi))
+		}
 		cs, err := settle(refs, cmd)
-		if err == nil && multi {
-			a.clearActiveVisual(s)
+		if err == nil {
+			s = a.finishRefinerSettlement(s, review, multi, cmd)
 		}
 		a.wrote(label, cs, err)
 		return core.Next(s)
 	}
+}
+
+func (a *App) finishRefinerSettlement(s core.State, review *refinerReviewModal, multi bool, cmd core.Command) core.State {
+	if review != nil && cmd.Target == nil {
+		s = a.popModal(s, modal.CloseSubmit)
+	}
+	if multi {
+		a.clearActiveVisual(s)
+	}
+	return s
 }
 
 func (a *App) setOutlineCaptureReadiness(fields map[string]any, kind, treeID, title string) {

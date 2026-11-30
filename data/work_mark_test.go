@@ -50,15 +50,15 @@ func TestDeriveWorkMark(t *testing.T) {
 
 func TestWorkMarkCatalogAndTheme(t *testing.T) {
 	want := []WorkMark{
-		{Glyph: "!", Key: "needs-you", Tone: "work.mark.needs", Label: "Needs you"},
-		{Glyph: "●", Key: "running", Tone: "work.mark.running", Label: "Running"},
-		{Glyph: "◐", Key: "sent", Tone: "work.mark.sent", Label: "Sent"},
-		{Glyph: "◎", Key: "queued", Tone: "work.mark.queued", Label: "Queued"},
-		{Glyph: "✓", Key: "done", Tone: "work.mark.done", Label: "Done"},
-		{Glyph: "✦", Key: "proposal", Tone: "work.mark.proposal", Label: "Proposal"},
-		{Glyph: "≈", Key: "raw", Tone: "work.mark.raw", Label: "Raw"},
-		{Glyph: "◇", Key: "idea", Tone: "work.mark.idea", Label: "Idea"},
-		{Glyph: "○", Key: "ready", Tone: "work.mark.ready", Label: "Ready"},
+		{Glyph: "!", Key: "needs-you", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
+		{Glyph: "●", Key: "running", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
+		{Glyph: "◐", Key: "sent", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
+		{Glyph: "◎", Key: "queued", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
+		{Glyph: "✓", Key: "done", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; • = unreviewed"},
+		{Glyph: "✦", Key: "proposal", Tone: "work.mark.proposal", Label: "Proposal", Meaning: "Refiner proposal"},
+		{Glyph: "≈", Key: "raw", Tone: "work.mark.raw", Label: "Raw", Meaning: "Raw brain-dump"},
+		{Glyph: "◇", Key: "idea", Tone: "work.mark.idea", Label: "Idea", Meaning: "Idea; agents locked out"},
+		{Glyph: "○", Key: "ready", Tone: "work.mark.ready", Label: "Ready", Meaning: "Refined backlog"},
 	}
 	if got := WorkMarkCatalog(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("catalog = %+v, want %+v", got, want)

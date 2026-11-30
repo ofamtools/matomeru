@@ -396,6 +396,7 @@ func TreeViewWith(schema data.Schema, tm *tree.Model, panelID, treeID, panelScop
 	if arch, ok := node.Facts[data.ColArchiveStatus]; ok {
 		facts[data.ColArchiveStatus] = arch
 	}
+	facts["workExtra"] = node.Facts["workExtra"] == true // index-scope edit guards read the panel
 	children := []ui.ViewNode{node}
 	if stickyBreadcrumbs {
 		if sticky := StickyAncestorChain(tm); len(sticky) > 0 {

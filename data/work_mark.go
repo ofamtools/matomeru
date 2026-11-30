@@ -17,8 +17,8 @@ type WorkMarkInput struct {
 // WorkMark is a single gutter glyph with semantic styling and legend text.
 // Unreviewed adds an optional review indicator to the done mark.
 type WorkMark struct {
-	Glyph, Key, Tone, Label string
-	Unreviewed              bool
+	Glyph, Key, Tone, Label, Meaning string
+	Unreviewed                       bool
 }
 
 type workMarkRule struct {
@@ -32,7 +32,7 @@ type workMarkRule struct {
 // Colors follow the Neon Work proposal's gutter palette.
 var workMarkRules = []workMarkRule{
 	{
-		WorkMark: WorkMark{Key: "needs-you", Glyph: "!", Tone: "work.mark.needs", Label: "Needs you"},
+		WorkMark: WorkMark{Key: "needs-you", Glyph: "!", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
 		color:    "#e0af68",
 		match: func(in WorkMarkInput) bool {
 			return in.NeedsYou || slices.Contains(in.LaneStates, "gate_api") ||
@@ -41,44 +41,44 @@ var workMarkRules = []workMarkRule{
 		},
 	},
 	{
-		WorkMark: WorkMark{Key: "running", Glyph: "●", Tone: "work.mark.running", Label: "Running"},
+		WorkMark: WorkMark{Key: "running", Glyph: "●", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
 		color:    "#9ece6a",
 		match: func(in WorkMarkInput) bool {
 			return in.AgentWorking || slices.Contains(in.LaneStates, "running")
 		},
 	},
 	{
-		WorkMark: WorkMark{Key: "sent", Glyph: "◐", Tone: "work.mark.sent", Label: "Sent"},
+		WorkMark: WorkMark{Key: "sent", Glyph: "◐", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
 		color:    "#7dcfff",
 		match:    func(in WorkMarkInput) bool { return in.Dispatched },
 	},
 	{
-		WorkMark: WorkMark{Key: "queued", Glyph: "◎", Tone: "work.mark.queued", Label: "Queued"},
+		WorkMark: WorkMark{Key: "queued", Glyph: "◎", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
 		color:    "#7aa2f7",
 		match:    func(in WorkMarkInput) bool { return in.Queued && !workMarkDone(in) },
 	},
 	{
-		WorkMark: WorkMark{Key: "done", Glyph: "✓", Tone: "work.mark.done", Label: "Done"},
+		WorkMark: WorkMark{Key: "done", Glyph: "✓", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; • = unreviewed"},
 		color:    "#5e8050",
 		match:    workMarkDone,
 	},
 	{
-		WorkMark: WorkMark{Key: "proposal", Glyph: "✦", Tone: "work.mark.proposal", Label: "Proposal"},
+		WorkMark: WorkMark{Key: "proposal", Glyph: "✦", Tone: "work.mark.proposal", Label: "Proposal", Meaning: "Refiner proposal"},
 		color:    "#e0af68",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "proposed" },
 	},
 	{
-		WorkMark: WorkMark{Key: "raw", Glyph: "≈", Tone: "work.mark.raw", Label: "Raw"},
+		WorkMark: WorkMark{Key: "raw", Glyph: "≈", Tone: "work.mark.raw", Label: "Raw", Meaning: "Raw brain-dump"},
 		color:    "#f7768e",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "raw" },
 	},
 	{
-		WorkMark: WorkMark{Key: "idea", Glyph: "◇", Tone: "work.mark.idea", Label: "Idea"},
+		WorkMark: WorkMark{Key: "idea", Glyph: "◇", Tone: "work.mark.idea", Label: "Idea", Meaning: "Idea; agents locked out"},
 		color:    "#bb9af7",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "idea" },
 	},
 	{
-		WorkMark: WorkMark{Key: "ready", Glyph: "○", Tone: "work.mark.ready", Label: "Ready"},
+		WorkMark: WorkMark{Key: "ready", Glyph: "○", Tone: "work.mark.ready", Label: "Ready", Meaning: "Refined backlog"},
 		color:    "#727d9e",
 		match:    func(WorkMarkInput) bool { return true },
 	},
