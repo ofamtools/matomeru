@@ -102,11 +102,7 @@ func (a *App) refreshProjectTabScope(projectID, title string, reqKey projectDura
 		return data.ProjectScope{}, nil, false, false
 	}
 	anchorsChanged := !maps.Equal(prev.scope.TaskIDs, scope.TaskIDs) || !maps.Equal(prev.scope.PaneIDs, scope.PaneIDs)
-	panes := scope.Panes
-	if panes == nil {
-		panes = paneSeeds
-	}
-	return scope, panes, anchorsChanged, true
+	return scope, scope.Panes, anchorsChanged, true
 }
 
 func (a *App) refreshProjectTabUnreadDelta(projectID, title string, reqKey projectDurableKey, cutoffNano int64, prev cachedProjectTabUnread) (cachedProjectTabUnread, bool) {
@@ -150,9 +146,6 @@ func (a *App) computeProjectTabUnreadEntry(projectID, title string, reqKey proje
 		}
 	}
 	panes := scope.Panes
-	if panes == nil {
-		panes = paneSeeds
-	}
 	pages, unreadPages := projectPagesList(a.projectRecords(scope, data.KindPage))
 	unreadPagePanes := collectUnreadPagePanes(pages)
 	hasDurable := unreadPages > 0 || a.projectScopeHasOtherUnread(scope, projectID, cutoffNano)

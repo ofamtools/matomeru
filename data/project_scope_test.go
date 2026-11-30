@@ -104,3 +104,39 @@ func TestProjectScopeDescendantRecordsAndRelations(t *testing.T) {
 		t.Fatalf("project's inherited relations = %v, err %v", rels, err)
 	}
 }
+
+func TestProjectScopeStalePaneSeedFollowsStoreArchiveState(t *testing.T) {
+	s := openTest(t)
+	owner := core.Actor{Kind: "user", ID: "owner"}
+	project, _, err := s.Create(CreateInput{Kind: KindTask, Fields: map[string]any{"title": "Project"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane, _, err := s.Create(CreateInput{Kind: KindPane, Fields: map[string]any{"title": "Seeded pane"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := []Record{*pane}
+	if _, _, err := s.Archive(pane.Ref(), owner); err != nil {
+		t.Fatal(err)
+	}
+	if stale[0].IsArchived() {
+		t.Fatal("seed must be the copy from before the archive")
+	}
+
+	scope, err := s.ProjectScope(project.ID, stale, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scope.Panes) != 0 || scope.PaneIDs[pane.ID] {
+		t.Fatalf("archived pane came back from a stale seed: panes=%d ids=%v", len(scope.Panes), scope.PaneIDs)
+	}
+
+	scope, err = s.ProjectScope(project.ID, stale, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scope.Panes) != 1 || !scope.PaneIDs[pane.ID] || !scope.Panes[0].IsArchived() {
+		t.Fatalf("with archived shown want the store's archived record, got %+v", scope.Panes)
+	}
+}

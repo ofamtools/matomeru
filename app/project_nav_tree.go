@@ -203,7 +203,7 @@ func (a *App) buildProjectNavChildren(ws projectWorkspaceData, secKey, focusID s
 	case "pages":
 		return a.projectPageNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
 	case "panes":
-		return a.projectTreeNavNodes(ws, "panes", data.KindPane, data.BuildTree(ws.panes, "parentPane", "", a.nav.showArchived), focusID, lockedFocus, expanded, allowPeek)
+		return a.projectTreeNavNodes(ws, "panes", data.KindPane, data.BuildTree(ws.panes, "parentPane", "", a.treeIncludesArchived(data.KindPane)), focusID, lockedFocus, expanded, allowPeek)
 	case "lanes":
 		return a.projectTreeNavNodes(ws, "lanes", data.KindLane, data.BuildTree(ws.allLanes, "parentLane", "", a.treeIncludesArchived(data.KindLane)), focusID, lockedFocus, expanded, allowPeek)
 	case "documents":

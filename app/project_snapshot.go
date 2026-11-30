@@ -192,9 +192,9 @@ func (a *App) refreshProjectDurableDelta(prev cachedProjectDurable, projRef *cor
 	anchorsChanged := false
 	if delta.Kinds[data.KindTask] || delta.Kinds[data.KindPane] || delta.HasRelation {
 		paneSeeds := a.projectRailPaneSeeds(reqKey.groupName)
-		scope, _ = a.Store.ProjectScope(reqKey.projID, paneSeeds, a.nav.showArchived)
+		scope = a.projectPaneScope(reqKey.projID, paneSeeds)
 		anchorsChanged = !maps.Equal(prev.scope.TaskIDs, scope.TaskIDs) || !maps.Equal(prev.scope.PaneIDs, scope.PaneIDs)
-		applyScopeAnchors(&snap, scope, paneSeeds)
+		applyScopeAnchors(&snap, scope)
 	}
 	a.refreshDurableScopeSlices(&snap, prev.scope, scope, projRef, delta, anchorsChanged)
 	paneTitlesChanged := delta.Kinds[data.KindPane] && !maps.Equal(a.durablePaneTitles(prev.snap.panes), a.durablePaneTitles(snap.panes))
@@ -275,12 +275,44 @@ func (a *App) projectRailPaneSeeds(groupName string) []data.Record {
 	return a.panes.railGroupPanes[groupName]
 }
 
-func applyScopeAnchors(snap *projectDurableSnapshot, scope data.ProjectScope, paneSeeds []data.Record) {
+// projectPaneScope reads a project's scope from the store. The rail's pane
+// seeds only name panes; the store decides which of them are shown. A seeded
+// pane that is still dissolving stays in the scope until its animation ends.
+func (a *App) projectPaneScope(projectID string, paneSeeds []data.Record) data.ProjectScope {
+	scope, err := a.Store.ProjectScope(projectID, paneSeeds, a.nav.showArchived)
+	if err != nil || !a.hasAnimatingKind(data.KindPane) {
+		return scope
+	}
+	for _, seed := range paneSeeds {
+		if scope.PaneIDs[seed.ID] || !a.archiveAnimActive(seed.Ref()) {
+			continue
+		}
+		if rec, err := a.Store.Get(seed.Ref()); err == nil && rec != nil {
+			scope.PaneIDs[rec.ID] = true
+			scope.Panes = append(scope.Panes, *rec)
+		}
+	}
+	return scope
+}
+
+// shownPaneSeeds are the rail's pane seeds as a project without a store shows
+// them: all when archived work is shown, otherwise the ones not archived.
+func (a *App) shownPaneSeeds(paneSeeds []data.Record) []data.Record {
+	if a.nav.showArchived {
+		return paneSeeds
+	}
+	var out []data.Record
+	for _, p := range paneSeeds {
+		if !p.IsArchived() {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func applyScopeAnchors(snap *projectDurableSnapshot, scope data.ProjectScope) {
 	snap.taskIDs, snap.paneIDs = scope.TaskIDs, scope.PaneIDs
 	snap.panes, snap.relations = scope.Panes, scope.Relations
-	if snap.panes == nil {
-		snap.panes = paneSeeds
-	}
 }
 
 func (a *App) finalizeDurableSnapshot(snap *projectDurableSnapshot, reqKey projectDurableKey, contextRebuilt bool) projectDurableKey {
@@ -311,9 +343,12 @@ func (a *App) buildProjectDurableSnapshot(projKey, groupName string, projRef *co
 	paneSeeds := a.projectRailPaneSeeds(groupName)
 	var scope data.ProjectScope
 	if a.Store != nil {
-		scope, _ = a.Store.ProjectScope(reqKey.projID, paneSeeds, a.nav.showArchived)
+		scope = a.projectPaneScope(reqKey.projID, paneSeeds)
 	}
-	applyScopeAnchors(&snap, scope, paneSeeds)
+	applyScopeAnchors(&snap, scope)
+	if a.Store == nil {
+		snap.panes = a.shownPaneSeeds(paneSeeds)
+	}
 	a.populateDurableScopeRecords(&snap, scope, projRef)
 	a.populateDurableContext(&snap, scope)
 	a.populateProjectDurableActivity(&snap)
