@@ -857,11 +857,11 @@ func TestRecordActionsPicker(t *testing.T) {
 	browseTo(t, a, d, task)
 
 	// ; opens a picker scoped strictly to commands for the focused task (no global graph commands).
-	d.Keys(";")
-	if a.Modal() != "record.actions" || a.Mode() != ModePicker {
+	d.Keys(";", "l")
+	if a.Modal() != recordActionsVerbsModalID || a.Mode() != ModePicker {
 		t.Fatalf("; did not open record actions picker (modal %q, mode %q)", a.Modal(), a.Mode())
 	}
-	ids := pickerIDs(a, "record.actions")
+	ids := pickerIDs(a, recordActionsVerbsModalID)
 	for _, want := range []string{views.CmdOpen, views.CmdEdit, views.CmdStar, views.CmdArchive, views.CmdSnooze, CmdAssign, CmdYankPick, CmdPathOpen} {
 		if !slices.Contains(ids, want) {
 			t.Errorf("record actions on task missing %q: %v", want, ids)
@@ -882,29 +882,29 @@ func TestRecordActionsPicker(t *testing.T) {
 		t.Fatalf("record.star from record actions picker did not star task (err=%v, starred=%v)", err, rec != nil && rec.IsStarred())
 	}
 	// Re-opening ; now offers record.unstar instead of record.star.
-	d.Keys(";")
-	ids = pickerIDs(a, "record.actions")
+	d.Keys(";", "l")
+	ids = pickerIDs(a, recordActionsVerbsModalID)
 	if !slices.Contains(ids, views.CmdUnstar) || slices.Contains(ids, views.CmdStar) {
 		t.Fatalf("after starring, record actions = %v", ids)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 
 	// On a signal, triage.rule.from-signal appears; on a doc with filePath, open.target appears.
 	sig := mkRec(t, a, data.KindSignal, map[string]any{"title": "ci green", "source": "github"})
 	browseTo(t, a, d, sig)
-	d.Keys(";")
-	if ids := pickerIDs(a, "record.actions"); !slices.Contains(ids, CmdTriageRule) || slices.Contains(ids, CmdRunRerun) {
+	d.Keys(";", "l")
+	if ids := pickerIDs(a, recordActionsVerbsModalID); !slices.Contains(ids, CmdTriageRule) || slices.Contains(ids, CmdRunRerun) {
 		t.Fatalf("signal record actions = %v", ids)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 
 	doc := mkRec(t, a, data.KindDocument, map[string]any{"title": "Spec", "filePath": "/tmp/spec.md"})
 	browseTo(t, a, d, doc)
-	d.Keys(";")
-	if ids := pickerIDs(a, "record.actions"); !slices.Contains(ids, CmdOpenTarget) || !slices.Contains(ids, CmdOpenWith) {
+	d.Keys(";", "l")
+	if ids := pickerIDs(a, recordActionsVerbsModalID); !slices.Contains(ids, CmdOpenTarget) || !slices.Contains(ids, CmdOpenWith) {
 		t.Fatalf("openable document record actions = %v", ids)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 }
 
 func TestReadlineBindingsAcrossInputs(t *testing.T) {

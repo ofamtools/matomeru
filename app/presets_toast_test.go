@@ -318,11 +318,11 @@ func TestWave4ActionsJSONAndNamespaceGroupedRecordActions(t *testing.T) {
 	if _, ok := a.SelectedPane(); !ok {
 		t.Fatal("expected a selected pane on 1 Panes")
 	}
-	d.Keys(";")
-	if a.Modal() != "record.actions" {
+	d.Keys(";", "l")
+	if a.Modal() != recordActionsVerbsModalID {
 		t.Fatalf("; on pane did not open record actions: modal=%q", a.Modal())
 	}
-	paneIDs := pickerIDs(a, "record.actions")
+	paneIDs := pickerIDs(a, recordActionsVerbsModalID)
 	paneIdx := slices.Index(paneIDs, "pane.inspect-custom")
 	recIdx := slices.IndexFunc(paneIDs, func(id string) bool { return strings.HasPrefix(id, "record.") })
 	if paneIdx < 0 || recIdx < 0 || paneIdx >= recIdx {
@@ -332,13 +332,13 @@ func TestWave4ActionsJSONAndNamespaceGroupedRecordActions(t *testing.T) {
 	if !strings.Contains(paneFrame, "[pane]") || !strings.Contains(paneFrame, "[record]") {
 		t.Fatalf("pane actions picker missing namespace headings:\n%s", paneFrame)
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc", "esc")
 
 	// 2. Focus a TASK and open `;`: task.* MUST sit strictly above record.* with visible headings.
 	task := mkRec(t, a, data.KindTask, map[string]any{"title": "Ship Wave 4", "workStatus": "active"})
 	browseTo(t, a, d, task)
-	d.Keys(";")
-	taskIDs := pickerIDs(a, "record.actions")
+	d.Keys(";", "l")
+	taskIDs := pickerIDs(a, recordActionsVerbsModalID)
 	taskShipIdx := slices.Index(taskIDs, "task.ship")
 	taskFgIdx := slices.Index(taskIDs, "task.fg-open")
 	taskRecIdx := slices.IndexFunc(taskIDs, func(id string) bool { return strings.HasPrefix(id, "record.") })
@@ -378,7 +378,7 @@ func TestWave4ActionsJSONAndNamespaceGroupedRecordActions(t *testing.T) {
 	}
 
 	// Execute foreground action task.fg-open from `;` and verify core.ExecEffect.
-	d.Keys(";", "/")
+	d.Keys(";", "l", "/")
 	d.Type("task.fg-open")
 	d.Keys("enter")
 	var execEff *core.ExecEffect
