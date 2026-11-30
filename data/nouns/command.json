@@ -1,0 +1,144 @@
+{
+  "kind": "command",
+  "title": "Command",
+  "plural": "Commands",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "what the command does"
+    },
+    {
+      "name": "command",
+      "type": "string",
+      "required": true,
+      "description": "literal shell command or script invocation",
+      "showFormat": "code"
+    },
+    {
+      "name": "scriptPath",
+      "type": "path",
+      "description": "optional script file path"
+    },
+    {
+      "name": "cwd",
+      "type": "path",
+      "description": "working directory"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "details or caveats",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "default": "pending",
+      "enum": [
+        "pending",
+        "ran",
+        "dismissed"
+      ],
+      "description": "whether the command is pending, ran or dismissed"
+    },
+    {
+      "name": "lastRun",
+      "type": "ref",
+      "refKinds": [
+        "run"
+      ],
+      "description": "most recent run of the command"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane that suggested the command"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the command belongs to"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "status",
+      "title": "Status",
+      "values": [
+        {
+          "name": "pending",
+          "label": "Pending",
+          "tone": "warning",
+          "rowTone": "row.attention",
+          "icon": "▶",
+          "iconTone": "warning",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "ran",
+          "label": "Ran",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 1,
+          "ends": true
+        },
+        {
+          "name": "dismissed",
+          "label": "Dismissed",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "✕",
+          "iconTone": "muted",
+          "position": 2,
+          "ends": true
+        }
+      ],
+      "default": "pending",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "command",
+    "status",
+    "pane",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 140
+}

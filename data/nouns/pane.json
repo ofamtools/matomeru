@@ -1,0 +1,317 @@
+{
+  "kind": "pane",
+  "title": "Pane",
+  "plural": "Panes",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "pane title"
+    },
+    {
+      "name": "cwd",
+      "type": "path",
+      "description": "working directory"
+    },
+    {
+      "name": "pid",
+      "type": "int",
+      "description": "PID of the current process"
+    },
+    {
+      "name": "harness",
+      "type": "string",
+      "description": "agent harness or shell running in the pane"
+    },
+    {
+      "name": "runStatus",
+      "type": "string",
+      "default": "unknown",
+      "enum": [
+        "needs_you",
+        "running",
+        "waiting",
+        "idle",
+        "done",
+        "dead",
+        "exited",
+        "unknown"
+      ],
+      "description": "observed terminal state"
+    },
+    {
+      "name": "promptedAt",
+      "type": "string",
+      "description": "when the owner last submitted a prompt (RFC 3339); human prompts only, never agent input"
+    },
+    {
+      "name": "lastAgentInputAt",
+      "type": "string",
+      "description": "when an agent last sent input to the pane (RFC 3339)"
+    },
+    {
+      "name": "lastAgentBy",
+      "type": "string",
+      "description": "which agent last sent input to the pane"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the pane works on",
+      "showIncludeArchived": true
+    },
+    {
+      "name": "command",
+      "type": "string",
+      "description": "command line a live session of the pane runs; empty runs $SHELL",
+      "showFormat": "code"
+    },
+    {
+      "name": "role",
+      "type": "string",
+      "enum": [
+        "normal",
+        "scratch-term",
+        "scratch-vim",
+        "side-term",
+        "side-vim"
+      ],
+      "description": "what the pane is for: a normal pane, a global scratch, or a side pane of parentPane; empty is normal"
+    },
+    {
+      "name": "parentPane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane a side pane was opened beside"
+    },
+    {
+      "name": "transcriptPath",
+      "type": "string",
+      "description": "path to the agent session transcript log file"
+    },
+    {
+      "name": "sessionId",
+      "type": "string",
+      "description": "agent harness session or conversation identifier"
+    },
+    {
+      "name": "watchMode",
+      "type": "string",
+      "enum": [
+        "on_done",
+        "schedule",
+        "manual"
+      ],
+      "description": "when the pane takes the next queued item: on_done, schedule, or manual"
+    },
+    {
+      "name": "watchQueues",
+      "type": "string",
+      "description": "queues the pane watches: \"any\" or comma-separated queue names"
+    },
+    {
+      "name": "watchIntervalSec",
+      "type": "int",
+      "description": "seconds between polls when watchMode is schedule"
+    },
+    {
+      "name": "pinned",
+      "type": "bool",
+      "default": false,
+      "description": "pinned/bookmarked agent pane for quick anywhere jump, cycling, and prompt send"
+    },
+    {
+      "name": "pinnedAt",
+      "type": "string",
+      "description": "when the pane was pinned (RFC 3339)"
+    },
+    {
+      "name": "paneState",
+      "type": "string",
+      "enum": [
+        "",
+        "deprecated"
+      ],
+      "description": "lifecycle state: deprecated keeps the pane listed and readable but replaced by the pane that continues it; empty is normal"
+    },
+    {
+      "name": "handoffAt",
+      "type": "string",
+      "description": "when the pane's handoff document was last rewritten (RFC 3339)"
+    },
+    {
+      "name": "handoffOffset",
+      "type": "int",
+      "description": "transcript bytes the handoff document already covers"
+    },
+    {
+      "name": "handoffTranscript",
+      "type": "path",
+      "description": "transcript file handoffOffset counts in"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "runStatus",
+      "title": "State",
+      "values": [
+        {
+          "name": "needs_you",
+          "label": "Needs you",
+          "tone": "state.needs-input",
+          "rowTone": "row.attention",
+          "icon": "◆",
+          "iconTone": "state.needs-input",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "running",
+          "label": "Running",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 1,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "waiting",
+          "label": "Waiting",
+          "tone": "warning",
+          "rowTone": "row.attention",
+          "icon": "◔",
+          "iconTone": "warning",
+          "position": 2,
+          "open": true
+        },
+        {
+          "name": "idle",
+          "label": "Idle",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "muted",
+          "position": 3,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 4,
+          "ends": true
+        },
+        {
+          "name": "dead",
+          "label": "Dead",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "×",
+          "iconTone": "state.errored",
+          "position": 5,
+          "ends": true
+        },
+        {
+          "name": "exited",
+          "label": "Exited",
+          "tone": "muted",
+          "rowTone": "row.dim",
+          "icon": "×",
+          "iconTone": "muted",
+          "position": 6,
+          "ends": true
+        },
+        {
+          "name": "unknown",
+          "label": "Unknown",
+          "tone": "dim",
+          "rowTone": "row.muted",
+          "icon": "·",
+          "iconTone": "dim",
+          "position": 7,
+          "open": true
+        }
+      ],
+      "default": "unknown",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "runStatus",
+    "harness",
+    "cwd",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "handoff",
+      "title": "Handoff",
+      "targetKinds": [
+        "document"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "continues",
+      "title": "Continues",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "both"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 30,
+  "factFields": [
+    "pinned",
+    "paneState"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.pinned == true",
+      "text": "★ pinned",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.paneState == \"deprecated\"",
+      "text": "DEPRECATED",
+      "tone": "muted"
+    }
+  ],
+  "hierarchy": {
+    "parentField": "parentPane",
+    "defaultView": "table"
+  }
+}

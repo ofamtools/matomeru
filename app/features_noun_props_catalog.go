@@ -30,22 +30,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("cursor", "int", "Cursor position in the text"),
 		nprop("updatedAt", "time", "When the draft last changed"),
 	},
-	"binding": {
-		nprop("mode", "string", "Mode the key works in"),
-		nprop("scope", "string", "Scope the key works in"),
-		nprop("key", "string", "Key or key sequence"),
-		nprop("command", "string", "Verb the key runs"),
-		nprop("when", "expr", "Guard over Facts that must hold"),
-		nprop("args", "object", "Arguments passed to the verb"),
-		nprop("hint", "string", "Short label shown in key hints"),
-	},
-	"setting": {
-		nprop("name", "string", "Key in settings.json"),
-		nprop("type", "string", "bool, string, int or enum"),
-		nprop("default", "any", "Value used when the key is not set"),
-		nprop("enum", "list", "Allowed values of an enum setting"),
-		nprop("description", "string", "What the setting changes"),
-	},
 	"theme": {
 		nprop("name", "string", "Theme name picked by ui.theme"),
 		nprop("dark", "bool", "Whether the theme is dark"),

@@ -1,0 +1,104 @@
+{
+  "kind": "repo",
+  "title": "Repo",
+  "plural": "Repos",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "repository name"
+    },
+    {
+      "name": "path",
+      "type": "path",
+      "description": "local repository root path"
+    },
+    {
+      "name": "remoteUrl",
+      "type": "string",
+      "description": "git origin/remote URL"
+    },
+    {
+      "name": "defaultBranch",
+      "type": "string",
+      "description": "default git branch"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "default": "manual",
+      "enum": [
+        "manual",
+        "basedir",
+        "o-proj",
+        "harvested",
+        "pane"
+      ],
+      "description": "how this repo was registered"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "path",
+    "defaultBranch",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Linked tasks & lanes",
+      "targetKinds": [
+        "task",
+        "lane"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "position": 180,
+  "uniqueFields": [
+    "name"
+  ],
+  "factFields": [
+    "source"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.source == \"o-proj\"",
+      "text": "o-proj",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.source == \"basedir\"",
+      "text": "basedir",
+      "tone": "info"
+    },
+    {
+      "when": "fields.source == \"pane\"",
+      "text": "pane",
+      "tone": "muted"
+    }
+  ]
+}

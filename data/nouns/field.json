@@ -1,0 +1,121 @@
+{
+  "kind": "field",
+  "title": "Field",
+  "plural": "Fields",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "field name"
+    },
+    {
+      "name": "noun",
+      "type": "ref",
+      "refKinds": [
+        "noun"
+      ],
+      "description": "noun that declares the field"
+    },
+    {
+      "name": "type",
+      "type": "enum",
+      "enum": [
+        "string",
+        "int",
+        "float",
+        "bool",
+        "duration",
+        "path",
+        "ref",
+        "list",
+        "object",
+        "enum"
+      ],
+      "default": "string",
+      "description": "value type"
+    },
+    {
+      "name": "required",
+      "type": "bool",
+      "default": false,
+      "description": "a record needs a value"
+    },
+    {
+      "name": "role",
+      "type": "string",
+      "description": "presentation role (title, body, ...)"
+    },
+    {
+      "name": "refKinds",
+      "type": "list",
+      "description": "kinds a ref field points at"
+    },
+    {
+      "name": "enumValues",
+      "type": "list",
+      "description": "choices of an enum field"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the field holds"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "noun",
+    "type",
+    "required",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "icon": "⋯",
+  "position": 380
+}

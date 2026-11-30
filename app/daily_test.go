@@ -735,7 +735,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 
 	// Modes, from the noun browser.
 	d.Keys("g", "n", "/")
-	d.Type("modes")
+	d.Type("inspect modes")
 	d.Keys("enter")
 	inspectMod = a.activePicker("inspect")
 	if a.Modal() != "inspect" || inspectMod == nil || inspectMod.View(0, 0).Facts["inspecting"] != InspectModes || len(inspectMod.Model().Items) != len(Modes()) {

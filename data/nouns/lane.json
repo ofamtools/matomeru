@@ -1,0 +1,276 @@
+{
+  "kind": "lane",
+  "title": "Lane",
+  "plural": "Lanes",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "what the lane is for"
+    },
+    {
+      "name": "ownerWords",
+      "type": "string",
+      "description": "the owner's own wording of what this lane is for and why it matters",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "detailed context, scope, and motivation",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "laneStatus",
+      "type": "string",
+      "default": "planned",
+      "enum": [
+        "planned",
+        "running",
+        "review",
+        "merged",
+        "done",
+        "parked",
+        "cancelled"
+      ],
+      "description": "where the work stands"
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "what happened so far",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the lane works on"
+    },
+    {
+      "name": "parentLane",
+      "type": "ref",
+      "refKinds": [
+        "lane"
+      ],
+      "description": "lane this is a part of; empty for a root lane"
+    },
+    {
+      "name": "repo",
+      "type": "string",
+      "description": "repository"
+    },
+    {
+      "name": "branch",
+      "type": "string",
+      "description": "branch the work is on"
+    },
+    {
+      "name": "worktree",
+      "type": "path",
+      "description": "worktree directory"
+    },
+    {
+      "name": "baseCommit",
+      "type": "string",
+      "description": "commit the work started from"
+    },
+    {
+      "name": "headCommit",
+      "type": "string",
+      "description": "newest commit of the work"
+    },
+    {
+      "name": "harness",
+      "type": "string",
+      "description": "agent harness doing the work"
+    },
+    {
+      "name": "agentModel",
+      "type": "string",
+      "description": "model the agent runs"
+    },
+    {
+      "name": "queueName",
+      "type": "string",
+      "description": "named agent queue this belongs to; empty is \"default\""
+    },
+    {
+      "name": "queue",
+      "type": "ref",
+      "refKinds": [
+        "queue"
+      ],
+      "description": "named queue record this belongs to; wins over queueName"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "laneStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "planned",
+          "label": "Planned",
+          "tone": "state.planned",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "state.planned",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "running",
+          "label": "Running",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 1,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "review",
+          "label": "Review",
+          "tone": "state.review",
+          "rowTone": "row.attention",
+          "icon": "◉",
+          "iconTone": "state.review",
+          "position": 2,
+          "open": true
+        },
+        {
+          "name": "merged",
+          "label": "Merged",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 3,
+          "ends": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 4,
+          "ends": true
+        },
+        {
+          "name": "parked",
+          "label": "Parked",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "⏸",
+          "iconTone": "muted",
+          "position": 5,
+          "open": true
+        },
+        {
+          "name": "cancelled",
+          "label": "Cancelled",
+          "tone": "state.cancelled",
+          "rowTone": "row.cancelled",
+          "icon": "✕",
+          "iconTone": "state.cancelled",
+          "position": 6,
+          "ends": true
+        }
+      ],
+      "default": "planned",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "laneStatus",
+    "branch",
+    "task",
+    "parentLane"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repos",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "inForm": true,
+      "formField": "repos",
+      "formAddLabel": "repo",
+      "formDescription": "linked repositories"
+    },
+    {
+      "kind": "claim",
+      "title": "Claimed by",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "plan",
+      "title": "Plan",
+      "targetKinds": [
+        "document"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "created",
+      "title": "Created",
+      "targetKinds": [
+        "document",
+        "ui.page",
+        "question",
+        "command",
+        "context"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "run",
+      "title": "Runs",
+      "targetKinds": [
+        "run"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 20,
+  "showTimeline": true,
+  "hierarchy": {
+    "parentField": "parentLane",
+    "defaultView": "tree"
+  }
+}

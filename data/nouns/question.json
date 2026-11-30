@@ -1,0 +1,161 @@
+{
+  "kind": "question",
+  "title": "Question",
+  "plural": "Questions",
+  "fields": [
+    {
+      "name": "prompt",
+      "type": "string",
+      "required": true,
+      "description": "the question",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "questionKind",
+      "type": "string",
+      "default": "qa",
+      "enum": [
+        "qa",
+        "decision"
+      ],
+      "description": "qa (owner asked agent, answered) or decision (agent asked owner to decide)"
+    },
+    {
+      "name": "details",
+      "type": "string",
+      "description": "context shown under the question",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "choices",
+      "type": "list",
+      "description": "pick-one options (list or JSON)",
+      "showFormat": "list"
+    },
+    {
+      "name": "answer",
+      "type": "string",
+      "description": "recorded answer",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "default": "open",
+      "enum": [
+        "open",
+        "answered",
+        "dismissed"
+      ],
+      "description": "whether the question is open, answered or dismissed"
+    },
+    {
+      "name": "answeredAt",
+      "type": "string",
+      "description": "when the question was answered (RFC 3339)"
+    },
+    {
+      "name": "cardId",
+      "type": "string",
+      "description": "ID of the linked ui.page question card"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane that asked the question"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the question belongs to"
+    },
+    {
+      "name": "page",
+      "type": "ref",
+      "refKinds": [
+        "ui.page"
+      ],
+      "description": "ui.page holding the question card"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "status",
+      "title": "Status",
+      "values": [
+        {
+          "name": "open",
+          "label": "Open",
+          "tone": "state.needs-input",
+          "rowTone": "row.attention",
+          "icon": "?",
+          "iconTone": "state.needs-input",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "answered",
+          "label": "Answered",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 1,
+          "ends": true
+        },
+        {
+          "name": "dismissed",
+          "label": "Dismissed",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "✕",
+          "iconTone": "muted",
+          "position": 2,
+          "ends": true
+        }
+      ],
+      "default": "open",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "prompt",
+    "questionKind",
+    "status",
+    "answer",
+    "pane",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "prompt",
+  "position": 130
+}

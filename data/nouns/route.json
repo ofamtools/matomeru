@@ -1,0 +1,85 @@
+{
+  "kind": "route",
+  "title": "Route",
+  "plural": "Routes",
+  "fields": [
+    {
+      "name": "path",
+      "type": "string",
+      "required": true,
+      "description": "route path a page opens at"
+    },
+    {
+      "name": "page",
+      "type": "ref",
+      "refKinds": [
+        "ui.page"
+      ],
+      "description": "page the route opens"
+    },
+    {
+      "name": "params",
+      "type": "list",
+      "description": "route parameters"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the route shows"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "enum": [
+        "builtin",
+        "user",
+        "extension",
+        "mcp"
+      ],
+      "default": "builtin",
+      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "config file that declares it (for a built-in, the embedded file path)"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "path",
+    "page",
+    "source"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "path",
+  "icon": "↪",
+  "position": 370
+}

@@ -1,0 +1,74 @@
+{
+  "kind": "document",
+  "title": "Document",
+  "plural": "Documents",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "document title"
+    },
+    {
+      "name": "filePath",
+      "type": "path",
+      "description": "file on disk",
+      "contentFile": true
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "what the document covers",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "Markdown body, when the document is kept inline",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "baseDir",
+      "type": "path",
+      "description": "base directory for relative Markdown links; defaults to the document file directory, cwd, linked pane directory, or project directory"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the document belongs to"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "filePath",
+    "summary",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 50
+}

@@ -30,30 +30,6 @@ type RepoSyncReport struct {
 	Repos   []Record `json:"repos,omitempty"`
 }
 
-func repoSchema() Schema {
-	return Schema{
-		Kind: KindRepo, Title: "Repo", Plural: "Repos", SummaryField: "name",
-		UniqueFields: []string{"name"},
-		Fields: []FieldSpec{
-			{Name: "name", Type: core.ParamString, Required: true, Description: "repository name"},
-			{Name: "path", Type: core.ParamPath, Description: "local repository root path"},
-			str("remoteUrl", "git origin/remote URL"),
-			str("defaultBranch", "default git branch"),
-			{Name: "source", Type: core.ParamString, Enum: []string{"manual", "basedir", "o-proj", "harvested", "pane"}, Default: "manual", Description: "how this repo was registered"},
-		},
-		DefaultColumns: []string{"name", "path", "defaultBranch", "source"},
-		Relations: universalRelations(
-			RelationSpec{Kind: RelRepo, Title: "Linked tasks & lanes", TargetKinds: []string{KindTask, KindLane}, Direction: DirectionIncoming},
-		),
-		FactFields: []string{"source"},
-		BadgeRules: []BadgeRule{
-			{When: `fields.source == "o-proj"`, Text: "o-proj", Tone: "accent"},
-			{When: `fields.source == "basedir"`, Text: "basedir", Tone: "info"},
-			{When: `fields.source == "pane"`, Text: "pane", Tone: "muted"},
-		},
-	}
-}
-
 func normalizeRepoPath(raw string) string {
 	p := strings.TrimSpace(raw)
 	if p == "" {

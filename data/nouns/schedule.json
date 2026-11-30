@@ -1,0 +1,163 @@
+{
+  "kind": "schedule",
+  "title": "Schedule",
+  "plural": "Schedules",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "what the schedule is for"
+    },
+    {
+      "name": "scheduleKind",
+      "type": "string",
+      "default": "remind",
+      "enum": [
+        "remind",
+        "daily",
+        "run",
+        "check",
+        "agent_queue"
+      ],
+      "description": "remind the owner, daily check-off, run a command, check something, or drain the agent queue"
+    },
+    {
+      "name": "cron",
+      "type": "string",
+      "description": "cron expression"
+    },
+    {
+      "name": "timeOfDay",
+      "type": "string",
+      "description": "optional daily time of day (HH:MM, 24-hour local time) for daily reminders"
+    },
+    {
+      "name": "notifyChannel",
+      "type": "string",
+      "default": "both",
+      "enum": [
+        "both",
+        "mtm",
+        "os",
+        "none"
+      ],
+      "description": "notification delivery channel: both (OS+MTM), mtm, os, or none"
+    },
+    {
+      "name": "notifyPersistence",
+      "type": "string",
+      "default": "temporary",
+      "enum": [
+        "temporary",
+        "persistent"
+      ],
+      "description": "temporary (auto-dismisses after TTL) or persistent (sticks until acknowledged)"
+    },
+    {
+      "name": "notifyTTLSeconds",
+      "type": "int",
+      "default": 30,
+      "description": "seconds a temporary Matomeru notification stays visible (default 30)"
+    },
+    {
+      "name": "reminderMessage",
+      "type": "string",
+      "description": "optional details shown in the notification",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "command",
+      "type": "string",
+      "description": "command line, for run and check",
+      "showFormat": "code"
+    },
+    {
+      "name": "nextDueAt",
+      "type": "string",
+      "description": "when it is next due (RFC 3339)"
+    },
+    {
+      "name": "paused",
+      "type": "bool",
+      "default": false,
+      "description": "paused schedules do not fire"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the schedule belongs to"
+    },
+    {
+      "name": "harness",
+      "type": "string",
+      "description": "agent harness for agent_queue schedules"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane for agent_queue schedules"
+    },
+    {
+      "name": "prompt",
+      "type": "string",
+      "description": "extra prompt instructions for agent_queue schedules",
+      "showFormat": "markdown"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "scheduleKind",
+    "cron",
+    "nextDueAt",
+    "task"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 70,
+  "factFields": [
+    "paused"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.paused == true",
+      "text": "paused",
+      "tone": "warning"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.paused == true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ]
+}

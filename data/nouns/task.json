@@ -1,0 +1,432 @@
+{
+  "kind": "task",
+  "title": "Task",
+  "plural": "Tasks",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "what to do"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "details",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "workStatus",
+      "type": "string",
+      "default": "todo",
+      "enum": [
+        "todo",
+        "active",
+        "blocked",
+        "done"
+      ],
+      "description": "one status set for every task, root or not"
+    },
+    {
+      "name": "priority",
+      "type": "string",
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P5"
+      ],
+      "description": "priority"
+    },
+    {
+      "name": "parent",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "parent task; empty for a root task, which displays as a project"
+    },
+    {
+      "name": "defaultDir",
+      "type": "path",
+      "description": "default directory; empty uses the parent's"
+    },
+    {
+      "name": "repo",
+      "type": "string",
+      "description": "repository; empty uses the parent's"
+    },
+    {
+      "name": "defaultHarness",
+      "type": "string",
+      "description": "default agent harness; empty uses the parent's"
+    },
+    {
+      "name": "projectTheme",
+      "type": "string",
+      "description": "optional theme override for this project portal"
+    },
+    {
+      "name": "defaultContextMd",
+      "type": "string",
+      "role": "body",
+      "description": "editable default context Markdown prose auto-injected into agent panes for this project",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "order",
+      "type": "int",
+      "description": "sibling sort order in the task outline"
+    },
+    {
+      "name": "forAgent",
+      "type": "bool",
+      "default": false,
+      "description": "flagged for agent queue pickup"
+    },
+    {
+      "name": "agentStatus",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "queued",
+        "working",
+        "needs_you",
+        "done"
+      ],
+      "description": "agent workflow state for this task"
+    },
+    {
+      "name": "agentAssignee",
+      "type": "string",
+      "description": "agent harness or worker assigned to this task"
+    },
+    {
+      "name": "agentDispatchedAt",
+      "type": "string",
+      "description": "when the queued task was last dispatched to an agent pane (RFC 3339)"
+    },
+    {
+      "name": "agentDispatchedPane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "agent pane the task was last dispatched to"
+    },
+    {
+      "name": "attachments",
+      "type": "list",
+      "description": "attached files, images, URLs, or context references",
+      "showFormat": "list"
+    },
+    {
+      "name": "threadLocked",
+      "type": "bool",
+      "default": false,
+      "description": "prevent automatic agent replies in this task's note thread"
+    },
+    {
+      "name": "readAt",
+      "type": "string",
+      "description": "when the owner read the task (RFC 3339)"
+    },
+    {
+      "name": "taskType",
+      "type": "string",
+      "default": "human",
+      "enum": [
+        "human",
+        "rewrite",
+        "join",
+        "split"
+      ],
+      "description": "how the task originated"
+    },
+    {
+      "name": "queueName",
+      "type": "string",
+      "description": "named agent queue this belongs to; empty is \"default\""
+    },
+    {
+      "name": "queue",
+      "type": "ref",
+      "refKinds": [
+        "queue"
+      ],
+      "description": "named queue record this belongs to; wins over queueName"
+    },
+    {
+      "name": "readiness",
+      "type": "string",
+      "enum": [
+        "idea",
+        "raw",
+        "proposed",
+        "refined"
+      ],
+      "description": "how far the item is thought through (idea, raw, proposed, refined); empty is a legacy task and reads as refined"
+    },
+    {
+      "name": "ideaPromotedAt",
+      "type": "string",
+      "description": "when this retained idea was last promoted to a new raw task (RFC 3339)"
+    },
+    {
+      "name": "ownerReviewedAt",
+      "type": "string",
+      "description": "when the owner reviewed the finished work (RFC 3339); empty means not reviewed"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "workStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "todo",
+          "label": "Todo",
+          "tone": "state.planned",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "state.planned",
+          "position": 0,
+          "open": true
+        },
+        {
+          "name": "active",
+          "label": "Active",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 1,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "blocked",
+          "label": "Blocked",
+          "tone": "state.blocked",
+          "rowTone": "row.attention",
+          "icon": "!",
+          "iconTone": "state.blocked",
+          "position": 2,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 3,
+          "ends": true
+        }
+      ],
+      "default": "todo",
+      "primaryRowStyle": true
+    },
+    {
+      "name": "agentStatus",
+      "title": "Agent",
+      "values": [
+        {
+          "name": "none",
+          "label": "None",
+          "position": 0
+        },
+        {
+          "name": "queued",
+          "label": "Queued",
+          "tone": "accent",
+          "icon": "◆",
+          "position": 1,
+          "open": true
+        },
+        {
+          "name": "working",
+          "label": "Working",
+          "tone": "state.working",
+          "icon": "▶",
+          "position": 2,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "needs_you",
+          "label": "Needs you",
+          "tone": "state.needs-input",
+          "icon": "?",
+          "position": 3,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "icon": "✓",
+          "position": 4,
+          "ends": true
+        }
+      ],
+      "default": "none"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "workStatus",
+    "priority",
+    "parent"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repos",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "inForm": true,
+      "formField": "repos",
+      "formAddLabel": "repo",
+      "formDescription": "linked repositories"
+    },
+    {
+      "kind": "directory",
+      "title": "Directories",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "derived_from",
+      "title": "Rewrites",
+      "targetKinds": [
+        "task"
+      ],
+      "direction": "both"
+    },
+    {
+      "kind": "split_from",
+      "title": "Splits",
+      "targetKinds": [
+        "task"
+      ],
+      "direction": "both"
+    },
+    {
+      "kind": "joined_from",
+      "title": "Joins",
+      "targetKinds": [
+        "task"
+      ],
+      "direction": "both"
+    },
+    {
+      "kind": "feature",
+      "title": "Features",
+      "targetKinds": [
+        "concept"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 10,
+  "factFields": [
+    "forAgent",
+    "agentStatus",
+    "agentDispatchedAt",
+    "threadLocked"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.agentStatus == \"queued\"",
+      "text": "agent:queued",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.agentStatus == \"working\"",
+      "text": "agent:working",
+      "tone": "state.working"
+    },
+    {
+      "when": "fields.agentStatus == \"needs_you\"",
+      "text": "agent:needs you",
+      "tone": "state.needs-input"
+    },
+    {
+      "when": "fields.agentStatus == \"done\"",
+      "text": "agent:done",
+      "tone": "state.done.dim"
+    }
+  ],
+  "gutterRules": [
+    {
+      "when": "fields.agentStatus == \"needs_you\"",
+      "glyph": "?",
+      "tone": "state.needs-input"
+    },
+    {
+      "when": "fields.agentStatus == \"working\"",
+      "glyph": "●",
+      "tone": "state.working"
+    },
+    {
+      "when": "fields.agentStatus == \"done\"",
+      "glyph": "✓",
+      "tone": "state.done"
+    },
+    {
+      "when": "fields.agentStatus == \"queued\" && fields.agentDispatchedAt",
+      "glyph": "↗",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.agentStatus == \"queued\" && !fields.agentDispatchedAt",
+      "glyph": "◇",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.priority == \"P0\"",
+      "target": "priority",
+      "tone": "error"
+    },
+    {
+      "when": "fields.priority == \"P1\"",
+      "target": "priority",
+      "tone": "warning"
+    }
+  ],
+  "hierarchy": {
+    "parentField": "parent",
+    "orderField": "order",
+    "rootTitle": "Project",
+    "defaultView": "tree"
+  }
+}

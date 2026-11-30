@@ -1,0 +1,20 @@
+[
+  {
+    "name": "starStatus",
+    "title": "Star",
+    "default": "unstarred",
+    "values": [
+      {"name": "unstarred", "label": "Unstarred", "position": 0, "open": true},
+      {"name": "starred", "label": "Starred", "tone": "warning", "position": 1, "open": true}
+    ]
+  },
+  {
+    "name": "archiveStatus",
+    "title": "Archive",
+    "default": "active",
+    "values": [
+      {"name": "active", "label": "Active", "position": 0, "open": true},
+      {"name": "archived", "label": "Archived", "tone": "muted", "position": 1, "ends": true, "archives": true}
+    ]
+  }
+]
