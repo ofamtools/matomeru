@@ -620,6 +620,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		},
 		mtmSetVerb(noun, kind, g),
 		mtmRelatedVerb(noun, kind, g),
+		mtmInheritFromVerb(noun, kind, g),
 	}
 
 	if kind == data.KindTask {
