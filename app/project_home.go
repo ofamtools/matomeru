@@ -412,26 +412,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 	navMode := a.projectNavMode(projKey)
 	navItems, navTitle := a.applyProjectNavFilter(projKey, navTitle, a.buildProjectNav(defs, ws, activeKey, focusID))
 
-	badges := make([]ui.Badge, 0, 8)
-	if ws.projRec != nil {
-		badges = append(badges, views.StatusBadges(a.schema(data.KindTask), *ws.projRec)...)
-	}
-	if ws.unreadTotal > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("● %d new", ws.unreadTotal), Tone: "warning"})
-	}
-	if ws.runningPanes > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("▶ %d running", ws.runningPanes), Tone: "info"})
-	}
-	if ws.needsYouPanes > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("! %d needs you", ws.needsYouPanes), Tone: "error"})
-	}
-	badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d panes", len(ws.panes))})
-	if ws.officialCount > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("★ %d official", ws.officialCount), Tone: "accent"})
-	}
-	if ws.openQuestions > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d open Q", ws.openQuestions), Tone: "warning"})
-	}
+	badges := a.projectWorkspaceBadges(ws)
 
 	var subParts []string
 	if ws.projRec != nil {
@@ -481,6 +462,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 	}
 
 	dotOnly := a.projectNavUnreadDotOnlyEnabled()
+	zoomed := inChildPane && a.paneZoomed() && zoomPaneSite(&activeBody)
 	return views.ProjectWorkspaceView(views.ProjectWorkspaceSpec{
 		ProjectID: ws.projectID, Title: groupName, Subtitle: strings.Join(subParts, " · "),
 		Ref: projRef, Badges: badges, NavRatio: navRatio, NavTitle: navTitle, NavMode: navMode, HideHeader: hideHeader,
@@ -497,6 +479,7 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 			"inChildPaneView": inChildPane,
 			"navMode":         navMode,
 		},
+		Zoomed: zoomed,
 	})
 }
 

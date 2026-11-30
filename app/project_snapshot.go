@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"maps"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 )
 
 // projectDurableKey uniquely identifies a store-backed durable snapshot of a
@@ -462,4 +464,29 @@ func (a *App) collectProjectWorkspaceData(groupName string, projRef *core.Ref) p
 	durable, dKey := a.projectDurableSnapshotFor(groupName, projRef)
 	live := a.projectLiveOverlayFor(durable, dKey)
 	return composeProjectWorkspace(durable, live)
+}
+
+// projectWorkspaceBadges builds the Project Page header badges from the collected workspace data.
+func (a *App) projectWorkspaceBadges(ws projectWorkspaceData) []ui.Badge {
+	badges := make([]ui.Badge, 0, 8)
+	if ws.projRec != nil {
+		badges = append(badges, views.StatusBadges(a.schema(data.KindTask), *ws.projRec)...)
+	}
+	if ws.unreadTotal > 0 {
+		badges = append(badges, ui.Badge{Text: fmt.Sprintf("● %d new", ws.unreadTotal), Tone: "warning"})
+	}
+	if ws.runningPanes > 0 {
+		badges = append(badges, ui.Badge{Text: fmt.Sprintf("▶ %d running", ws.runningPanes), Tone: "info"})
+	}
+	if ws.needsYouPanes > 0 {
+		badges = append(badges, ui.Badge{Text: fmt.Sprintf("! %d needs you", ws.needsYouPanes), Tone: "error"})
+	}
+	badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d panes", len(ws.panes))})
+	if ws.officialCount > 0 {
+		badges = append(badges, ui.Badge{Text: fmt.Sprintf("★ %d official", ws.officialCount), Tone: "accent"})
+	}
+	if ws.openQuestions > 0 {
+		badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d open Q", ws.openQuestions), Tone: "warning"})
+	}
+	return badges
 }

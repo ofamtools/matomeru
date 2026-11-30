@@ -677,13 +677,8 @@ func (a *App) panesSpace(s core.State) ui.ViewNode {
 	} else if pane, ok := a.SelectedPane(); ok {
 		site = a.buildPaneSiteNode(s, *pane, false)
 	}
-	if a.panes.zoom && site.ID == "site" {
+	if a.siteZoomed(&site) {
 		// Zoomed: only the pane's page, still inside the pane's context chain.
-		if split, content := site.Find("site.pane"), site.Find("site.content"); split != nil && content != nil {
-			page := *content
-			page.Badges = append(slices.Clone(page.Badges), ui.Badge{Text: "zoomed", Tone: "accent"})
-			split.Kind, split.Ratio, split.Children = ui.KindVStack, 0, []ui.ViewNode{page}
-		}
 		return site
 	}
 	ratio := railRatio
