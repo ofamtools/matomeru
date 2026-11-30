@@ -297,6 +297,10 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 		Store:          store,
 		HooksPath:      daemon.HooksPath(configDir()),
 		RefreshSchemas: schemas.Refresh,
+		// Rolling pane handoffs: settings from settings.json, written by the
+		// headless command of the agent.handoffHarness harness.
+		ConfigDir:         configDir(),
+		PaneHandoffRunner: daemon.NewHarnessHandoffRunner(configDir()),
 	})
 	if err != nil {
 		return err

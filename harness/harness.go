@@ -44,8 +44,11 @@ type HarnessConfig struct {
 	MCPFlag    []string          `json:"mcpFlag,omitempty"`
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
-	Shell      bool              `json:"shell,omitempty"`
-	Disabled   bool              `json:"disabled,omitempty"`
+	// Headless is appended to Command to run the harness once without a
+	// terminal: the prompt arrives on stdin and the answer leaves on stdout.
+	Headless []string `json:"headless,omitempty"`
+	Shell    bool     `json:"shell,omitempty"`
+	Disabled bool     `json:"disabled,omitempty"`
 }
 
 // FileConfig represents ~/.config/matomeru/harnesses.json.
@@ -76,6 +79,7 @@ type Entry struct {
 	MCPFlag    []string          `json:"mcpFlag,omitempty"`
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
+	Headless   []string          `json:"headless,omitempty"`
 	Executable string            `json:"executable,omitempty"`
 	Installed  bool              `json:"installed"`
 	Configured bool              `json:"configured"`
@@ -128,6 +132,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Label:      "Claude Code",
 			Command:    []string{"claude"},
 			PromptMode: PromptModePositional,
+			Headless:   []string{"-p"},
 			HookConfig: map[string]any{
 				"hooks": map[string]any{
 					"UserPromptSubmit":   []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
@@ -149,6 +154,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Label:      "Codex",
 			Command:    []string{"codex"},
 			PromptMode: PromptModePositional,
+			Headless:   []string{"exec", "-"},
 			HookConfig: map[string]any{
 				"command": "mtm-hook codex",
 				"events": []string{
@@ -685,6 +691,33 @@ func BuildLaunchCommandWithPrompt(entry Entry, mcpURL, paneID, prompt string) ([
 	}
 }
 
+// HeadlessCommand returns the argv and environment that run entry once
+// without a terminal, reading the prompt on stdin and printing the answer on
+// stdout. A harness that declares no headless arguments inherits those of the
+// built-in harness running the same executable, so a custom "claude-fable"
+// (claude --model ...) runs headless the way "claude" does. It reports false
+// when no headless form is known.
+func HeadlessCommand(entry Entry) ([]string, map[string]string, bool) {
+	if len(entry.Command) == 0 || entry.Shell {
+		return nil, nil, false
+	}
+	headless := entry.Headless
+	if len(headless) == 0 {
+		exe := filepath.Base(entry.Command[0])
+		for _, def := range DefaultConfigs() {
+			if len(def.Command) > 0 && len(def.Headless) > 0 && filepath.Base(def.Command[0]) == exe {
+				headless = def.Headless
+				break
+			}
+		}
+	}
+	if len(headless) == 0 {
+		return nil, nil, false
+	}
+	argv := append(slices.Clone(entry.Command), headless...)
+	return argv, maps.Clone(entry.Env), true
+}
+
 // ResolveEntry resolves a single harness ID (including aliases such as
 // "antigravity" <-> "agy") against built-in defaults overlaid with cfg.
 func ResolveEntry(harnessID string, cfg FileConfig) (Entry, bool) {
@@ -771,6 +804,7 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 		MCPFlag:    slices.Clone(base.MCPFlag),
 		PromptMode: base.PromptMode,
 		PromptFlag: base.PromptFlag,
+		Headless:   slices.Clone(base.Headless),
 		Shell:      base.Shell,
 		Disabled:   base.Disabled,
 		HookConfig: cloneMap(base.HookConfig),
@@ -807,6 +841,9 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 	if override.PromptFlag != "" {
 		out.PromptFlag = override.PromptFlag
 	}
+	if len(override.Headless) > 0 {
+		out.Headless = slices.Clone(override.Headless)
+	}
 	if override.Shell {
 		out.Shell = true
 	}
@@ -831,6 +868,7 @@ func entryFromConfig(c HarnessConfig, inv InstalledHarness, custom bool, source 
 		MCPFlag:    slices.Clone(c.MCPFlag),
 		PromptMode: c.PromptMode,
 		PromptFlag: c.PromptFlag,
+		Headless:   slices.Clone(c.Headless),
 		Executable: inv.Executable,
 		Installed:  inv.Installed,
 		Configured: inv.Configured,

@@ -78,6 +78,12 @@ type Config struct {
 	// WebIndexPath optionally overrides the persistent JSON index file for the
 	// daemon's /md web viewer. Default: mdweb-index.json alongside SocketPath.
 	WebIndexPath string
+	// ConfigDir holds settings.json, read for the rolling pane handoff
+	// settings (agent.autoHandoff and friends). Empty uses their defaults.
+	ConfigDir string
+	// PaneHandoffRunner writes pane handoff documents. Nil writes only the
+	// fallback (the previous handoff plus the raw transcript tail).
+	PaneHandoffRunner mcpui.HandoffRunner
 }
 
 type paneMeta struct {
@@ -115,6 +121,9 @@ type Server struct {
 	queueWatch *queueWatcher
 	// titles gives a pane its one automatic title from its first prompt.
 	titles *paneTitleSummarizer
+	// handoffs keeps each agent pane's rolling handoff document current in
+	// the background; nil without a store.
+	handoffs *mcpui.HandoffManager
 
 	subsMu sync.Mutex
 	subs   map[*frameSubscriber]struct{}
@@ -182,6 +191,7 @@ func New(cfg Config) (*Server, error) {
 	srv.titles = newPaneTitleSummarizer(cfg.Store)
 	srv.telemetry.onDone = srv.onAgentEdge
 	if cfg.Store != nil {
+		srv.handoffs = newPaneHandoffs(cfg, clock)
 		srv.callbacks.enrich = srv.enrichAgentDone
 		disp := cfg.QueueDispatcher
 		if disp == nil {
@@ -329,6 +339,7 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 		if box.Panes != nil {
 			box.Panes.Runtime = NewServerPaneRuntime(s)
+			box.Panes.Handoffs = s.handoffs
 			box.Panes.ResolveLaunch = func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error) {
 				return ResolveHarnessLaunch(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd)
 			}

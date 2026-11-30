@@ -10,6 +10,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/handlers"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
@@ -494,6 +495,10 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
+		flag(agentcfg.SetAgentAutoHandoff, agentcfg.DefaultAgentAutoHandoff, "keep each agent pane's handoff document current in the background with a cheap model (off: only pane.handoff.refresh and pane.rotate write it)"),
+		{Name: agentcfg.SetAgentHandoffHarness, Type: core.ParamString, Default: agentcfg.DefaultAgentHandoffHarness, Description: "harness whose headless command writes pane handoff documents (any harness id of harnesses.json, e.g. claude-fable, claude-sonnet, codex-astra, codex-sol)"},
+		{Name: agentcfg.SetAgentHandoffEveryTurns, Type: core.ParamInt, Default: agentcfg.DefaultAgentHandoffEveryTurns, Description: "finished agent turns between automatic handoff refreshes (0 turns the turn cadence off)"},
+		flag(agentcfg.SetAgentHandoffOnBudgetWarn, agentcfg.DefaultAgentHandoffOnBudgetWarn, "refresh a pane's handoff document when it crosses its context budget warning"),
 	}
 }
 

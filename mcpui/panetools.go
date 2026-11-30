@@ -106,11 +106,18 @@ type PaneTools struct {
 	ResolveLaunch           func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error)
 	ResolveLaunchWithPrompt func(harnessID, mcpURL, paneID, customCmd, prompt string) (PaneLaunchSpec, error)
 	MCPURL                  func(paneID string) string
+	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
+	// CLI give it a summarizer runner.
+	Handoffs *HandoffManager
 }
 
 // NewPaneTools returns pane orchestration tools over store.
 func NewPaneTools(store *data.Store) *PaneTools {
-	return &PaneTools{store: store}
+	p := &PaneTools{store: store}
+	if store != nil {
+		p.Handoffs = NewHandoffManager(store)
+	}
+	return p
 }
 
 // PaneSpawnArgs are the arguments of pane.spawn.
@@ -172,6 +179,8 @@ type PaneSendArgs struct {
 type PaneSendResult struct {
 	PaneID string `json:"paneId"`
 	Sent   int    `json:"sent"`
+	// Notice warns, without blocking the send, that the pane is deprecated.
+	Notice string `json:"notice,omitempty"`
 }
 
 // PaneStatusArgs are the arguments of pane.status.
@@ -203,7 +212,7 @@ type PaneCloseResult struct {
 // ToolSpecs returns the MCP tool schemas for pane orchestration.
 func (p *PaneTools) ToolSpecs() []ToolSpec {
 	by := text("optional agent identifier recorded on the change set")
-	return []ToolSpec{
+	return append([]ToolSpec{
 		{
 			Name:        ToolPaneSpawn,
 			Description: "Create a pane record and spawn a live PTY/agent harness (claude, codex, omp, gemini, zsh, or custom cmd) in the Matomeru daemon, associated with a project/task, lane (via claim relation), and optional directory. Automatically injects MTM_PANE_ID, MTM_TASK_ID, MTM_SOCKET, and MTM_MCP_URL.",
@@ -268,7 +277,7 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 				"by":   by,
 			}),
 		},
-	}
+	}, paneLifecycleToolSpecs()...)
 }
 
 // HasTool reports whether name is handled by PaneTools.
@@ -277,7 +286,7 @@ func (p *PaneTools) HasTool(name string) bool {
 	case ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose:
 		return true
 	}
-	return false
+	return isPaneLifecycleTool(name)
 }
 
 // Call dispatches one pane.* tool call.
@@ -317,7 +326,7 @@ func (p *PaneTools) Call(ctx context.Context, actor core.Actor, name string, raw
 		}
 		return p.Close(ctx, actor, args)
 	default:
-		return nil, fmt.Errorf("unknown pane tool %q", name)
+		return p.callLifecycle(ctx, actor, name, raw)
 	}
 }
 
@@ -655,7 +664,7 @@ func (p *PaneTools) Send(ctx context.Context, args PaneSendArgs) (PaneSendResult
 	if err := p.Runtime.Write(ctx, id, []byte(payload)); err != nil {
 		return PaneSendResult{}, err
 	}
-	return PaneSendResult{PaneID: id, Sent: len(payload)}, nil
+	return PaneSendResult{PaneID: id, Sent: len(payload), Notice: p.deprecatedNotice(id)}, nil
 }
 
 // Status returns pane record, live PTY/hook status, linked task, and claiming lanes.

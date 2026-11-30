@@ -951,6 +951,7 @@ func (a *App) register() {
 	a.registerReminders()
 	a.registerIdeas()
 	a.registerPinnedAgents()
+	a.registerPaneRotation()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
 	a.registerCustomActions()
