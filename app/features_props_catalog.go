@@ -322,9 +322,9 @@ var featuresComponentPropsCatalog = map[string]featuresPropsEntry{
 
 var featuresDomainPropsCatalog = map[string]featuresPropsEntry{
 	DomainIndicatorsKey: {
-		Settings: []string{SetStatusIcons, SetFlagsOnLeft, SetOutlineGutter, SetProjectsNavUnreadDotOnly, SetTasksShowNoteIndicators},
+		Settings: []string{SetStatusIcons, SetFlagsOnLeft, SetOutlineGutter, SetProjectsNavUnreadDotOnly, SetTasksShowNoteIndicators, SetWorkMarkGutter, SetWorkUnreviewedDoneDot, SetWorkNeedsMeStrip},
 		Facts:    propFacts(recordFacts, []views.FeaturesPropRow{propFact("hasPendingApproval", "bool", "A pane waits on a tool approval"), propFact("unreadCount", "int", "Unread items under a row")}),
-		Tokens:   []views.FeaturesPropRow{propToken("icon.unread", "Unread dot"), propToken("icon.star", "Star mark"), propToken("row.attention", "Row that needs the owner")},
+		Tokens:   append(workLegendTokens(), propToken("icon.unread", "Unread dot"), propToken("icon.star", "Star mark"), propToken("row.attention", "Row that needs the owner")),
 	},
 	DomainComponentsKey: {
 		Settings: []string{SetDensity, SetBorderStyle, SetCardBorderStyle, SetPickerDefaultMode, SetLivePointerChips},

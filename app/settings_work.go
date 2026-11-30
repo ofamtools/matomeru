@@ -48,7 +48,7 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(SetWorkQueueInherited, true, "show the queue an item inherits from its parent as a badge beside the item"),
 		flag(SetWorkUnreviewedDoneDot, true, "mark finished work the owner has not reviewed yet with a dot"),
 		flag(SetWorkHideFinalStatuses, false, "hide done and cancelled work items from the Work outline by default"),
-		flag(SetWorkNeedsMeStrip, true, "show the what-needs-me strip on Ideas"),
+		flag(SetWorkNeedsMeStrip, true, "show the what-needs-me strip on Work and Ideas"),
 		flag(SetWorkTaskIdeas, true, "include task ideas alongside concept ideas on Ideas"),
 		flag(SetWorkIdeasShowPromoted, false, "show retained task ideas that have already been promoted"),
 		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
