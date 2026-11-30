@@ -16,8 +16,10 @@ import (
 	"strings"
 	"time"
 
+	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/mdweb"
+	"ofam.dev/ochazuke/config"
 	"ofam.dev/oden"
 )
 
@@ -188,6 +190,9 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 		return fmt.Errorf("stat %q: %w", absTarget, err)
 	}
 	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath}
+	if webMDAutoRefresh(configDir()) {
+		cfg.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
+	}
 	if !st.IsDir() {
 		cfg.RootDir = filepath.Dir(absTarget)
 		cfg.DefaultFile = filepath.Base(absTarget)
@@ -254,6 +259,18 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 		}
 		return err
 	}
+}
+
+func webMDAutoRefresh(cfgDir string) bool {
+	if cfgDir == "" {
+		return true
+	}
+	raw, err := os.ReadFile(filepath.Join(cfgDir, "settings.json"))
+	if err != nil {
+		return true
+	}
+	settings, err := config.LoadSettings(raw, app.DefaultSettings())
+	return err != nil || settings.Bool(app.SetWebMDAutoRefresh, true)
 }
 
 // resolveDaemonWebURL returns the running daemon's URL for a local path: the

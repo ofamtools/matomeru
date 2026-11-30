@@ -78,11 +78,12 @@ type AboutStorageInfo struct {
 
 // AboutExtensionInfo summarizes one discovered extension and its mounted nouns.
 type AboutExtensionInfo struct {
-	Name    string   `json:"name"`
-	Version string   `json:"version,omitempty"`
-	Binary  string   `json:"binary,omitempty"`
-	Status  string   `json:"status,omitempty"`
-	Nouns   []string `json:"nouns,omitempty"`
+	Name          string   `json:"name"`
+	Version       string   `json:"version,omitempty"`
+	Binary        string   `json:"binary,omitempty"`
+	Status        string   `json:"status,omitempty"`
+	Nouns         []string `json:"nouns,omitempty"`
+	CatalogIssues []string `json:"catalogIssues,omitempty"`
 }
 
 // AboutHarnessInfo summarizes one detected or configured agent harness.
@@ -205,7 +206,14 @@ func BuildAboutInfo(store *data.Store, configDir string, client *daemon.Client, 
 // BuildAboutInfo gathers AboutInfo using this App's store, daemon, mounted
 // extension catalogs, config directory, and discovered harnesses.
 func (a *App) BuildAboutInfo() AboutInfo {
-	return buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.ext.extCatalogs)
+	info := buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.ext.extCatalogs)
+	if a.cfg.Settings.Bool(SetExtensionCatalogDiagnostics, true) {
+		for i := range info.Extensions {
+			e := &info.Extensions[i]
+			e.CatalogIssues = slices.Clone(a.ext.catalogIssues[e.Name])
+		}
+	}
+	return info
 }
 
 func buildAboutInfoWithCatalogs(store *data.Store, configDir string, client *daemon.Client, harnesses []harness.Entry, extCatalogs map[string]string) AboutInfo {
@@ -565,6 +573,9 @@ func FormatAboutMarkdown(info AboutInfo) string {
 				line += " · nouns: " + strings.Join(e.Nouns, ", ")
 			}
 			b.WriteString(line + "\n")
+			for _, issue := range e.CatalogIssues {
+				fmt.Fprintf(&b, "  - Catalog rejected: %s\n", issue)
+			}
 		}
 		b.WriteString("\n")
 	}

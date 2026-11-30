@@ -518,9 +518,17 @@ func (a *App) showScrollMotion(s core.State, c core.Command) (core.StepResult, b
 	return core.Next(s), true
 }
 
+var groupMotionAliases = map[string]string{
+	"motion.group.next": "motion.block.next",
+	"motion.group.prev": "motion.block.prev",
+}
+
 func (a *App) motion(s core.State, c core.Command) core.StepResult {
 	if a.Modal() != "" {
 		return a.handleModal(s, c)
+	}
+	if alias, ok := groupMotionAliases[c.ID]; ok {
+		c.ID = alias
 	}
 	if a.Engine.Mode(s) == ModePage {
 		return a.pageScrollMotion(s, c)

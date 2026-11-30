@@ -84,6 +84,8 @@ type Config struct {
 	TailscaleAccess bool
 	// DetectTailscaleIP overrides DetectTailscaleIP (for tests).
 	DetectTailscaleIP func() net.IP
+	// DisableWebIndexAutoRefresh leaves /md index refresh under manual control.
+	DisableWebIndexAutoRefresh bool
 }
 
 type paneMeta struct {

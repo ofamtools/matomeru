@@ -139,6 +139,10 @@ func (m *Manifest) UnmarshalJSON(b []byte) error {
 // Validate reports what is wrong with a manifest: a missing name, a schema
 // without a kind, a command without an ID, or two of either with the same.
 func (m Manifest) Validate() error {
+	return errors.Join(m.validationErrors()...)
+}
+
+func (m Manifest) validationErrors() []error {
 	var errs []error
 	if strings.TrimSpace(m.Name) == "" {
 		errs = append(errs, errors.New("the manifest has no name"))
@@ -149,7 +153,7 @@ func (m Manifest) Validate() error {
 		case s.Kind == "":
 			errs = append(errs, fmt.Errorf("schema %d has no kind", i+1))
 		case kinds[s.Kind]:
-			errs = append(errs, fmt.Errorf("schema %s is declared twice", s.Kind))
+			errs = append(errs, fmt.Errorf("schema %s is declared twice (row %d)", s.Kind, i+1))
 		}
 		kinds[s.Kind] = true
 	}
@@ -159,16 +163,23 @@ func (m Manifest) Validate() error {
 		case c.ID == "":
 			errs = append(errs, fmt.Errorf("command %d has no id", i+1))
 		case ids[c.ID]:
-			errs = append(errs, fmt.Errorf("command %s is declared twice", c.ID))
+			errs = append(errs, fmt.Errorf("command %s is declared twice (row %d)", c.ID, i+1))
 		}
 		ids[c.ID] = true
 	}
 	for i, b := range m.Bindings {
-		if b.Command == "" && b.Layer == nil && !b.Unbind {
-			errs = append(errs, fmt.Errorf("binding %d has no command", i+1))
+		if err := validateCatalogBinding(i+1, b); err != nil {
+			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	return errs
+}
+
+func validateCatalogBinding(row int, b core.Binding) error {
+	if b.Command == "" && b.Layer == nil && !b.Unbind {
+		return fmt.Errorf("binding %d has no command", row)
+	}
+	return nil
 }
 
 const maxCatalogOutput = 32 << 20
@@ -201,16 +212,57 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// CatalogRejection reports the problems found in a catalog that could not mount.
+type CatalogRejection struct {
+	Problems []error
+	cause    error
+}
+
+func (e *CatalogRejection) Error() string { return e.cause.Error() }
+func (e *CatalogRejection) Unwrap() error { return e.cause }
+
 // ParseManifest reads and checks a manifest document.
 func ParseManifest(doc []byte) (Manifest, error) {
 	var m Manifest
 	if err := json.Unmarshal(doc, &m); err != nil {
-		return Manifest{}, fmt.Errorf("ext: the catalog is not a manifest: %w", err)
+		return Manifest{}, &CatalogRejection{
+			Problems: catalogDecodeProblems(doc, err),
+			cause:    fmt.Errorf("ext: the catalog is not a manifest: %w", err),
+		}
 	}
-	if err := m.Validate(); err != nil {
-		return Manifest{}, fmt.Errorf("ext: catalog of %q: %w", m.Name, err)
+	if problems := m.validationErrors(); len(problems) > 0 {
+		return Manifest{}, &CatalogRejection{
+			Problems: problems,
+			cause:    fmt.Errorf("ext: catalog of %q: %w", m.Name, errors.Join(problems...)),
+		}
 	}
 	return m, nil
+}
+
+// catalogDecodeProblems inspects individual bindings after decoding has already
+// rejected the manifest. It never supplies rows to the mounted keymap.
+func catalogDecodeProblems(doc []byte, decodeErr error) []error {
+	var raw struct {
+		Bindings []json.RawMessage `json:"bindings"`
+	}
+	if err := json.Unmarshal(doc, &raw); err != nil {
+		return []error{decodeErr}
+	}
+	var problems []error
+	for i, row := range raw.Bindings {
+		var binding core.Binding
+		if err := json.Unmarshal(row, &binding); err != nil {
+			problems = append(problems, fmt.Errorf("binding %d: %w", i+1, err))
+		} else if err := validateCatalogBinding(i+1, binding); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	var typeErr *json.UnmarshalTypeError
+	if len(problems) == 0 || !errors.As(decodeErr, &typeErr) ||
+		(typeErr.Field != "bindings" && !strings.HasPrefix(typeErr.Field, "bindings.")) {
+		problems = append(problems, decodeErr)
+	}
+	return problems
 }
 
 // LoadCatalog runs `binary catalog` and reads the manifest it prints.

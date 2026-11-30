@@ -149,10 +149,27 @@ func TestServeStdioSession(t *testing.T) {
 	var names []string
 	for _, tool := range c.result("tools/list", nil)["tools"].([]any) {
 		spec := tool.(map[string]any)
-		if spec["description"] == "" || spec["inputSchema"].(map[string]any)["type"] != "object" {
-			t.Errorf("tool %v lacks a description or object schema", spec["name"])
-		}
 		names = append(names, spec["name"].(string))
+		schema, ok := spec["inputSchema"].(map[string]any)
+		if spec["description"] == "" || !ok || schema["type"] != "object" {
+			t.Errorf("tool %v lacks a description or object schema", spec["name"])
+			continue
+		}
+		properties, propsOK := schema["properties"].(map[string]any)
+		required, reqOK := schema["required"].([]any)
+		if !propsOK || !reqOK {
+			t.Errorf("tool %v: expected an object for properties and an array for required, got %v and %v", spec["name"], schema["properties"], schema["required"])
+			continue
+		}
+		seen := map[string]bool{}
+		for _, key := range required {
+			name, isString := key.(string)
+			_, declared := properties[name]
+			if !isString || !declared || seen[name] {
+				t.Errorf("tool %v: invalid required property %v", spec["name"], key)
+			}
+			seen[name] = true
+		}
 	}
 	want := []string{ToolCreatePage, ToolUpdatePage, ToolAsk, ToolListPages, ToolLaneStart, ToolLaneUpdate, ToolLaneLog, ToolLaneAttach,
 		ToolWorkIdeaMark, ToolWorkIdeaPromote, ToolWorkMarkReviewed,

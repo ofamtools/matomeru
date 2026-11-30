@@ -21,7 +21,12 @@ type Config struct {
 	BasePath          string
 	AllowAnyLocalFile bool
 	IndexPath         string
+	// IndexRefreshInterval polls registered index sources. Zero disables it.
+	IndexRefreshInterval time.Duration
 }
+
+// DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
+const DefaultIndexRefreshInterval = 5 * time.Second
 
 type httpError struct {
 	status int
@@ -102,7 +107,7 @@ func NewHandler(cfg Config) *Handler {
 			evalRoot = absRoot
 		}
 	}
-	return &Handler{
+	h := &Handler{
 		cfg:        cfg,
 		rootDir:    absRoot,
 		evalRoot:   evalRoot,
@@ -113,6 +118,23 @@ func NewHandler(cfg Config) *Handler {
 		docSubs:    make(map[string]map[chan string]struct{}),
 		pollers:    make(map[string]*filePoller),
 		actionSubs: make(map[*actionSubscriber]struct{}),
+	}
+	if cfg.IndexRefreshInterval > 0 {
+		h.wg.Go(h.pollIndex)
+	}
+	return h
+}
+
+func (h *Handler) pollIndex() {
+	ticker := time.NewTicker(h.cfg.IndexRefreshInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-h.done:
+			return
+		case <-ticker.C:
+			_ = h.index.refreshIfChanged()
+		}
 	}
 }
 

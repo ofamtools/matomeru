@@ -10,6 +10,48 @@ import (
 	"ofam.dev/ochazuke/core"
 )
 
+func TestRejectedCatalogBindingAppearsInAbout(t *testing.T) {
+	a, d := demo(t)
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "o-broken")
+	script := `#!/bin/sh
+case "$1" in
+  catalog) printf '%s\n' '{"name":"o-broken","schemas":[{"kind":"broken.item"}],"bindings":[{"keys":"x","command":"record.open"}]}' ;;
+  --version) printf '%s\n' 'o-broken 1.0' ;;
+esac
+`
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a.opts.Extensions = ext.New(ext.Options{Tools: []string{"o-broken"}})
+	a.ext.Extensions = a.opts.Extensions
+	a.opts.ExtensionDirs = []string{dir}
+	execCmd(d, CmdExtRefresh, nil)
+	a.WaitBackground()
+	a.Shell.Update(wakeMsg())
+
+	if a.isExternalKind("broken.item") {
+		t.Fatal("an invalid binding must still reject the entire catalog")
+	}
+	for _, visible := range []bool{true, false} {
+		if !visible {
+			a.cfg.userSettings[SetExtensionCatalogDiagnostics] = false
+			a.reloadSettings()
+		}
+		about := FormatAboutMarkdown(a.BuildAboutInfo())
+		want := 0
+		if visible {
+			want = 1
+			if !strings.Contains(about, "**o-broken**") || !strings.Contains(about, "binding 1:") || !strings.Contains(about, "keys of type []string") {
+				t.Fatalf("About lacks extension ID, binding row, or rejection reason:\n%s", about)
+			}
+		}
+		if got := strings.Count(about, "Catalog rejected:"); got != want {
+			t.Fatalf("diagnostics visible=%v: got %d, want %d:\n%s", visible, got, want, about)
+		}
+	}
+}
+
 func TestExternalCatalogBrowseCacheAndShadow(t *testing.T) {
 	a, d := demo(t)
 	dir := t.TempDir()

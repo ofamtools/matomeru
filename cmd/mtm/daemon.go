@@ -299,12 +299,13 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 
 	sock := daemon.ResolveSocketPath(socketFlag)
 	srv, err := daemon.New(daemon.Config{
-		SocketPath:      sock,
-		MCPAddr:         mcpAddr,
-		Store:           store,
-		HooksPath:       daemon.HooksPath(configDir()),
-		TailscaleAccess: iconfig.WebTailscaleAccess(configDir()),
-		RefreshSchemas:  schemas.Refresh,
+		SocketPath:                 sock,
+		MCPAddr:                    mcpAddr,
+		Store:                      store,
+		HooksPath:                  daemon.HooksPath(configDir()),
+		TailscaleAccess:            iconfig.WebTailscaleAccess(configDir()),
+		RefreshSchemas:             schemas.Refresh,
+		DisableWebIndexAutoRefresh: !webMDAutoRefresh(configDir()),
 	})
 	if err != nil {
 		return err

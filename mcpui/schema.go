@@ -5,6 +5,12 @@ import "ofam.dev/ochazuke/core"
 type props = map[string]any
 
 func object(required []string, properties props) props {
+	if required == nil {
+		required = []string{}
+	}
+	if properties == nil {
+		properties = props{}
+	}
 	return props{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
 }
 

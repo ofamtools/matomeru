@@ -22,6 +22,7 @@ type ExtensionController struct {
 	Extensions    *ext.Manager
 	readCache     *data.ReadCache
 	extCatalogs   map[string]string
+	catalogIssues map[string][]string
 	extFetching   map[string]bool
 	recordActions map[string]actions.RecordActionSpec
 	customActions []actions.CustomAction

@@ -74,11 +74,15 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 	if webIndexPath == "" && s.socketPath != "" {
 		webIndexPath = filepath.Join(filepath.Dir(s.socketPath), "mdweb-index.json")
 	}
-	mdHandler := mdweb.NewHandler(mdweb.Config{
+	webConfig := mdweb.Config{
 		BasePath:          "/md",
 		AllowAnyLocalFile: true,
 		IndexPath:         webIndexPath,
-	})
+	}
+	if !s.cfg.DisableWebIndexAutoRefresh {
+		webConfig.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
+	}
+	mdHandler := mdweb.NewHandler(webConfig)
 	// The primary listener: everything that is not a web route is MCP, and
 	// MCP answers this host only, whatever address the listener is bound to.
 	mux := http.NewServeMux()
