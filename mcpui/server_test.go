@@ -155,7 +155,7 @@ func TestServeStdioSession(t *testing.T) {
 		names = append(names, spec["name"].(string))
 	}
 	want := []string{ToolCreatePage, ToolUpdatePage, ToolAsk, ToolListPages, ToolLaneStart, ToolLaneUpdate, ToolLaneLog, ToolLaneAttach, ToolSchemas, ToolQuery, ToolGet, ToolRelated,
-		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate,
+		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolInheritFrom,
 		ToolTriageIngest, ToolTriageEvaluate, ToolPaneSearch, ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose,
 		ToolAgentSend, ToolAgentInbox, ToolAgentAck, ToolAgentReply,
 		ToolClipboardPut, ToolClipboardList, ToolClipboardGet,
@@ -279,7 +279,7 @@ func TestDataToolSpecsMatchRealParams(t *testing.T) {
 		ToolTaskTree: TaskTreeArgs{}, ToolHistory: HistoryArgs{}, ToolCreateNote: CreateNoteArgs{}, ToolRecordAgentInput: RecordAgentInputArgs{},
 		ToolSuggestCommand: SuggestCommandArgs{}, ToolCreateDocument: CreateDocumentArgs{}, ToolAddContext: AddContextArgs{},
 		ToolLogQA: LogQAArgs{}, ToolCreate: CreateRecordArgs{}, ToolUpdate: UpdateRecordArgs{},
-		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{},
+		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{}, ToolInheritFrom: InheritFromArgs{},
 	}
 	specs := NewDataTools(nil).ToolSpecs()
 	if len(specs) != len(args) {

@@ -34,6 +34,7 @@ const (
 	ToolUpdate           = "data.update"
 	ToolRelate           = "data.relate"
 	ToolUnrelate         = "data.unrelate"
+	ToolInheritFrom      = "data.inherit_from"
 )
 
 // DefaultAgentID is the actor ID of writes made over MCP without a "by".
@@ -406,7 +407,7 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 				"by":         by,
 			}),
 		},
-	}, dataRelateToolSpecs(by)...)
+	}, append(dataRelateToolSpecs(by), dataInheritToolSpec(by))...)
 }
 
 // --- dispatch -------------------------------------------------------------------
@@ -525,6 +526,11 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		var args RelateArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.Unrelate(agentActor(actor, args.By), args)
+		}
+	case ToolInheritFrom:
+		var args InheritFromArgs
+		if err = decodeArgs(rawArgs, &args); err == nil {
+			out, err = d.InheritFrom(agentActor(actor, args.By), args)
 		}
 	default:
 		return nil, fmt.Errorf("mcpui: unknown tool %q", toolName)
