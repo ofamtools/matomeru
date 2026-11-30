@@ -132,59 +132,79 @@ func (s *Store) InheritFrom(target, source core.Ref, opts InheritOptions, actor 
 	return res, cs, err
 }
 
+// inheritNode is one record of the walk and the direction it is read in.
+type inheritNode struct {
+	ref core.Ref
+	dir RelationDir
+}
+
+// inheritWalk is the state of one InheritFrom's relation walk.
+type inheritWalk struct {
+	target, source core.Ref
+	opts           InheritOptions
+	res            *InheritResult
+	done           map[string]bool
+}
+
 // inheritRelations walks the source's relations breadth first. At depth 1
 // they are the source's own; each further hop follows the far ends that are
 // stored records, never visiting one twice.
 func (t *txn) inheritRelations(target, source core.Ref, opts InheritOptions, res *InheritResult) error {
-	type node struct {
-		ref core.Ref
-		dir RelationDir
-	}
-	var frontier []node
+	w := inheritWalk{target: target, source: source, opts: opts, res: res, done: map[string]bool{}}
+	var frontier []inheritNode
 	if opts.Direction != InheritIn {
-		frontier = append(frontier, node{source, Outgoing})
+		frontier = append(frontier, inheritNode{source, Outgoing})
 	}
 	if opts.Direction != InheritOut {
-		frontier = append(frontier, node{source, Incoming})
+		frontier = append(frontier, inheritNode{source, Incoming})
 	}
-	visited := map[node]bool{}
-	done := map[string]bool{}
+	visited := map[inheritNode]bool{}
 	for depth := 1; depth <= opts.Depth && len(frontier) > 0; depth++ {
-		var next []node
+		var next []inheritNode
 		for _, n := range frontier {
 			if visited[n] {
 				continue
 			}
 			visited[n] = true
-			rels, err := relationsOf(t.tx, n.ref, "", n.dir)
+			reached, err := t.inheritStep(&w, n, depth < opts.Depth)
 			if err != nil {
 				return err
 			}
-			for _, rel := range rels {
-				if !opts.copies(rel.Kind) {
-					continue
-				}
-				other := rel.Other(n.ref)
-				if other == target || other == source {
-					continue
-				}
-				copied := Relation{From: target, Kind: rel.Kind, To: other, Meta: rel.Meta}
-				if n.dir == Incoming {
-					copied.From, copied.To = other, target
-				}
-				if err := t.inheritRelation(copied, done, res); err != nil {
-					return err
-				}
-				if depth < opts.Depth {
-					if _, err := t.s.loadRecord(t.tx, other); err == nil {
-						next = append(next, node{other, n.dir})
-					}
-				}
-			}
+			next = append(next, reached...)
 		}
 		frontier = next
 	}
 	return nil
+}
+
+// inheritStep copies n's relations onto the target and returns the stored
+// records it reached when the walk goes deeper.
+func (t *txn) inheritStep(w *inheritWalk, n inheritNode, deeper bool) ([]inheritNode, error) {
+	rels, err := relationsOf(t.tx, n.ref, "", n.dir)
+	if err != nil {
+		return nil, err
+	}
+	var reached []inheritNode
+	for _, rel := range rels {
+		other := rel.Other(n.ref)
+		if !w.opts.copies(rel.Kind) || other == w.target || other == w.source {
+			continue
+		}
+		copied := Relation{From: w.target, Kind: rel.Kind, To: other, Meta: rel.Meta}
+		if n.dir == Incoming {
+			copied.From, copied.To = other, w.target
+		}
+		if err := t.inheritRelation(copied, w.done, w.res); err != nil {
+			return nil, err
+		}
+		if !deeper {
+			continue
+		}
+		if _, err := t.s.loadRecord(t.tx, other); err == nil {
+			reached = append(reached, inheritNode{other, n.dir})
+		}
+	}
+	return reached, nil
 }
 
 func (t *txn) inheritRelation(rel Relation, done map[string]bool, res *InheritResult) error {
@@ -229,15 +249,8 @@ func (t *txn) inheritRefs(target, source core.Ref, res *InheritResult) error {
 		skip = append(skip, h.ParentField)
 	}
 	for _, f := range schema.Fields {
-		if f.Type != core.ParamRef || f.Repeatable || slices.Contains(skip, f.Name) {
-			continue
-		}
-		if _, set := AsRef(tgt.Fields[f.Name]); set || Text(tgt.Fields[f.Name]) != "" {
-			continue
-		}
-		val := src.Fields[f.Name]
-		ref, ok := AsRef(val)
-		if !ok || ref == target || (len(f.RefKinds) > 0 && !slices.Contains(f.RefKinds, ref.Kind)) {
+		val, ok := inheritRefValue(f, skip, tgt, src)
+		if !ok {
 			continue
 		}
 		if err := t.apply(FieldChange{Ref: target, Op: OpField, Field: f.Name, New: val, HasNew: true}); err != nil {
@@ -246,4 +259,21 @@ func (t *txn) inheritRefs(target, source core.Ref, res *InheritResult) error {
 		res.RefsCopied = append(res.RefsCopied, f.Name)
 	}
 	return nil
+}
+
+// inheritRefValue returns the source's value for field f when f is a
+// single-valued ref the target has not set and the value fits f.
+func inheritRefValue(f FieldSpec, skip []string, tgt, src *Record) (any, bool) {
+	if f.Type != core.ParamRef || f.Repeatable || slices.Contains(skip, f.Name) {
+		return nil, false
+	}
+	if _, set := AsRef(tgt.Fields[f.Name]); set || Text(tgt.Fields[f.Name]) != "" {
+		return nil, false
+	}
+	val := src.Fields[f.Name]
+	ref, ok := AsRef(val)
+	if !ok || ref == tgt.Ref() || (len(f.RefKinds) > 0 && !slices.Contains(f.RefKinds, ref.Kind)) {
+		return nil, false
+	}
+	return val, true
 }
