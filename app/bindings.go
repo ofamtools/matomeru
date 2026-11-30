@@ -632,7 +632,7 @@ func DefaultBindings() []core.Binding {
 		bind(ModeForm, all, "k", "motion.up", "previous field"),
 		hidden(bind(ModeForm, all, "g g", "motion.top", "first field")),
 		hidden(bind(ModeForm, all, "G", "motion.bottom", "last field")),
-		bind(ModeForm, "palette", "enter", form.CmdSubmit, "run"),
+		bind(ModeForm, "palette", "enter", CmdFormActivate, "pick or edit · run on Run"),
 		bind(ModeForm, "palette", "shift+tab", palette.CmdFocusList, "back to commands"),
 		bind(ModeForm, "palette", "esc", palette.CmdFocusList, "back to commands"),
 		when(bind(ModeForm, "answer", "ctrl+n", CmdAnswerBatchNext, "next question"), "facts.isBatch"),

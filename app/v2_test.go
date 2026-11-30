@@ -97,7 +97,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetShowTitleAttachmentChips: true, SetPanesKeepCompletedLaneBars: true,
 		SetFocusHideNonPriority: true, SetFocusEnforceLocks: true, SetFocusChromeCountdown: true,
 		SetDeclarativePresentations: true, SetContextExtractCodeBlocks: true,
-		SetInputReadlinePriority: true, SetInputFilterScrollMotions: true, SetSplitResize: true, SetProjectNavCompact: true, SetRepoAutoHarvestPanes: true, SetRichAddToQueue: true, SetTOCStyle: views.TOCStyleAuto, SetSearchHighlight: true,
+		SetInputReadlinePriority: true, SetInputFilterScrollMotions: true, SetSplitResize: true, SetProjectNavCompact: true, SetRepoAutoHarvestPanes: true, SetRichAddToQueue: true, SetPaletteRunRow: true, SetTOCStyle: views.TOCStyleAuto, SetSearchHighlight: true,
 		SetOutlineAutoSuggest: true, SetFeaturesOutline: true, SetProjectNavPriorityOrder: true, SetProjectNavMode: views.ProjectNavModeSections, SetProjectSectionPickerNested: true,
 		SetCaptureComposeEnabled: true, SetPinnedAgentChrome: true, SetFeaturesDomainNav: true, SetYankDefaultFormat: YankFormatRef, SetPasteContextual: true,
 		SetRemindersTopNavTab: true, SetReminderToasts: true, SetOutlineRescoping: true, SetShowLegacyPanesWorkPages: false,

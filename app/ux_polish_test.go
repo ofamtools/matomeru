@@ -41,7 +41,7 @@ func TestPaletteLiveArgsForm(t *testing.T) {
 		}
 	}
 
-	// Tab into the args form, cycle kind to pane, and press enter to open "New pane".
+	// Tab into the args form, cycle kind to pane, and press ctrl+enter to open "New pane".
 	d.Keys("tab")
 	if a.Mode() != ModeForm || !pal.FocusForm || a.Focus() != pal.FocusID("palette") {
 		t.Fatalf("tab did not focus args form: mode=%q focus=%q", a.Mode(), a.Focus())
@@ -56,7 +56,7 @@ func TestPaletteLiveArgsForm(t *testing.T) {
 	if v, _ := pal.ActiveForm.TypedValues()["kind"].(string); v != data.KindPane {
 		t.Fatalf("failed to cycle kind to pane, got %q", v)
 	}
-	d.Keys("enter")
+	d.Keys("ctrl+enter")
 	if rf := a.activeRecordForm(); a.Modal() != "form" || rf == nil || rf.kind != data.KindPane || !strings.Contains(d.Frame(), "New pane") {
 		t.Fatalf("enter in palette args form did not open New pane: modal=%q kind=%v\n%s", a.Modal(), rf, d.Frame())
 	}
@@ -162,9 +162,10 @@ func TestPaletteSmartEnterAndPickers(t *testing.T) {
 	if a.Modal() != "palette" || a.Mode() != ModePickerFilter || pal.FocusForm {
 		t.Fatalf("esc in palette form should return to command list: modal=%q mode=%q", a.Modal(), a.Mode())
 	}
-	d.Keys("tab", "enter")
+	// In the form, enter picks or edits the focused field; G reaches the Run row, where enter runs.
+	d.Keys("tab", "G", "enter")
 	if a.Modal() != "" || gotArgs == nil {
-		t.Fatalf("enter in palette form did not submit command: modal=%q args=%v", a.Modal(), gotArgs)
+		t.Fatalf("enter on the Run row did not submit command: modal=%q args=%v", a.Modal(), gotArgs)
 	}
 	if gotArgs["label"] != "deploy" || gotArgs["dir"] != pickedDir {
 		t.Fatalf("submitted args = %#v", gotArgs)
