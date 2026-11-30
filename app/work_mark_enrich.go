@@ -57,13 +57,19 @@ func workMarkInput(rec data.Record, lanes []data.LaneState) data.WorkMarkInput {
 	}
 	_, hasQueue := rec.RefField(data.FieldQueue)
 	queueName := strings.TrimSpace(rec.Text(data.FieldQueueName))
+	agentStatus := rec.Text("agentStatus")
+	open := !slices.Contains([]string{"done", "cancelled"}, rec.Text("workStatus"))
 	return data.WorkMarkInput{
 		Readiness: data.Readiness(rec), WorkStatus: rec.Text("workStatus"), OwnerReviewed: data.IsOwnerReviewed(rec),
 		NeedsYou:   rec.Text("agentStatus") == data.AgentStatusNeedsYou,
 		LaneStates: statuses,
 		Queued: rec.Text("agentStatus") == data.AgentStatusQueued || hasQueue ||
 			(queueName != "" && data.NormalizeQueueName(queueName) != data.DefaultQueueName),
-		Dispatched: strings.TrimSpace(rec.Text("agentDispatchedAt")) != "" && !slices.Contains(statuses, "running"),
+		// agentDispatchedAt is a historical stamp; it only means "sent" while the
+		// task is still waiting for the agent to pick it up.
+		Dispatched: open && agentStatus == data.AgentStatusQueued &&
+			strings.TrimSpace(rec.Text("agentDispatchedAt")) != "" && !slices.Contains(statuses, "running"),
+		AgentWorking: open && agentStatus == data.AgentStatusWorking,
 	}
 }
 

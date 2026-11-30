@@ -59,8 +59,12 @@ func TestWorkMarkInputFromStoredFacts(t *testing.T) {
 		{name: "named queue", key: "queued", fields: map[string]any{data.FieldQueueName: "review"}},
 		{name: "default queue", key: "ready", fields: map[string]any{data.FieldQueueName: "default"}},
 		{name: "explicit queued default", key: "queued", fields: map[string]any{data.FieldQueueName: "default", "agentStatus": data.AgentStatusQueued}},
-		{name: "sent", key: "sent", fields: map[string]any{"agentDispatchedAt": "2026-11-29T12:00:00Z"}},
-		{name: "running", key: "running", fields: map[string]any{"agentDispatchedAt": "2026-11-29T12:00:00Z"}, lanes: []data.LaneState{{Status: "running"}}},
+		{name: "sent", key: "sent", fields: map[string]any{"agentStatus": data.AgentStatusQueued, "agentDispatchedAt": "2026-11-29T12:00:00Z"}},
+		{name: "queued without stamp", key: "queued", fields: map[string]any{"agentStatus": data.AgentStatusQueued}},
+		{name: "agent working without lane", key: "running", fields: map[string]any{"agentStatus": data.AgentStatusWorking}},
+		{name: "done with historical stamp", key: "done", fields: map[string]any{"workStatus": "done", "agentStatus": data.AgentStatusQueued, "agentDispatchedAt": "2026-11-29T12:00:00Z"}},
+		{name: "finished agent historical stamp", key: "ready", fields: map[string]any{"workStatus": "todo", "agentStatus": data.AgentStatusDone, "agentDispatchedAt": "2026-11-29T12:00:00Z"}},
+		{name: "running", key: "running", fields: map[string]any{"agentStatus": data.AgentStatusQueued, "agentDispatchedAt": "2026-11-29T12:00:00Z"}, lanes: []data.LaneState{{Status: "running"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			input := workMarkInput(data.Record{Fields: tc.fields}, tc.lanes)
