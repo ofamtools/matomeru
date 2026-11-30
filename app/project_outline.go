@@ -151,6 +151,7 @@ func (a *App) syncProjectTaskTree(tm *tree.Model, projectID, treeID string) (dat
 	}
 
 	nodes, builtNodes, opts := a.buildProjectFilteredTreeNodes(schema, data.KindTask, treeID, rootNodes)
+	builtNodes = a.workOutlineNodes(tm, projectID, treeID, nodes, builtNodes)
 
 	prevSelected := tm.SelectedID
 	tm.DefaultFolded = false

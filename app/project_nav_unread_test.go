@@ -130,6 +130,7 @@ func setupNavUnreadFixture(t *testing.T) *navUnreadFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 
 	// Create post-startup records (strictly after a.navUnreadCutoff) as agent.

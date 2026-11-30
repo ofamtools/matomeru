@@ -303,6 +303,7 @@ func TestStandardFoldTargetsFocusedAndExplicit(t *testing.T) {
 
 	t.Run("project nav section fold targeted while focused elsewhere", func(t *testing.T) {
 		a, d := demoLegacy(t)
+		separateWorkNavForTest(a)
 		d.Keys("1", "g", "g")
 		if _, _, onProj := a.selectedRailProject(); !onProj {
 			t.Fatal("expected rail selection on a project header")

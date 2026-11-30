@@ -238,7 +238,7 @@ func (a *App) projectSectionPick(s core.State, c core.Command) core.StepResult {
 		a.say("open a project workspace first")
 		return core.Next(s)
 	}
-	defs := a.projectNavSectionDefs()
+	defs := a.projectNavConfiguredSectionDefs()
 	modeArg := strings.ToLower(strings.TrimSpace(c.Arg("mode")))
 	nested := a.projectSectionPickerNestedEnabled() && modeArg != "flat"
 	drillOnEnter := modeArg == "nested" && nested

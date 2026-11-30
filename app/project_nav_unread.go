@@ -527,7 +527,7 @@ func (a *App) markProjectNavSectionRead(ws projectWorkspaceData, secKey string) 
 		}
 	}
 	switch secKey {
-	case "tasks":
+	case "tasks", projectWorkSection:
 		markAll(ws.tasks)
 	case "pages":
 		markAll(ws.pages)

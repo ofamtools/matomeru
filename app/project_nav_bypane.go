@@ -889,7 +889,8 @@ func (a *App) buildByPaneProjectLevelSections(ws projectWorkspaceData, part byPa
 			return a.projectContextNavNodes(ws, "context", part.unassignedContext, focusID, lockedFocus, exp, peekCtx)
 		}))
 	}
-	return append(out, a.buildByPaneOptionalProjectSections(ws, part, activeKey, focusID, lockedFocus, treeEnabled, allowPeek, compact)...)
+	out = append(out, a.buildByPaneOptionalProjectSections(ws, part, activeKey, focusID, lockedFocus, treeEnabled, allowPeek, compact)...)
+	return a.unifyWorkNavSections(ws, activeKey, out)
 }
 
 func (a *App) buildByPaneOptionalProjectSections(ws projectWorkspaceData, part byPanePartition, activeKey, focusID, lockedFocus string, treeEnabled, allowPeek, compact bool) []views.ProjectNavSection {
