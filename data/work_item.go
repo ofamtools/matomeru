@@ -30,6 +30,9 @@ func Readiness(rec Record) string {
 	if r := strings.TrimSpace(rec.Text(FieldReadiness)); r != "" {
 		return r
 	}
+	if IsIdea(rec) {
+		return ReadinessIdea
+	}
 	return ReadinessRefined
 }
 
