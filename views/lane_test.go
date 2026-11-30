@@ -348,8 +348,8 @@ func TestLaneShowTimelineAndOptions(t *testing.T) {
 	}
 }
 
-// The Edit form offers every prop: the schema's fields, the universal ones
-// and whatever else the record holds.
+// The Edit form offers every prop: the schema's visible fields and InForm
+// relations, the universal ones and whatever else the record holds.
 func TestFormForRecordAllProps(t *testing.T) {
 	w := build(t)
 	schema := w.schema(data.KindTask)
@@ -368,7 +368,7 @@ func TestFormForRecordAllProps(t *testing.T) {
 
 	names := func(opts EditOptions) []string {
 		var out []string
-		for _, sp := range FormForRecordWith(schema, rec, opts).Specs[len(schema.Fields):] {
+		for _, sp := range FormForRecordWith(schema, rec, opts).Specs[schemaFormFieldCount(schema):] {
 			out = append(out, sp.Name+":"+string(sp.Type))
 		}
 		return out
@@ -389,7 +389,7 @@ func TestFormForRecordAllProps(t *testing.T) {
 	}
 	// A new record has the universal fields at their defaults and no extras.
 	blank := FormForRecord(schema, nil)
-	if len(blank.Specs) != len(schema.Fields)+3 || blank.Values[data.ColStarStatus] != data.StarUnstarred {
+	if len(blank.Specs) != schemaFormFieldCount(schema)+3 || blank.Values[data.ColStarStatus] != data.StarUnstarred {
 		t.Fatalf("new form: %d fields, star %v", len(blank.Specs), blank.Values[data.ColStarStatus])
 	}
 }

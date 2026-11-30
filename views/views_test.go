@@ -314,6 +314,26 @@ func TestProjectShowPage(t *testing.T) {
 	}
 }
 
+// schemaFormFieldCount counts the form fields a schema itself offers: its
+// fields that are not FormHidden, then its InForm relations whose form field
+// no visible field already names.
+func schemaFormFieldCount(schema data.Schema) int {
+	visible := map[string]bool{}
+	for _, f := range schema.Fields {
+		if !f.FormHidden {
+			visible[f.Name] = true
+		}
+	}
+	n := len(visible)
+	for _, rel := range schema.FormRelations() {
+		if !visible[rel.FormField] {
+			visible[rel.FormField] = true
+			n++
+		}
+	}
+	return n
+}
+
 func TestEditView(t *testing.T) {
 	w := build(t)
 	schema := w.schema(data.KindTask)
@@ -325,9 +345,10 @@ func TestEditView(t *testing.T) {
 	if chain[0].Facts["field"] != "title" || chain[0].Facts["fieldKind"] != "text" {
 		t.Fatalf("form facts = %v", chain[0].Facts)
 	}
-	// With no options every schema field is a form field, and nothing else.
-	if len(fm.Specs) != len(schema.Fields) {
-		t.Fatalf("form has %d fields, schema %d", len(fm.Specs), len(schema.Fields))
+	// With no options every visible schema field and InForm relation is a
+	// form field, and nothing else.
+	if want := schemaFormFieldCount(schema); len(fm.Specs) != want {
+		t.Fatalf("form has %d fields, schema offers %d", len(fm.Specs), want)
 	}
 
 	// Submitting gives typed values the store takes as they are.
