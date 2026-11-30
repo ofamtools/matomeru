@@ -45,7 +45,7 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
 		flag(SetRefinerAutoAccept, false, "accept the refiner's proposed items at once instead of waiting for the owner"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
-		text(SetRefinerPromptSegment, "", "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
+		text(SetRefinerPromptSegment, "refiner", "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
 		flag(SetRefinerFoldOriginals, true, "fold the raw originals under the refined item they became"),
 	}
 }

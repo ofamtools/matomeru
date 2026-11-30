@@ -943,6 +943,7 @@ func (a *App) register() {
 	a.handle(CmdSessionSandboxOpen, a.sessionSandboxOpen)
 	a.registerFiles()
 	a.registerQueue()
+	a.registerRefiner()
 	a.registerThreads()
 	a.registerSessions()
 	a.registerFocus()

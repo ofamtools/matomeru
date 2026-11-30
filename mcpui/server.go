@@ -47,6 +47,7 @@ func Tools(router *Router, dataTools *DataTools) []ToolSpec {
 	out = append(out, NewClipboardTools(nil).ToolSpecs()...)
 	out = append(out, (&AgentProfileTools{}).ToolSpecs()...)
 	out = append(out, NewTaskTools(nil).ToolSpecs()...)
+	out = append(out, refinerToolSpecs()...)
 	return append(out, NewContextTools(nil).ToolSpecs()...)
 }
 
@@ -97,6 +98,7 @@ func NewToolbox(store *data.Store, router *Router) *Toolbox {
 // ToolSpecs lists every tool.
 func (b *Toolbox) ToolSpecs() []ToolSpec {
 	out := append(b.Router.ToolSpecs(), b.Lanes.ToolSpecs()...)
+	out = append(out, refinerToolSpecs()...)
 	out = append(out, b.Data.ToolSpecs()...)
 	if b.Triage != nil {
 		out = append(out, b.Triage.ToolSpecs()...)
@@ -269,7 +271,7 @@ func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw j
 		ctxTools.Getenv = getenv
 		return ctxTools.Call(ctx, actor, name, raw)
 	}
-	return b.Router.Call(ctx, actor, name, b.envDefaults(getenv, name, raw))
+	return b.callRefinerOrUI(ctx, actor, name, raw, getenv)
 }
 
 func (b *Toolbox) refreshSchemas() {
