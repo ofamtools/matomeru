@@ -336,7 +336,7 @@ func SettingSpecs() []core.ParamSpec {
 	flag := func(name string, def bool, desc string) core.ParamSpec {
 		return core.ParamSpec{Name: name, Type: core.ParamBool, Default: def, Description: desc}
 	}
-	return append([]core.ParamSpec{
+	specs := append([]core.ParamSpec{
 		enum(SetTheme, defaultThemeName, "colour theme", ThemeNames()...),
 		enum(SetDensity, ui.DensityBalanced, "rows per form field and card spacing", ui.DensityCompact, ui.DensityBalanced, ui.DensitySpacious),
 		enum(SetBorderStyle, ui.BorderRounded, "how panels and cards are framed", ui.BorderRounded, ui.BorderSharp, ui.BorderMinimal, ui.BorderNone),
@@ -395,8 +395,6 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetFocusRailOnExit, true, "when an active terminal or side split exits, detach, move focus to the left rail, and select the next pane"),
 		flag(SetFocusRailOnDetach, true, "when detaching from a live terminal (ctrl+a d), move focus back to the left pane rail"),
 		flag(SetExtensionsShowCatalog, true, "show uninstalled OFAM catalog tools as available in 4 Extensions"),
-		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),
-		flag(SetWebMDAutoRefresh, true, "automatically refresh registered Markdown web index sources (applies when starting the server)"),
 		{Name: SetExtensionsGoPrivate, Type: core.ParamString, Default: "ofam.dev", Description: "GOPRIVATE value used when installing OFAM extensions via go install"},
 		enum(SetFocusHintsStyle, FocusHintsInline, "how focus jump hints (g f) display labels: inline on screen, overlay picker, or both", FocusHintsInline, FocusHintsOverlay, FocusHintsBoth),
 		flag(SetFocusHintsDrilldown, false, "drill into focus hints from outside in (tabs & rails first, then items inside a chosen rail)"),
@@ -502,6 +500,11 @@ func SettingSpecs() []core.ParamSpec {
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
 		queueAgentChipSetting(),
 	}, workSettingSpecs()...)
+	// Wave 0 specs come after every earlier group.
+	return append(specs,
+		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),
+		flag(SetWebMDAutoRefresh, true, "automatically refresh registered Markdown web index sources (applies when starting the server)"),
+	)
 }
 
 // DefaultSettings are the settings and their defaults: the declared ones of
