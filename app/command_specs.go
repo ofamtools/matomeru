@@ -51,6 +51,7 @@ func CommandSpecs() []core.CommandSpec {
 	base = append(base, threadsCommandSpecs()...)
 	base = append(base, sessionsCommandSpecs()...)
 	base = append(base, focusCommandSpecs()...)
+	base = append(base, settingToggleSpec())
 	base = append(base, captureCommandSpecs()...)
 	base = append(base, pinnedAgentsCommandSpecs()...)
 	base = append(base, paneRotationCommandSpecs()...)

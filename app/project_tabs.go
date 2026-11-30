@@ -449,6 +449,9 @@ func (a *App) sortedProjectsDirEntries() []projectDirEntry {
 
 func (a *App) buildProjectsDirTable() *table.Model {
 	entries := a.sortedProjectsDirEntries()
+	if a.focusHidesProjects() {
+		entries = data.FilterFocusProjects(entries, a.focus.cfg, a.now(), func(e projectDirEntry) string { return e.rec.ID })
+	}
 	recs := make([]data.Record, len(entries))
 	for i, e := range entries {
 		recs[i] = e.rec
@@ -519,6 +522,7 @@ func (a *App) projectsSpace(_ core.State) ui.ViewNode {
 	if tbl.Query != "" {
 		badges = append(badges, ui.Badge{Text: "/" + tbl.Query, Tone: "accent"})
 	}
+	badges = append(badges, a.focusProjectsBadges()...)
 	listNode := ui.ViewNode{
 		ID:       "projects.dir",
 		Kind:     ui.KindPanel,

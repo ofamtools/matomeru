@@ -236,10 +236,9 @@ func (a *App) focusRefuseProject(projectID string) bool {
 // --- outline priority filter -------------------------------------------------------
 
 // focusHidesOutlineRoots reports whether the task outline shows only today's
-// priority projects (and the capture bucket).
+// priority projects (and the capture bucket): focusHidesProjects, on tasks.
 func (a *App) focusHidesOutlineRoots(kind string) bool {
-	return a.focus != nil && kind == data.KindTask && a.focusSetting(SetFocusHideNonPriority) &&
-		len(data.TodaysPriorityProjects(a.focus.cfg, a.now())) > 0
+	return kind == data.KindTask && a.focusHidesProjects()
 }
 
 // focusOutlineRoots keeps the top-level projects the outline shows in focus
@@ -251,14 +250,7 @@ func (a *App) focusOutlineRoots(nodes []data.TreeNode, kind string) []data.TreeN
 	if !a.focusHidesOutlineRoots(kind) {
 		return nodes
 	}
-	now := a.now()
-	out := make([]data.TreeNode, 0, len(nodes))
-	for _, nd := range nodes {
-		if data.IsPriorityProject(a.focus.cfg, nd.Record.ID, now) {
-			out = append(out, nd)
-		}
-	}
-	return out
+	return data.FilterFocusProjects(nodes, a.focus.cfg, a.now(), func(nd data.TreeNode) string { return nd.Record.ID })
 }
 
 // focusOutlineKey is the part of an outline's cache key the priority filter
@@ -268,8 +260,7 @@ func (a *App) focusOutlineKey(kind string) string {
 	if !a.focusHidesOutlineRoots(kind) {
 		return key
 	}
-	cfg := a.focus.cfg
-	return key + "|focus:" + cfg.PriorityDate + ":" + strings.Join(cfg.PriorityProjects, ",") + ":" + cfg.CaptureBucketID
+	return key + a.focusProjectsKey()
 }
 
 // focusOutlineBadges mark an outline that hides non-priority projects or is
@@ -279,8 +270,7 @@ func (a *App) focusOutlineBadges(kind string) []ui.Badge {
 	if !a.focusHidesOutlineRoots(kind) {
 		return out
 	}
-	n := len(data.TodaysPriorityProjects(a.focus.cfg, a.now()))
-	return append(out, ui.Badge{Text: fmt.Sprintf("%s focus: %d priority today · g Z", views.FocusPriorityMark, n), Tone: "accent"})
+	return append(out, a.focusProjectsBadges()...)
 }
 
 // --- chrome ------------------------------------------------------------------------

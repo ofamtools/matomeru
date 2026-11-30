@@ -508,3 +508,40 @@ func TestFocusCaptureFilesAnItemUnderTheCaptureBucket(t *testing.T) {
 		t.Fatalf("the capture bucket is not marked on the page:\n%s", d.Frame())
 	}
 }
+
+func TestFocusPriorityProjectsNarrowTheProjectsPage(t *testing.T) {
+	f := setupFocusFixture(t)
+	a := f.app
+	ids := func() []string {
+		var out []string
+		for _, row := range a.buildProjectsDirTable().Rows {
+			out = append(out, row.Ref.ID)
+		}
+		return out
+	}
+	if got := ids(); len(got) != 2 || a.focusProjectsChromeChip() != "" {
+		t.Fatalf("with no priority projects the Projects page shows %v", got)
+	}
+	a.focusUpdate(data.TogglePriorityProject(a.focus.cfg, f.apollo.ID, f.now))
+	if got := ids(); !slices.Equal(got, []string{f.apollo.ID}) {
+		t.Fatalf("focus mode Projects page shows %v, want only Apollo", got)
+	}
+	if chip := a.chromeChips(); !strings.Contains(chip, "Focus: 1 projects") {
+		t.Fatalf("the chrome does not say the view is focused: %q", chip)
+	}
+	// g - shows every project again, and again narrows.
+	f.driver.Keys("g", "-")
+	if got := ids(); len(got) != 2 || a.cfg.Settings.Bool(SetFocusHideNonPriority, true) {
+		t.Fatalf("g - did not show every project: %v", got)
+	}
+	f.driver.Keys("g", "-")
+	if got := ids(); len(got) != 1 {
+		t.Fatalf("g - did not narrow back to today's focus: %v", got)
+	}
+	// An explicit pinned project scope wins over the focus narrowing.
+	a.setPinnedProject(f.borealis.ID)
+	a.setScopeMode(ScopeModeProject)
+	if got := ids(); len(got) != 2 || a.focusProjectsChromeChip() != "" {
+		t.Fatalf("project scope mode is still narrowed by focus: %v", got)
+	}
+}
