@@ -207,3 +207,30 @@ func TestNeedsMeQuestionTargetsExactCard(t *testing.T) {
 		}
 	}
 }
+
+func TestNeedsMeLoadCachedPerRevision(t *testing.T) {
+	a, _, s := newIdeasApp(t)
+	makeNeedsMeRecord(t, s, data.KindQuestion, map[string]any{"prompt": "Q", "task": makeNeedsMeRecord(t, s, data.KindTask, map[string]any{"title": "T"}).Ref()})
+	first, err := a.loadNeedsMe("")
+	if err != nil || len(first) != 1 {
+		t.Fatalf("first = %+v, %v", first, err)
+	}
+	needsMeCache.Lock()
+	before := needsMeCache.loads
+	needsMeCache.Unlock()
+	second, err := a.loadNeedsMe("")
+	if err != nil || len(second) != 1 {
+		t.Fatalf("second = %+v, %v", second, err)
+	}
+	needsMeCache.Lock()
+	after := needsMeCache.loads
+	needsMeCache.Unlock()
+	if after != before {
+		t.Fatalf("store re-read at same revision: loads %d -> %d", before, after)
+	}
+	makeNeedsMeRecord(t, s, data.KindLane, map[string]any{"title": "L", "laneStatus": "review"})
+	third, err := a.loadNeedsMe("")
+	if err != nil || len(third) != 2 {
+		t.Fatalf("after write = %+v, %v", third, err)
+	}
+}
