@@ -154,7 +154,7 @@ var featuresPagePropsCatalog = map[string]featuresPropsEntry{
 		},
 	},
 	"outline": {
-		Settings: []string{SetOutlineEnterNewline, SetOutlineStartCollapsed, SetOutlineGutter, SetOutlineAutoSuggest, SetWrapOutline, SetTreeGuides, SetTreeTopLevelGap, SetTreeHLFolds, SetStickyTreeBreadcrumbs, SetTasksInlineNoteThreads},
+		Settings: []string{SetOutlineEnterNewline, SetOutlineStartCollapsed, SetOutlineGutter, SetOutlineAutoSuggest, SetOutlineCleanSlateProjectPicker, SetWrapOutline, SetTreeGuides, SetTreeTopLevelGap, SetTreeHLFolds, SetStickyTreeBreadcrumbs, SetTasksInlineNoteThreads},
 		Facts: propFacts(scrollFacts, filterFacts, selectFacts, treeFacts, []views.FeaturesPropRow{
 			propFact("outlineView", "string", "Which outline view is on"),
 			propFact("cleanSlate", "bool", "The clean-slate canvas is on"),
