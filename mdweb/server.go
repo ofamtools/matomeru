@@ -162,6 +162,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/assets":
 		h.handleAssets(w, r)
 	default:
+		if rest, ok := fileServerPath(path); ok {
+			h.serveFileTree(w, r, rest)
+			return
+		}
 		http.NotFound(w, r)
 	}
 }
@@ -375,6 +379,8 @@ func (h *Handler) loadDocument(fileParam string) (*loadedDoc, error) {
 	})
 	if h.cfg.AllowAnyLocalFile {
 		h.recordRecentFile(displayFile)
+	} else {
+		ir.AssetsViaQuery = filepath.IsAbs(displayFile)
 	}
 	return &loadedDoc{absPath: absPath, displayFile: displayFile, source: source, ir: ir}, nil
 }
@@ -532,6 +538,10 @@ func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
 	fileParam := r.URL.Query().Get("file")
 	if fileParam == "" {
 		fileParam = h.pickDefaultFile()
+		if target := h.defaultFilesURL(fileParam); target != "" {
+			http.Redirect(w, r, target, http.StatusFound)
+			return
+		}
 	}
 	if fileParam == "" {
 		h.renderIndexResponse(w, r)

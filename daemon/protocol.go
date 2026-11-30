@@ -132,17 +132,20 @@ type Response struct {
 	Error string `json:"error,omitempty"`
 
 	// status
-	PID       int     `json:"pid,omitempty"`
-	Socket    string  `json:"socket,omitempty"`
-	MCPURL    string  `json:"mcpURL,omitempty"`
-	PaneCount int     `json:"paneCount,omitempty"`
-	Uptime    string  `json:"uptime,omitempty"`
-	UptimeSec float64 `json:"uptimeSec,omitempty"`
-	Version   string  `json:"version,omitempty"`
-	Commit    string  `json:"commit,omitempty"`
-	Dirty     bool    `json:"dirty,omitempty"`
-	BuiltAt   string  `json:"builtAt,omitempty"`
-	Binary    string  `json:"binary,omitempty"`
+	PID    int    `json:"pid,omitempty"`
+	Socket string `json:"socket,omitempty"`
+	MCPURL string `json:"mcpURL,omitempty"`
+	// TailscaleURL is the base URL of the web routes on the host's Tailscale
+	// address ("http://100.64.0.5:4388"); empty when that listener is off.
+	TailscaleURL string  `json:"tailscaleURL,omitempty"`
+	PaneCount    int     `json:"paneCount,omitempty"`
+	Uptime       string  `json:"uptime,omitempty"`
+	UptimeSec    float64 `json:"uptimeSec,omitempty"`
+	Version      string  `json:"version,omitempty"`
+	Commit       string  `json:"commit,omitempty"`
+	Dirty        bool    `json:"dirty,omitempty"`
+	BuiltAt      string  `json:"builtAt,omitempty"`
+	Binary       string  `json:"binary,omitempty"`
 	// Generation counts in-place exec upgrades of this daemon: 1 on a fresh
 	// start, +1 per upgrade, 0 from a daemon that predates the handshake.
 	Generation int `json:"generation,omitempty"`
@@ -173,17 +176,20 @@ type Response struct {
 
 // StatusResult describes a running daemon's identity, build version, and health.
 type StatusResult struct {
-	PID       int     `json:"pid"`
-	Socket    string  `json:"socket"`
-	MCPURL    string  `json:"mcpURL,omitempty"`
-	PaneCount int     `json:"paneCount"`
-	Uptime    string  `json:"uptime"`
-	UptimeSec float64 `json:"uptimeSec"`
-	Version   string  `json:"version,omitempty"`
-	Commit    string  `json:"commit,omitempty"`
-	Dirty     bool    `json:"dirty,omitempty"`
-	BuiltAt   string  `json:"builtAt,omitempty"`
-	Binary    string  `json:"binary,omitempty"`
+	PID    int    `json:"pid"`
+	Socket string `json:"socket"`
+	MCPURL string `json:"mcpURL,omitempty"`
+	// TailscaleURL is the base URL of the web routes on the host's Tailscale
+	// address; empty when that listener is off.
+	TailscaleURL string  `json:"tailscaleURL,omitempty"`
+	PaneCount    int     `json:"paneCount"`
+	Uptime       string  `json:"uptime"`
+	UptimeSec    float64 `json:"uptimeSec"`
+	Version      string  `json:"version,omitempty"`
+	Commit       string  `json:"commit,omitempty"`
+	Dirty        bool    `json:"dirty,omitempty"`
+	BuiltAt      string  `json:"builtAt,omitempty"`
+	Binary       string  `json:"binary,omitempty"`
 	// Generation counts in-place exec upgrades (see Response.Generation).
 	Generation int `json:"generation,omitempty"`
 }

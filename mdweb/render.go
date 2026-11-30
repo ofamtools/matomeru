@@ -92,7 +92,9 @@ func RenderDocumentHTML(ir *DocumentIR, basePath, docFile string) (bodyHTML, toc
 		docFile = ir.File
 	}
 	var body strings.Builder
-	renderBlocks(&body, ir.Blocks, normalizeBasePath(basePath), docFile)
+	renderBlocks(&body, ir.Blocks, LinkContext{
+		BasePath: normalizeBasePath(basePath), DocFile: docFile, AssetsViaQuery: ir.AssetsViaQuery,
+	})
 	return body.String(), renderTOC(ir)
 }
 
@@ -115,7 +117,7 @@ func renderTOC(ir *DocumentIR) string {
 	return sb.String()
 }
 
-func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile string) {
+func renderBlocks(sb *strings.Builder, blocks []BlockNode, lc LinkContext) {
 	for _, b := range blocks {
 		switch b.Type {
 		case "heading":
@@ -123,12 +125,12 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile str
 			tag := "h" + strconv.Itoa(level)
 			fmt.Fprintf(sb, `<%s id="%s" data-line="%d"><a class="anchor" href="#%s" aria-label="Link to section">#</a>`,
 				tag, escapeHTML(b.ID), b.Span.Line, escapeHTML(b.ID))
-			renderInlines(sb, b.Inlines, basePath, docFile)
+			renderInlines(sb, b.Inlines, lc)
 			fmt.Fprintf(sb, `</%s>`, tag)
 
 		case "paragraph":
 			fmt.Fprintf(sb, `<p data-line="%d">`, b.Span.Line)
-			renderInlines(sb, b.Inlines, basePath, docFile)
+			renderInlines(sb, b.Inlines, lc)
 			sb.WriteString(`</p>`)
 
 		case "hr":
@@ -141,7 +143,7 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile str
 				title = fmt.Sprintf(`<div class="alert-title">%s</div>`, escapeHTML(strings.ToUpper(b.Alert)))
 			}
 			fmt.Fprintf(sb, `<blockquote%s data-line="%d">%s`, cls, b.Span.Line, title)
-			renderBlocks(sb, b.Children, basePath, docFile)
+			renderBlocks(sb, b.Children, lc)
 			sb.WriteString(`</blockquote>`)
 
 		case "list":
@@ -165,7 +167,7 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile str
 			}
 			sb.WriteString(">")
 			for _, it := range b.Items {
-				renderListItem(sb, it, basePath, docFile)
+				renderListItem(sb, it, lc)
 			}
 			sb.WriteString("</" + tag + ">")
 
@@ -173,7 +175,7 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile str
 			fmt.Fprintf(sb, `<div class="table-wrap" data-line="%d"><table><thead><tr>`, b.Span.Line)
 			for idx, cell := range b.Headers {
 				fmt.Fprintf(sb, `<th%s>`, alignStyle(b.Alignments, idx))
-				renderInlines(sb, cell, basePath, docFile)
+				renderInlines(sb, cell, lc)
 				sb.WriteString("</th>")
 			}
 			sb.WriteString(`</tr></thead><tbody>`)
@@ -182,7 +184,7 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, basePath, docFile str
 				for idx := range b.Headers {
 					fmt.Fprintf(sb, `<td%s>`, alignStyle(b.Alignments, idx))
 					if idx < len(row) {
-						renderInlines(sb, row[idx], basePath, docFile)
+						renderInlines(sb, row[idx], lc)
 					}
 					sb.WriteString("</td>")
 				}
@@ -269,7 +271,7 @@ func renderMermaidBlock(sb *strings.Builder, b BlockNode) {
 		stageClass, stageTitle, diagramBody, escapeHTML(b.Code))
 }
 
-func renderListItem(sb *strings.Builder, item ListItemNode, basePath, docFile string) {
+func renderListItem(sb *strings.Builder, item ListItemNode, lc LinkContext) {
 	if item.Checkbox != nil {
 		w := item.Checkbox
 		cls, attr := "", ""
@@ -278,14 +280,14 @@ func renderListItem(sb *strings.Builder, item ListItemNode, basePath, docFile st
 		}
 		fmt.Fprintf(sb, `<li class="task-item%s" data-line="%d"><label class="task-label"><input type="checkbox" class="md-checkbox" data-widget-kind="checkbox" data-widget-id="%s"%s><span class="task-text">`,
 			cls, w.Line, escapeHTML(w.ID), attr)
-		renderInlines(sb, item.Inlines, basePath, docFile)
+		renderInlines(sb, item.Inlines, lc)
 		sb.WriteString(`</span></label>`)
 	} else {
 		fmt.Fprintf(sb, `<li data-line="%d">`, item.Line)
-		renderInlines(sb, item.Inlines, basePath, docFile)
+		renderInlines(sb, item.Inlines, lc)
 	}
 	if len(item.Children) > 0 {
-		renderBlocks(sb, item.Children, basePath, docFile)
+		renderBlocks(sb, item.Children, lc)
 	}
 	sb.WriteString(`</li>`)
 }
@@ -297,7 +299,7 @@ func widgetLabelHTML(label string) string {
 	return `<span class="widget-label">` + escapeHTML(label) + `</span>`
 }
 
-func renderInlines(sb *strings.Builder, nodes []InlineNode, basePath, docFile string) {
+func renderInlines(sb *strings.Builder, nodes []InlineNode, lc LinkContext) {
 	for _, n := range nodes {
 		switch n.Type {
 		case "text":
@@ -306,22 +308,22 @@ func renderInlines(sb *strings.Builder, nodes []InlineNode, basePath, docFile st
 			sb.WriteString("<code>" + escapeHTML(n.Value) + "</code>")
 		case "strong", "em", "del":
 			sb.WriteString("<" + n.Type + ">")
-			renderInlines(sb, n.Children, basePath, docFile)
+			renderInlines(sb, n.Children, lc)
 			sb.WriteString("</" + n.Type + ">")
 		case "br":
 			sb.WriteString("<br>")
 		case "link":
-			href := sanitizeHref(n.Href)
+			href := sanitizeHref(lc.ResolveLink(n.Href))
 			ext := ""
 			if externalSchemeRe.MatchString(href) {
 				ext = ` target="_blank" rel="noopener noreferrer"`
 			}
 			fmt.Fprintf(sb, `<a href="%s"%s>`, escapeHTML(href), ext)
-			renderInlines(sb, n.Children, basePath, docFile)
+			renderInlines(sb, n.Children, lc)
 			sb.WriteString("</a>")
 		case "image":
 			fmt.Fprintf(sb, `<img class="md-img" src="%s" alt="%s" loading="lazy">`,
-				escapeHTML(rewriteAssetSrc(n.Src, basePath, docFile)), escapeHTML(n.Alt))
+				escapeHTML(lc.ResolveImage(n.Src)), escapeHTML(n.Alt))
 		case "checkbox":
 			if w := n.Widget; w != nil {
 				attr := ""
