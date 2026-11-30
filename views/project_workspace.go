@@ -141,6 +141,33 @@ type ProjectWorkspaceSpec struct {
 	Facts         map[string]any
 }
 
+// projectNavRows builds the left-nav rows (group headers, sections, capped children) for the workspace.
+func projectNavRows(spec ProjectWorkspaceSpec, navItems []ProjectNavSection, unreadDotOnly bool) []ui.ViewNode {
+	navRows := make([]ui.ViewNode, 0, len(navItems)+8)
+	lastGroup := ""
+	for _, item := range navItems {
+		if item.Group != "" && item.Group != lastGroup {
+			navRows = appendProjectNavGroupHeader(navRows, item.Group, lastGroup != "", spec.NavOptions)
+			lastGroup = item.Group
+		}
+		navRows = append(navRows, projectNavRow(item, spec.ActiveKey, unreadDotOnly, spec.NavOptions))
+		if len(item.Children) > 0 {
+			childRows := appendProjectNavChildren(nil, item.Children, 1, unreadDotOnly)
+			navRows = append(navRows, capProjectNavSectionRows(spec.ProjectID, item.Key, childRows, spec.NavOptions.SectionMaxItems)...)
+		}
+	}
+	if len(navRows) == 0 {
+		navRows = append(navRows, ui.ViewNode{
+			ID:    "project.nav.empty",
+			Kind:  ui.KindText,
+			Tone:  "muted",
+			Box:   layout.Constraints{FixedH: 1},
+			Props: map[string]any{"text": " no sections configured"},
+		})
+	}
+	return navRows
+}
+
 // ProjectWorkspaceView renders the Project Page workspace: a compact header
 // strip over a split with grouped 1-line left navigation sections and the
 // active section body on the right.
@@ -178,28 +205,7 @@ func ProjectWorkspaceView(spec ProjectWorkspaceSpec) ui.ViewNode {
 	unreadDotOnly := spec.UnreadDotOnly == nil || *spec.UnreadDotOnly
 
 	navItems := OrderProjectNavSections(spec.NavItems, spec.NavOptions.PriorityOrder)
-	navRows := make([]ui.ViewNode, 0, len(navItems)+8)
-	lastGroup := ""
-	for _, item := range navItems {
-		if item.Group != "" && item.Group != lastGroup {
-			navRows = appendProjectNavGroupHeader(navRows, item.Group, lastGroup != "", spec.NavOptions)
-			lastGroup = item.Group
-		}
-		navRows = append(navRows, projectNavRow(item, spec.ActiveKey, unreadDotOnly, spec.NavOptions))
-		if len(item.Children) > 0 {
-			childRows := appendProjectNavChildren(nil, item.Children, 1, unreadDotOnly)
-			navRows = append(navRows, capProjectNavSectionRows(spec.ProjectID, item.Key, childRows, spec.NavOptions.SectionMaxItems)...)
-		}
-	}
-	if len(navRows) == 0 {
-		navRows = append(navRows, ui.ViewNode{
-			ID:    "project.nav.empty",
-			Kind:  ui.KindText,
-			Tone:  "muted",
-			Box:   layout.Constraints{FixedH: 1},
-			Props: map[string]any{"text": " no sections configured"},
-		})
-	}
+	navRows := projectNavRows(spec, navItems, unreadDotOnly)
 
 	navTitle := strings.TrimSpace(spec.NavTitle)
 	if navTitle == "" {
