@@ -66,10 +66,7 @@ func TaskLaneStates(s *Store, task core.Ref) ([]LaneState, error) {
 // lane. Field links precede track links, with the same ordering, archive
 // semantics and first claimed pane as TaskLaneStates.
 func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, error) {
-	out := make(map[string][]LaneState, len(taskIDs))
-	for _, id := range taskIDs {
-		out[id] = nil
-	}
+	out := emptyLaneStateMap(taskIDs)
 	if taskIDs != nil && len(taskIDs) == 0 {
 		return out, nil
 	}
@@ -82,42 +79,64 @@ func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, erro
 	if err != nil {
 		return nil, err
 	}
+	panes := firstClaimedPanes(rels)
+	states := make(map[string]LaneState, len(lanes.Items))
+	batch := laneStateBatch{out: out, restrict: taskIDs != nil, seen: map[string]map[string]bool{}}
+	for _, lane := range lanes.Items {
+		if lane.ArchiveStatus != ArchiveActive {
+			continue
+		}
+		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), Pane: panes[lane.ID], UpdatedAt: lane.UpdatedAt}
+		states[lane.ID] = state
+		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask {
+			batch.add(task.ID, state)
+		}
+	}
+	for _, rel := range rels {
+		if state, exists := states[rel.From.ID]; exists && rel.Kind == RelTrack {
+			batch.add(rel.To.ID, state)
+		}
+	}
+	return out, nil
+}
+
+// firstClaimedPanes maps each lane to the first pane it claims.
+func firstClaimedPanes(rels []Relation) map[string]string {
 	panes := map[string]string{}
 	for _, rel := range rels {
 		if rel.Kind == RelClaim && panes[rel.From.ID] == "" {
 			panes[rel.From.ID] = rel.To.ID
 		}
 	}
-	states := make(map[string]LaneState, len(lanes.Items))
-	seen := map[string]map[string]bool{}
-	add := func(taskID string, state LaneState) {
-		if _, wanted := out[taskID]; taskIDs != nil && !wanted {
-			return
-		}
-		if seen[taskID] == nil {
-			seen[taskID] = map[string]bool{}
-		}
-		if !seen[taskID][state.ID] {
-			seen[taskID][state.ID] = true
-			out[taskID] = append(out[taskID], state)
-		}
+	return panes
+}
+
+// laneStateBatch appends each lane state once per task, optionally limited to
+// the tasks already present in out.
+type laneStateBatch struct {
+	out      map[string][]LaneState
+	restrict bool
+	seen     map[string]map[string]bool
+}
+
+func (b *laneStateBatch) add(taskID string, state LaneState) {
+	if _, wanted := b.out[taskID]; b.restrict && !wanted {
+		return
 	}
-	for _, lane := range lanes.Items {
-		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), Pane: panes[lane.ID], UpdatedAt: lane.UpdatedAt}
-		if lane.ArchiveStatus != ArchiveActive {
-			continue
-		}
-		states[lane.ID] = state
-		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask {
-			add(task.ID, state)
-		}
+	if b.seen[taskID] == nil {
+		b.seen[taskID] = map[string]bool{}
 	}
-	for _, rel := range rels {
-		if rel.Kind == RelTrack {
-			if state, exists := states[rel.From.ID]; exists {
-				add(rel.To.ID, state)
-			}
-		}
+	if !b.seen[taskID][state.ID] {
+		b.seen[taskID][state.ID] = true
+		b.out[taskID] = append(b.out[taskID], state)
 	}
-	return out, nil
+}
+
+// emptyLaneStateMap returns a map with a nil entry for every requested task.
+func emptyLaneStateMap(taskIDs []string) map[string][]LaneState {
+	out := make(map[string][]LaneState, len(taskIDs))
+	for _, id := range taskIDs {
+		out[id] = nil
+	}
+	return out
 }
