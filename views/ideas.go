@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
 )
@@ -21,11 +22,13 @@ const (
 
 // IdeaRow is one idea, pre-formatted by the caller.
 type IdeaRow struct {
-	ID      string
-	Title   string
-	Summary string
-	Project string
-	Updated time.Time
+	Ref      core.Ref
+	Promoted bool
+	ID       string
+	Title    string
+	Summary  string
+	Project  string
+	Updated  time.Time
 }
 
 // IdeasViewSpec is the pure data contract of IdeasView.
@@ -34,6 +37,7 @@ type IdeasViewSpec struct {
 	SelectedIdx  int
 	ProjectTitle string
 	Now          time.Time
+	ShowPromoted bool
 }
 
 // IdeasView presents the owner's ideas with the non-actionable badge. It
@@ -46,6 +50,9 @@ func IdeasView(spec IdeasViewSpec) ui.ViewNode {
 	var line spanLine
 	line.write(title+"  ", "accent")
 	line.write(IdeaBadge, "badge.muted")
+	if spec.ShowPromoted {
+		line.write(" · including promoted", "muted")
+	}
 	header := fixed(ui.ViewNode{
 		ID:    IdeasHeaderID,
 		Kind:  ui.KindText,
@@ -54,7 +61,11 @@ func IdeasView(spec IdeasViewSpec) ui.ViewNode {
 
 	rows := make([][]any, 0, len(spec.Ideas))
 	for _, idea := range spec.Ideas {
-		rows = append(rows, []any{"✧ " + idea.Title, idea.Summary, idea.Project, formatRelativeAge(idea.Updated, spec.Now)})
+		title := "✧ " + idea.Title
+		if idea.Promoted {
+			title += " · promoted"
+		}
+		rows = append(rows, []any{title, idea.Summary, idea.Project, formatRelativeAge(idea.Updated, spec.Now)})
 	}
 	selected := -1
 	if spec.SelectedIdx >= 0 && spec.SelectedIdx < len(rows) {
@@ -87,6 +98,10 @@ func IdeasView(spec IdeasViewSpec) ui.ViewNode {
 	}
 	if selected >= 0 {
 		facts["selectedIdea"] = spec.Ideas[selected].ID
+		ref := spec.Ideas[selected].Ref
+		if ref.ID != "" {
+			body.Ref = &ref
+		}
 	}
 	return ui.ViewNode{
 		ID:       IdeasPageID,

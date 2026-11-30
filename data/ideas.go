@@ -23,6 +23,8 @@ const (
 	FieldIdeaProject = "project"
 	// FieldIdeaPromotedTask records the task an idea was promoted into.
 	FieldIdeaPromotedTask = "promotedTask"
+	// FieldIdeaPromotedAt marks a retained task idea that has been promoted.
+	FieldIdeaPromotedAt = "ideaPromotedAt"
 	// RelPromotedFrom links a promoted task back to its originating idea.
 	RelPromotedFrom = RelDerivedFrom
 
@@ -100,7 +102,10 @@ func PromoteIdeaInput(idea Record) (CreateInput, error) {
 	if title == "" {
 		return CreateInput{}, errors.New("data: the idea has no title to promote")
 	}
-	desc := strings.TrimSpace(idea.Text("body"))
+	desc := strings.TrimSpace(idea.Text("description"))
+	if desc == "" {
+		desc = strings.TrimSpace(idea.Text("body"))
+	}
 	if desc == "" {
 		desc = strings.TrimSpace(idea.Text("summary"))
 	}
@@ -108,7 +113,9 @@ func PromoteIdeaInput(idea Record) (CreateInput, error) {
 	if desc != "" {
 		fields["description"] = desc
 	}
-	if project, ok := idea.RefField(FieldIdeaProject); ok && project.ID != "" {
+	if parent, ok := idea.RefField("parent"); ok && IsTaskRef(parent) {
+		fields["parent"] = parent
+	} else if project, ok := idea.RefField(FieldIdeaProject); ok && project.ID != "" {
 		fields["parent"] = core.Ref{Kind: KindTask, ID: project.ID}
 	}
 	return CreateInput{Kind: KindTask, Fields: fields}, nil
@@ -155,14 +162,100 @@ func (s *Store) PromoteIdea(ideaID string, actor core.Actor) (*Record, error) {
 	return task, nil
 }
 
-// Ideas returns the open ideas (optionally only those of projectID), most
-// recently updated first.
+// PromoteTaskIdea creates a fresh raw task without consuming the source idea.
+// Provenance, the new item and the promotion timestamp share one undo step.
+func (s *Store) PromoteTaskIdea(ideaID string, actor core.Actor) (*Record, error) {
+	ideaRef := core.Ref{Kind: KindTask, ID: strings.TrimSpace(ideaID)}
+	var task *Record
+	_, err := s.write(actor, "work.idea.promote", "promote "+RefText(ideaRef), 0, false, func(t *txn) error {
+		idea, err := s.loadRecord(t.tx, ideaRef)
+		if err != nil {
+			return err
+		}
+		if Readiness(*idea) != ReadinessIdea {
+			return fmt.Errorf("data: %s is not a task idea", RefText(ideaRef))
+		}
+		create, err := PromoteIdeaInput(*idea)
+		if err != nil {
+			return err
+		}
+		ref := core.Ref{Kind: KindTask, ID: newID()}
+		if err := t.createRecord(ref, create, actor); err != nil {
+			return err
+		}
+		if err := t.apply(FieldChange{Ref: ref, Op: OpRelate, New: Relation{From: ref, Kind: RelDerivedFrom, To: ideaRef}}); err != nil {
+			return err
+		}
+		if err := t.patch(PatchInput{Ref: ideaRef, Fields: map[string]any{FieldIdeaPromotedAt: t.now.Format(time.RFC3339Nano)}}); err != nil {
+			return err
+		}
+		task, err = s.loadRecord(t.tx, ref)
+		return err
+	})
+	return task, err
+}
+
+// ToggleTaskIdeas toggles each selected task between idea and raw in one
+// transaction. Legacy/refined items only change by explicitly becoming ideas.
+func (s *Store) ToggleTaskIdeas(refs []core.Ref, actor core.Actor) (*ChangeSet, error) {
+	return s.write(actor, "work.idea.mark", "toggle task ideas", 0, false, func(t *txn) error {
+		seen := map[core.Ref]bool{}
+		for _, ref := range refs {
+			if seen[ref] {
+				continue
+			}
+			seen[ref] = true
+			if !IsTaskRef(ref) {
+				return fmt.Errorf("data: %s is not a task", RefText(ref))
+			}
+			rec, err := s.loadRecord(t.tx, ref)
+			if err != nil {
+				return err
+			}
+			readiness := ReadinessIdea
+			if Readiness(*rec) == ReadinessIdea {
+				readiness = ReadinessRaw
+			}
+			if err := t.patch(PatchInput{Ref: ref, Fields: map[string]any{FieldReadiness: readiness, FieldIdeaPromotedAt: nil}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// Ideas returns open concept and task ideas, most recently updated first.
 func (s *Store) Ideas(projectID string) ([]Record, error) {
-	res, err := s.Query(Query{Kind: KindConcept})
+	return s.IdeasWithPromoted(projectID, false)
+}
+
+// IdeasWithPromoted includes retained promoted task ideas when requested.
+func (s *Store) IdeasWithPromoted(projectID string, includePromoted bool) ([]Record, error) {
+	concepts, err := s.Query(Query{Kind: KindConcept})
 	if err != nil {
 		return nil, err
 	}
-	return FilterIdeas(res.Items, projectID), nil
+	tasks, err := s.Query(Query{Kind: KindTask, FilterField: FieldReadiness, Query: ReadinessIdea})
+	if err != nil {
+		return nil, err
+	}
+	var scoped []Record
+	for _, rec := range append(concepts.Items, tasks.Items...) {
+		if !includePromoted && rec.Text(FieldIdeaPromotedAt) != "" {
+			continue
+		}
+		if projectID != "" {
+			project, _ := rec.RefField(FieldIdeaProject)
+			if IsTaskKind(rec.Kind) {
+				project.ID = s.RootProjectID(rec.ID)
+			}
+			if project.ID != projectID {
+				continue
+			}
+		}
+		scoped = append(scoped, rec)
+	}
+	return FilterIdeas(scoped, ""), nil
 }
 
 // FilterIdeas keeps the unarchived ideas of recs (in projectID when it is

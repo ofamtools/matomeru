@@ -93,6 +93,7 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 	)
 	a.Add(mtmNounCommands(g)...)
 	a.Add(mtmSchemaCommands(g)...)
+	a.Add(mtmWorkIdeasCommand(g))
 
 	baseClaims := a.Claims
 	a.Claims = func(rootArgs []string) bool {

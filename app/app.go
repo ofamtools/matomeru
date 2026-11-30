@@ -951,6 +951,7 @@ func (a *App) register() {
 	a.registerCaptures()
 	a.registerReminders()
 	a.registerIdeas()
+	a.registerNeedsMe()
 	a.registerPinnedAgents()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
