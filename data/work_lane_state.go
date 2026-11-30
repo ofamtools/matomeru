@@ -59,3 +59,62 @@ func TaskLaneStates(s *Store, task core.Ref) ([]LaneState, error) {
 	}
 	return out, nil
 }
+
+// TaskLaneStatesFor batches TaskLaneStates for taskIDs. Nil selects all tasks;
+// an empty, non-nil slice selects none. It loads lanes (including their local
+// overrides) once and track/claim relations once, never querying per task or
+// lane. Field links precede track links, with the same ordering, archive
+// semantics and first claimed pane as TaskLaneStates.
+func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, error) {
+	out := make(map[string][]LaneState, len(taskIDs))
+	for _, id := range taskIDs {
+		out[id] = nil
+	}
+	if taskIDs != nil && len(taskIDs) == 0 {
+		return out, nil
+	}
+	lanes, err := s.Query(Query{Kind: KindLane, IncludeArchived: true})
+	if err != nil {
+		return nil, err
+	}
+	rels, err := queryRelations(s.db, "from_kind = ? AND ((kind = ? AND to_kind = ?) OR (kind = ? AND to_kind = ?))",
+		KindLane, RelTrack, KindTask, RelClaim, KindPane)
+	if err != nil {
+		return nil, err
+	}
+	panes := map[string]string{}
+	for _, rel := range rels {
+		if rel.Kind == RelClaim && panes[rel.From.ID] == "" {
+			panes[rel.From.ID] = rel.To.ID
+		}
+	}
+	states := make(map[string]LaneState, len(lanes.Items))
+	seen := map[string]map[string]bool{}
+	add := func(taskID string, state LaneState) {
+		if _, wanted := out[taskID]; taskIDs != nil && !wanted {
+			return
+		}
+		if seen[taskID] == nil {
+			seen[taskID] = map[string]bool{}
+		}
+		if !seen[taskID][state.ID] {
+			seen[taskID][state.ID] = true
+			out[taskID] = append(out[taskID], state)
+		}
+	}
+	for _, lane := range lanes.Items {
+		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), Pane: panes[lane.ID], UpdatedAt: lane.UpdatedAt}
+		states[lane.ID] = state
+		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask && lane.ArchiveStatus == ArchiveActive {
+			add(task.ID, state)
+		}
+	}
+	for _, rel := range rels {
+		if rel.Kind == RelTrack {
+			if state, exists := states[rel.From.ID]; exists {
+				add(rel.To.ID, state)
+			}
+		}
+	}
+	return out, nil
+}

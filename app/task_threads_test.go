@@ -396,6 +396,7 @@ func TestTaskOutlineGutterQueueDispatchAgentPickupAndOptOut(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.Close() })
+	setSettingForTest(t, a, SetWorkMarkGutter, false)
 	enableLegacyPagesForTest(a, SpacePanes)
 	d := NewDriver(a, 120, 36)
 

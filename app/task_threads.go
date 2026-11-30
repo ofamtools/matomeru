@@ -89,6 +89,7 @@ func (a *App) enrichTaskTreeNode(rec data.Record, nd *tree.Node, threads map[str
 		nd.Gutter = "•"
 		nd.GutterTone = "icon.unread"
 	}
+	a.applyWorkMark(rec, nd, a.workMarkLaneStates())
 
 	if a.showNoteIndicatorsEnabled() {
 		if len(notes) > 0 {

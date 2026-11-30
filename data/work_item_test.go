@@ -15,6 +15,7 @@ func TestReadinessGuardsPerValue(t *testing.T) {
 		{ReadinessRaw, ReadinessRaw, false, true, true},
 		{ReadinessProposed, ReadinessProposed, false, true, false},
 		{ReadinessRefined, ReadinessRefined, false, true, false},
+		{"future-value", ReadinessRefined, false, true, false},
 	} {
 		rec := Record{Kind: KindTask, Fields: map[string]any{"workStatus": "todo"}}
 		if tc.stored != "" {
