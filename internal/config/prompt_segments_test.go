@@ -29,6 +29,9 @@ func TestPromptSegmentBuiltIns(t *testing.T) {
 			t.Fatalf("tweak %q names missing profile %q", s.ID, s.ProfileID)
 		}
 	}
+	if segment, _ := cat.Get("queue_orchestration"); segment.ProfileID != DefaultOrchestratorProfileID {
+		t.Fatalf("queue orchestration profile = %q", segment.ProfileID)
+	}
 	all := cat.List("")
 	if all[0].IsTweak() || !all[len(all)-1].IsTweak() {
 		t.Fatal("List must put types before tweaks")

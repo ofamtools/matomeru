@@ -2,6 +2,7 @@ package ext
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -193,5 +194,19 @@ func TestParseManifestDeclarativeCommandsAndStyleRules(t *testing.T) {
 	}
 	if spec.Feedback.Running != "Cleaning {{name}}..." || spec.Feedback.Success != "Freed {{name}}" || spec.Feedback.Failure != "Failed {{name}}" {
 		t.Fatalf("feedback = %+v", spec.Feedback)
+	}
+}
+
+// The decode error's field path carries a prefix on some Go versions
+// ("plain.bindings.keys"); both spellings are covered by the per-binding problems.
+func TestCatalogDecodeProblemsFieldPathSpellings(t *testing.T) {
+	doc := []byte(`{"bindings": [{"keys": "x"}]}`)
+	for _, field := range []string{"bindings.keys", "plain.bindings.keys"} {
+		t.Run(field, func(t *testing.T) {
+			problems := catalogDecodeProblems(doc, &json.UnmarshalTypeError{Field: field})
+			if len(problems) != 1 {
+				t.Fatalf("problems = %v, want exactly the per-binding one", problems)
+			}
+		})
 	}
 }

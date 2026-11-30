@@ -31,18 +31,19 @@ const (
 // Standard agent roles. Role is open vocabulary: any other string is kept as
 // is and reads as a custom role.
 const (
-	RoleOrchestrator = "orchestrator"
-	RoleImplementer  = "implementer"
-	RoleReviewer     = "reviewer"
-	RoleRefiner      = "refiner"
-	RoleResearcher   = "researcher"
-	RoleVerifier     = "verifier"
-	RoleQA           = "qa"
-	RoleCustom       = "custom"
+	RoleOrchestrator      = "orchestrator"
+	RoleArchitectReviewer = "architect-reviewer"
+	RoleImplementer       = "implementer"
+	RoleReviewer          = "reviewer"
+	RoleRefiner           = "refiner"
+	RoleResearcher        = "researcher"
+	RoleVerifier          = "verifier"
+	RoleQA                = "qa"
+	RoleCustom            = "custom"
 )
 
 // Roles lists the standard roles in display order.
-var Roles = []string{RoleOrchestrator, RoleImplementer, RoleReviewer, RoleRefiner, RoleResearcher, RoleVerifier, RoleQA, RoleCustom}
+var Roles = []string{RoleOrchestrator, RoleArchitectReviewer, RoleImplementer, RoleReviewer, RoleRefiner, RoleResearcher, RoleVerifier, RoleQA, RoleCustom}
 
 // Standard reasoning levels. Like Role, the field is open vocabulary.
 const (
@@ -80,29 +81,40 @@ type AgentProfile struct {
 // keyed by ID; a key that names a built-in overlays it, any other key adds a
 // profile.
 type AgentProfileFile struct {
-	Default  string                  `json:"default,omitempty"`
-	Profiles map[string]AgentProfile `json:"profiles,omitempty"`
+	Default    string                  `json:"default,omitempty"`
+	RoleNudges map[string]StepNudge    `json:"roleNudges,omitempty"`
+	Profiles   map[string]AgentProfile `json:"profiles,omitempty"`
 }
 
 // AgentProfileCatalog is the merged view: built-ins overlaid by the user file.
 type AgentProfileCatalog struct {
-	Default  string                  `json:"default,omitempty"`
-	Profiles map[string]AgentProfile `json:"profiles"`
+	Default    string                  `json:"default,omitempty"`
+	RoleNudges map[string]StepNudge    `json:"roleNudges,omitempty"`
+	Profiles   map[string]AgentProfile `json:"profiles"`
 }
 
 // DefaultAgentProfileID is the profile used when nothing else names one.
 const DefaultAgentProfileID = "opus-implementer"
+
+// DefaultOrchestratorProfileID routes orchestration work to Opus.
+const DefaultOrchestratorProfileID = "opus-orchestrator"
 
 // DefaultAgentProfiles returns the built-in profiles of the OFAM
 // multi-provider fleet. Every field can be overridden in agent_profiles.json.
 func DefaultAgentProfiles() map[string]AgentProfile {
 	list := []AgentProfile{
 		{
-			ID: "neon-architect", Name: "Neon architect", Role: RoleOrchestrator,
+			ID: "neon-architect", Name: "Neon architect", Role: RoleArchitectReviewer,
 			Harness: "antigravity", Provider: "antigravity", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You orchestrate: own architecture, interface and API design, owner alignment and synthesis of delegated reports. Delegate implementation, research and refactors to worker profiles.",
-			Tags:         []string{"neon", "architecture", "orchestration"},
+			SystemPrompt: "You own architecture, interface and API design, pre-PR review, owner alignment and synthesis of delegated reports. Delegate implementation via mtm pane spawn and hand off with the neon-handoff skill.",
+			Tags:         []string{"neon", "architecture", "review"},
 			Notes:        "Neon quota is precious: architecture, interface design, pre-PR review and report synthesis only.",
+		},
+		{
+			ID: DefaultOrchestratorProfileID, Name: "Opus orchestrator", Role: RoleOrchestrator,
+			Harness: "claude-opus", Provider: "anthropic", Model: "claude-opus-5-5", ReasoningLevel: ReasoningHigh,
+			SystemPrompt: "You orchestrate: plan and route work, track lanes, review worker reports and coordinate verification. Delegate implementation to worker profiles and architecture and pre-PR review to the architect-reviewer.",
+			Tags:         []string{"orchestration"},
 		},
 		{
 			ID: "fable-implementer", Name: "Fable 5.2 implementer", Role: RoleImplementer,
@@ -163,7 +175,7 @@ func DefaultAgentProfiles() map[string]AgentProfile {
 
 // DefaultAgentProfileCatalog returns the built-in catalog with no overlay.
 func DefaultAgentProfileCatalog() AgentProfileCatalog {
-	return AgentProfileCatalog{Default: DefaultAgentProfileID, Profiles: DefaultAgentProfiles()}
+	return AgentProfileCatalog{Default: DefaultAgentProfileID, Profiles: DefaultAgentProfiles(), RoleNudges: DefaultRoleNudges()}
 }
 
 // MergeAgentProfiles overlays file onto the built-ins. A file entry that
@@ -173,6 +185,9 @@ func MergeAgentProfiles(file AgentProfileFile) AgentProfileCatalog {
 	cat := DefaultAgentProfileCatalog()
 	if file.Default != "" {
 		cat.Default = file.Default
+	}
+	for role, nudge := range file.RoleNudges {
+		cat.RoleNudges[role] = nudge
 	}
 	for key, over := range file.Profiles {
 		id := cmp.Or(strings.TrimSpace(over.ID), strings.TrimSpace(key))
@@ -290,7 +305,7 @@ func LoadAgentProfiles(path string) (AgentProfileCatalog, error) {
 // SaveAgentProfileFile writes the user overlay atomically. BuiltIn is a
 // derived field and is never written.
 func SaveAgentProfileFile(path string, file AgentProfileFile) error {
-	clean := AgentProfileFile{Default: file.Default, Profiles: make(map[string]AgentProfile, len(file.Profiles))}
+	clean := AgentProfileFile{Default: file.Default, RoleNudges: file.RoleNudges, Profiles: make(map[string]AgentProfile, len(file.Profiles))}
 	for k, p := range file.Profiles {
 		p.BuiltIn = false
 		clean.Profiles[k] = p

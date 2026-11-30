@@ -42,6 +42,7 @@ func TestConfigureAgents_CreatePreserveAndIdempotent(t *testing.T) {
 			"TestDomainFilenames",
 			"mtm mcp serve",
 			"ofam-wave-release",
+			"neon-handoff",
 		} {
 			if !strings.Contains(content, want) {
 				t.Errorf("%s missing %q", a.Path, want)
@@ -279,6 +280,7 @@ func TestSyncSkills_IdempotentSharedDirAndRealDirProtection(t *testing.T) {
 		want bool
 	}{
 		{"ofam-wave-release", true},
+		{"neon-handoff", true},
 		{"ofam-custom", true},
 		{"mtm-triage", true},
 		{"matomeru-ops", true},
@@ -375,8 +377,10 @@ func TestSyncSkills_IdempotentSharedDirAndRealDirProtection(t *testing.T) {
 		byTarget[a.Target] = a
 	}
 
-	if got := byTarget["hub/ofam-wave-release"]; got.Status != StatusCreated {
-		t.Errorf("hub/ofam-wave-release = %+v, want created", got)
+	for _, name := range []string{"ofam-wave-release", "neon-handoff"} {
+		if got := byTarget["hub/"+name]; got.Status != StatusCreated {
+			t.Errorf("hub/%s = %+v, want created", name, got)
+		}
 	}
 	if got := byTarget["antigravity"]; got.Status != StatusUnchanged || got.Detail != "shared dir" {
 		t.Errorf("antigravity shared dir = %+v", got)

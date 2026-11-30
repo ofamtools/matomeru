@@ -112,7 +112,7 @@ func TestCodeViewerVimMotionsAndSearchIntegration(t *testing.T) {
 	if st.CursorCol != 5 {
 		t.Fatalf("w -> col %d want 5", st.CursorCol)
 	}
-	d.Keys("e") // end of "Process" col 11
+	execCmd(d, "motion.word.end", nil) // end of "Process" col 11
 	if st.CursorCol != 11 {
 		t.Fatalf("e -> col %d want 11", st.CursorCol)
 	}

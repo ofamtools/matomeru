@@ -78,11 +78,12 @@ type AboutStorageInfo struct {
 
 // AboutExtensionInfo summarizes one discovered extension and its mounted nouns.
 type AboutExtensionInfo struct {
-	Name    string   `json:"name"`
-	Version string   `json:"version,omitempty"`
-	Binary  string   `json:"binary,omitempty"`
-	Status  string   `json:"status,omitempty"`
-	Nouns   []string `json:"nouns,omitempty"`
+	Name          string   `json:"name"`
+	Version       string   `json:"version,omitempty"`
+	Binary        string   `json:"binary,omitempty"`
+	Status        string   `json:"status,omitempty"`
+	Nouns         []string `json:"nouns,omitempty"`
+	CatalogIssues []string `json:"catalogIssues,omitempty"`
 }
 
 // AboutHarnessInfo summarizes one detected or configured agent harness.
@@ -205,7 +206,14 @@ func BuildAboutInfo(store *data.Store, configDir string, client *daemon.Client, 
 // BuildAboutInfo gathers AboutInfo using this App's store, daemon, mounted
 // extension catalogs, config directory, and discovered harnesses.
 func (a *App) BuildAboutInfo() AboutInfo {
-	return buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.ext.extCatalogs)
+	info := buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.ext.extCatalogs)
+	if a.cfg.Settings.Bool(SetExtensionCatalogDiagnostics, true) {
+		for i := range info.Extensions {
+			e := &info.Extensions[i]
+			e.CatalogIssues = slices.Clone(a.ext.catalogIssues[e.Name])
+		}
+	}
+	return info
 }
 
 func buildAboutInfoWithCatalogs(store *data.Store, configDir string, client *daemon.Client, harnesses []harness.Entry, extCatalogs map[string]string) AboutInfo {
@@ -551,20 +559,7 @@ func FormatAboutMarkdown(info AboutInfo) string {
 		b.WriteString("- *(no extensions discovered)*\n\n")
 	} else {
 		for _, e := range info.Extensions {
-			line := fmt.Sprintf("- **%s**", e.Name)
-			if e.Version != "" {
-				line += fmt.Sprintf(" `%s`", e.Version)
-			}
-			if e.Status != "" {
-				line += " · " + e.Status
-			}
-			if e.Binary != "" {
-				line += fmt.Sprintf(" · `%s`", e.Binary)
-			}
-			if len(e.Nouns) > 0 {
-				line += " · nouns: " + strings.Join(e.Nouns, ", ")
-			}
-			b.WriteString(line + "\n")
+			writeAboutExtension(&b, e)
 		}
 		b.WriteString("\n")
 	}
@@ -613,4 +608,26 @@ func (a *App) aboutOpen(s core.State, _ core.Command) core.StepResult {
 	})
 	a.say("about matomeru · j/k scroll · esc/q closes")
 	return core.Next(a.pushModal(s, m))
+}
+
+// writeAboutExtension writes one extension's About line and the catalog rows
+// it rejected.
+func writeAboutExtension(b *strings.Builder, e AboutExtensionInfo) {
+	line := fmt.Sprintf("- **%s**", e.Name)
+	if e.Version != "" {
+		line += fmt.Sprintf(" `%s`", e.Version)
+	}
+	if e.Status != "" {
+		line += " · " + e.Status
+	}
+	if e.Binary != "" {
+		line += fmt.Sprintf(" · `%s`", e.Binary)
+	}
+	if len(e.Nouns) > 0 {
+		line += " · nouns: " + strings.Join(e.Nouns, ", ")
+	}
+	b.WriteString(line + "\n")
+	for _, issue := range e.CatalogIssues {
+		fmt.Fprintf(b, "  - Catalog rejected: %s\n", issue)
+	}
 }

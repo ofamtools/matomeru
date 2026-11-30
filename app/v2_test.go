@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -68,7 +69,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetModalEscapeGuard: "double", SetWrapInputs: true, SetWrapOutline: true, SetOutlineEnterNewline: true, SetOutlineStartCollapsed: true,
 		SetCardBorderStyle: ui.CardBorderSubtle, SetRailEnterMode: RailEnterModeLive,
 		SetSideTermSplit: true, SetInheritProjectTask: true, SetFocusRailOnExit: true, SetFocusRailOnDetach: true,
-		SetExtensionsShowCatalog: true, SetExtensionsGoPrivate: "ofam.dev",
+		SetExtensionsShowCatalog: true, SetExtensionsGoPrivate: "ofam.dev", SetExtensionCatalogDiagnostics: true, SetWebMDAutoRefresh: true,
 		SetFocusHintsStyle: FocusHintsInline, SetFocusHintsDrilldown: false,
 		SetComposerCompact: true, SetComposerWrap: true,
 		SetArchiveAnimation: true, SetArchiveAnimationMs: 2500,
@@ -101,7 +102,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetRemindersTopNavTab: true, SetReminderToasts: true, SetOutlineRescoping: true, SetShowLegacyPanesWorkPages: false,
 		SetProjectsHomeStarredGrid: true, SetProjectsHomeCardMaxHeight: defaultHomeCardMaxHeight, SetPageHydrateRefCards: true, SetBuiltinCustomActions: true, SetFinalViewDimAncestors: true, SetOpenShowInTab: true, SetContextualUndo: true,
 		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
-		SetOutlineCleanSlateProjectPicker: true}
+		SetOutlineCleanSlateProjectPicker: true, SetContextBudgetAlert: true,
+		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}

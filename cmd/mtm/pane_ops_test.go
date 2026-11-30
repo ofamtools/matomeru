@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/oden"
 )
 
 func runMTMCLI(t *testing.T, dbPath string, args ...string) string {
@@ -58,5 +59,56 @@ func TestCLINounSetRelatedPageAndPaneSpawnNoLaunch(t *testing.T) {
 	pagesOut := runMTMCLI(t, dbPath, "page", "list")
 	if !strings.Contains(pagesOut, "[") {
 		t.Fatalf("page list output = %s", pagesOut)
+	}
+}
+
+func TestPaneOnDonePersistentFlag(t *testing.T) {
+	var params []oden.Parameter
+	for _, command := range mtmPaneOpsCommands(globalOpts{}) {
+		if command.Name == "spawn" {
+			params = command.Parameters
+		}
+	}
+	for _, persistent := range []bool{false, true} {
+		args := []string{"--on-done-notify", "orchestrator"}
+		if persistent {
+			args = append(args, "--on-done-persistent")
+		}
+		parsed, err := oden.ParseFlags(args, params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := paneOnDoneFromParams(parsed)
+		if got == nil || got.Persistent != persistent || got.NotifyPane != "orchestrator" {
+			t.Fatalf("callback = %+v, want persistent=%v", got, persistent)
+		}
+	}
+}
+
+// `mtm pane deprecate|undeprecate|rotate` reach the same verbs as MCP.
+func TestCLIPaneDeprecateAndRotate(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "mtm.db")
+	var spawned struct {
+		Pane data.Record `json:"pane"`
+	}
+	out := runMTMCLI(t, dbPath, "pane", "spawn", "--no-launch", "--harness", "claude", "--title", "Long session")
+	if err := json.Unmarshal([]byte(out), &spawned); err != nil {
+		t.Fatalf("unmarshal spawn: %v\n%s", err, out)
+	}
+	old := spawned.Pane.ID
+
+	if out := runMTMCLI(t, dbPath, "pane", "deprecate", old); !strings.Contains(out, `"paneState": "deprecated"`) {
+		t.Fatalf("pane deprecate output = %s", out)
+	}
+	if out := runMTMCLI(t, dbPath, "pane", "undeprecate", old); strings.Contains(out, `"deprecated"`) {
+		t.Fatalf("pane undeprecate output = %s", out)
+	}
+
+	rotated := runMTMCLI(t, dbPath, "pane", "rotate", old, "--harness", "codex", "--no-launch", "--no-refresh")
+	handoff := filepath.Join(filepath.Dir(dbPath), "files", "handoffs", old+".md")
+	for _, want := range []string{`"paneState": "deprecated"`, `"codex"`, `"continues"`, handoff} {
+		if !strings.Contains(rotated, want) {
+			t.Fatalf("pane rotate output lacks %s:\n%s", want, rotated)
+		}
 	}
 }

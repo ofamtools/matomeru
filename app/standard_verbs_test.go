@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -11,6 +12,19 @@ import (
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
 )
+
+func TestActionSpecsHaveHandlers(t *testing.T) {
+	a, _ := demo(t)
+	// Inspect the engine registry without dispatching commands that mutate
+	// records or launch processes. Ochazuke does not expose handler lookup.
+	global := reflect.ValueOf(a.Engine).Elem().FieldByName("global")
+	for _, spec := range a.Engine.Keymap.Commands.List() {
+		handler := global.MapIndex(reflect.ValueOf(spec.ID))
+		if !handler.IsValid() || handler.IsNil() {
+			t.Errorf("action %q has no handler", spec.ID)
+		}
+	}
+}
 
 func execCmd(d *Driver, id string, args map[string]any) {
 	d.Send(core.CommandEvent{Command: core.Command{ID: id, Args: args, Source: "test", Actor: User}})

@@ -593,7 +593,7 @@ func (a *App) register() {
 	a.registerSplitResizeHandlers()
 	for _, id := range []string{"motion.down", "motion.up", "motion.left", "motion.right", "motion.top", "motion.bottom",
 		"motion.half.down", "motion.half.up", "motion.page.down", "motion.page.up", "motion.block.next", "motion.block.prev",
-		"motion.scroll.down", "motion.scroll.up"} {
+		"motion.scroll.down", "motion.scroll.up", "motion.group.next", "motion.group.prev"} {
 		a.handle(id, a.motion)
 	}
 	a.handle(core.CmdFocusNext, func(s core.State, c core.Command) core.StepResult { return core.Next(a.step(s, c.Times())) })
@@ -956,6 +956,7 @@ func (a *App) register() {
 	a.handle(CmdWorkLegend, a.workLegendOpen)
 	a.registerWorkExtras()
 	a.registerPinnedAgents()
+	a.registerPaneRotation()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
 	a.registerCustomActions()

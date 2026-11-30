@@ -110,6 +110,9 @@ type Request struct {
 	RequestID      string         `json:"requestId,omitempty"`
 	Payload        map[string]any `json:"payload,omitempty"`
 	TimeoutMs      int64          `json:"timeoutMs,omitempty"`
+	// Usage is the typed model/context usage the hook adapter read from the
+	// raw payload (agenthook.UsageSnapshot); nil when the event carries none.
+	Usage *data.UsageSnapshot `json:"usage,omitempty"`
 
 	// Resolve approval
 	Decision string `json:"decision,omitempty"`
@@ -160,9 +163,10 @@ type Response struct {
 	// list
 	Panes []PaneInfo `json:"panes,omitempty"`
 
-	// hook_event (approval)
-	Decision string `json:"decision,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	// hook_event (approval or soft invocation reminder)
+	InjectSteps []InvocationStep `json:"injectSteps,omitempty"`
+	Decision    string           `json:"decision,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
 
 	// telemetry
 	Telemetry        map[string]*PaneTelemetry `json:"telemetry,omitempty"`
@@ -235,13 +239,17 @@ type HookEvent struct {
 	RequestID      string         `json:"requestId,omitempty"`
 	Payload        map[string]any `json:"payload,omitempty"`
 	TimeoutMs      int64          `json:"timeoutMs,omitempty"`
+	// Usage is the typed model/context usage the hook adapter read from the
+	// raw payload (agenthook.UsageSnapshot); nil when the event carries none.
+	Usage *data.UsageSnapshot `json:"usage,omitempty"`
 }
 
 // HookEventResult is the daemon's response to a hook_event call.
 type HookEventResult struct {
-	OK       bool   `json:"ok"`
-	Decision string `json:"decision,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	InjectSteps []InvocationStep `json:"injectSteps,omitempty"`
+	OK          bool             `json:"ok"`
+	Decision    string           `json:"decision,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
 }
 
 // SubagentInfo tracks an active subagent reported by hook events.
@@ -278,6 +286,9 @@ type PaneTelemetry struct {
 	// TaskCreate / TaskUpdate hooks, or read from the transcript for harnesses
 	// that only log their plan (Codex update_plan, Antigravity update_steps).
 	Checklist *data.SessionChecklist `json:"checklist,omitempty"`
+	// Usage is the pane's model and context usage: what its hooks report,
+	// completed from its session transcript when they send no tokens.
+	Usage *data.UsageSnapshot `json:"usage,omitempty"`
 }
 
 // PendingApproval is an active PermissionRequest awaiting allow/deny resolution.

@@ -8,7 +8,7 @@ package matomeru_deps_test
 // pre-existing non-UI files above 1,000 lines. Zero exceptions are permitted
 // in app/ or views/, and a file back under 1,000 lines loses its entry.
 var legacyCeilings = map[string]int{
-	"agenthook/adapters.go": 1032,
+	"agenthook/adapters.go": 1013,
 	"data/store.go":         1546,
 	"mcpui/datatools.go":    1195,
 	"mcpui/mcpui.go":        1130,
@@ -148,7 +148,7 @@ var parallelModalChromeCeilings = map[string]int{}
 // cyclomaticCeilings ratchets per-function McCabe cyclomatic complexity (> 12)
 // across app/, views/, and data/. Keys use "relPath:FuncName" or "relPath:(Recv).Method".
 var cyclomaticCeilings = map[string]int{
-	"app/about.go:FormatAboutMarkdown":                                          37,
+	"app/about.go:FormatAboutMarkdown":                                          33,
 	"app/about.go:buildAboutInfoWithCatalogs":                                   61,
 	"app/app.go:(App).register":                                                 41,
 	"app/app.go:New":                                                            23,

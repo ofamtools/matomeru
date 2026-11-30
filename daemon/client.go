@@ -340,14 +340,16 @@ func (c *Client) HookEvent(ctx context.Context, ev HookEvent) (*HookEventResult,
 		RequestID:      ev.RequestID,
 		Payload:        ev.Payload,
 		TimeoutMs:      ev.TimeoutMs,
+		Usage:          ev.Usage,
 	}, timeout)
 	if err != nil {
 		return nil, err
 	}
 	return &HookEventResult{
-		OK:       resp.OK,
-		Decision: resp.Decision,
-		Reason:   resp.Reason,
+		InjectSteps: resp.InjectSteps,
+		OK:          resp.OK,
+		Decision:    resp.Decision,
+		Reason:      resp.Reason,
 	}, nil
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -373,6 +374,8 @@ func (a *App) buildRail() *table.Model {
 		}
 		row.Facts["statusTone"] = baseTone
 		a.decorateRailRow(row, pane)
+		maps.Copy(row.Facts, a.paneAlertFacts(pane))
+		views.ApplyRowToken(row)
 		if !showStateCol {
 			stateIcon := ""
 			if row.CellIcons != nil {

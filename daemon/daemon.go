@@ -84,6 +84,14 @@ type Config struct {
 	TailscaleAccess bool
 	// DetectTailscaleIP overrides DetectTailscaleIP (for tests).
 	DetectTailscaleIP func() net.IP
+	// DisableWebIndexAutoRefresh leaves /md index refresh under manual control.
+	DisableWebIndexAutoRefresh bool
+	// ConfigDir holds settings.json, read for the rolling pane handoff
+	// settings (agent.autoHandoff and friends). Empty uses their defaults.
+	ConfigDir string
+	// PaneHandoffRunner writes pane handoff documents. Nil writes only the
+	// fallback (the previous handoff plus the raw transcript tail).
+	PaneHandoffRunner mcpui.HandoffRunner
 }
 
 type paneMeta struct {
@@ -124,6 +132,11 @@ type Server struct {
 	queueWatch *queueWatcher
 	// titles gives a pane its one automatic title from its first prompt.
 	titles *paneTitleSummarizer
+	// handoffs keeps each agent pane's rolling handoff document current in
+	// the background; nil without a store.
+	handoffs *mcpui.HandoffManager
+	// budget calls handoffs on each pane's budget ok -> warn edge.
+	budget paneBudgetWatch
 
 	subsMu sync.Mutex
 	subs   map[*frameSubscriber]struct{}
@@ -191,6 +204,7 @@ func New(cfg Config) (*Server, error) {
 	srv.titles = newPaneTitleSummarizer(cfg.Store)
 	srv.telemetry.onDone = srv.onAgentEdge
 	if cfg.Store != nil {
+		srv.handoffs = newPaneHandoffs(cfg, clock)
 		srv.callbacks.enrich = srv.enrichAgentDone
 		disp := cfg.QueueDispatcher
 		if disp == nil {
@@ -740,6 +754,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 		s.mu.Unlock()
 		s.telemetry.clearPane(id)
 		s.forgetPaneHooks(id)
+		s.budget.forget(id)
 		s.notifyPaneChanged(id)
 		if err != nil {
 			return Response{OK: false, Error: err.Error()}, false
@@ -782,6 +797,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			RequestID:      req.RequestID,
 			Payload:        req.Payload,
 			TimeoutMs:      req.TimeoutMs,
+			Usage:          req.Usage,
 		}
 		if ev.PaneID == "" {
 			ev.PaneID = req.ID
@@ -799,11 +815,12 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			}, false
 		}
 		s.telemetry.recordEvent(ev, s.clock())
+		s.notePaneBudget(ev.PaneID)
 		if s.cfg.Store != nil {
 			s.indexHookEvent(ev)
 		}
 		s.summarizePaneTitle(ev)
-		return Response{OK: true}, false
+		return Response{OK: true, InjectSteps: s.invocationNudge(ev)}, false
 
 	case OpResolveApproval:
 		if err := s.telemetry.resolveApproval(req.RequestID, req.Decision, req.Reason); err != nil {

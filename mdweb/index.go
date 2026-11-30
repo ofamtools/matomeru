@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -69,6 +70,7 @@ type IndexStore struct {
 	baseDir string
 	sources []IndexSource
 	entries []IndexEntry
+	scanned []scannedFile
 	mdSet   map[string]bool
 	htmlSet map[string]bool
 	byMD    map[string]IndexEntry
@@ -85,6 +87,7 @@ type scannedFile struct {
 	isHTML    bool
 	createdAt time.Time
 	updatedAt time.Time
+	size      int64
 	source    string
 }
 
@@ -259,17 +262,37 @@ func (s *IndexStore) Remove(idOrPath string) (IndexSnapshot, bool, error) {
 func (s *IndexStore) Refresh() (IndexSnapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.refreshLocked(collectAllSourceFiles(s.sources)); err != nil {
+		return IndexSnapshot{}, err
+	}
+	return s.snapshotLocked(), nil
+}
+
+// refreshIfChanged polls the same sources used by manual refresh. File metadata
+// detects adds, edits, and deletes without rereading titles or rewriting the
+// on-disk index on every tick.
+func (s *IndexStore) refreshIfChanged() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.sources) == 0 {
+		return nil
+	}
+	files := collectAllSourceFiles(s.sources)
+	if s.scanned != nil && slices.Equal(s.scanned, files) {
+		return nil
+	}
+	return s.refreshLocked(files)
+}
+
+func (s *IndexStore) refreshLocked(files []scannedFile) error {
 	now := time.Now().UTC()
 	for i := range s.sources {
 		if s.sources[i].Kind != SourceFile {
 			s.sources[i].ScannedAt = now
 		}
 	}
-	s.rebuildLocked()
-	if err := s.saveLocked(); err != nil {
-		return IndexSnapshot{}, err
-	}
-	return s.snapshotLocked(), nil
+	s.rebuildFromFilesLocked(files)
+	return s.saveLocked()
 }
 
 func (s *IndexStore) snapshotLocked() IndexSnapshot {
@@ -299,7 +322,12 @@ func (s *IndexStore) upsertSourceLocked(src IndexSource) {
 }
 
 func (s *IndexStore) rebuildLocked() {
-	s.entries = buildIndexEntries(s.sources)
+	s.rebuildFromFilesLocked(collectAllSourceFiles(s.sources))
+}
+
+func (s *IndexStore) rebuildFromFilesLocked(files []scannedFile) {
+	s.scanned = files
+	s.entries = buildIndexEntries(files)
 	s.reindexLookupsLocked()
 }
 
@@ -343,10 +371,16 @@ func (s *IndexStore) load() {
 	s.reindexLookupsLocked()
 }
 
-func (s *IndexStore) saveLocked() error {
+func (s *IndexStore) saveLocked() (err error) {
 	if s.path == "" {
 		return nil
 	}
+	defer func() {
+		if err != nil {
+			// Retry persistence on the next automatic refresh.
+			s.scanned = nil
+		}
+	}()
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
@@ -440,8 +474,7 @@ func stableID(prefix, value string) string {
 	return prefix + "-" + hex.EncodeToString(sum[:6])
 }
 
-func buildIndexEntries(sources []IndexSource) []IndexEntry {
-	files := collectAllSourceFiles(sources)
+func buildIndexEntries(files []scannedFile) []IndexEntry {
 	byDir := map[string][]scannedFile{}
 	for _, f := range files {
 		byDir[f.dir] = append(byDir[f.dir], f)
@@ -456,7 +489,7 @@ func buildIndexEntries(sources []IndexSource) []IndexEntry {
 
 func collectAllSourceFiles(sources []IndexSource) []scannedFile {
 	seen := map[string]bool{}
-	var out []scannedFile
+	out := []scannedFile{}
 	for _, src := range sources {
 		for _, f := range collectSourceFiles(src) {
 			if !seen[f.absPath] {
@@ -497,6 +530,7 @@ func statScannedFile(absPath, source string) (scannedFile, bool) {
 		isHTML:    isHTMLFile(base),
 		createdAt: fileBirthTime(info),
 		updatedAt: info.ModTime().UTC(),
+		size:      info.Size(),
 		source:    source,
 	}, true
 }

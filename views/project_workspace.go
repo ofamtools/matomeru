@@ -65,6 +65,9 @@ type ProjectNavSection struct {
 	Expandable  bool
 	Expanded    bool
 	Children    []ProjectNavNode
+	// Facts are extra facts of the row; a FactRowToken among them names the
+	// theme token the row is drawn in.
+	Facts map[string]any
 }
 
 // ProjectNavPriorityKeys is the default priority order for top-level Project
@@ -489,7 +492,19 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		props["spans"] = b.spans
 	}
 
-	return ui.ViewNode{
+	facts := map[string]any{
+		"section":       item.Key,
+		"active":        isActive,
+		"count":         item.Count,
+		"unread":        isUnread,
+		"unreadCount":   item.UnreadCount,
+		"sectionUnread": isUnread,
+		"isNavSection":  true,
+		"navExpandable": item.Expandable,
+		"navExpanded":   item.Expanded,
+	}
+	addMissingFacts(facts, item.Facts)
+	row := ui.ViewNode{
 		ID:        ProjectNavPrefix + item.Key,
 		Kind:      ui.KindText,
 		Scope:     ScopeProjectNav,
@@ -498,18 +513,10 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		Tone:      tone,
 		Box:       layout.Constraints{FixedH: 1},
 		Props:     props,
-		Facts: map[string]any{
-			"section":       item.Key,
-			"active":        isActive,
-			"count":         item.Count,
-			"unread":        isUnread,
-			"unreadCount":   item.UnreadCount,
-			"sectionUnread": isUnread,
-			"isNavSection":  true,
-			"navExpandable": item.Expandable,
-			"navExpanded":   item.Expanded,
-		},
+		Facts:     facts,
 	}
+	applyNodeRowToken(&row)
+	return row
 }
 
 func navChildIconTone(child ProjectNavNode, unreadDotOnly bool) string {
@@ -680,7 +687,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 			props["spans"] = b.spans
 		}
 
-		dst = append(dst, ui.ViewNode{
+		row := ui.ViewNode{
 			ID:        ProjectNavNodePrefix + child.Section + "." + child.ID,
 			Kind:      ui.KindText,
 			Scope:     ScopeProjectNav,
@@ -691,10 +698,22 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 			Box:       layout.Constraints{FixedH: 1},
 			Props:     props,
 			Facts:     facts,
-		})
+		}
+		applyNodeRowToken(&row)
+		dst = append(dst, row)
 		if len(child.Children) > 0 {
 			dst = appendProjectNavChildren(dst, child.Children, depth+1, unreadDotOnly)
 		}
 	}
 	return dst
+}
+
+// addMissingFacts copies into facts each of extra's facts that facts does not
+// already hold.
+func addMissingFacts(facts, extra map[string]any) {
+	for k, v := range extra {
+		if _, own := facts[k]; !own {
+			facts[k] = v
+		}
+	}
 }

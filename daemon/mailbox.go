@@ -119,6 +119,9 @@ func (s *Server) onAgentEdge(ev AgentDoneEvent) {
 	}
 	s.queueWatch.publish(ev)
 	s.flushWake(ev.PaneID)
+	// One finished turn: every agent.handoffEveryTurns of them refreshes the
+	// pane's handoff document in the background.
+	s.handoffs.NoteTurn(ev.PaneID)
 }
 
 // handleMailRequest serves OpMailNotify.

@@ -66,12 +66,12 @@ type PaneRuntime interface {
 	Close(ctx context.Context, paneID string) error
 }
 
-// PaneOnDone is a one-shot callback fired the first time a spawned pane
-// emits agent.done: Command gets the event JSON on stdin, Webhook gets it as
-// a POST body. NotifyPane gets a mailbox message on every agent.done,
-// agent.needs_input and agent.blocked of the pane, and a wake notice pasted
-// only once NotifyPane is idle.
+// PaneOnDone fires on the first agent.done, or every completion with Persistent.
+// Command receives event JSON on stdin and Webhook as a POST body. NotifyPane
+// also receives every agent.needs_input and agent.blocked, even after completion,
+// with a wake notice pasted only when the recipient is idle.
 type PaneOnDone struct {
+	Persistent bool              `json:"persistent,omitempty"`
 	Command    []string          `json:"command,omitempty"`
 	Webhook    string            `json:"webhook,omitempty"`
 	Headers    map[string]string `json:"headers,omitempty"`
@@ -85,7 +85,7 @@ func (o *PaneOnDone) Empty() bool {
 }
 
 // PaneCallbackRuntime is an optional PaneRuntime extension that registers a
-// one-shot agent.done callback for a pane.
+// agent.done callback for a pane.
 type PaneCallbackRuntime interface {
 	RegisterOnDone(ctx context.Context, paneID string, onDone PaneOnDone) error
 }
@@ -106,11 +106,18 @@ type PaneTools struct {
 	ResolveLaunch           func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error)
 	ResolveLaunchWithPrompt func(harnessID, mcpURL, paneID, customCmd, prompt string) (PaneLaunchSpec, error)
 	MCPURL                  func(paneID string) string
+	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
+	// CLI give it a summarizer runner.
+	Handoffs *HandoffManager
 }
 
 // NewPaneTools returns pane orchestration tools over store.
 func NewPaneTools(store *data.Store) *PaneTools {
-	return &PaneTools{store: store}
+	p := &PaneTools{store: store}
+	if store != nil {
+		p.Handoffs = NewHandoffManager(store)
+	}
+	return p
 }
 
 // PaneSpawnArgs are the arguments of pane.spawn.
@@ -172,6 +179,8 @@ type PaneSendArgs struct {
 type PaneSendResult struct {
 	PaneID string `json:"paneId"`
 	Sent   int    `json:"sent"`
+	// Notice warns, without blocking the send, that the pane is deprecated.
+	Notice string `json:"notice,omitempty"`
 }
 
 // PaneStatusArgs are the arguments of pane.status.
@@ -203,7 +212,7 @@ type PaneCloseResult struct {
 // ToolSpecs returns the MCP tool schemas for pane orchestration.
 func (p *PaneTools) ToolSpecs() []ToolSpec {
 	by := text("optional agent identifier recorded on the change set")
-	return []ToolSpec{
+	return append([]ToolSpec{
 		{
 			Name:        ToolPaneSpawn,
 			Description: "Create a pane record and spawn a live PTY/agent harness (claude, codex, omp, gemini, zsh, or custom cmd) in the Matomeru daemon, associated with a project/task, lane (via claim relation), and optional directory. Automatically injects MTM_PANE_ID, MTM_TASK_ID, MTM_SOCKET, and MTM_MCP_URL.",
@@ -224,13 +233,14 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 				"noLaunch":  flag("if true, create the pane record and relations without starting a live PTY"),
 				"onDone": props{
 					"type":        "object",
-					"description": "optional one-shot callback fired when this pane first emits agent.done (running/needs_you -> done/idle)",
+					"description": "optional completion callback; one-shot unless persistent is true (running/needs_you -> done/idle)",
 					"properties": props{
 						"command":    props{"type": "array", "items": props{"type": "string"}, "description": "argv to run; the agent.done event JSON arrives on stdin"},
 						"webhook":    text("URL that receives the agent.done event JSON as an HTTP POST body"),
 						"headers":    props{"type": "object", "description": "extra webhook headers; ${VAR} expands from the daemon environment"},
 						"timeoutSec": count("per-attempt timeout in seconds (default 15; one retry on failure)"),
-						"notifyPane": text("pane ID (e.g. the orchestrator's MTM_PANE_ID) that gets a mailbox message on agent.done, agent.needs_input and agent.blocked, plus a wake notice pasted only once it is idle"),
+						"notifyPane": text("pane ID mailed on the first agent.done (every completion with persistent), and every agent.needs_input/agent.blocked; woken only when idle"),
+						"persistent": flag("repeat completion callbacks on every agent.done; default false"),
 					},
 				},
 				"by": by,
@@ -268,7 +278,7 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 				"by":   by,
 			}),
 		},
-	}
+	}, paneLifecycleToolSpecs()...)
 }
 
 // HasTool reports whether name is handled by PaneTools.
@@ -277,7 +287,7 @@ func (p *PaneTools) HasTool(name string) bool {
 	case ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose:
 		return true
 	}
-	return false
+	return isPaneLifecycleTool(name)
 }
 
 // Call dispatches one pane.* tool call.
@@ -317,7 +327,7 @@ func (p *PaneTools) Call(ctx context.Context, actor core.Actor, name string, raw
 		}
 		return p.Close(ctx, actor, args)
 	default:
-		return nil, fmt.Errorf("unknown pane tool %q", name)
+		return p.callLifecycle(ctx, actor, name, raw)
 	}
 }
 
@@ -655,7 +665,7 @@ func (p *PaneTools) Send(ctx context.Context, args PaneSendArgs) (PaneSendResult
 	if err := p.Runtime.Write(ctx, id, []byte(payload)); err != nil {
 		return PaneSendResult{}, err
 	}
-	return PaneSendResult{PaneID: id, Sent: len(payload)}, nil
+	return PaneSendResult{PaneID: id, Sent: len(payload), Notice: p.deprecatedNotice(id)}, nil
 }
 
 // Status returns pane record, live PTY/hook status, linked task, and claiming lanes.

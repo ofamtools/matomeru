@@ -45,8 +45,14 @@ type HarnessConfig struct {
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
 	ModelFlag  string            `json:"modelFlag,omitempty"`
-	Shell      bool              `json:"shell,omitempty"`
-	Disabled   bool              `json:"disabled,omitempty"`
+	// Headless is appended to Command to run the harness once without a
+	// terminal: the prompt arrives on stdin and the answer leaves on stdout.
+	Headless []string `json:"headless,omitempty"`
+	// HeadlessStrip lists Command arguments a headless run drops (see
+	// HeadlessCommand for the pattern forms).
+	HeadlessStrip []string `json:"headlessStrip,omitempty"`
+	Shell         bool     `json:"shell,omitempty"`
+	Disabled      bool     `json:"disabled,omitempty"`
 }
 
 // FileConfig represents ~/.config/matomeru/harnesses.json.
@@ -78,12 +84,15 @@ type Entry struct {
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
 	ModelFlag  string            `json:"modelFlag,omitempty"`
-	Executable string            `json:"executable,omitempty"`
-	Installed  bool              `json:"installed"`
-	Configured bool              `json:"configured"`
-	Custom     bool              `json:"custom,omitempty"`
-	Shell      bool              `json:"shell,omitempty"`
-	Source     string            `json:"source"`
+	Headless   []string          `json:"headless,omitempty"`
+	// HeadlessStrip: see HarnessConfig.
+	HeadlessStrip []string `json:"headlessStrip,omitempty"`
+	Executable    string   `json:"executable,omitempty"`
+	Installed     bool     `json:"installed"`
+	Configured    bool     `json:"configured"`
+	Custom        bool     `json:"custom,omitempty"`
+	Shell         bool     `json:"shell,omitempty"`
+	Source        string   `json:"source"`
 }
 
 // DefaultConfigPath returns ~/.config/matomeru/harnesses.json (honoring
@@ -132,6 +141,9 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Command:    []string{"claude"},
 			PromptMode: PromptModePositional,
 			ModelFlag:  "--model",
+			// Text in, text out: no built-in tools, no MCP servers, no session file.
+			Headless:      []string{"-p", "--tools", "", "--strict-mcp-config", "--no-session-persistence"},
+			HeadlessStrip: []string{"--permission-mode=", "--mcp-config="},
 			HookConfig: map[string]any{
 				"hooks": map[string]any{
 					"UserPromptSubmit":   []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
@@ -154,6 +166,9 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Command:    []string{"codex"},
 			PromptMode: PromptModePositional,
 			ModelFlag:  "--model",
+			// A read-only sandbox, whatever the interactive command allows.
+			Headless:      []string{"exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"},
+			HeadlessStrip: []string{"exec", "--full-auto", "--skip-git-repo-check", "--sandbox=", "-s=", "--ask-for-approval=", "-a="},
 			HookConfig: map[string]any{
 				"command": "mtm-hook codex",
 				"events": []string{
@@ -772,17 +787,19 @@ func ShellJoin(argv []string) string {
 
 func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 	out := HarnessConfig{
-		Name:       id,
-		Label:      base.Label,
-		Command:    slices.Clone(base.Command),
-		HookArgs:   slices.Clone(base.HookArgs),
-		MCPFlag:    slices.Clone(base.MCPFlag),
-		PromptMode: base.PromptMode,
-		PromptFlag: base.PromptFlag,
-		ModelFlag:  cmp.Or(override.ModelFlag, base.ModelFlag),
-		Shell:      base.Shell,
-		Disabled:   base.Disabled,
-		HookConfig: cloneMap(base.HookConfig),
+		Name:          id,
+		Label:         base.Label,
+		Command:       slices.Clone(base.Command),
+		HookArgs:      slices.Clone(base.HookArgs),
+		MCPFlag:       slices.Clone(base.MCPFlag),
+		PromptMode:    base.PromptMode,
+		PromptFlag:    base.PromptFlag,
+		ModelFlag:     cmp.Or(override.ModelFlag, base.ModelFlag),
+		Headless:      slices.Clone(base.Headless),
+		Shell:         base.Shell,
+		HeadlessStrip: slices.Clone(base.HeadlessStrip),
+		Disabled:      base.Disabled,
+		HookConfig:    cloneMap(base.HookConfig),
 	}
 	if len(base.Env) > 0 {
 		out.Env = make(map[string]string, len(base.Env))
@@ -816,6 +833,12 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 	if override.PromptFlag != "" {
 		out.PromptFlag = override.PromptFlag
 	}
+	if len(override.Headless) > 0 {
+		out.Headless = slices.Clone(override.Headless)
+	}
+	if len(override.HeadlessStrip) > 0 {
+		out.HeadlessStrip = slices.Clone(override.HeadlessStrip)
+	}
 	if override.Shell {
 		out.Shell = true
 	}
@@ -830,23 +853,25 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 
 func entryFromConfig(c HarnessConfig, inv InstalledHarness, custom bool, source string) Entry {
 	return Entry{
-		ID:         c.Name,
-		Name:       c.Name,
-		Label:      c.Label,
-		Command:    slices.Clone(c.Command),
-		Env:        maps.Clone(c.Env),
-		HookConfig: cloneMap(c.HookConfig),
-		HookArgs:   slices.Clone(c.HookArgs),
-		MCPFlag:    slices.Clone(c.MCPFlag),
-		PromptMode: c.PromptMode,
-		PromptFlag: c.PromptFlag,
-		ModelFlag:  c.ModelFlag,
-		Executable: inv.Executable,
-		Installed:  inv.Installed,
-		Configured: inv.Configured,
-		Custom:     custom,
-		Shell:      c.Shell,
-		Source:     source,
+		ID:            c.Name,
+		Name:          c.Name,
+		Label:         c.Label,
+		Command:       slices.Clone(c.Command),
+		Env:           maps.Clone(c.Env),
+		HookConfig:    cloneMap(c.HookConfig),
+		HookArgs:      slices.Clone(c.HookArgs),
+		MCPFlag:       slices.Clone(c.MCPFlag),
+		PromptMode:    c.PromptMode,
+		PromptFlag:    c.PromptFlag,
+		ModelFlag:     c.ModelFlag,
+		Headless:      slices.Clone(c.Headless),
+		HeadlessStrip: slices.Clone(c.HeadlessStrip),
+		Executable:    inv.Executable,
+		Installed:     inv.Installed,
+		Configured:    inv.Configured,
+		Custom:        custom,
+		Shell:         c.Shell,
+		Source:        source,
 	}
 }
 
@@ -948,4 +973,18 @@ func stripJSONC(src []byte) []byte {
 		}
 	}
 	return out
+}
+
+// ModelFromCommand returns the model a launch command names with --model,
+// -m or --model=NAME, or "" when it names none.
+func ModelFromCommand(argv []string) string {
+	for i, arg := range argv {
+		if v, ok := strings.CutPrefix(arg, "--model="); ok {
+			return strings.TrimSpace(v)
+		}
+		if (arg == "--model" || arg == "-m") && i+1 < len(argv) {
+			return strings.TrimSpace(argv[i+1])
+		}
+	}
+	return ""
 }

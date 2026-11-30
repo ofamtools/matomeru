@@ -81,14 +81,23 @@ type HookEvent struct {
 	RequestID      string         `json:"requestId,omitempty"`
 	Payload        map[string]any `json:"payload,omitempty"`
 	TimeoutMs      int64          `json:"timeoutMs,omitempty"`
+	// Usage is the typed model/context usage read from the raw payload
+	// before sanitizePayload drops the usage blobs; nil when it holds none.
+	Usage *UsageSnapshot `json:"usage,omitempty"`
 }
 
 // DaemonResponse is the newline-delimited JSON response from the daemon.
 type DaemonResponse struct {
-	OK       bool   `json:"ok"`
-	Error    string `json:"error,omitempty"`
-	Decision string `json:"decision,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	InjectSteps []InvocationStep `json:"injectSteps,omitempty"`
+	OK          bool             `json:"ok"`
+	Error       string           `json:"error,omitempty"`
+	Decision    string           `json:"decision,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
+}
+
+// InvocationStep is a soft context reminder returned by PreInvocation.
+type InvocationStep struct {
+	EphemeralMessage string `json:"ephemeralMessage"`
 }
 
 // DefaultSocketPath returns the default local Matomeru daemon socket path:
@@ -231,6 +240,12 @@ func RunWithEnv(args []string, getenv func(string) string, stdin io.Reader, stdo
 	ev := res.Event
 	ev.Op = "hook_event"
 	ev.PaneID = paneID
+	if profile := strings.TrimSpace(getenv("MTM_AGENT_PROFILE")); profile != "" {
+		if ev.Payload == nil {
+			ev.Payload = map[string]any{}
+		}
+		ev.Payload["profileId"] = profile
+	}
 	if ev.Kind == KindApproval && ev.RequestID == "" {
 		ev.RequestID = newRequestID()
 	}
@@ -260,6 +275,14 @@ func RunWithEnv(args []string, getenv func(string) string, stdin io.Reader, stdo
 			explain("approval %s produced no decision (ok=%v decision=%q)", ev.RequestID, resp.OK, resp.Decision)
 		}
 		return 0
+	}
+
+	if isAntigravity && resp.OK && len(resp.InjectSteps) > 0 && ev.Payload["hookEventName"] == "PreInvocation" {
+		if json.NewEncoder(stdout).Encode(struct {
+			InjectSteps []InvocationStep `json:"injectSteps"`
+		}{resp.InjectSteps}) == nil {
+			emittedStdout = true
+		}
 	}
 
 	explain("sent kind=%s state=%s harness=%s pane=%s", ev.Kind, ev.State, ev.Harness, ev.PaneID)
