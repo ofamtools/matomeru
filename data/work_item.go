@@ -31,6 +31,9 @@ func Readiness(rec Record) string {
 	case ReadinessIdea, ReadinessRaw, ReadinessProposed, ReadinessRefined:
 		return r
 	}
+	if IsIdea(rec) {
+		return ReadinessIdea
+	}
 	return ReadinessRefined
 }
 

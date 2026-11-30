@@ -31,6 +31,17 @@ func TestReadinessGuardsPerValue(t *testing.T) {
 	}
 }
 
+func TestReadinessLegacyIdea(t *testing.T) {
+	for name, f := range map[string]map[string]any{
+		"workStatus": {"workStatus": "idea"},
+		"bool":       {"idea": true},
+	} {
+		if got := Readiness(Record{Kind: KindTask, Fields: f}); got != ReadinessIdea {
+			t.Errorf("%s: Readiness = %q, want %q", name, got, ReadinessIdea)
+		}
+	}
+}
+
 func TestReadinessAndReviewRoundTrip(t *testing.T) {
 	s := openTest(t)
 	task := create(t, s, KindTask, map[string]any{"title": "Brain dump", FieldReadiness: ReadinessRaw})
