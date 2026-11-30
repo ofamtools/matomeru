@@ -19,7 +19,11 @@ func (a *App) AgentCatalogs() agentcfg.AgentCatalogs {
 
 // ComposeDispatch resolves a prompt segment plus tag tweaks over rawPrompt to
 // the profile, instructions and final prompt an agent should be spawned with.
-// Queues, the refiner and subagent role pickers share it.
-func (a *App) ComposeDispatch(segmentID string, tagIDs []string, rawPrompt string) (agentcfg.ComposedDispatch, error) {
-	return a.AgentCatalogs().Compose(segmentID, tagIDs, rawPrompt)
+// A caller with its own defaults can supply an explicit catalog selection.
+func (a *App) ComposeDispatch(segmentID string, tagIDs []string, rawPrompt string, selection ...agentcfg.PromptSelection) (agentcfg.ComposedDispatch, error) {
+	cats := a.AgentCatalogs()
+	if len(selection) > 0 {
+		return cats.ComposeSelected(segmentID, tagIDs, rawPrompt, selection[0])
+	}
+	return cats.Compose(segmentID, tagIDs, rawPrompt)
 }

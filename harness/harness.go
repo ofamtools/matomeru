@@ -44,6 +44,7 @@ type HarnessConfig struct {
 	MCPFlag    []string          `json:"mcpFlag,omitempty"`
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
+	ModelFlag  string            `json:"modelFlag,omitempty"`
 	Shell      bool              `json:"shell,omitempty"`
 	Disabled   bool              `json:"disabled,omitempty"`
 }
@@ -76,6 +77,7 @@ type Entry struct {
 	MCPFlag    []string          `json:"mcpFlag,omitempty"`
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
+	ModelFlag  string            `json:"modelFlag,omitempty"`
 	Executable string            `json:"executable,omitempty"`
 	Installed  bool              `json:"installed"`
 	Configured bool              `json:"configured"`
@@ -107,6 +109,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Label:      "OMP",
 			Command:    []string{"omp"},
 			PromptMode: PromptModePositional,
+			ModelFlag:  "--model",
 			HookConfig: map[string]any{
 				"command": "mtm-hook omp",
 				"events": []string{
@@ -128,6 +131,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Label:      "Claude Code",
 			Command:    []string{"claude"},
 			PromptMode: PromptModePositional,
+			ModelFlag:  "--model",
 			HookConfig: map[string]any{
 				"hooks": map[string]any{
 					"UserPromptSubmit":   []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
@@ -149,6 +153,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Label:      "Codex",
 			Command:    []string{"codex"},
 			PromptMode: PromptModePositional,
+			ModelFlag:  "--model",
 			HookConfig: map[string]any{
 				"command": "mtm-hook codex",
 				"events": []string{
@@ -171,6 +176,7 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Command:    []string{"gemini"},
 			PromptMode: PromptModeFlag,
 			PromptFlag: "-i",
+			ModelFlag:  "--model",
 			HookConfig: map[string]any{
 				"command": "mtm-hook gemini",
 				"events": []string{
@@ -226,12 +232,14 @@ func DefaultConfigs() map[string]HarnessConfig {
 			Command:    []string{"opencode"},
 			PromptMode: PromptModeFlag,
 			PromptFlag: "--prompt",
+			ModelFlag:  "--model",
 		},
 		"pi": {
 			Name:       "pi",
 			Label:      "Pi",
 			Command:    []string{"pi"},
 			PromptMode: PromptModePositional,
+			ModelFlag:  "--model",
 		},
 		"zsh": {
 			Name:       "zsh",
@@ -771,6 +779,7 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 		MCPFlag:    slices.Clone(base.MCPFlag),
 		PromptMode: base.PromptMode,
 		PromptFlag: base.PromptFlag,
+		ModelFlag:  cmp.Or(override.ModelFlag, base.ModelFlag),
 		Shell:      base.Shell,
 		Disabled:   base.Disabled,
 		HookConfig: cloneMap(base.HookConfig),
@@ -831,6 +840,7 @@ func entryFromConfig(c HarnessConfig, inv InstalledHarness, custom bool, source 
 		MCPFlag:    slices.Clone(c.MCPFlag),
 		PromptMode: c.PromptMode,
 		PromptFlag: c.PromptFlag,
+		ModelFlag:  c.ModelFlag,
 		Executable: inv.Executable,
 		Installed:  inv.Installed,
 		Configured: inv.Configured,
