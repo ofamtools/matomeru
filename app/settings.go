@@ -117,6 +117,7 @@ const (
 	SetTheme                           = "ui.theme"
 	SetFilesScanDepth                  = "files.scanDepth"
 	SetFilesDefaultSort                = "files.defaultSort"
+	SetFilesBrowseShowHidden           = "files.browseShowHidden"
 	SetDensity                         = "ui.density"
 	SetBorderStyle                     = "ui.borderStyle"
 	SetShowMetadata                    = "show.metadata"
@@ -442,6 +443,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetShowHideEmptyRelations, true, "collapse empty Show page relation sections behind one focusable toggle row"),
 		{Name: SetFilesScanDepth, Type: core.ParamInt, Default: defaultFilesDepth, Description: "default directory depth for Git repository auto-scan"},
 		enum(SetFilesDefaultSort, string(data.PathSortRecent), "default sort order for Files & Frecency path picker", string(data.PathSortRecent), string(data.PathSortFrequent), string(data.PathSortFrecency), string(data.PathSortName)),
+		flag(SetFilesBrowseShowHidden, false, "show dotfiles in the Files page Browse tab (. toggles them for the session)"),
 		flag(SetTopChromeRedesign, true, "clean top chrome: unnumbered page tabs, system stats + context/mode separator bar, hints above bottom-left bar"),
 		flag(SetHintsNounFirst, true, "sort footer key hints with focused noun/component actions first and shared global actions last"),
 		enum(SetDetachFocusTarget, DetachFocusLeft, "where focus moves on terminal detach (ctrl+a d): one component left (TOC), pane rail, or stay", DetachFocusLeft, DetachFocusRail, DetachFocusStay),

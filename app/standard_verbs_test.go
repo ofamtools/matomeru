@@ -177,8 +177,9 @@ func TestStandardCycleDirectionWrappingAndTargeting(t *testing.T) {
 		}{
 			{map[string]any{"dir": "next"}, views.FilesTabBaseDirs},
 			{map[string]any{"dir": "next"}, views.FilesTabRepos},
+			{map[string]any{"dir": "next"}, views.FilesTabBrowse},
 			{map[string]any{"dir": "next"}, views.FilesTabPaths},
-			{map[string]any{"dir": "prev"}, views.FilesTabRepos},
+			{map[string]any{"dir": "prev"}, views.FilesTabBrowse},
 			{map[string]any{"target": views.FilesListID, "dir": "next"}, views.FilesTabPaths},
 		} {
 			execCmd(d, CmdStandardCycle, tc.args)

@@ -102,7 +102,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetRemindersTopNavTab: true, SetReminderToasts: true, SetOutlineRescoping: true, SetShowLegacyPanesWorkPages: false,
 		SetProjectsHomeStarredGrid: true, SetProjectsHomeCardMaxHeight: defaultHomeCardMaxHeight, SetPageHydrateRefCards: true, SetBuiltinCustomActions: true, SetFinalViewDimAncestors: true, SetOpenShowInTab: true, SetContextualUndo: true,
 		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
-		SetOutlineCleanSlateProjectPicker: true, SetContextBudgetAlert: true,
+		SetOutlineCleanSlateProjectPicker: true, SetContextBudgetAlert: true, SetFilesBrowseShowHidden: false,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
