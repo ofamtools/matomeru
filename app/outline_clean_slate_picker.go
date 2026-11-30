@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -202,4 +203,16 @@ func (a *App) anchorCleanSlate(tm *tree.Model, cs *cleanSlateState, path []strin
 	a.trees.editMeta = &treeEditMeta{kind: kind, returnMode: ModeOutline, treeID: treeID}
 	a.resetOutlineSuggest()
 	a.say("clean slate in %s · type item · enter adds next · esc exits edit", a.title(core.Ref{Kind: kind, ID: target}))
+}
+
+// cleanSlateSyncKey fingerprints everything a clean slate filters by: its
+// roots and, per anchored item, the children it hides. Re-anchoring on the
+// same item after adding to it changes the hidden set but not the roots.
+func cleanSlateSyncKey(cs *cleanSlateState) string {
+	var b strings.Builder
+	b.WriteString(sortedTrueKeys(cs.roots))
+	for _, id := range slices.Sorted(maps.Keys(cs.hiddenChildren)) {
+		b.WriteString("|" + id + ":" + sortedTrueKeys(cs.hiddenChildren[id]))
+	}
+	return b.String()
 }

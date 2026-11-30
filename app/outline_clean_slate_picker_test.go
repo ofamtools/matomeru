@@ -128,6 +128,15 @@ func TestCleanSlateStartsFromNestedProjectPicker(t *testing.T) {
 		t.Fatal("typed item was not saved under the picked project")
 	}
 
+	// Re-picking the same project starts fresh: what was just added is hidden.
+	d.Keys("b")
+	f.pick(t, f.projA.ID)
+	d.Keys("enter")
+	if frame = d.Frame(); !strings.Contains(frame, "Proj Alpha") || strings.Contains(frame, "Fresh idea") {
+		t.Fatalf("re-picking the project should hide the item added before:\n%s", frame)
+	}
+	d.Keys("ctrl+c")
+
 	// b again switches: drill into the project, step back, drill, pick an item.
 	d.Keys("b")
 	f.pick(t, f.projA.ID)
