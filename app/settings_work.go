@@ -1,6 +1,9 @@
 package app
 
 import (
+	"strings"
+
+	"ofam.dev/matomeru/data"
 	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
@@ -21,6 +24,8 @@ const (
 	SetWorkNeedsMeStrip       = "work.needsMeStrip"
 	SetWorkTaskIdeas          = "work.taskIdeas"
 	SetWorkIdeasShowPromoted  = "work.ideasShowPromoted"
+	SetWorkNavLanes           = "work.navLanes"
+	SetWorkShowExtraViews     = "work.showExtraViews"
 	SetRefinerAutoAccept      = agentcfg.RefinerAutoAcceptKey
 	SetRefinerAgentProfile    = agentcfg.RefinerAgentProfileKey
 	SetRefinerPromptSegment   = agentcfg.RefinerPromptSegmentKey
@@ -48,14 +53,18 @@ func workSettingSpecs() []core.ParamSpec {
 		{Name: SetWorkDefaultGrouping, Type: core.ParamString, Enum: WorkGroupings, Default: WorkGroupingDomainFeature, Description: "how the unified Work outline groups items when it opens (domain_feature, project_tree, or queue)"},
 		flag(SetWorkShowExtrasInline, true, "show a work item's lanes, panes and notes inline beneath it in the Work outline"),
 		flag(SetWorkQueueInherited, true, "show the queue an item inherits from its parent as a badge beside the item"),
-		flag(SetWorkUnreviewedDoneDot, true, "mark finished work the owner has not reviewed yet with a dot"),
+		flag(SetWorkUnreviewedDoneDot, true, "mark finished work the owner has not reviewed yet with a ◦ badge"),
 		flag(SetWorkHideFinalStatuses, false, "hide done and cancelled work items from the Work outline by default"),
 		flag(SetWorkNeedsMeStrip, true, "show the what-needs-me strip on Work and Ideas"),
 		flag(SetWorkTaskIdeas, true, "include task ideas alongside concept ideas on Ideas"),
 		flag(SetWorkIdeasShowPromoted, false, "show retained task ideas that have already been promoted"),
-		flag(SetWorkMarkGutter, true, "draw the single-glyph work mark (readiness, running, review, done) in the outline gutter"),
+		flag(SetWorkNavLanes, true, "keep the Lanes entry and its lane rows (unread dots, progress, mark-read, previews) in the Project Portal nav beside the unified Work entry"),
+		flag(SetWorkShowExtraViews, true, "show the Lanes and Threads views in the Work tab strip and the alt+v cycle (off keeps them reachable by alt+4, alt+5 and work.view.set only)"),
+		{Name: SetWorkDefaultCaptureReadiness, Type: core.ParamString, Enum: WorkCaptureReadiness, Default: data.ReadinessRaw, Description: "default readiness stamped on newly captured tasks (raw or refined); legacy empty tasks continue reading as refined"},
+		flag(SetWorkMarkGutter, true, "draw the Work gutter: fixed one-character columns (attention, refinement, pipeline, flags, subtasks) at the left of every outline row"),
+		text(SetWorkGutterColumns, strings.Join(data.WorkGutterColumnNames(), ","), "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks); a column left out is not drawn"),
 		flag(SetWorkMarkBadge, true, "show the work mark as a readable word (raw, idea, proposal, queued, sent, running, needs you, ready) beside each outline row"),
-		flag(SetWorkMarkGutterDedupe, true, "leave the work mark gutter empty when the row's status icon is already the same glyph, so a row never shows the same symbol twice"),
+		flag(SetWorkMarkGutterDedupe, true, "leave the pipeline gutter cell blank when the row's status icon is already the same glyph (a done row's ✓), so a row never shows the same symbol twice; the attention column is never blanked"),
 		flag(SetRefinerAutoAccept, agentcfg.DefaultRefinerAutoAccept, "accept the refiner's proposed items at once instead of waiting for the owner"),
 		flag(agentcfg.RefinerPreviewPromptKey, agentcfg.DefaultRefinerPreviewPrompt, "preview and edit the refiner prompt before sending it"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
@@ -81,6 +90,10 @@ func (a *App) workText(name, def string) string {
 }
 
 func (a *App) unifiedWorkNavEnabled() bool { return a.workFlag(SetUnifiedWorkNav, true) }
+
+func (a *App) workNavLanes() bool { return a.workFlag(SetWorkNavLanes, true) }
+
+func (a *App) workShowExtraViews() bool { return a.workFlag(SetWorkShowExtraViews, true) }
 
 func (a *App) workShowExtrasInline() bool { return a.workFlag(SetWorkShowExtrasInline, true) }
 

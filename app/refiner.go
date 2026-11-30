@@ -6,6 +6,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
+	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/widgets/modal"
 )
@@ -16,12 +17,15 @@ const (
 	refinerDenyKey    = "alt+d"
 	refinerRawKey     = "alt+l"
 	refinerReviewKey  = "alt+r"
+	refinerRunKey     = "R"
 )
 
 func refinerBindings() []core.Binding {
 	var out []core.Binding
 	for _, mode := range []string{ModeNormal, ModeOutline} {
-		proposal := `facts.workMark == "proposal" && facts.archiveStatus == "active"`
+		// The readiness fact, not the summary mark: a queued, running or done
+		// proposal carries another mark and must keep its settle keys.
+		proposal := `facts.readiness == "proposed" && facts.archiveStatus == "active"`
 		raw := "facts.hasOpenProposals"
 		out = append(out,
 			when(bind(mode, data.KindTask, refinerApproveKey, cmdRefinerApprove, "approve proposal"), proposal),
@@ -31,6 +35,13 @@ func refinerBindings() []core.Binding {
 			when(bind(mode, data.KindTask, refinerReviewKey, cmdRefinerReview, "review refinements"), proposal+" || "+raw),
 		)
 	}
+	// The Work section and outline mode hint R in their footers. The task row
+	// carries no hint of its own, so a task table's footer keeps its keys.
+	out = append(out,
+		hidden(when(bind(ModeNormal, data.KindTask, refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkRecordRow)),
+		when(bind(ModeNormal, views.ScopeProjectContent, refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkSection+" && !facts.workExtra"),
+		when(bind(ModeOutline, "", refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkRecordRow),
+	)
 	return append(out, refinerModalBindings()...)
 }
 
@@ -124,10 +135,4 @@ func (a *App) finishRefinerSettlement(s core.State, review *refinerReviewModal, 
 		a.clearActiveVisual(s)
 	}
 	return s
-}
-
-func (a *App) setOutlineCaptureReadiness(fields map[string]any, kind, treeID, title string) {
-	if _, supportsReadiness := a.schema(kind).Field(data.FieldReadiness); supportsReadiness && data.CaptureRawTask(title, a.isCleanSlateActive(kind, treeID)) {
-		fields[data.FieldReadiness] = data.ReadinessRaw
-	}
 }

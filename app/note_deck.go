@@ -66,8 +66,8 @@ func noteDeckSpecs() []core.CommandSpec {
 func noteDeckBindings() []core.Binding {
 	m := ModeNoteDeck
 	return []core.Binding{
-		{Mode: m, Class: core.ClassPrintable, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: m, Class: core.ClassPaste, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: m, Class: core.ClassPrintable, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: m, Class: core.ClassPaste, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}},
 		bind(m, "", "backspace", CmdNoteDeckBack, "erase"),
 		hidden(bind(m, "", "shift+backspace", CmdNoteDeckBack, "erase")),
 		bind(m, "", "enter", CmdNoteDeckNewline, "newline"),

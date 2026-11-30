@@ -237,6 +237,7 @@ func (a *App) createFeaturesSubtaskIdea(activeKey, parentTaskID, title string) (
 		"workStatus": "active",
 	}
 	applyFeatureTargetFields(fields, activeKey)
+	a.stampCaptureReadiness(data.KindTask, fields)
 	rec, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: fields}, User)
 	return rec, err
 }

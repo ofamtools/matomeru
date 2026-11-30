@@ -73,13 +73,16 @@ func workMarkInput(rec data.Record, lanes []data.LaneState) data.WorkMarkInput {
 	}
 }
 
-// applyWorkMark enriches the pure node after schema and note gutter rules.
-// Facts remain truthful even when either visual indicator is disabled.
+// applyWorkMark enriches the pure node after schema and note gutter rules:
+// the summary workMark facts (the highest-priority mark, as before) and the
+// gutter columns, which show every fact side by side. Facts remain truthful
+// even when either visual indicator is disabled.
 func (a *App) applyWorkMark(rec data.Record, nd *tree.Node, lanes map[string][]data.LaneState) {
 	if nd == nil {
 		return
 	}
-	mark := data.DeriveWorkMark(workMarkInput(rec, lanes[rec.ID]))
+	in := workMarkInput(rec, lanes[rec.ID])
+	mark := data.DeriveWorkMark(in)
 	if nd.Facts == nil {
 		nd.Facts = map[string]any{}
 	}
@@ -89,15 +92,7 @@ func (a *App) applyWorkMark(rec data.Record, nd *tree.Node, lanes map[string][]d
 	nd.Facts["workUnreviewedDoneDot"] = a.workUnreviewedDoneDot()
 	nd.Facts["workMarkBadge"] = a.workMarkBadgeEnabled()
 	a.applyRefinerSourceFact(rec, nd)
-	if a.workMarkGutterEnabled() && a.outlineGutterEnabled() {
-		nd.Gutter, nd.GutterTone = mark.Glyph, mark.Tone
-		// The status icon already draws this glyph; a second copy in the
-		// gutter reads as noise ("○ ▾ ○ title"). The gutter column stays, so
-		// titles keep their alignment.
-		if nd.Icon == mark.Glyph && a.workMarkGutterDedupe() {
-			nd.Gutter, nd.GutterTone = "", ""
-		}
-	}
+	a.applyWorkGutter(rec, nd, in)
 	for _, rule := range data.WorkMarkBadgeRules() {
 		if show, err := views.EvalExpr(rule.When, nd.Facts); err == nil && show {
 			nd.Badges = append(nd.Badges, ui.Badge{Text: rule.Text, Tone: rule.Tone})

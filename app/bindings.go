@@ -284,7 +284,9 @@ func bind(mode, scope, seq, command, hint string) core.Binding {
 
 func with(b core.Binding, args map[string]any) core.Binding { b.Args = args; return b }
 func when(b core.Binding, cond string) core.Binding         { b.When = cond; return b }
-func hidden(b core.Binding) core.Binding                    { b.Hidden = true; return b }
+
+// hidden clears the hint: a footer lists only hinted bindings; help lists all.
+func hidden(b core.Binding) core.Binding { b.Hint = ""; return b }
 
 // DefaultBindings returns the default keymap as data. A user's
 // bindings.json is laid over it.
@@ -352,25 +354,25 @@ func DefaultBindings() []core.Binding {
 		hidden(when(bind(n, views.ScopeIndex, "O", CmdOutlineAddAbove, "new item above"), "facts.isTree && !facts.workExtra")),
 		hidden(when(bind(n, views.ScopeIndex, "d", views.CmdArchive, "archive"), "facts.isTree && facts.archiveStatus != \"archived\" && !facts.workGroup && !facts.workExtra")),
 		hidden(when(bind(n, views.ScopeIndex, "d", views.CmdRestore, "restore"), "facts.isTree && facts.archiveStatus == \"archived\" && !facts.workGroup && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, "tab", CmdOutlineIndent, "indent"), "facts.isTree && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, "shift+tab", CmdOutlineOutdent, "outdent"), "facts.isTree && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, ">", CmdOutlineIndent, "indent"), "facts.isTree && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, "<", CmdOutlineOutdent, "outdent"), "facts.isTree && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, "J", CmdOutlineMoveDown, "move down"), "facts.isTree && !facts.workExtra")),
-		hidden(when(bind(n, views.ScopeIndex, "K", CmdOutlineMoveUp, "move up"), "facts.isTree && !facts.workExtra")),
+		hidden(when(bind(n, views.ScopeIndex, "tab", CmdOutlineIndent, "indent"), "facts.isTree && "+whenWorkItemRow)),
+		hidden(when(bind(n, views.ScopeIndex, "shift+tab", CmdOutlineOutdent, "outdent"), "facts.isTree && "+whenWorkItemRow)),
+		hidden(when(bind(n, views.ScopeIndex, ">", CmdOutlineIndent, "indent"), "facts.isTree && "+whenWorkItemRow)),
+		hidden(when(bind(n, views.ScopeIndex, "<", CmdOutlineOutdent, "outdent"), "facts.isTree && "+whenWorkItemRow)),
+		hidden(when(bind(n, views.ScopeIndex, "J", CmdOutlineMoveDown, "move down"), "facts.isTree && "+whenWorkItemRow)),
+		hidden(when(bind(n, views.ScopeIndex, "K", CmdOutlineMoveUp, "move up"), "facts.isTree && "+whenWorkItemRow)),
 		hidden(when(bind(n, views.ScopeIndex, "z a", tree.CmdFoldToggle, "fold/unfold subtree"), "facts.isTree")),
 		hidden(when(bind(n, views.ScopeIndex, "z o", tree.CmdFoldOpen, "unfold subtree"), "facts.isTree")),
 		hidden(when(bind(n, views.ScopeIndex, "z c", tree.CmdFoldClose, "fold subtree"), "facts.isTree")),
 		hidden(when(bind(n, views.ScopeIndex, "z R", tree.CmdFoldOpenAll, "unfold all"), "facts.isTree")),
 		hidden(when(bind(n, views.ScopeIndex, "z M", tree.CmdFoldCloseAll, "fold all"), "facts.isTree")),
-		hidden(when(bind(n, views.ScopeIndex, "=", tree.CmdHoistIn, "hoist subtree"), "facts.isTree && facts.outlineRescoping")),
+		hidden(when(bind(n, views.ScopeIndex, "=", tree.CmdHoistIn, "hoist subtree"), "facts.isTree && facts.outlineRescoping && "+whenWorkItemRow)),
 		hidden(when(bind(n, views.ScopeIndex, "-", tree.CmdHoistOut, "unhoist"), "facts.isTree && facts.hoisted && facts.outlineRescoping")),
 		hidden(when(bind(n, views.ScopeIndex, "esc", tree.CmdHoistOut, "unhoist"), "facts.isTree && !facts.visualActive && !(facts.markedCount > 0) && facts.hoisted")),
 		hidden(when(bind(n, views.ScopeIndex, "esc", CmdOutlineCleanSlateExit, "exit clean slate"), "facts.isTree && !facts.visualActive && !(facts.markedCount > 0) && !facts.hoisted && facts.cleanSlate")),
 		hidden(when(bind(n, views.ScopeIndex, "X", CmdOutlineTriage, "triage outline with agent"), "facts.isTree")),
-		hidden(bind(n, data.KindTask, "w", CmdTaskAgentToggle, "toggle agent queue")),
-		hidden(bind(n, data.KindTask, "g P", CmdTaskPriorityCycle, "cycle task priority")),
-		hidden(bind(n, data.KindTask, "r", CmdTaskNoteReply, "reply with note")),
+		hidden(when(bind(n, data.KindTask, "w", CmdTaskAgentToggle, "toggle agent queue"), whenWorkRecordRow)),
+		hidden(when(bind(n, data.KindTask, "g P", CmdTaskPriorityCycle, "cycle task priority"), whenWorkRecordRow)),
+		hidden(when(bind(n, data.KindTask, "r", CmdTaskNoteReply, "reply with note"), whenWorkRecordRow)),
 		hidden(bind(n, data.KindNote, "r", CmdTaskNoteReply, "reply with note")),
 		hidden(when(bind(n, views.ScopeIndex, "t", CmdTaskThreadToggle, "toggle note thread"), "facts.isTree && !facts.featuresOutline")),
 		hidden(when(bind(n, views.ScopeIndex, "D", CmdTaskQueueDispatch, "dispatch agent queue"), "facts.isTree")),
@@ -413,36 +415,36 @@ func DefaultBindings() []core.Binding {
 		bind(n, all, "ctrl+i", CmdHistoryForward, "jump forward"),
 
 		// Record actions, on whatever record is focused.
-		bind(n, all, "e", views.CmdEdit, "edit"),
-		hidden(bind(n, data.KindTask, "g W", CmdTaskRewrite, "rewrite task")),
+		when(bind(n, all, "e", views.CmdEdit, "edit"), whenWorkRecordRow),
+		hidden(when(bind(n, data.KindTask, "g W", CmdTaskRewrite, "rewrite task"), whenWorkRecordRow)),
 		when(bind(n, views.ScopeIndex, "n", "motion.down", "next match"), "facts.hasFilter"),
 		when(bind(n, views.ScopeIndex, "N", "motion.up", "prev match"), "facts.hasFilter"),
 		when(bind(n, all, "n", "motion.down", "next match"), "facts.hasFilter"),
 		when(bind(n, all, "N", "motion.up", "prev match"), "facts.hasFilter"),
 		when(with(bind(n, all, "n", views.CmdNew, "new task"), map[string]any{"kind": "task"}), "!facts.hasFilter && !facts.hasSearch"),
-		with(bind(n, SpacePanes, "C", views.CmdNew, "new terminal"), map[string]any{
+		when(with(bind(n, SpacePanes, "C", views.CmdNew, "new terminal"), map[string]any{
 			"kind":     data.KindPane,
 			"defaults": map[string]any{"harness": "zsh"},
 			"submit":   true,
-		}),
+		}), "!facts.workSection"),
 		when(with(bind(n, SpacePanes, "n", views.CmdNew, "new agent"), map[string]any{
 			"kind":           data.KindPane,
 			"title":          "New Agent",
 			"excludeChoices": map[string]any{"harness": []string{"zsh"}},
-		}), "!facts.hasFilter && !facts.hasSearch"),
-		when(bind(n, SpacePanes, "t", CmdSiteTOCToggle, "toggle pages"), "layer == nil"),
+		}), "!facts.hasFilter && !facts.hasSearch && !facts.workSection"),
+		when(bind(n, SpacePanes, "t", CmdSiteTOCToggle, "toggle pages"), "layer == nil && !facts.workSection"),
 		when(bind(n, SpaceWork, "n", CmdNewHere, "new"), "!facts.hasFilter && !facts.hasSearch"),
-		bind(n, all, "g m", CmdAssign, "move to a task"),
+		when(bind(n, all, "g m", CmdAssign, "move to a task"), whenWorkRecordRow),
 		when(with(bind(n, all, "N", views.CmdNew, "new note"), map[string]any{"kind": "note"}), "!facts.hasFilter && !facts.hasSearch"),
 		when(bind(n, all, "s", CmdStatusCycle, "cycle status"), "facts.hasStatus"),
-		when(bind(n, all, "m", views.CmdStar, "star"), "facts.starStatus != \"starred\""),
-		when(bind(n, all, "m", views.CmdUnstar, "unstar"), "facts.starStatus == \"starred\""),
-		hidden(when(bind(n, all, "*", views.CmdStar, "star"), "facts.starStatus != \"starred\"")),
-		hidden(when(bind(n, all, "*", views.CmdUnstar, "unstar"), "facts.starStatus == \"starred\"")),
+		when(bind(n, all, "m", views.CmdStar, "star"), "facts.starStatus != \"starred\" && "+whenWorkRecordRow),
+		when(bind(n, all, "m", views.CmdUnstar, "unstar"), "facts.starStatus == \"starred\" && "+whenWorkRecordRow),
+		hidden(when(bind(n, all, "*", views.CmdStar, "star"), "facts.starStatus != \"starred\" && "+whenWorkRecordRow)),
+		hidden(when(bind(n, all, "*", views.CmdUnstar, "unstar"), "facts.starStatus == \"starred\" && "+whenWorkRecordRow)),
 		when(bind(n, all, "a", views.CmdArchive, "archive"), "facts.archiveStatus != \"archived\" && !facts.workGroup && !facts.workExtra"),
 		when(bind(n, all, "a", views.CmdRestore, "restore"), "facts.archiveStatus == \"archived\" && !facts.workGroup && !facts.workExtra"),
-		when(bind(n, all, "Z", views.CmdSnooze, "snooze"), "!facts.snoozed"),
-		when(bind(n, all, "Z", views.CmdUnsnooze, "unsnooze"), "facts.snoozed"),
+		when(bind(n, all, "Z", views.CmdSnooze, "snooze"), "!facts.snoozed && "+whenWorkRecordRow),
+		when(bind(n, all, "Z", views.CmdUnsnooze, "unsnooze"), "facts.snoozed && "+whenWorkRecordRow),
 		bind(n, all, "u", CmdUndo, "undo"),
 		bind(n, all, "U", CmdUndoGlobal, "undo globally"),
 		bind(n, all, "ctrl+r", CmdRedo, "redo"),
@@ -455,7 +457,7 @@ func DefaultBindings() []core.Binding {
 		bind(n, SpaceExtensions, "R", CmdExtRefresh, "look for extensions"),
 		bind(n, data.KindSignal, "R", CmdTriageRule, "rule from this signal"),
 		when(bind(n, SpacePanes, "Y", CmdPaneApprove, "approve"), "facts.hasPendingApproval"),
-		when(bind(n, SpacePanes, "D", CmdPaneDeny, "deny"), "facts.hasPendingApproval"),
+		when(bind(n, SpacePanes, "D", CmdPaneDeny, "deny"), "facts.hasPendingApproval && !facts.workSection"),
 		when(bind(n, data.KindSchedule, "p", CmdSchedulePause, "pause"), "!facts.paused"),
 		when(bind(n, data.KindSchedule, "p", CmdScheduleResume, "resume"), "facts.paused"),
 		bind(n, all, "g R", CmdDaemonReset, "reset daemon"),
@@ -536,8 +538,8 @@ func DefaultBindings() []core.Binding {
 		with(bind(ModeTerminalLeader, all, "V", CmdScratchToggle, "scratch notes"), map[string]any{"role": data.RoleScratchVim}),
 
 		// Filter: typing narrows the list.
-		{Mode: ModeFilter, Class: core.ClassPrintable, Command: CmdFilterInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeFilter, Class: core.ClassPaste, Command: CmdFilterInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeFilter, Class: core.ClassPrintable, Command: CmdFilterInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeFilter, Class: core.ClassPaste, Command: CmdFilterInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeFilter, all, "backspace", CmdFilterBack, "erase"),
 		hidden(bind(ModeFilter, all, "shift+backspace", CmdFilterBack, "erase")),
 		bind(ModeFilter, all, "enter", CmdFilterAccept, "keep"),
@@ -602,8 +604,8 @@ func DefaultBindings() []core.Binding {
 		hidden(bind(ModePicker, all, "q", CmdModalCancel, "close")),
 
 		// Pickers: Filter Insert Mode (typing narrows the picker, esc returns to normal mode).
-		{Mode: ModePickerFilter, Class: core.ClassPrintable, Command: CmdPickerInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModePickerFilter, Class: core.ClassPaste, Command: CmdPickerInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModePickerFilter, Class: core.ClassPrintable, Command: CmdPickerInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModePickerFilter, Class: core.ClassPaste, Command: CmdPickerInsert, Args: map[string]any{"text": "$text"}},
 		when(bind(ModePickerFilter, "yank", "y", CmdYankPrimary, "yank the main value"), "facts.query == \"\""),
 		when(bind(ModePickerFilter, "context", "y", CmdContextYank, "yank context item"), "facts.query == \"\""),
 		when(bind(ModePickerFilter, "context", "a", CmdContextAttach, "attach context item"), "facts.query == \"\""),
@@ -664,8 +666,8 @@ func DefaultBindings() []core.Binding {
 		bind(ModeForm, all, "ctrl+r", CmdRedo, "redo"),
 		with(bind(ModeForm, all, "esc", CmdModalCancel, "close"), map[string]any{"via": "esc"}),
 		hidden(bind(ModeForm, all, "q", CmdModalCancel, "close")),
-		{Mode: ModeFormEdit, Class: core.ClassPrintable, Command: form.CmdInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeFormEdit, Class: core.ClassPaste, Command: form.CmdInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeFormEdit, Class: core.ClassPrintable, Command: form.CmdInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeFormEdit, Class: core.ClassPaste, Command: form.CmdInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeFormEdit, all, "ctrl+s", form.CmdSubmit, "submit"),
 		hidden(bind(ModeFormEdit, all, "ctrl+enter", form.CmdSubmit, "submit")),
 		bind(ModeFormEdit, all, "backspace", form.CmdBackspace, "erase"),
@@ -694,8 +696,8 @@ func DefaultBindings() []core.Binding {
 		bind(ModeBindings, all, "ctrl+r", "bindings.redo", "redo"),
 		with(bind(ModeBindings, all, "esc", CmdModalCancel, "close"), map[string]any{"via": "esc"}),
 		hidden(bind(ModeBindings, all, "q", CmdModalCancel, "close")),
-		{Mode: ModeBindingsFilter, Class: core.ClassPrintable, Command: "bindings.filter.append", Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeBindingsFilter, Class: core.ClassPaste, Command: "bindings.filter.append", Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeBindingsFilter, Class: core.ClassPrintable, Command: "bindings.filter.append", Args: map[string]any{"text": "$text"}},
+		{Mode: ModeBindingsFilter, Class: core.ClassPaste, Command: "bindings.filter.append", Args: map[string]any{"text": "$text"}},
 		bind(ModeBindingsFilter, all, "backspace", "bindings.filter.backspace", "erase"),
 		hidden(bind(ModeBindingsFilter, all, "shift+backspace", "bindings.filter.backspace", "erase")),
 		bind(ModeBindingsFilter, all, "enter", CmdBindingsFilterDone, "keep"),
@@ -711,7 +713,7 @@ func DefaultBindings() []core.Binding {
 		when(bind(ModeBindingsFilter, all, "ctrl+u", "motion.half.up", "half page up"), "facts.filterScrollMotions"),
 		when(bind(ModeBindingsFilter, all, "ctrl+f", "motion.page.down", "page down"), "facts.filterScrollMotions"),
 		when(bind(ModeBindingsFilter, all, "ctrl+b", "motion.page.up", "page up"), "facts.filterScrollMotions"),
-		{Mode: ModeBindingsCapture, Class: core.ClassAny, Command: CmdBindingsCaptureKey, Args: map[string]any{"key": "$key"}, Hidden: true},
+		{Mode: ModeBindingsCapture, Class: core.ClassAny, Command: CmdBindingsCaptureKey, Args: map[string]any{"key": "$key"}},
 		bind(ModeBindingsCapture, all, "enter", CmdBindingsCaptureDone, "set these keys"),
 		bind(ModeBindingsCapture, all, "esc", CmdBindingsCaptureCancel, "cancel"),
 
@@ -774,16 +776,16 @@ func DefaultBindings() []core.Binding {
 		when(with(hidden(bind(ModeOutline, all, "0", core.CmdCountPush, "count")), map[string]any{"digit": 0}), "count != null"),
 		when(bind(ModeOutline, all, "enter", CmdOutlineEditEnd, "edit inline"), "!facts.workExtra"),
 		bind(ModeOutline, all, "E", CmdOutlineJump, "open task"),
-		when(bind(ModeOutline, all, "J", CmdOutlineMoveDown, "move down"), "!facts.workExtra"),
-		when(bind(ModeOutline, all, "K", CmdOutlineMoveUp, "move up"), "!facts.workExtra"),
-		when(bind(ModeOutline, all, ">", CmdOutlineIndent, "indent"), "!facts.workExtra"),
-		when(bind(ModeOutline, all, "<", CmdOutlineOutdent, "outdent"), "!facts.workExtra"),
-		when(bind(ModeOutline, all, "tab", CmdOutlineIndent, "indent"), "!facts.workExtra"),
-		when(bind(ModeOutline, all, "shift+tab", CmdOutlineOutdent, "outdent"), "!facts.workExtra"),
+		when(bind(ModeOutline, all, "J", CmdOutlineMoveDown, "move down"), whenWorkItemRow),
+		when(bind(ModeOutline, all, "K", CmdOutlineMoveUp, "move up"), whenWorkItemRow),
+		when(bind(ModeOutline, all, ">", CmdOutlineIndent, "indent"), whenWorkItemRow),
+		when(bind(ModeOutline, all, "<", CmdOutlineOutdent, "outdent"), whenWorkItemRow),
+		when(bind(ModeOutline, all, "tab", CmdOutlineIndent, "indent"), whenWorkItemRow),
+		when(bind(ModeOutline, all, "shift+tab", CmdOutlineOutdent, "outdent"), whenWorkItemRow),
 		bind(ModeOutline, all, "space", traits.SelectCmdMarkToggle, "mark"),
 		bind(ModeOutline, all, "v", traits.SelectCmdVisualToggle, "visual select"),
 		bind(ModeOutline, all, "V", traits.SelectCmdVisualLine, "visual line"),
-		bind(ModeOutline, all, "s", CmdStatusCycle, "cycle status"),
+		when(bind(ModeOutline, all, "s", CmdStatusCycle, "cycle status"), whenWorkRecordRow),
 		when(bind(ModeOutline, all, "h", tree.CmdFoldOrParent, "fold / parent"), "facts.hlFolds"),
 		when(bind(ModeOutline, all, "l", tree.CmdFoldOrStepIn, "unfold / child"), "facts.hlFolds"),
 		when(bind(ModeOutline, all, "i", CmdOutlineEditStart, "edit inline at start"), "!facts.workExtra"),
@@ -797,13 +799,13 @@ func DefaultBindings() []core.Binding {
 		bind(ModeOutline, all, "z c", tree.CmdFoldClose, "fold subtree"),
 		bind(ModeOutline, all, "z R", tree.CmdFoldOpenAll, "unfold all"),
 		bind(ModeOutline, all, "z M", tree.CmdFoldCloseAll, "fold all"),
-		when(bind(ModeOutline, all, "=", tree.CmdHoistIn, "hoist subtree"), "facts.outlineRescoping"),
+		when(bind(ModeOutline, all, "=", tree.CmdHoistIn, "hoist subtree"), "facts.outlineRescoping && "+whenWorkItemRow),
 		when(bind(ModeOutline, all, "-", tree.CmdHoistOut, "unhoist"), "facts.hoisted && facts.outlineRescoping"),
 		bind(ModeOutline, all, "b", CmdOutlineCleanSlate, "blank outline"),
 		bind(ModeOutline, all, "X", CmdOutlineTriage, "triage outline with agent"),
-		bind(ModeOutline, all, "w", CmdTaskAgentToggle, "toggle agent queue"),
+		when(bind(ModeOutline, all, "w", CmdTaskAgentToggle, "toggle agent queue"), whenWorkRecordRow),
 		bind(ModeOutline, all, "t", CmdTaskThreadToggle, "toggle note thread"),
-		bind(ModeOutline, all, "r", CmdTaskNoteReply, "reply with note"),
+		when(bind(ModeOutline, all, "r", CmdTaskNoteReply, "reply with note"), whenWorkRecordRow),
 		bind(ModeOutline, all, "D", CmdTaskQueueDispatch, "dispatch agent queue"),
 		when(bind(ModeOutline, all, "esc", traits.SelectCmdVisualClear, "clear visual"), "facts.visualActive"),
 		when(bind(ModeOutline, all, "esc", traits.SelectCmdMarkClear, "clear marks"), "!facts.visualActive && facts.markedCount > 0"),
@@ -814,8 +816,8 @@ func DefaultBindings() []core.Binding {
 		bind(ModeOutline, all, "T", CmdModalCancel, "close"),
 
 		// Inline Vim Outline edit mode (i, a, o, O in Outline or 2 Work Tasks Tree).
-		{Mode: ModeOutlineEdit, Class: core.ClassPrintable, Command: CmdOutlineEditInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeOutlineEdit, Class: core.ClassPaste, Command: CmdOutlineEditInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeOutlineEdit, Class: core.ClassPrintable, Command: CmdOutlineEditInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeOutlineEdit, Class: core.ClassPaste, Command: CmdOutlineEditInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeOutlineEdit, all, "backspace", CmdOutlineEditBackspace, "erase"),
 		hidden(bind(ModeOutlineEdit, all, "shift+backspace", CmdOutlineEditBackspace, "erase")),
 		bind(ModeOutlineEdit, all, "tab", CmdOutlineEditIndent, "indent"),
@@ -826,8 +828,8 @@ func DefaultBindings() []core.Binding {
 		bind(ModeOutlineEdit, all, "ctrl+c", CmdOutlineEditCancel, "discard edit"),
 
 		// Command line: !, |, r! with Readline editing, history and ctrl+r register paste.
-		{Mode: ModeCommandLine, Class: core.ClassPrintable, Command: commandline.CmdInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeCommandLine, Class: core.ClassPaste, Command: commandline.CmdInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeCommandLine, Class: core.ClassPrintable, Command: commandline.CmdInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeCommandLine, Class: core.ClassPaste, Command: commandline.CmdInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeCommandLine, all, "enter", commandline.CmdSubmit, "run"),
 		bind(ModeCommandLine, all, "esc", commandline.CmdCancel, "cancel"),
 		bind(ModeCommandLine, all, "ctrl+r", commandline.CmdRegister, "paste register"),
@@ -839,14 +841,14 @@ func DefaultBindings() []core.Binding {
 		hidden(bind(ModeCommandLine, all, "shift+tab", commandline.CmdCompletePrev, "previous completion")),
 
 		// Live terminal hints overlay.
-		{Mode: ModeHints, Class: core.ClassAny, Command: CmdHintsKey, Args: map[string]any{"key": "$key", "text": "$text"}, Hidden: true},
+		{Mode: ModeHints, Class: core.ClassAny, Command: CmdHintsKey, Args: map[string]any{"key": "$key", "text": "$text"}},
 		bind(ModeHints, all, "tab", CmdHintsActionCycle, "cycle hint action"),
 		bind(ModeHints, all, "esc", CmdHintsCancel, "cancel hints"),
 		bind(ModeHints, all, "ctrl+c", CmdHintsCancel, "cancel hints"),
 
 		// Multi-line prompt composer overlay.
-		{Mode: ModeComposer, Class: core.ClassPrintable, Command: CmdComposerInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeComposer, Class: core.ClassPaste, Command: CmdComposerInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeComposer, Class: core.ClassPrintable, Command: CmdComposerInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeComposer, Class: core.ClassPaste, Command: CmdComposerInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeComposer, all, "enter", CmdComposerEnter, "newline / accept"),
 		bind(ModeComposer, all, "esc", CmdComposerCancel, "close & save draft"),
 		bind(ModeComposer, all, "ctrl+s", CmdComposerSubmit, "submit prompt"),
@@ -934,7 +936,7 @@ func DefaultBindings() []core.Binding {
 	out = append(out, remindersBindings()...)
 	out = append(out, outlineScopeBindings()...)
 	out = append(out, customActionsBindings()...)
-	out = append(out, scopeModeBindings()...)
+	out = append(out, append(scopeModeBindings(), workItemBindings()...)...)
 	for _, mode := range []string{ModeComposer, ModeFormEdit, ModeFilter, ModeSearch, ModeCommandLine, ModeOutlineEdit, ModeFeaturesNote, ModeThreadsCompose, ModePickerFilter} {
 		out = append(out, with(bind(mode, all, "alt+h", CmdPaneHints, "paste terminal hint"), map[string]any{"action": HintsActionInsert}))
 	}
@@ -945,7 +947,7 @@ func DefaultBindings() []core.Binding {
 	// (the help overlay lists them).
 	for i, b := range out {
 		if strings.HasPrefix(b.Command, "motion.") || strings.HasPrefix(b.Command, "focus.") || strings.HasPrefix(b.Command, "page.") {
-			out[i].Hidden = true
+			out[i].Hint = ""
 		}
 	}
 	return append(out, chipBindings()...)

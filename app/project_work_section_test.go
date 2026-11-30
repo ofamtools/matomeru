@@ -221,7 +221,7 @@ func TestProjectWorkSectionKeys(t *testing.T) {
 		t.Fatalf("outline opened on %q, want the first item %q", row.ID, child.ID)
 	}
 
-	for _, want := range []string{WorkViewQueue, WorkViewActive, WorkViewOutline} {
+	for _, want := range []string{WorkViewQueue, WorkViewActive, WorkViewLanes, WorkViewThreads, WorkViewOutline} {
 		d.Keys("alt+v")
 		if got := a.workView(proj.ID); got != want {
 			t.Fatalf("alt+v: view %q, want %q (status %q, focus %q)", got, want, a.Status(), a.Focus())

@@ -33,8 +33,8 @@ const (
 // workViewSpec is one view of the Work section. Section is the section whose
 // existing body the view draws. Routes lists the old section keys that land
 // on the view (the first is the key the view falls back to when the unified
-// nav is off). Extra views are reachable by command and old key but are not
-// in the alt+v cycle. ActiveOnly filters the outline to active items.
+// nav is off). Extra views join the tab strip and the alt+v cycle only with
+// work.showExtraViews on; alt+4, alt+5 and work.view.set always reach them. ActiveOnly filters the outline to active items.
 type workViewSpec struct {
 	ID, Label, Section string
 	Routes             []string
@@ -144,6 +144,21 @@ func (a *App) workNavFocusSection(projectID, focusID string) (string, bool) {
 	return section, isNode
 }
 
+// workFocusFacts are the facts the active space carries while focus is
+// inside a Project Portal's Work section or an embedded queue. A binding on
+// an outer scope (the Project tab's x, the Panes space keys) reads only its
+// own and outer facts, so these tell it the key belongs to the content.
+func (a *App) workFocusFacts(s core.State) map[string]any {
+	key := a.activeProjectWorkspaceKey(s)
+	if key == "" {
+		return nil
+	}
+	focus := s.ActiveFrame().FocusID
+	inWork := a.unifiedWorkNavEnabled() && a.projectCtrl().activeSection(key) == projectWorkSection &&
+		focus == lookupWorkView(a.workView(key)).EntryFocus
+	return map[string]any{"workSection": inWork, "queuePageActive": focus == views.QueueListID}
+}
+
 func (a *App) workView(projectID string) string {
 	if a == nil || a.proj == nil {
 		return WorkViewOutline
@@ -196,7 +211,7 @@ func (a *App) invalidateWorkOutline() {
 func workSectionCommandSpecs() []core.CommandSpec {
 	dir := core.ParamSpec{Name: "dir", Type: core.ParamString, Enum: []string{"next", "prev"}, Default: "next", Description: "Cycle direction"}
 	return []core.CommandSpec{
-		{ID: CmdWorkViewCycle, Description: "Cycle the Project Portal Work section's view (outline, queue, active)", Params: []core.ParamSpec{dir}},
+		{ID: CmdWorkViewCycle, Description: "Cycle the Project Portal Work section's view (outline, queue, active, and lanes and threads with work.showExtraViews)", Params: []core.ParamSpec{dir}},
 		{ID: CmdWorkViewSet, Description: "Show one view of the Project Portal Work section (outline, queue, active, lanes, threads)", Params: []core.ParamSpec{
 			{Name: "view", Type: core.ParamString, Enum: workViewIDs(true), Default: WorkViewOutline, Description: "Work view"},
 		}},
@@ -213,17 +228,16 @@ func workSectionCommandSpecs() []core.CommandSpec {
 // ( / ) stay the outline's own view cycle. The Queue view keeps its own b.
 func workSectionBindings() []core.Binding {
 	n := ModeNormal
-	return []core.Binding{
-		when(with(bind(n, views.ScopeProjectContent, "alt+v", CmdWorkViewCycle, "work view"), map[string]any{"dir": "next"}), whenWorkSection),
+	return append(workViewBindings(),
 		when(with(bind(n, views.ScopeProjectContent, "b", CmdWorkGroupingCycle, "group work"), map[string]any{"dir": "next"}), whenWorkSection+" && facts.workGroupable"),
-	}
+	)
 }
 
 func (a *App) registerWorkSection() {
 	a.projectCtrl().work.route = a.routeWorkSection
 	a.handle(CmdWorkViewCycle, func(s core.State, c core.Command) core.StepResult {
 		projectID := a.workCommandProject(s)
-		order := workViewIDs(false)
+		order := workViewIDs(a.workShowExtraViews())
 		cur := a.workView(projectID)
 		if !slices.Contains(order, cur) {
 			cur = order[len(order)-1]

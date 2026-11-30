@@ -3,6 +3,7 @@ package data
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -216,7 +217,11 @@ func (s *Store) ToggleTaskIdeas(refs []core.Ref, actor core.Actor) (*ChangeSet, 
 			if Readiness(*rec) == ReadinessIdea {
 				readiness = ReadinessRaw
 			}
-			if err := t.patch(PatchInput{Ref: ref, Fields: map[string]any{FieldReadiness: readiness, FieldIdeaPromotedAt: nil}}); err != nil {
+			fields := map[string]any{FieldReadiness: readiness, FieldIdeaPromotedAt: nil}
+			if readiness != ReadinessIdea {
+				maps.Copy(fields, clearLegacyIdeaMarkers(*rec))
+			}
+			if err := t.patch(PatchInput{Ref: ref, Fields: fields}); err != nil {
 				return err
 			}
 		}

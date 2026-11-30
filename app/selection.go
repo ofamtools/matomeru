@@ -119,9 +119,20 @@ func (a *App) clearActiveVisual(s core.State) {
 	}
 }
 
+// isVirtualWorkRow reports a row a batch never acts on: an Extras row (a
+// lane, a source or their header) or a group header. An "also here" alias
+// stands for its item and is kept.
+func isVirtualWorkRow(nd tree.Node) bool {
+	return nd.Facts["workExtra"] == true || nd.Facts["workHeader"] == true
+}
+
+// treeRefIndex maps every row to the record it stands for. A virtual row
+// maps to the zero ref, so a selection that spans one skips it.
 func treeRefIndex(nodes []tree.Node, out map[string]core.Ref) {
 	for _, nd := range nodes {
-		if nd.ID != "" && nd.Ref != nil && nd.Ref.ID != "" {
+		if isVirtualWorkRow(nd) {
+			out[nd.ID] = core.Ref{}
+		} else if nd.ID != "" && nd.Ref != nil && nd.Ref.ID != "" {
 			out[nd.ID] = *nd.Ref
 		}
 		if len(nd.Children) > 0 {

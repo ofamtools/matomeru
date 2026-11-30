@@ -513,6 +513,8 @@ func (a *App) captureIntoBucket(item string) error {
 	if err != nil {
 		return err
 	}
-	_, _, err = a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": item, "parent": bucket}}, User)
+	fields := map[string]any{"title": item, "parent": bucket}
+	a.stampCaptureReadiness(data.KindTask, fields)
+	_, _, err = a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: fields}, User)
 	return err
 }

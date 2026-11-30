@@ -41,36 +41,30 @@ var workMarkRules = []workMarkRule{
 		color:       "#e0af68",
 		badge:       "needs you",
 		badgeUnless: `agentStatus == "needs_you"`,
-		match: func(in WorkMarkInput) bool {
-			return in.NeedsYou || slices.Contains(in.LaneStates, "gate_api") ||
-				slices.Contains(in.LaneStates, "pushback") ||
-				(in.WorkStatus == "done" && !in.OwnerReviewed && slices.Contains(in.LaneStates, "review"))
-		},
+		match:       workMarkNeedsYou,
 	},
 	{
 		WorkMark:    WorkMark{Key: "running", Glyph: "●", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
 		color:       "#9ece6a",
 		badge:       "running",
 		badgeUnless: `agentStatus == "working"`,
-		match: func(in WorkMarkInput) bool {
-			return in.AgentWorking || slices.Contains(in.LaneStates, "running")
-		},
+		match:       workMarkRunning,
 	},
 	{
 		WorkMark: WorkMark{Key: "sent", Glyph: "◐", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
 		color:    "#7dcfff",
 		badge:    "sent",
-		match:    func(in WorkMarkInput) bool { return in.Dispatched },
+		match:    workMarkSent,
 	},
 	{
 		WorkMark:    WorkMark{Key: "queued", Glyph: "◎", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
 		color:       "#7aa2f7",
 		badge:       "queued",
 		badgeUnless: `agentStatus == "queued"`,
-		match:       func(in WorkMarkInput) bool { return in.Queued && !workMarkDone(in) },
+		match:       workMarkQueued,
 	},
 	{
-		WorkMark: WorkMark{Key: "done", Glyph: "✓", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; • = unreviewed"},
+		WorkMark: WorkMark{Key: "done", Glyph: "✓", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; ◦ = unreviewed"},
 		color:    "#5e8050",
 		match:    workMarkDone,
 	},
@@ -104,6 +98,20 @@ func workMarkDone(in WorkMarkInput) bool {
 	return in.WorkStatus == "done" || in.WorkStatus == "cancelled"
 }
 
+func workMarkNeedsYou(in WorkMarkInput) bool {
+	return in.NeedsYou || slices.Contains(in.LaneStates, "gate_api") ||
+		slices.Contains(in.LaneStates, "pushback") ||
+		(in.WorkStatus == "done" && !in.OwnerReviewed && slices.Contains(in.LaneStates, "review"))
+}
+
+func workMarkRunning(in WorkMarkInput) bool {
+	return in.AgentWorking || slices.Contains(in.LaneStates, "running")
+}
+
+func workMarkSent(in WorkMarkInput) bool { return in.Dispatched }
+
+func workMarkQueued(in WorkMarkInput) bool { return in.Queued && !workMarkDone(in) }
+
 // DeriveWorkMark returns the first matching mark without reading stored records.
 func DeriveWorkMark(in WorkMarkInput) WorkMark {
 	for _, rule := range workMarkRules {
@@ -134,12 +142,16 @@ func DefaultWorkMarkTheme() map[string]string {
 	return colors
 }
 
+// WorkUnreviewedGlyph marks finished work the owner has not reviewed. It is
+// not the unread-note dot, so a row never shows one glyph with two meanings.
+const WorkUnreviewedGlyph = "◦"
+
 // WorkMarkBadgeRules projects the optional indicators from node facts: the
 // review dot, and one readable word per mark (raw, idea, queued, running...)
 // so a row says what it is without the reader knowing the glyphs. They leave
 // the single work glyph intact and use the same theme vocabulary.
 func WorkMarkBadgeRules() []BadgeRule {
-	rules := []BadgeRule{{When: "workMarkUnreviewed && workUnreviewedDoneDot", Text: "•", Tone: "work.mark.done"}}
+	rules := []BadgeRule{{When: "workMarkUnreviewed && workUnreviewedDoneDot", Text: WorkUnreviewedGlyph, Tone: "work.mark.done"}}
 	for _, rule := range workMarkRules {
 		if rule.badge == "" {
 			continue

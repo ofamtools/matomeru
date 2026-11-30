@@ -30,7 +30,8 @@ func TestWorkMarkGutterSettingAndFacts(t *testing.T) {
 	for _, tc := range []struct {
 		on          bool
 		glyph, tone string
-	}{{true, "◎", "work.mark.queued"}, {false, "◇", "muted"}, {true, "◎", "work.mark.queued"}} {
+		cols        string
+	}{{true, "", "", " ◆◎  "}, {false, "◇", "muted", ""}, {true, "", "", " ◆◎  "}} {
 		setSettingForTest(t, a, SetWorkMarkGutter, tc.on)
 		a.applySettings()
 		a.syncTreeModel(tm, data.KindTask, workTable)
@@ -38,8 +39,11 @@ func TestWorkMarkGutterSettingAndFacts(t *testing.T) {
 			t.Fatalf("nodes = %+v", tm.Nodes)
 		}
 		nd := tm.Nodes[0]
-		if nd.Gutter != tc.glyph || nd.GutterTone != tc.tone {
-			t.Fatalf("on=%v: gutter=%q tone=%q, want %q %q", tc.on, nd.Gutter, nd.GutterTone, tc.glyph, tc.tone)
+		if nd.Gutter != tc.glyph || nd.GutterTone != tc.tone || gutterText(nd) != tc.cols || tm.GutterCols != len([]rune(tc.cols)) {
+			t.Fatalf("on=%v: gutter=%q tone=%q columns=%q (model %d), want %q %q %q", tc.on, nd.Gutter, nd.GutterTone, gutterText(nd), tm.GutterCols, tc.glyph, tc.tone, tc.cols)
+		}
+		if nd.Facts["readiness"] != data.ReadinessRefined || nd.Facts["refinementMark"] != "ready" || nd.Facts["pipelineMark"] != "queued" || nd.Facts["needsAttention"] != false {
+			t.Fatalf("granular facts = %+v", nd.Facts)
 		}
 		if nd.Facts["workMark"] != "queued" || nd.Facts["workMarkLabel"] != "Queued" || nd.Facts["workMarkUnreviewed"] != false {
 			t.Fatalf("work mark facts = %+v", nd.Facts)
@@ -95,10 +99,10 @@ func TestWorkMarkUnreviewedBadgeSetting(t *testing.T) {
 		}
 		nd := tree.Node{}
 		a.applyWorkMark(rec, &nd, nil)
-		if nd.Gutter != "✓" || len(nd.Badges) != tc.wantBadges || nd.Facts["workMarkUnreviewed"] != !tc.reviewed {
+		if gutterText(nd) != " ◆✓  " || len(nd.Badges) != tc.wantBadges || nd.Facts["workMarkUnreviewed"] != !tc.reviewed {
 			t.Fatalf("on=%v reviewed=%v: node = %+v", tc.on, tc.reviewed, nd)
 		}
-		if tc.wantBadges == 1 && nd.Badges[0] != (ui.Badge{Text: "•", Tone: "work.mark.done"}) {
+		if tc.wantBadges == 1 && nd.Badges[0] != (ui.Badge{Text: data.WorkUnreviewedGlyph, Tone: "work.mark.done"}) {
 			t.Fatalf("badge = %+v", nd.Badges)
 		}
 	}
@@ -152,4 +156,14 @@ func TestWorkMarkDefaultThemeAndOverlay(t *testing.T) {
 	if got := a.theme().Tones["work.mark.running"].Fg; got != "#123456" {
 		t.Fatalf("theme overlay color = %s", got)
 	}
+}
+
+// gutterText is a row's gutter columns as drawn while unfolded, one rune per
+// column.
+func gutterText(nd tree.Node) string {
+	out := ""
+	for _, cell := range nd.Gutters {
+		out += cell.Glyph
+	}
+	return out
 }

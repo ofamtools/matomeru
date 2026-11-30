@@ -266,7 +266,7 @@ func projectTabsBindings() []core.Binding {
 
 		bind(n, views.ScopeProjectsDir, "enter", CmdProjectTabOpen, "open project tab"),
 
-		when(bind(n, views.ScopeProjectTab, "x", CmdProjectTabClose, "close tab"), "facts.canCloseTab && !facts.inChildPaneView"),
+		when(bind(n, views.ScopeProjectTab, "x", CmdProjectTabClose, "close tab"), "facts.canCloseTab && !facts.inChildPaneView && !facts.queuePageActive && !facts.workSection"),
 		hidden(when(bind(n, views.ScopeProjectTab, "W", CmdProjectTabClose, "close tab"), "facts.canCloseTab && !facts.inChildPaneView")),
 
 		when(bind(n, views.ScopeProjectContent, "esc", CmdProjectChildPaneClose, "back to panes"), "facts.inChildPaneView && !facts.visualActive && !(facts.markedCount > 0)"),

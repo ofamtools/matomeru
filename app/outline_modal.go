@@ -886,6 +886,7 @@ func (a *App) taskAddRelative(child bool) func(core.State, core.Command) core.St
 		if parentRef != nil {
 			fm.SetValue(parentField, *parentRef)
 		}
+		a.prefillFormCaptureReadiness(kind, fm)
 		fm.Dirty = false
 		if a.cfg != nil && a.cfg.Settings != nil {
 			fm.ShowAllFields = !a.cfg.Settings.Bool(SetFormReactiveFields, true)

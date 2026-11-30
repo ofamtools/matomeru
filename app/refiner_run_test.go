@@ -157,7 +157,7 @@ func TestRefinerRawOutlineCapture(t *testing.T) {
 	for _, tc := range []struct {
 		key, title, want string
 	}{
-		{"o", strings.TrimSpace(strings.Repeat("short ", 30)), data.ReadinessRefined},
+		{"o", strings.TrimSpace(strings.Repeat("short ", 30)), data.ReadinessRaw},
 		{"o", strings.TrimSpace(strings.Repeat("long ", 31)), data.ReadinessRaw},
 		{"b", "Short clean slate capture", data.ReadinessRaw},
 	} {

@@ -3,6 +3,8 @@ package app
 import (
 	"testing"
 
+	"ofam.dev/matomeru/data"
+
 	agentcfg "ofam.dev/matomeru/internal/config"
 )
 
@@ -15,6 +17,8 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
 		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
 		agentcfg.RefinerPreviewPromptKey: agentcfg.DefaultRefinerPreviewPrompt,
+		SetWorkNavLanes:                  true, SetWorkShowExtraViews: true, SetWorkDefaultCaptureReadiness: data.ReadinessRaw,
+		SetWorkGutterColumns: "attention,refinement,pipeline,flags,subtasks",
 	}
 	specs := workSettingSpecs()
 	if len(specs) != len(want) {

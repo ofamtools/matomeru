@@ -21,6 +21,12 @@ func (a *App) refinerRun(s core.State, cmd core.Command) core.StepResult {
 	}
 	projectID := a.defaultCaptureProjectID(s)
 	focus, multi := a.targetRefs(s, cmd)
+	if rec := a.nonRawKeyTarget(cmd, focus, multi); rec != nil {
+		// A key on one task means that task. It is never widened to every
+		// raw item of the project behind the owner's back.
+		a.say("refiner: this task is %s — press g u to mark raw, or run %s from palette to refine all raw in project", data.Readiness(*rec), cmdRefinerRun)
+		return core.Next(s)
+	}
 	refs := a.refinableKeyTarget(cmd, focus, multi)
 	if projectID == "" && len(refs) > 0 {
 		projectID = a.Store.RootTaskID(refs[0].ID)
@@ -48,6 +54,20 @@ func (a *App) failRefinerRun(err error, focus []core.Ref) {
 		}
 	}
 	a.fail("refiner", err)
+}
+
+// nonRawKeyTarget returns the one task a key was pressed on when that task is
+// not raw. It is nil for a selection, a raw task, a row that is no task (a
+// group header) and for every other source.
+func (a *App) nonRawKeyTarget(cmd core.Command, refs []core.Ref, multi bool) *data.Record {
+	if multi || len(refs) != 1 || !strings.HasPrefix(cmd.Source, "key:") || !data.IsTaskRef(refs[0]) {
+		return nil
+	}
+	rec, _ := a.Store.Get(refs[0])
+	if rec == nil || data.CanRefine(*rec) {
+		return nil
+	}
+	return rec
 }
 
 // refinableKeyTarget drops a single key-targeted ref that cannot be refined.

@@ -221,6 +221,7 @@ func (a *App) build(s core.State) ui.ViewNode {
 			}
 			tab := ui.ViewNode{ID: "space." + tb.id, Kind: ui.KindVStack, Scope: tb.id, Title: tabTitle}
 			if i == active {
+				tab.Facts = a.workFocusFacts(s)
 				child := a.spaceForTab(s, tb)
 				if tb.dynamic {
 					inChild := a.activeChildPaneID(s) != "" && a.projectChildPaneViewEnabled()
@@ -486,7 +487,7 @@ func (a *App) compiledBindings() *compiledBindingsIndex {
 			hint:       b.Hint,
 			scope:      b.Scope,
 			mode:       b.Mode,
-			hidden:     b.Hidden || b.Class != "",
+			hidden:     b.Hint == "" || b.Class != "",
 			hasWhen:    hasWhen,
 			cond:       cond,
 		})

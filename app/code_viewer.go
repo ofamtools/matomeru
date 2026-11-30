@@ -173,8 +173,8 @@ func codeViewerBindings() []core.Binding {
 		when(bind(m, all, "esc", CmdCodeBack, "back"), "!facts.visualActive"),
 
 		// Search input mode.
-		{Mode: sm, Class: core.ClassPrintable, Command: CmdCodeSearchInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: sm, Class: core.ClassPaste, Command: CmdCodeSearchInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: sm, Class: core.ClassPrintable, Command: CmdCodeSearchInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: sm, Class: core.ClassPaste, Command: CmdCodeSearchInsert, Args: map[string]any{"text": "$text"}},
 		bind(sm, all, "backspace", CmdCodeSearchBackspace, "erase"),
 		hidden(bind(sm, all, "shift+backspace", CmdCodeSearchBackspace, "erase")),
 		bind(sm, all, "enter", CmdCodeSearchCommit, "search"),
@@ -895,6 +895,7 @@ func (m *codeViewerModal) promoteHunkToTask() modal.Result {
 	if m.taskRef != nil && m.taskRef.ID != "" {
 		fields["parent"] = *m.taskRef
 	}
+	m.a.stampCaptureReadiness(data.KindTask, fields)
 	taskRec, cs, err := m.a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: fields}, User)
 	if err != nil {
 		m.a.fail("promote to task", err)

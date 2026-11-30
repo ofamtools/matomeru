@@ -39,8 +39,11 @@ type needsMeIndex struct {
 	in     NeedsMeInput
 	lanes  map[string][]Record // task id -> lanes working on it
 	claims map[string]string   // lane id -> claimed pane id
-	out    []NeedsMeEntry
-	seen   map[core.Ref]bool
+	// reviewed holds the lanes working on a task the owner already reviewed:
+	// their "review ready" entry is settled by that review.
+	reviewed map[string]bool
+	out      []NeedsMeEntry
+	seen     map[core.Ref]bool
 }
 
 // needsMeSources lists the collectors in the order entries are first added; the
@@ -78,14 +81,19 @@ func orderedByRef(records []Record) []Record {
 
 func newNeedsMeIndex(in NeedsMeInput) *needsMeIndex {
 	in.Tasks, in.Lanes, in.Panes, in.Questions = orderedByRef(in.Tasks), orderedByRef(in.Lanes), orderedByRef(in.Panes), orderedByRef(in.Questions)
-	idx := &needsMeIndex{in: in, lanes: map[string][]Record{}, claims: map[string]string{}, seen: map[core.Ref]bool{}}
+	idx := &needsMeIndex{in: in, lanes: map[string][]Record{}, claims: map[string]string{}, reviewed: map[string]bool{}, seen: map[core.Ref]bool{}}
 	tracked := idx.indexRelations()
+	ownerReviewed := map[string]bool{}
+	for _, task := range in.Tasks {
+		ownerReviewed[task.ID] = IsOwnerReviewed(task)
+	}
 	for _, lane := range in.Lanes {
 		if lane.IsArchived() {
 			continue
 		}
 		for task := range laneTaskIDs(lane, tracked[lane.Ref()]) {
 			idx.lanes[task] = append(idx.lanes[task], lane)
+			idx.reviewed[lane.ID] = idx.reviewed[lane.ID] || ownerReviewed[task]
 		}
 	}
 	return idx
@@ -202,7 +210,11 @@ func (x *needsMeIndex) collectQuestions() {
 
 func (x *needsMeIndex) collectLanes() {
 	for _, lane := range x.in.Lanes {
-		if reason := needsMeLaneReasons[lane.Text("laneStatus")]; reason != "" {
+		status := lane.Text("laneStatus")
+		if status == "review" && x.reviewed[lane.ID] {
+			continue // work.mark_reviewed on its task settles the lane's review too
+		}
+		if reason := needsMeLaneReasons[status]; reason != "" {
 			x.add(lane, reason, KindLane, lane.ID)
 		}
 	}

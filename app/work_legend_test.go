@@ -60,19 +60,46 @@ func TestWorkLegendModalForExternalUser(t *testing.T) {
 	if pm == nil {
 		t.Fatal("work.legend did not open the legend modal")
 	}
-	marks := data.WorkMarkCatalog()
+	entries := a.workLegendEntries()
 	items := pm.Model().Items
-	if len(items) != len(marks) {
-		t.Fatalf("legend rows = %d, catalog entries = %d", len(items), len(marks))
+	if len(items) != len(entries) {
+		t.Fatalf("legend rows = %d, entries = %d", len(items), len(entries))
 	}
-	frame := d.Frame()
-	for i, mark := range marks {
-		if items[i].ID != mark.Key || items[i].Title != mark.Label+" — "+mark.Meaning || len(items[i].Badges) != 1 || items[i].Badges[0].Text != mark.Glyph || items[i].Badges[0].Tone != mark.Tone {
-			t.Errorf("legend row %d = %+v, catalog = %+v", i, items[i], mark)
+	for i, e := range entries {
+		if items[i].ID != e.ID || items[i].Title != e.title() || len(items[i].Badges) != 1 || items[i].Badges[0].Text != e.Glyph || items[i].Badges[0].Tone != e.Tone {
+			t.Errorf("legend row %d = %+v, entry = %+v", i, items[i], e)
 		}
-		if !strings.Contains(frame, mark.Glyph) || !strings.Contains(frame, mark.Meaning) {
-			t.Errorf("rendered legend is missing %s: %s", mark.Key, frame)
+	}
+	// Every gutter column is listed left to right with each of its glyphs,
+	// then the status icons and the row badges.
+	var order []string
+	for _, e := range entries {
+		if len(order) == 0 || order[len(order)-1] != e.Where {
+			order = append(order, e.Where)
 		}
+	}
+	if got, want := strings.Join(order, "|"), "Gutter 1 attention|Gutter 2 refinement|Gutter 3 pipeline|Gutter 4 flags|Gutter 5 subtasks|Status icon|Badge"; got != want {
+		t.Fatalf("legend order = %q, want %q", got, want)
+	}
+	glyphs := map[string]string{}
+	for _, e := range entries {
+		glyphs[e.ID] = e.Glyph
+	}
+	for id, glyph := range map[string]string{
+		"gutter.attention.needs-you": "!", "gutter.attention.unread": "•",
+		"gutter.refinement.idea": "◇", "gutter.refinement.raw": "≈", "gutter.refinement.proposal": "✦", "gutter.refinement.ready": "◆",
+		"gutter.pipeline.running": "●", "gutter.pipeline.sent": "◐", "gutter.pipeline.queued": "◎", "gutter.pipeline.done": "✓",
+		"gutter.flags.starred": "★", "gutter.flags.snoozed": "z", "gutter.flags.archived": "▣",
+		"gutter.subtasks.subtasks": "+",
+		"status.todo":              "○", "status.active": "▶", "status.blocked": "!", "status.done": "✓",
+		"badge.unreviewed": data.WorkUnreviewedGlyph,
+	} {
+		if glyphs[id] != glyph {
+			t.Errorf("legend %s = %q, want %q", id, glyphs[id], glyph)
+		}
+	}
+	if frame := d.Frame(); !strings.Contains(frame, "Gutter 1 attention") || !strings.Contains(frame, "Needs you") {
+		t.Errorf("rendered legend is missing the first gutter column: %s", frame)
 	}
 	d.Keys("q")
 	if a.activePicker(CmdWorkLegend) != nil {

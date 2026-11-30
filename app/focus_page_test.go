@@ -154,7 +154,7 @@ func TestFocusBindingsAndCommandSpecs(t *testing.T) {
 			gZ = append(gZ, b)
 		}
 	}
-	if len(gZ) != 1 || gZ[0].Command != CmdFocusCenterOpen || gZ[0].Scope != "" || gZ[0].Hint != "productivity & focus" {
+	if len(gZ) != 1 || gZ[0].Command != CmdFocusCenterOpen || gZ[0].Scope != "" {
 		t.Fatalf("g Z bindings = %+v, want exactly the Focus & Pomodoro Control Center", gZ)
 	}
 	ids := map[string]bool{}

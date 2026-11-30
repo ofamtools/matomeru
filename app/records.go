@@ -720,6 +720,7 @@ func (a *App) create(s core.State, c core.Command) core.StepResult {
 	for k, v := range defaults {
 		setField(k, v)
 	}
+	a.prefillCaptureReadiness(kind, getField, setField)
 
 	if _, hasCwd := schema.Field("cwd"); hasCwd && getField("cwd") == nil {
 		if dir := a.inferCreateCwd(s, subject, hasSubject, getField("task")); dir != "" {

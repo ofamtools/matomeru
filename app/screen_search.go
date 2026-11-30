@@ -83,8 +83,8 @@ func screenSearchBindings() []core.Binding {
 		when(bind(ModeReader, all, "n", CmdSearchNext, "next search match"), "facts.hasSearch"),
 		when(bind(ModeReader, all, "N", CmdSearchPrev, "prev search match"), "facts.hasSearch"),
 
-		{Mode: ModeSearch, Class: core.ClassPrintable, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: ModeSearch, Class: core.ClassPaste, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: ModeSearch, Class: core.ClassPrintable, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: ModeSearch, Class: core.ClassPaste, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}},
 		bind(ModeSearch, all, "backspace", CmdSearchBackspace, "erase"),
 		hidden(bind(ModeSearch, all, "shift+backspace", CmdSearchBackspace, "erase")),
 		bind(ModeSearch, all, "enter", CmdSearchAccept, "keep search"),

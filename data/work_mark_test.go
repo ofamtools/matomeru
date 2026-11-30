@@ -54,7 +54,7 @@ func TestWorkMarkCatalogAndTheme(t *testing.T) {
 		{Glyph: "●", Key: "running", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
 		{Glyph: "◐", Key: "sent", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
 		{Glyph: "◎", Key: "queued", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
-		{Glyph: "✓", Key: "done", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; • = unreviewed"},
+		{Glyph: "✓", Key: "done", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; ◦ = unreviewed"},
 		{Glyph: "✦", Key: "proposal", Tone: "work.mark.proposal", Label: "Proposal", Meaning: "Refiner proposal"},
 		{Glyph: "≈", Key: "raw", Tone: "work.mark.raw", Label: "Raw", Meaning: "Raw brain-dump"},
 		{Glyph: "◇", Key: "idea", Tone: "work.mark.idea", Label: "Idea", Meaning: "Idea; agents locked out"},

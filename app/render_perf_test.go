@@ -126,7 +126,7 @@ func linearBindingsForReference(a *App, s core.State, chain []core.ContextFrame,
 					hint:       b.Hint,
 					scope:      scope,
 					mode:       mode,
-					hidden:     b.Hidden || b.Class != "",
+					hidden:     b.Hint == "" || b.Class != "",
 				})
 			}
 		}

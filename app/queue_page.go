@@ -479,7 +479,7 @@ func queueBindings() []core.Binding {
 	n, scope := ModeNormal, views.ScopeQueuePage
 	return []core.Binding{
 		bind(n, "", "g q", CmdQueueOpen, "queues & dispatch"),
-		hidden(bind(n, data.KindTask, "g Q", CmdQueueTaskAdd, "add to named queue")),
+		hidden(when(bind(n, data.KindTask, "g Q", CmdQueueTaskAdd, "add to named queue"), whenWorkRecordRow)),
 		bind(n, scope, "tab", cmdQueueTabCycle, "next queue"),
 		bind(n, scope, "]", cmdQueueTabCycle, "next queue"),
 		with(bind(n, scope, "[", cmdQueueTabCycle, "previous queue"), map[string]any{"delta": -1}),
