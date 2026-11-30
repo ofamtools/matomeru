@@ -114,3 +114,9 @@ func DefaultWorkMarkTheme() map[string]string {
 	}
 	return colors
 }
+
+// WorkMarkBadgeRules projects the optional review indicator from node facts.
+// It leaves the single work glyph intact and uses the same theme vocabulary.
+func WorkMarkBadgeRules() []BadgeRule {
+	return []BadgeRule{{When: "workMarkUnreviewed && workUnreviewedDoneDot", Text: "•", Tone: "work.mark.done"}}
+}

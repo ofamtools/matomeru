@@ -589,6 +589,7 @@ func (a *App) theme() ui.Theme {
 	if v, ok := a.cfg.userSettings[SetCardBorderStyle].(string); ok && v != "" {
 		theme.CardBorderStyle = cardBorderStyleValue(v)
 	}
+	theme = withWorkMarkTheme(theme)
 	if len(a.cfg.themeOverlay) > 0 {
 		if t, err := config.LoadTheme(a.cfg.themeOverlay, theme); err == nil {
 			theme = t
@@ -600,6 +601,9 @@ func (a *App) theme() ui.Theme {
 // applySettings makes the settings take effect on what is already open: the
 // theme of the shell and the view built from them.
 func (a *App) applySettings() {
+	if a.trees != nil {
+		clear(a.trees.syncCache)
+	}
 	if a.Shell != nil {
 		theme := a.theme()
 		theme.Version = a.Shell.Theme.Version + 1 // drops the renderer's caches
