@@ -37,7 +37,7 @@ const (
 	defaultFilesDepth    = 3
 )
 
-var filesTabs = [...]string{views.FilesTabPaths, views.FilesTabBaseDirs, views.FilesTabRepos}
+var filesTabs = [...]string{views.FilesTabPaths, views.FilesTabBaseDirs, views.FilesTabRepos, views.FilesTabBrowse}
 var filesSortModes = [...]data.PathSortMode{
 	data.PathSortRecent, data.PathSortFrequent, data.PathSortFrecency, data.PathSortName,
 }
@@ -53,6 +53,7 @@ type filesController struct {
 	paths    []data.PathEntry
 	baseDirs []data.BaseDir
 	repos    []data.DiscoveredRepo
+	browse   filesBrowser
 }
 
 func (a *App) initFiles() {
@@ -127,7 +128,7 @@ func (a *App) refreshFilesPaths() {
 func (a *App) refreshBaseDirs() {
 	f := a.files
 	f.baseDirs, f.repos = f.baseStore.List(), f.baseStore.Repos()
-	if f.tab != views.FilesTabPaths {
+	if f.tab == views.FilesTabBaseDirs || f.tab == views.FilesTabRepos {
 		f.refreshRows()
 	}
 }
@@ -138,6 +139,8 @@ func (f *filesController) refreshRows() {
 		rows = append(rows, table.Row{ID: path, Cells: map[string]any{"path": path}})
 	}
 	switch f.tab {
+	case views.FilesTabBrowse:
+		return
 	case views.FilesTabBaseDirs:
 		for _, base := range f.baseDirs {
 			add(base.Path)
@@ -174,12 +177,14 @@ func (a *App) filesSpace() ui.ViewNode {
 		ActiveTab: f.tab, SortMode: a.filesSortMode(), ScanDepth: a.filesScanDepth(),
 		FilterQuery: f.list.FilterQuery(), SelectedIdx: f.list.SelectedIdx,
 		Entries: f.paths, BaseDirs: f.baseDirs, Repos: f.repos,
+		Browse: a.browseSpec(),
 	}
 	if f.list.IsFiltered() {
 		rows := f.list.Filtered()
 		switch f.tab {
 		case views.FilesTabBaseDirs:
 			spec.BaseDirs = visibleFiles(rows, f.baseDirs, func(base data.BaseDir) string { return base.Path })
+		case views.FilesTabBrowse:
 		case views.FilesTabRepos:
 			spec.Repos = visibleFiles(rows, f.repos, func(repo data.DiscoveredRepo) string { return repo.Path })
 		default:
@@ -204,7 +209,7 @@ func (a *App) recordPathUse(entry pathpicker.DirEntry) {
 }
 
 func filesCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
+	return append([]core.CommandSpec{
 		spec(CmdFilesOpen, "Open Files & Directories"),
 		spec(CmdFilesFrecencyPick, "Pick a path from history and copy it"),
 		{ID: cmdFilesTabCycle, Description: "Switch the Files tab", Params: []core.ParamSpec{
@@ -220,18 +225,18 @@ func filesCommandSpecs() []core.CommandSpec {
 		spec(cmdFilesImport, "Import discovered repositories as projects", "editing"),
 		spec(cmdFilesYank, "Copy the selected file or directory path"),
 		{ID: cmdFrecencySortCycle, Description: "Cycle the path history picker's sort mode", Meta: map[string]any{"internal": true}},
-	}
+	}, filesBrowseCommandSpecs()...)
 }
 
 func filesBindings() []core.Binding {
 	n, scope := ModeNormal, views.ScopeFiles
-	return []core.Binding{
+	return append(filesBrowseBindings(), []core.Binding{
 		bind(n, "", "g d", CmdFilesOpen, "files & directories"),
 		bind(n, "", "g /", CmdFilesFrecencyPick, "path history"),
 		bind(n, scope, "tab", cmdFilesTabCycle, "next files tab"),
 		bind(n, scope, "]", cmdFilesTabCycle, "next files tab"),
 		with(bind(n, scope, "[", cmdFilesTabCycle, "previous files tab"), map[string]any{"delta": -1}),
-		bind(n, scope, "s", cmdFilesSortCycle, "cycle path sort"),
+		when(bind(n, scope, "s", cmdFilesSortCycle, "cycle path sort"), "facts.filesTab != "+fmt.Sprintf("%q", views.FilesTabBrowse)),
 		bind(n, scope, "a", cmdFilesBaseAdd, "add base directory"),
 		when(bind(n, scope, "d", cmdFilesBaseRemove, "remove base directory"), "facts.filesTab == "+fmt.Sprintf("%q", views.FilesTabBaseDirs)+" && facts.hasSelection"),
 		bind(n, scope, "r", cmdFilesScan, "rescan base directories"),
@@ -244,7 +249,7 @@ func filesBindings() []core.Binding {
 		when(with(bind(n, scope, "n", cmdFilesRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
 		when(with(bind(n, scope, "N", cmdFilesRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
 		bind(ModePicker, frecencyPickerID, "s", cmdFrecencySortCycle, "cycle path sort"),
-	}
+	}...)
 }
 
 func (a *App) registerFiles() {
@@ -269,6 +274,7 @@ func (a *App) registerFiles() {
 	a.handle(cmdFilesScan, a.filesScan)
 	a.handle(cmdFilesImport, a.filesImport)
 	a.handle(cmdFilesYank, a.filesYank)
+	a.registerFilesBrowse()
 }
 
 func (a *App) cycleFilesTabDir(s core.State, step int) core.StepResult {
@@ -277,6 +283,9 @@ func (a *App) cycleFilesTabDir(s core.State, step int) core.StepResult {
 	resetTableSelection(f.list)
 	f.list.Rows = nil
 	f.refreshRows()
+	if f.tab == views.FilesTabBrowse {
+		a.browseLoad("")
+	}
 	return core.Next(s)
 }
 

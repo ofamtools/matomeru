@@ -98,7 +98,7 @@ func TestFilesViewTabs(t *testing.T) {
 			if activeLabel != tc.activeLabel || strings.TrimSpace(sortPill) != "Sort: Frecency" {
 				t.Fatalf("active tab = %q and sort pill = %q", activeLabel, sortPill)
 			}
-			rendered := frame(t, root, FilesListID, 80, 12)
+			rendered := frame(t, root, FilesListID, 96, 12)
 			for _, label := range append([]string{
 				"[Paths (2)]", "[Base Dirs (1)]", "[Git Repos (1)]", "Sort: Frecency", "Scan depth: 3",
 			}, tc.visible...) {
@@ -120,7 +120,7 @@ func TestFilesViewWithoutSelection(t *testing.T) {
 	if list := root.Find(FilesListID); list == nil || !list.Focusable || list.Filter == nil {
 		t.Fatalf("empty list lost focus or filter: %+v", list)
 	}
-	rendered := frame(t, root, FilesListID, 80, 12)
+	rendered := frame(t, root, FilesListID, 96, 12)
 	for _, label := range []string{"/missing", "No paths match the filter.", "Sort: Recent"} {
 		if !strings.Contains(rendered, label) {
 			t.Errorf("expected %q in filtered frame:\n%s", label, rendered)

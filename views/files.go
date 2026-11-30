@@ -29,6 +29,7 @@ type FilesViewSpec struct {
 	Entries     []data.PathEntry
 	BaseDirs    []data.BaseDir
 	Repos       []data.DiscoveredRepo
+	Browse      BrowseViewSpec
 	SelectedIdx int
 }
 
@@ -40,7 +41,7 @@ func FilesView(spec FilesViewSpec) ui.ViewNode {
 // FilesViewAt presents the files at a fixed reference time without reading or mutating their sources.
 func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 	switch spec.ActiveTab {
-	case FilesTabBaseDirs, FilesTabRepos:
+	case FilesTabBaseDirs, FilesTabRepos, FilesTabBrowse:
 	default:
 		spec.ActiveTab = FilesTabPaths
 	}
@@ -49,10 +50,7 @@ func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 	}
 
 	columns, entries, emptyText := filesRows(spec, now)
-	rows := make([][]any, len(entries))
-	for i, entry := range entries {
-		rows[i] = entry.cells
-	}
+	rows := filesTableRows(entries)
 	filtering := strings.TrimSpace(spec.FilterQuery) != ""
 	facts := map[string]any{
 		"filesTab":      spec.ActiveTab,
@@ -61,8 +59,12 @@ func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 		"hasSelection":  false,
 		"selectedPath":  "",
 		"selectedIsDir": false,
-		"count":         len(rows),
+		"count":         len(entries),
 		"hasFilter":     filtering,
+	}
+	if spec.ActiveTab == FilesTabBrowse {
+		browseFacts(spec.Browse, facts)
+		facts["sortMode"] = string(spec.Browse.Listing.Sort)
 	}
 
 	selected := -1
@@ -83,10 +85,10 @@ func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 			"columns":   columns,
 			"rows":      rows,
 			"selected":  selected,
-			"scrollKey": spec.ActiveTab,
+			"scrollKey": filesScrollKey(spec),
 		},
 	}
-	if len(rows) == 0 {
+	if len(entries) == 0 {
 		if filtering {
 			emptyText = "No paths match the filter."
 		}
@@ -96,6 +98,9 @@ func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 	}
 
 	children := []ui.ViewNode{filesHeader(spec)}
+	if spec.ActiveTab == FilesTabBrowse {
+		children = append(children, browseBar(spec.Browse))
+	}
 	if filtering {
 		children = append(children, fixed(text("files.filter", " /"+spec.FilterQuery, "accent"), 1))
 	}
@@ -143,17 +148,24 @@ func filesHeader(spec FilesViewSpec) ui.ViewNode {
 		{FilesTabPaths, "Paths", len(spec.Entries)},
 		{FilesTabBaseDirs, "Base Dirs", len(spec.BaseDirs)},
 		{FilesTabRepos, "Git Repos", len(spec.Repos)},
+		{FilesTabBrowse, "Browse", -1},
 	} {
 		tone := "muted"
 		if tab.id == spec.ActiveTab {
 			tone = "selected"
 		}
 		write(" ", "")
+		if tab.count < 0 {
+			write("["+tab.label+"]", tone)
+			continue
+		}
 		write(fmt.Sprintf("[%s (%d)]", tab.label, tab.count), tone)
 	}
-	write("  ", "")
-	write(" Sort: "+FilesSortLabel(spec.SortMode)+" ", "badge.accent")
-	write(fmt.Sprintf("  Scan depth: %d", spec.ScanDepth), "muted")
+	if spec.ActiveTab != FilesTabBrowse {
+		write("  ", "")
+		write(" Sort: "+FilesSortLabel(spec.SortMode)+" ", "badge.accent")
+		write(fmt.Sprintf("  Scan depth: %d", spec.ScanDepth), "muted")
+	}
 	return fixed(ui.ViewNode{
 		ID:    "files.header",
 		Kind:  ui.KindText,
@@ -165,23 +177,51 @@ type filesRow struct {
 	path  string
 	isDir bool
 	cells []any
+	rich  *ui.TableRowSpec
+}
+
+// filesTableRows gives the table plain cell rows, or styled rows when the
+// tab's presenter styled them.
+func filesTableRows(entries []filesRow) any {
+	if len(entries) > 0 && entries[0].rich != nil {
+		rich := make([]ui.TableRowSpec, len(entries))
+		for i, entry := range entries {
+			rich[i] = *entry.rich
+		}
+		return rich
+	}
+	plain := make([][]any, len(entries))
+	for i, entry := range entries {
+		plain[i] = entry.cells
+	}
+	return plain
+}
+
+// filesScrollKey keeps one scroll position per tab, and per directory in Browse.
+func filesScrollKey(spec FilesViewSpec) string {
+	if spec.ActiveTab == FilesTabBrowse {
+		return FilesTabBrowse + ":" + spec.Browse.Listing.Dir
+	}
+	return spec.ActiveTab
 }
 
 func filesRows(spec FilesViewSpec, now time.Time) (columns []any, rows []filesRow, emptyText string) {
 	switch spec.ActiveTab {
+	case FilesTabBrowse:
+		return browseColumns, browseRows(spec.Browse, now), browseEmptyText(spec.Browse.Listing)
 	case FilesTabBaseDirs:
 		for _, dir := range spec.BaseDirs {
-			rows = append(rows, filesRow{dir.Path, true, []any{dir.Path, dir.MaxDepth, dir.RepoCount}})
+			rows = append(rows, filesRow{path: dir.Path, isDir: true, cells: []any{dir.Path, dir.MaxDepth, dir.RepoCount}})
 		}
 		return []any{"Base Dir", "Depth", "Repos"}, rows, "No base directories."
 	case FilesTabRepos:
 		for _, repo := range spec.Repos {
-			rows = append(rows, filesRow{repo.Path, true, []any{repo.Name, repo.Path, repo.BaseDir, repo.Depth}})
+			rows = append(rows, filesRow{path: repo.Path, isDir: true, cells: []any{repo.Name, repo.Path, repo.BaseDir, repo.Depth}})
 		}
 		return []any{"Repository", "Path", "Base Dir", "Depth"}, rows, "No Git repositories discovered."
 	default:
 		for _, entry := range spec.Entries {
-			rows = append(rows, filesRow{entry.Path, entry.IsDir, []any{entry.Path, filesAge(now, entry.LastUsedAt), entry.Count}})
+			rows = append(rows, filesRow{path: entry.Path, isDir: entry.IsDir, cells: []any{entry.Path, filesAge(now, entry.LastUsedAt), entry.Count}})
 		}
 		return []any{"Path", "Last Used", "Uses"}, rows, "No paths used yet."
 	}
