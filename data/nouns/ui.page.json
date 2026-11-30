@@ -26,9 +26,11 @@
         "response",
         "custom",
         "outline",
-        "signals"
+        "signals",
+        "app",
+        "pane"
       ],
-      "description": "what the page is for"
+      "description": "what the page is for; app is a built-in standard page, pane a page an agent pane made, custom a user or MCP page"
     },
     {
       "name": "pinned",
