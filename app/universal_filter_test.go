@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -510,7 +512,7 @@ func TestUniversalFilterDynamicUIPageNodes(t *testing.T) {
 // inside root (excluding chrome/modals unless inside an explicit modal root).
 func walkCollectionNodes(n ui.ViewNode, out *[]ui.ViewNode) {
 	isInteractiveCollection := n.Focusable && (n.Kind == ui.KindTable || n.Kind == ui.KindTree)
-	isNavOrFeed := n.ID == "site.toc" || n.ID == "project.nav" || n.ID == "features.nav" || n.ID == views.ThreadsIndexScrollID || n.ID == views.FilesListID
+	isNavOrFeed := n.ID == "site.toc" || n.ID == "project.nav" || n.ID == views.ThreadsIndexScrollID || n.ID == views.FilesListID
 	if n.ID != "" && (isInteractiveCollection || isNavOrFeed) {
 		*out = append(*out, n)
 	}
@@ -780,4 +782,56 @@ func TestEveryCollectionUsesTraitFilter(t *testing.T) {
 	}
 	verifyRenderedCollections("Outline modal", ModeOutline)
 	d.Keys("q")
+}
+
+// TestFeaturesNavFiltersThroughTreeTrait: the Features left nav is a real tree
+// widget, so / resolves to the tree model itself through the filter trait and
+// filters its rows with no nav-specific filtering code.
+func TestFeaturesNavFiltersThroughTreeTrait(t *testing.T) {
+	a, d := newFeaturesTestApp(t, Options{FS: matomeruCheckoutFS("/home/dev", "/home/dev/proj/matomeru")})
+	a.Shell.State = a.openSpace(a.State(), SpaceFeatures)
+	a.viewMemo.gen++
+	_ = d.Frame()
+
+	root := a.View(a.State())
+	nav := root.Find(views.FeaturesNavTreeID)
+	if nav == nil || nav.Kind != ui.KindTree || !slices.Contains(nav.Traits, traits.TraitFilter) {
+		t.Fatalf("features nav is not a KindTree declaring the filter trait: %+v", nav)
+	}
+	if a.Focus() != views.FeaturesNavTreeID {
+		t.Fatalf("Features opened with focus %q, want the nav tree", a.Focus())
+	}
+	tm := a.featuresCtrl().navModel()
+	if f, _, id := a.resolveFilterTarget(a.State(), &root, "", false); f != traits.Filterable(tm) || id != views.FeaturesNavTreeID {
+		t.Fatalf("features nav filter resolved to %T (%q), want the nav tree model", f, id)
+	}
+	all := len(tm.Flatten())
+
+	d.Keys("/")
+	if a.Mode() != ModeFilter {
+		t.Fatalf("/ on the features nav did not enter ModeFilter: mode=%q status=%q", a.Mode(), a.Status())
+	}
+	d.Type("schedule")
+	d.Keys("enter")
+	if tm.FilterQuery() != "schedule" || a.Focus() != views.FeaturesNavTreeID {
+		t.Fatalf("filter query = %q focus = %q, want the query kept on the focused nav tree", tm.FilterQuery(), a.Focus())
+	}
+	rows := tm.Flatten()
+	if len(rows) == 0 || len(rows) >= all {
+		t.Fatalf("filter kept %d of %d rows, want a strict non-empty subset", len(rows), all)
+	}
+	for _, r := range rows {
+		if !r.HasChildren && !strings.Contains(strings.ToLower(r.Node.FilterableText()), "schedule") {
+			t.Fatalf("filtered nav kept non-matching row %q", r.ID)
+		}
+	}
+	root = a.View(a.State())
+	if nav = root.Find(views.FeaturesNavTreeID); nav == nil || nav.Facts["hasFilter"] != true {
+		t.Fatalf("filtered nav tree does not report hasFilter: %+v", nav)
+	}
+
+	d.Keys("/", "ctrl+x", "enter")
+	if tm.FilterQuery() != "" || len(tm.Flatten()) != all {
+		t.Fatalf("clearing the filter left query %q and %d of %d rows", tm.FilterQuery(), len(tm.Flatten()), all)
+	}
 }

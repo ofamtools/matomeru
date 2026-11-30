@@ -18,7 +18,7 @@ func TestFilesBrowseView(t *testing.T) {
 			{Name: "src", Path: "/home/me/docs/src", IsDir: true},
 			{Name: "link", Path: "/home/me/docs/link", IsDir: true, IsSymlink: true},
 			{Name: "guide.md", Path: "/home/me/docs/guide.md", Ext: ".md", Size: 2048, ModTime: now.Add(-3 * time.Hour)},
-			{Name: ".env", Path: "/home/me/docs/.env", Hidden: true, Size: 12},
+			{Name: ".env", Path: "/home/me/docs/.env", Dotfile: true, Size: 12},
 		},
 		EntryCount: 4, HiddenCount: 1, ShowHidden: true, Sort: data.BrowseSortSize,
 	}

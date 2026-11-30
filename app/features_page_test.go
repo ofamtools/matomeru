@@ -12,6 +12,7 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/pathpicker"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 type featuresTestFS struct {
@@ -67,6 +68,12 @@ func newFeaturesTestApp(t *testing.T, opts Options) (*App, *Driver) {
 	}
 	t.Cleanup(func() { a.Close() })
 	return a, NewDriver(a, 150, 42)
+}
+
+// featuresNavRowVisible reports whether the Features nav tree currently shows
+// the row with the given id (after folds and the active filter).
+func featuresNavRowVisible(a *App, id string) bool {
+	return slices.ContainsFunc(a.featuresCtrl().navModel().Flatten(), func(r tree.VisibleRow) bool { return r.ID == id })
 }
 
 func TestFeaturesPageExternalUserZeroLeakage(t *testing.T) {
@@ -247,7 +254,7 @@ func TestFeaturesPageLeftNavDynamicDiscoveryAndCollapse(t *testing.T) {
 		Args:  map[string]any{"group": "pages"},
 		Actor: User,
 	}})
-	if !a.featuresCtrl().collapsedGroups["pages"] {
+	if !a.featuresCtrl().groupCollapsed("pages") || featuresNavRowVisible(a, views.FeaturesNavPrefix+"page:panes") {
 		t.Fatal("pages group did not collapse")
 	}
 	d.Send(core.CommandEvent{Command: core.Command{
@@ -255,12 +262,16 @@ func TestFeaturesPageLeftNavDynamicDiscoveryAndCollapse(t *testing.T) {
 		Args:  map[string]any{"group": "pages"},
 		Actor: User,
 	}})
-	if a.featuresCtrl().collapsedGroups["pages"] {
+	if a.featuresCtrl().groupCollapsed("pages") || !featuresNavRowVisible(a, views.FeaturesNavPrefix+"page:panes") {
 		t.Fatal("pages group did not expand back")
 	}
 
 	// Live preview updates activeKey when moving down in features.nav.
-	// Focus settled on features.nav.group.pages when collapsed; first j lands on page:panes, second j moves to page:work.
+	// The toggle left the tree selection on the By Page group row; the first j
+	// lands on its first item and the second j moves to the next one.
+	if a.Focus() != views.FeaturesNavTreeID {
+		t.Fatalf("Features did not focus the nav tree: focus=%q", a.Focus())
+	}
 	d.Keys("j")
 	beforeKey := a.featuresCtrl().activeItemKey()
 	d.Keys("j")
