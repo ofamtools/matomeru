@@ -48,9 +48,12 @@ func setNodeToken(n *ui.ViewNode, prop, token string) {
 	n.Tone = token
 }
 
-// ApplyRowToken styles a table row by its FactRowToken, if it has one.
+// ApplyRowToken styles a table row by its FactRowToken, if it has one: the
+// row's RowToken carries the whole-row style, and its Tone stays the
+// fallback a renderer without row tokens draws the row in.
 func ApplyRowToken(row *table.Row) {
 	if token := factToken(row.Facts, FactRowToken); token != "" {
+		row.RowToken = token
 		row.Tone = token
 	}
 }
