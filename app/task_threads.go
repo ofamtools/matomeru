@@ -82,6 +82,7 @@ func (a *App) enrichTaskTreeNode(rec data.Record, nd *tree.Node, threads map[str
 	nd.Facts["noteCount"] = len(notes)
 	nd.Facts["hasNotes"] = len(notes) > 0
 	nd.Facts["hasUnreadAgentNotes"] = unreadAgentNotes > 0
+	nd.Facts["unreadAgentNotes"] = unreadAgentNotes
 	nd.Facts["threadExpanded"] = threadExpanded
 	nd.Facts["hasAttachments"] = totalAttachments > 0
 

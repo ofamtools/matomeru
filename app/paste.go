@@ -466,6 +466,10 @@ var nonCloneableTreeFields = map[string]bool{
 	"baseCommit":          true,
 	"headCommit":          true,
 	"worktree":            true,
+	// A clone is new work: it never inherits the source's refinement state,
+	// or cloning a proposal would leave a proposal with no source.
+	data.FieldReadiness:      true,
+	data.FieldIdeaPromotedAt: true,
 }
 
 func isSkipCloneField(name string, h *data.HierarchySpec) bool {
@@ -803,6 +807,7 @@ func (a *App) queueTaskIDForPasteRef(ref core.Ref, projectID string) (string, bo
 	if projectID != "" {
 		fields["parent"] = core.Ref{Kind: data.KindTask, ID: projectID}
 	}
+	a.stampCaptureReadiness(data.KindTask, fields)
 	created, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: fields}, User)
 	if err != nil {
 		return "", false
@@ -825,6 +830,7 @@ func (a *App) pasteTextIntoQueue(s core.State, projectID, queueName, text string
 	if projectID != "" {
 		fields["parent"] = core.Ref{Kind: data.KindTask, ID: projectID}
 	}
+	a.stampCaptureReadiness(data.KindTask, fields)
 	created, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: fields}, User)
 	if err != nil {
 		a.fail("paste into queue", err)

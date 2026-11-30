@@ -456,7 +456,7 @@ func (a *App) buildTreeNodes(schema data.Schema, kind string, nodes []data.TreeN
 		return t
 	}
 	opts := views.TreeOptions{
-		Style: a.styleOptions(), ShowFoldCount: true, ShowGutter: a.outlineGutterEnabled(), ResolveRef: resolveRef,
+		Style: a.styleOptions(), ShowFoldCount: true, ShowGutter: a.outlineGutterEnabled(), GutterCols: a.workGutterColCount(kind), ResolveRef: resolveRef,
 		GapTopLevel: a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetTreeTopLevelGap, true),
 		Guides:      a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetTreeGuides, true),
 		EnrichNode: func(rec data.Record, nd *tree.Node) {
@@ -475,6 +475,7 @@ func (a *App) buildTreeNodes(schema data.Schema, kind string, nodes []data.TreeN
 	built := views.TreeFromNodes(schema, nodes, opts)
 	if kind == data.KindTask {
 		a.attachTaskThreadNodes(built.Nodes, taskThreads)
+		a.finishWorkGutters(built.Nodes)
 	}
 	return built.Nodes, opts
 }
@@ -487,7 +488,7 @@ func (a *App) treeSyncKey(rev int64, kind, treeID string, cs *cleanSlateState) s
 	wrap := !s || a.cfg.Settings.Bool(SetWrapOutline, true)
 	expFP, csFP := "", ""
 	if kind == data.KindTask && a.trees != nil {
-		expFP = fmt.Sprintf("%v:%v:%v:%s", a.inlineNoteThreadsEnabled(), a.showNoteIndicatorsEnabled(), a.outlineGutterEnabled(), sortedTrueKeys(a.trees.expandedThreads))
+		expFP = fmt.Sprintf("%v:%v:%v:%s:%s", a.inlineNoteThreadsEnabled(), a.showNoteIndicatorsEnabled(), a.outlineGutterEnabled(), strings.Join(a.workGutterColumns(), ","), sortedTrueKeys(a.trees.expandedThreads))
 	}
 	if cs != nil {
 		csFP = "1:" + cleanSlateSyncKey(cs)
@@ -535,7 +536,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 		tm.Folded = a.trees.folded[kind]
 	}
 	tm.GapTopLevel, tm.Guides, tm.ShowFoldCount = opts.GapTopLevel, opts.Guides, opts.ShowFoldCount
-	tm.ShowGutter = opts.ShowGutter && len(schema.GutterRules) > 0
+	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
 	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
 	tm.SetNodes(builtNodes)

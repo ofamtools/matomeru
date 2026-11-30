@@ -14,11 +14,14 @@ import (
 
 // TreeOptions configures TreeFromNodes.
 type TreeOptions struct {
-	Style             StyleOptions
-	GapTopLevel       bool
-	Guides            bool
-	ShowFoldCount     bool
-	ShowGutter        bool
+	Style         StyleOptions
+	GapTopLevel   bool
+	Guides        bool
+	ShowFoldCount bool
+	ShowGutter    bool
+	// GutterCols is the tree's fixed gutter width in columns; 0 keeps the
+	// single-cell gutter.
+	GutterCols        int
 	StickyBreadcrumbs bool
 	ResolveRef        func(core.Ref) string
 	EnrichNode        func(rec data.Record, nd *tree.Node)
@@ -212,7 +215,7 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 	tm.GapTopLevel = opts.GapTopLevel
 	tm.Guides = opts.Guides
 	tm.ShowFoldCount = opts.ShowFoldCount
-	tm.ShowGutter = opts.ShowGutter && len(schema.GutterRules) > 0
+	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
 	tm.Clamp()
 	return tm
 }

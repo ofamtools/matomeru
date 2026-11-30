@@ -155,6 +155,7 @@ func queuePageFacts(spec QueuePageSpec, active string, filtering bool, rowCount 
 	})
 	facts := map[string]any{
 		"queueName":        active,
+		"queuePageActive":  true,
 		"queueCount":       len(spec.Queues),
 		"count":            rowCount,
 		"hasFilter":        filtering,

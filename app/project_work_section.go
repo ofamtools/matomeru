@@ -19,14 +19,15 @@ var projectWorkNavDef = projectNavDef{Key: projectWorkSection, Label: "Work", Ic
 // On, the sections the Work entry shows as views (Tasks, Lanes, Queues,
 // Threads) collapse into one Work entry at the Tasks position (or, when
 // Tasks is not listed, where the first of them stood). Off, defs is returned
-// unchanged.
-func unifyWorkNavDefs(defs []projectNavDef, unified bool) []projectNavDef {
+// unchanged. A section named in keep stays in the nav beside Work, with its
+// own rows, counts and unread marks; selecting it still opens its Work view.
+func unifyWorkNavDefs(defs []projectNavDef, unified bool, keep ...string) []projectNavDef {
 	if !unified {
 		return defs
 	}
 	replaced := func(key string) bool {
 		section, _ := routeWorkSectionKey(true, key, "")
-		return section != key
+		return section != key && !slices.Contains(keep, key)
 	}
 	at := slices.IndexFunc(defs, func(d projectNavDef) bool { return d.Key == workViewSpecs[0].Routes[0] })
 	if at < 0 {
@@ -54,7 +55,17 @@ func unifyWorkNavDefs(defs []projectNavDef, unified bool) []projectNavDef {
 // configured sections, unified into one Work entry unless the owner opted
 // out.
 func (a *App) projectNavSectionDefs() []projectNavDef {
-	return unifyWorkNavDefs(a.projectNavConfiguredSectionDefs(), a.unifiedWorkNavEnabled())
+	return unifyWorkNavDefs(a.projectNavConfiguredSectionDefs(), a.unifiedWorkNavEnabled(), a.workNavKeptSections()...)
+}
+
+// workNavKeptSections are the replaced sections that keep their own nav row
+// under the unified nav: Lanes, unless work.navLanes is off. Per-lane unread
+// dots, progress, mark-read and previews all live on that row's children.
+func (a *App) workNavKeptSections() []string {
+	if !a.workNavLanes() {
+		return nil
+	}
+	return lookupWorkView(WorkViewLanes).Routes
 }
 
 // projectWorkNavNodes are the Work entry's nav children: the project's
@@ -80,15 +91,20 @@ func (pc *ProjectController) retargetWorkNavParents(projKey string) {
 // unifyWorkNavSections is unifyWorkNavDefs for the by-pane nav, whose
 // project-level rows are built rather than listed: the Tasks row becomes the
 // Work row, and the replaced rows that hold no children of their own
-// (Queues, Threads) drop out. Off, sections is returned unchanged.
+// (Queues, Threads) drop out. Lanes stays or goes with work.navLanes. Off,
+// sections is returned unchanged.
 func (a *App) unifyWorkNavSections(ws projectWorkspaceData, activeKey string, sections []views.ProjectNavSection) []views.ProjectNavSection {
 	if !a.unifiedWorkNavEnabled() {
 		return sections
 	}
 	out := make([]views.ProjectNavSection, 0, len(sections))
+	keep, lanes := a.workNavKeptSections(), lookupWorkView(WorkViewLanes).Routes
 	for _, sec := range sections {
 		section, _ := routeWorkSectionKey(true, sec.Key, "")
 		switch {
+		case slices.Contains(keep, sec.Key):
+		case slices.Contains(lanes, sec.Key):
+			continue
 		case sec.Key == workViewSpecs[0].Routes[0]:
 			sec.Key, sec.Label, sec.Icon = projectWorkSection, projectWorkNavDef.Label, projectWorkNavDef.Icon
 			sec.Active = activeKey == projectWorkSection
@@ -108,17 +124,17 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 	spec := views.WorkSectionSpec{
 		ActiveView: view.ID,
 		Body:       a.buildProjectSectionBody(s, ws, view.Section),
-		Hint:       "alt+v view",
+		Hint:       "alt+v view · alt+1-5 jump · g ? legend",
 	}
 	spec.NeedsMeStrip = a.workNeedsMeStrip(ws.projectID)
 	for _, v := range workViewSpecs {
-		spec.Tabs = append(spec.Tabs, views.WorkViewTab{ID: v.ID, Label: v.Label, Extra: v.Extra})
+		spec.Tabs = append(spec.Tabs, views.WorkViewTab{ID: v.ID, Label: v.Label, Extra: v.Extra && !a.workShowExtraViews()})
 	}
 	if view.Outline {
 		spec.Grouping = a.workGrouping(ws.projectKey)
 		spec.GroupingLabel = workGroupingLabels[spec.Grouping]
 		spec.Grouped = spec.Grouping != WorkGroupingProjectTree
-		spec.Hint = "alt+v view · b group"
+		spec.Hint = "alt+v view · alt+1-5 jump · b group · g ? legend"
 		// Key guards on the outline panel read the panel's facts, so the
 		// focused row's "this is a virtual row" fact is lifted onto it.
 		if row := spec.Body.Find(projectOutlineTree); row != nil {
@@ -127,6 +143,7 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 				spec.Body.Facts = map[string]any{}
 			}
 			spec.Body.Facts["workGroup"] = row.Facts["workGroup"] == true
+			spec.Body.Facts["workHeader"] = row.Facts["workHeader"] == true
 			spec.Body.Facts["workExtra"] = row.Facts["workExtra"] == true
 		}
 	}
@@ -167,6 +184,9 @@ func (a *App) workOutlineNodes(tm *tree.Model, projectID, treeID string, nodes [
 		tm.SelectedID = firstWorkItemID(groups)
 	}
 	out := []tree.Node{root}
+	// The headers and aliases above are new rows, and grouping moved the
+	// items: finish the gutter again so every row has the same columns.
+	a.finishWorkGutters(out)
 	if view.ActiveOnly {
 		views.ApplyFilterViewStyling(out[0].Children, contextOnly, views.FilterViewStyleOptions{
 			Filtered: true, DimAncestors: a.finalViewDimAncestorsEnabled(), RecordScope: data.KindTask,
@@ -297,6 +317,9 @@ func workGroupFacts(base map[string]any, g data.GroupNode) map[string]any {
 		facts[k] = v
 	}
 	facts["workGroup"] = true
+	// An alias repeats a real item, so record keys still act on it; a header
+	// names no record at all.
+	facts["workHeader"] = g.Kind != data.WorkGroupAlias
 	facts["workGroupKind"] = g.Kind
 	return facts
 }

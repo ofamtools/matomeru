@@ -2,6 +2,7 @@ package data
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -74,12 +75,31 @@ func (s *Store) SetTaskReadiness(refs []core.Ref, readiness string, actor core.A
 			if next == "" {
 				next = NextReadiness(Readiness(*rec))
 			}
-			if err := t.patch(PatchInput{Ref: ref, Fields: map[string]any{FieldReadiness: next, FieldIdeaPromotedAt: nil}}); err != nil {
+			fields := map[string]any{FieldReadiness: next, FieldIdeaPromotedAt: nil}
+			if next != ReadinessIdea {
+				maps.Copy(fields, clearLegacyIdeaMarkers(*rec))
+			}
+			if err := t.patch(PatchInput{Ref: ref, Fields: fields}); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// clearLegacyIdeaMarkers returns the patch that removes the pre-readiness idea
+// markers (workStatus "idea", the idea flag) from rec. A task leaving idea
+// readiness must drop them, or IsIdea keeps reporting it as an idea and the
+// refiner, queue and dispatch all refuse a task that reads as raw or refined.
+func clearLegacyIdeaMarkers(rec Record) map[string]any {
+	fields := map[string]any{}
+	if strings.TrimSpace(rec.Text("workStatus")) == IdeaMarker {
+		fields["workStatus"] = "todo"
+	}
+	if rec.Bool(IdeaMarker) {
+		fields[IdeaMarker] = false
+	}
+	return fields
 }
 
 // IsOwnerReviewed reports whether the owner has reviewed rec's finished work.

@@ -72,7 +72,7 @@ func zeroFieldBindings() []core.Binding {
 	n, m := ModeNormal, ModeZeroField
 	return []core.Binding{
 		when(bind(n, "", "g z", CmdZeroFieldOpen, "zero-field filter/group/sort"), "facts.listTarget"),
-		{Mode: m, Class: core.ClassPrintable, Command: CmdZeroFieldKey, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: m, Class: core.ClassPrintable, Command: CmdZeroFieldKey, Args: map[string]any{"text": "$text"}},
 		bind(m, "", "esc", CmdZeroFieldApply, "apply & close"),
 		bind(m, "", "enter", CmdZeroFieldApply, "apply & close"),
 		bind(m, "", ")", CmdZeroFieldCycle, "classic picker view"),

@@ -931,7 +931,7 @@ func mtmBindingCommand() oden.Command {
 						if !p.Bool("all") {
 							filtered := make([]core.Binding, 0, len(rows))
 							for _, b := range rows {
-								if b.Hidden || b.Class != "" {
+								if b.Hint == "" || b.Class != "" {
 									continue
 								}
 								filtered = append(filtered, b)

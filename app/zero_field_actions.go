@@ -341,7 +341,7 @@ func boundChips() []views.ZeroFieldChip {
 	seen := map[string]bool{}
 	var out []views.ZeroFieldChip
 	for _, b := range zeroFieldBindings() {
-		if b.Mode != ModeZeroField || b.Hidden || len(b.Keys) == 0 || seen[b.Command] {
+		if b.Mode != ModeZeroField || b.Hint == "" || len(b.Keys) == 0 || seen[b.Command] {
 			continue
 		}
 		seen[b.Command] = true

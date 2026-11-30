@@ -72,8 +72,8 @@ func featuresNoteSpecs() []core.CommandSpec {
 func featuresNoteBindings() []core.Binding {
 	m, all := ModeFeaturesNote, ""
 	return []core.Binding{
-		{Mode: m, Class: core.ClassPrintable, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: m, Class: core.ClassPaste, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: m, Class: core.ClassPrintable, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: m, Class: core.ClassPaste, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}},
 		bind(m, all, "backspace", CmdFeaturesNoteBackspace, "erase"),
 		hidden(bind(m, all, "shift+backspace", CmdFeaturesNoteBackspace, "erase")),
 		bind(m, all, "enter", CmdFeaturesNoteNewline, "newline"),
@@ -267,6 +267,7 @@ func (a *App) saveFeaturesRawThought(activeKey, text string, attachments []data.
 		applyFeatureDomainTarget(fields, fk)
 	}
 
+	a.stampCaptureReadiness(data.KindTask, fields)
 	rec, _, err := a.Store.Create(data.CreateInput{
 		Kind:   data.KindTask,
 		Fields: fields,

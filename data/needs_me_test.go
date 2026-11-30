@@ -50,7 +50,8 @@ func TestNeedsMe(t *testing.T) {
 		t.Fatalf("done via track = %+v", got)
 	}
 	done.Fields[FieldOwnerReviewedAt] = now.Format(time.RFC3339)
-	if got := NeedsMe(linked); len(got) != 1 {
+	// Reviewing the task settles its lane's "review ready" entry as well.
+	if got := NeedsMe(linked); len(got) != 0 {
 		t.Fatalf("reviewed task still needs review: %+v", got)
 	}
 

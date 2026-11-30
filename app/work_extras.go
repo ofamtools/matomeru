@@ -125,7 +125,11 @@ func taskDrawerHasRows(nd tree.Node) bool {
 // is a thread note. found is false for a note row with no parent task.
 func taskOfTreeRow(row tree.VisibleRow) (taskID, noteID string, found bool) {
 	pid := threadNoteParentTaskID(row)
+	group, virtual := data.ParseWorkGroupID(row.ID)
 	switch {
+	case virtual:
+		// An "also here" row is its item; a header is no task.
+		return group.ItemID, "", group.Kind == data.WorkGroupAlias
 	case isWorkExtraRow(row):
 		return pid, "", true
 	case isThreadNoteRow(row):

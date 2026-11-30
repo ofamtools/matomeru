@@ -80,8 +80,8 @@ func threadsChatBindings() []core.Binding {
 		when(bind(n, scope, "p", cmdThreadsPick, "switch thread"), "facts.threadsIndexShow"),
 
 		// Inline bottom composer typing mode.
-		{Mode: m, Class: core.ClassPrintable, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
-		{Mode: m, Class: core.ClassPaste, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}, Hidden: true},
+		{Mode: m, Class: core.ClassPrintable, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}},
+		{Mode: m, Class: core.ClassPaste, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}},
 		bind(m, all, "backspace", cmdThreadsComposeBackspace, "erase"),
 		hidden(bind(m, all, "shift+backspace", cmdThreadsComposeBackspace, "erase")),
 		bind(m, all, "enter", cmdThreadsComposeNewline, "newline"),

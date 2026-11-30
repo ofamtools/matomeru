@@ -269,8 +269,8 @@ func TestBindingEditor(t *testing.T) {
 	filter("verb:record.star key:m", 1)
 
 	// Rebind to a two-key sequence.
-	d.Keys("r", "g", "x", "enter")
-	if rows := saved(); len(rows) != 2 || !slices.Equal(rows[0].Keys, []string{"g", "x"}) || rows[0].Command != views.CmdStar ||
+	d.Keys("r", "z", "x", "enter")
+	if rows := saved(); len(rows) != 2 || !slices.Equal(rows[0].Keys, []string{"z", "x"}) || rows[0].Command != views.CmdStar ||
 		!rows[1].Unbind || !slices.Equal(rows[1].Keys, []string{"m"}) || rows[1].When != rows[0].When {
 		t.Fatalf("bindings.json after the rebind = %+v", rows)
 	}
@@ -278,9 +278,9 @@ func TestBindingEditor(t *testing.T) {
 	if starred() {
 		t.Fatal("m still stars after it was moved")
 	}
-	d.Keys("g", "x")
+	d.Keys("z", "x")
 	if !starred() {
-		t.Fatal("g x does not star")
+		t.Fatal("z x does not star")
 	}
 	d.Keys("m") // unstar is another binding and still on m
 	if starred() {
@@ -289,14 +289,14 @@ func TestBindingEditor(t *testing.T) {
 	// The next start reads the overrides.
 	b, bd := configured(t, dir)
 	bd.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": SpaceWork}, Actor: User}})
-	bd.Keys("g", "x")
+	bd.Keys("z", "x")
 	if rec, _ := b.Store.Get(titled(t, b, data.KindTask, "ochazuke-v2").Ref()); !rec.IsStarred() || len(b.bind.userBindings) != 2 {
-		t.Fatalf("the next start does not have g x (%d user rows)", len(b.bind.userBindings))
+		t.Fatalf("the next start does not have z x (%d user rows)", len(b.bind.userBindings))
 	}
 
 	// Reset puts it back; esc during a rebind leaves it alone.
 	d.Keys("B")
-	filter("verb:record.star key:g", 1)
+	filter("verb:record.star key:z", 1)
 	d.Keys("r", "Q", "esc")
 	if a.Mode() != ModeBindings || len(saved()) != 2 {
 		t.Fatalf("esc in a rebind changed something (mode %s)", a.Mode())

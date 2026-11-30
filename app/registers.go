@@ -538,7 +538,9 @@ func macroBindings() []core.Binding {
 		rec := when(with(bind(ModeNormal, "", "q "+string(r), CmdMacroRecord, "record a macro"), map[string]any{"reg": string(r)}), "!facts.recording && !facts.closableTab && mode == \"normal\"")
 		play := with(bind(ModeNormal, "", "@ "+string(r), CmdMacroReplay, "replay a macro"), map[string]any{"reg": string(r)})
 		// One row of each shows in the footer and the help; the rest are the same.
-		rec.Hidden, play.Hidden = r != 'a', r != 'a'
+		if r != 'a' {
+			rec.Hint, play.Hint = "", ""
+		}
 		out = append(out, rec, play)
 	}
 	return out
