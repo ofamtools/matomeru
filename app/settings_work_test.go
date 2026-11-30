@@ -11,6 +11,7 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetUnifiedWorkNav: true, SetWorkDefaultGrouping: WorkGroupingDomainFeature,
 		SetWorkShowExtrasInline: true, SetWorkQueueInherited: true, SetWorkUnreviewedDoneDot: true,
 		SetWorkHideFinalStatuses: false, SetWorkMarkGutter: true,
+		SetWorkNeedsMeStrip: true, SetWorkTaskIdeas: true, SetWorkIdeasShowPromoted: false,
 		SetRefinerAutoAccept: false, SetRefinerAgentProfile: "refiner-default",
 		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
 	}
