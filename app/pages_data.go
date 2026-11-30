@@ -1,0 +1,283 @@
+package app
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+
+	"ofam.dev/matomeru/data"
+	mtmconfig "ofam.dev/matomeru/internal/config"
+	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/table"
+)
+
+type pageData struct {
+	files      mtmconfig.PageFiles
+	extensions map[string][]mtmconfig.PageDefinition
+	spaces     []spaceDef
+	pages      map[string]mtmconfig.PageDefinition
+	tables     map[string]mtmconfig.PageTableProps
+	warnings   map[string]bool
+	revision   int64
+	valid      bool
+	generation uint64
+}
+
+func (a *App) initPageData() {
+	files, err := mtmconfig.LoadPages(a.opts.ConfigDir)
+	if err != nil {
+		a.warn("pages: %v", err)
+	}
+	a.pageData = &pageData{files: files, warnings: map[string]bool{}}
+}
+
+func (a *App) refreshPageData() {
+	catalog := a.pageData
+	if catalog == nil {
+		return
+	}
+	rev := a.storeRev()
+	if catalog.valid && catalog.revision == rev {
+		return
+	}
+	var extensions []mtmconfig.PageDefinition
+	for _, binary := range slices.Sorted(maps.Keys(catalog.extensions)) {
+		extensions = append(extensions, catalog.extensions[binary]...)
+	}
+	definitions, err := catalog.files.Resolve(extensions, a.storedAppPages())
+	if err != nil {
+		a.pageWarning(err.Error())
+	}
+	catalog.spaces = spaceDefs(definitions)
+	catalog.pages = map[string]mtmconfig.PageDefinition{}
+	catalog.tables = map[string]mtmconfig.PageTableProps{}
+	for _, page := range definitions {
+		if page.PageKind != mtmconfig.AppPageKind {
+			continue
+		}
+		for _, warning := range page.PropWarnings() {
+			a.pageWarning(page.Slug + ": " + warning)
+		}
+		catalog.pages[page.Slug] = page
+		walkPageNodes(page.Root, func(n ui.ViewNode) {
+			if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
+				catalog.tables[n.ID] = props
+			}
+		})
+	}
+	catalog.revision, catalog.valid = rev, true
+	catalog.generation++
+}
+
+func (a *App) pageWarning(message string) {
+	if !a.pageData.warnings[message] {
+		a.pageData.warnings[message] = true
+		a.warn("pages: %s", message)
+	}
+}
+
+func (a *App) storedAppPages() []mtmconfig.PageDefinition {
+	if a.Store == nil {
+		return nil
+	}
+	res, err := a.Store.Query(data.Query{Kind: data.KindPage, FilterField: "pageKind", Query: mtmconfig.AppPageKind})
+	if err != nil {
+		a.pageWarning(err.Error())
+		return nil
+	}
+	var pages []mtmconfig.PageDefinition
+	for _, record := range res.Items {
+		if record.Text("pageKind") != mtmconfig.AppPageKind {
+			continue
+		}
+		page, err := mtmconfig.PageFromRecord(record)
+		if err != nil {
+			a.pageWarning(record.ID + ": " + err.Error())
+			continue
+		}
+		pages = append(pages, page)
+	}
+	return pages
+}
+
+func walkPageNodes(root ui.ViewNode, visit func(ui.ViewNode)) {
+	visit(root)
+	for _, child := range root.Children {
+		walkPageNodes(child, visit)
+	}
+}
+
+func configuredSpace(page mtmconfig.PageDefinition) spaceDef {
+	sp := spaceDef{id: page.Slug, title: page.Title}
+	walkPageNodes(page.Root, func(n ui.ViewNode) {
+		if sp.focus == "" && n.Focusable {
+			sp.focus = n.ID
+		}
+		if sp.table == "" {
+			if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
+				sp.table, sp.kind = n.ID, props.Noun
+			}
+		}
+	})
+	return sp
+}
+
+// spaceDefs keeps the authored tab group between the legacy tabs and the
+// remaining standard tabs while those tabs are still being migrated.
+func spaceDefs(pages []mtmconfig.PageDefinition) []spaceDef {
+	var out []spaceDef
+	for _, sp := range legacySpaces {
+		if sp.legacy {
+			out = append(out, sp)
+		}
+	}
+	for _, page := range pages {
+		if page.PageKind == mtmconfig.AppPageKind {
+			out = append(out, configuredSpace(page))
+		}
+	}
+	for _, sp := range legacySpaces {
+		if !sp.legacy {
+			out = append(out, sp)
+		}
+	}
+	return out
+}
+
+func bundledSpaces() []spaceDef {
+	pages, _ := (mtmconfig.PageFiles{}).Resolve(nil, nil)
+	return spaceDefs(pages)
+}
+
+func (a *App) spaceDefs() []spaceDef {
+	if a.pageData == nil {
+		return spaces
+	}
+	a.refreshPageData()
+	return a.pageData.spaces
+}
+
+func (a *App) configuredTable(id string) (mtmconfig.PageTableProps, bool) {
+	if a.pageData == nil {
+		return mtmconfig.PageTableProps{}, false
+	}
+	a.refreshPageData()
+	props, ok := a.pageData.tables[id]
+	return props, ok
+}
+
+func (a *App) pageColumnsCacheKey(id string) string {
+	if _, ok := a.configuredTable(id); ok {
+		return fmt.Sprintf("|columns=%d", a.pageData.generation)
+	}
+	return ""
+}
+
+func (a *App) pageColumns(id string, fallback []table.Column) []table.Column {
+	props, ok := a.configuredTable(id)
+	if !ok || props.Columns == nil {
+		return fallback
+	}
+	columns := make([]table.Column, len(props.Columns))
+	for i, col := range props.Columns {
+		columns[i] = table.Column(col)
+	}
+	return columns
+}
+
+func (a *App) mountPageDefinitions(binary string, definitions []mtmconfig.PageDefinition) {
+	if a.pageData == nil {
+		return
+	}
+	if len(definitions) == 0 && a.pageData.extensions[binary] == nil {
+		return
+	}
+	if a.pageData.extensions == nil {
+		a.pageData.extensions = map[string][]mtmconfig.PageDefinition{}
+	}
+	a.pageData.extensions[binary] = definitions
+	a.pageData.valid = false
+	a.projectCtrl().topTabsCache = nil
+}
+
+func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
+	if a.pageData == nil {
+		return ui.ViewNode{}, false
+	}
+	a.refreshPageData()
+	page, ok := a.pageData.pages[route]
+	if !ok {
+		return ui.ViewNode{}, false
+	}
+	tables := map[string]*table.Model{}
+	walkPageNodes(page.Root, func(n ui.ViewNode) {
+		if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
+			tables[n.ID] = a.records(n.ID, props.Noun)
+		}
+	})
+	root := a.bindPageNode(page.Root, tables)
+	a.hydratePageRefCards(&root)
+	return root, true
+}
+
+func (a *App) bindPageNode(node ui.ViewNode, tables map[string]*table.Model) ui.ViewNode {
+	if tbl := tables[node.ID]; tbl != nil {
+		return projectPageTable(node, tbl, a.kindOfTable(node.ID))
+	}
+	node.Children = slices.Clone(node.Children)
+	for i, child := range node.Children {
+		node.Children[i] = a.bindPageNode(child, tables)
+	}
+	props, _ := mtmconfig.BoundPagePanel(node)
+	if tbl := tables[props.SummaryOf]; tbl != nil {
+		index := views.IndexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID)
+		node.Badges = append(slices.Clone(node.Badges), index.Badges...)
+		node.Facts = mergePageValues(node.Facts, index.Facts)
+		node.Actions = append(slices.Clone(node.Actions), index.Actions...)
+	}
+	if tbl := tables[props.SelectionOf]; tbl != nil && a.Store != nil {
+		if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {
+			if rec, err := a.Store.Get(*row.Ref); err == nil {
+				detail := a.detail(node.ID, a.schema(rec.Kind), *rec)
+				node.Title, node.Children = detail.Title, detail.Children
+				node.Badges = append(slices.Clone(node.Badges), detail.Badges...)
+			}
+		}
+	}
+	return node
+}
+
+func projectPageTable(node ui.ViewNode, tbl *table.Model, kind string) ui.ViewNode {
+	view := tbl.View(node.ID)
+	if node.Scope == "" {
+		node.Scope = view.Scope
+	}
+	node.Ref = view.Ref
+	if node.Ref == nil {
+		node.Ref = &core.Ref{Kind: kind}
+		if node.Scope == "" {
+			node.Scope = kind
+		}
+	}
+	node.Props = mergePageValues(node.Props, view.Props)
+	node.Facts = mergePageValues(node.Facts, view.Facts)
+	if node.Facts == nil {
+		node.Facts = map[string]any{}
+	}
+	node.Facts["hasFilter"] = tbl.Query != ""
+	node.Badges = append(slices.Clone(node.Badges), view.Badges...)
+	node.Unread = view.Unread
+	return node
+}
+
+func mergePageValues(authored, runtime map[string]any) map[string]any {
+	if len(authored) == 0 && len(runtime) == 0 {
+		return nil
+	}
+	merged := make(map[string]any, len(authored)+len(runtime))
+	maps.Copy(merged, authored)
+	maps.Copy(merged, runtime)
+	return merged
+}

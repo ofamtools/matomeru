@@ -95,7 +95,7 @@ func (a *App) focusedTableForPreset(s core.State, c core.Command) (*table.Model,
 	if s.ActivePage == SpaceWork && a.nav.histPos >= 0 {
 		return nil, ""
 	}
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if sp.id == s.ActivePage {
 			return a.ensureTable(sp.table), sp.table
 		}
@@ -107,13 +107,14 @@ func (a *App) ensureTable(id string) *table.Model {
 	if tbl := a.nav.tables[id]; tbl != nil {
 		return tbl
 	}
+	if props, ok := a.configuredTable(id); ok {
+		return a.records(id, props.Noun)
+	}
 	switch id {
 	case railTable:
 		return a.rail()
 	case workTable:
 		return a.records(workTable, a.workKind())
-	case runsTable:
-		return a.records(runsTable, dataKindForSpace(SpaceRuns))
 	case extTable:
 		return a.records(extTable, dataKindForSpace(SpaceExtensions))
 	}

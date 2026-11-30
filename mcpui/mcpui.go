@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/internal/pageview"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -50,13 +51,8 @@ const (
 	propAnsweredBy = "answeredBy"
 )
 
-var pageKinds = []string{"screen", "questions", "decisions", "plan", "response", "custom"}
-
-var nodeKinds = []string{
-	ui.KindVStack, ui.KindHStack, ui.KindSplit, ui.KindGrid, ui.KindTabs, ui.KindPanel, ui.KindScroll, ui.KindOverlay,
-	ui.KindCard, ui.KindText, ui.KindMarkdown, ui.KindTable, ui.KindTree, ui.KindInput, ui.KindForm, ui.KindPicker,
-	ui.KindTerminal, ui.KindRaw, KindRecordCard, KindRefCard,
-}
+var pageKinds = config.PageKinds()
+var nodeKinds = config.PageNodeKinds()
 
 // ToolSpec describes one tool for an MCP tools/list reply.
 type ToolSpec struct {
@@ -128,6 +124,7 @@ type PageResult struct {
 	CardID    string    `json:"cardId,omitempty"`
 	CardIDs   []string  `json:"cardIds,omitempty"`
 	BatchID   string    `json:"batchId,omitempty"`
+	Warnings  []string  `json:"warnings,omitempty"`
 }
 
 // QuestionState is the state of one question card on a page.
@@ -218,26 +215,7 @@ func (r *Router) Call(ctx context.Context, actor core.Actor, toolName string, ra
 // ValidateNode checks a ViewNode tree: every kind is a supported kind and no
 // ID is used twice.
 func ValidateNode(root ui.ViewNode) error {
-	seen := map[string]bool{}
-	var walk func(n *ui.ViewNode, path string) error
-	walk = func(n *ui.ViewNode, path string) error {
-		if !slices.Contains(nodeKinds, n.Kind) {
-			return fmt.Errorf("%s: unknown kind %q (one of %s)", path, n.Kind, strings.Join(nodeKinds, ", "))
-		}
-		if n.ID != "" {
-			if seen[n.ID] {
-				return fmt.Errorf("%s: id %q is used twice", path, n.ID)
-			}
-			seen[n.ID] = true
-		}
-		for i := range n.Children {
-			if err := walk(&n.Children[i], fmt.Sprintf("%s.children[%d]", path, i)); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	return walk(&root, "root")
+	return config.ValidatePageNode(root)
 }
 
 // PageRoot decodes the canvas of a ui.page record.
@@ -283,22 +261,6 @@ func isContainer(kind string) bool {
 		return true
 	}
 	return false
-}
-
-func slugify(s string) string {
-	var b strings.Builder
-	dash := false
-	for _, r := range strings.ToLower(s) {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
-			b.WriteRune(r)
-			dash = false
-		case b.Len() > 0 && !dash:
-			b.WriteByte('-')
-			dash = true
-		}
-	}
-	return strings.TrimSuffix(b.String(), "-")
 }
 
 // --- pages ----------------------------------------------------------------------
@@ -350,20 +312,11 @@ func (r *Router) findPage(pane, page string) (*data.Record, error) {
 // record and relates it to its pane and task. A pane that is not a stored
 // record is still accepted: the page keeps the reference.
 func (r *Router) CreatePage(actor core.Actor, args CreatePageArgs) (*PageResult, error) {
-	if strings.TrimSpace(args.Title) == "" {
-		return nil, errors.New("title is required")
-	}
-	if args.Root.Kind == "" {
-		return nil, errors.New("root is required: a ViewNode with a kind")
-	}
-	if err := ValidateNode(args.Root); err != nil {
+	if err := args.Validate(); err != nil {
 		return nil, err
 	}
 	if args.PageKind == "" {
 		args.PageKind = "custom"
-	}
-	if !slices.Contains(pageKinds, args.PageKind) {
-		return nil, fmt.Errorf("pageKind %q is not one of %s", args.PageKind, strings.Join(pageKinds, ", "))
 	}
 
 	pane := lookupContentPane(r.store, args.Pane)
@@ -372,13 +325,7 @@ func (r *Router) CreatePage(actor core.Actor, args CreatePageArgs) (*PageResult,
 	if err != nil {
 		return nil, err
 	}
-	base := args.Slug
-	if base == "" {
-		base = slugify(args.Title)
-	}
-	if base == "" {
-		base = "page"
-	}
+	base := args.Route()
 	slug := base
 	for n := 2; slices.ContainsFunc(siblings, func(p data.Record) bool { return p.Text("slug") == slug }); n++ {
 		slug = fmt.Sprintf("%s-%d", base, n)
@@ -411,7 +358,9 @@ func (r *Router) CreatePage(actor core.Actor, args CreatePageArgs) (*PageResult,
 			return nil, err
 		}
 	}
-	return result(page), nil
+	out := result(page)
+	out.Warnings = args.PropWarnings()
+	return out, nil
 }
 
 // savePage writes a page's tree (and other fields). The write moves
@@ -518,7 +467,9 @@ func (r *Router) UpdatePage(actor core.Actor, args UpdatePageArgs) (*PageResult,
 	if err != nil {
 		return nil, err
 	}
-	return result(saved), nil
+	out := result(saved)
+	out.Warnings = (CreatePageArgs{Root: root}).PropWarnings()
+	return out, nil
 }
 
 // questionCard builds the card ui.ask prepends.

@@ -1,13 +1,16 @@
 package mcpui
 
-import "ofam.dev/ochazuke/ui"
+import (
+	"ofam.dev/matomeru/internal/config"
+	"ofam.dev/ochazuke/ui"
+)
 
 // Shorthand ViewNode kinds for auto-hydrating noun/record reference cards inside
 // ui.page JSON trees. They normalize during app-level page hydration into a
 // standard 3-line bordered ref card backed by live store data.
 const (
-	KindRecordCard = "record.card"
-	KindRefCard    = "ref.card"
+	KindRecordCard = config.RecordCardKind
+	KindRefCard    = config.RefCardKind
 )
 
 // IsRecordCardNode reports whether n declares a live-hydrating record/noun ref

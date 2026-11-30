@@ -12,6 +12,7 @@ import (
 
 	"ofam.dev/matomeru/actions"
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
@@ -97,17 +98,18 @@ func (c CatalogCommand) ToRecordActionSpec(binary, source string) (actions.Recor
 // QueryExternal lays it over what the tool returns.
 
 // Manifest is what `TOOL catalog` prints: the nouns the tool has, the
-// commands it adds, the keys it would like them on, and views by name.
+// commands it adds, the keys it would like them on, views by name, and pages.
 //
 // "nouns" is read as "schemas" and "verbs" as "commands" (a verb's "summary"
 // as its description), so a tool written against either wording mounts.
 type Manifest struct {
-	Name     string                 `json:"name"`
-	Version  string                 `json:"version,omitempty"`
-	Schemas  []data.Schema          `json:"schemas,omitempty"`
-	Commands []CatalogCommand       `json:"commands,omitempty"`
-	Bindings []core.Binding         `json:"bindings,omitempty"`
-	Views    map[string]ui.ViewNode `json:"views,omitempty"`
+	Name     string                  `json:"name"`
+	Version  string                  `json:"version,omitempty"`
+	Schemas  []data.Schema           `json:"schemas,omitempty"`
+	Commands []CatalogCommand        `json:"commands,omitempty"`
+	Bindings []core.Binding          `json:"bindings,omitempty"`
+	Views    map[string]ui.ViewNode  `json:"views,omitempty"`
+	Pages    []config.PageDefinition `json:"pages,omitempty"`
 }
 
 // UnmarshalJSON reads a manifest in either wording.
@@ -170,6 +172,11 @@ func (m Manifest) validationErrors() []error {
 	for i, b := range m.Bindings {
 		if err := validateCatalogBinding(i+1, b); err != nil {
 			errs = append(errs, err)
+		}
+	}
+	for i, page := range m.Pages {
+		if err := page.Validate(); err != nil {
+			errs = append(errs, fmt.Errorf("page %d: %w", i+1, err))
 		}
 	}
 	return errs

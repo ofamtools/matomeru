@@ -62,6 +62,7 @@ func (a *App) records(id, kind string) *table.Model {
 	if _, isExt := a.ext.extCatalogs[kind]; !isExt && a.Store != nil {
 		rev := a.storeRev()
 		key := fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.nav.showArchived, a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
+		key += a.pageColumnsCacheKey(id)
 		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
@@ -109,6 +110,7 @@ func (a *App) records(id, kind string) *table.Model {
 			fresh.Columns = sp.columns
 		}
 	}
+	fresh.Columns = a.pageColumns(id, fresh.Columns)
 	if !a.cfg.Settings.Bool(SetFlagsColumn, true) {
 		fresh.Columns = slices.DeleteFunc(slices.Clone(fresh.Columns), func(c table.Column) bool { return c.Key == views.FlagsField })
 	}
@@ -208,7 +210,7 @@ func (a *App) rail() *table.Model {
 }
 
 func (a *App) spaceTable(space string) *table.Model {
-	for _, sp := range spaces {
+	for _, sp := range a.spaceDefs() {
 		if sp.id == space {
 			if sp.id == SpacePanes {
 				return a.rail()

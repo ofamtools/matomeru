@@ -1,0 +1,49 @@
+{
+  "id": "runs",
+  "slug": "runs",
+  "title": "Runs",
+  "pageKind": "app",
+  "root": {
+    "id": "runs.split",
+    "kind": "split",
+    "ratio": 0.5,
+    "gap": 1,
+    "children": [
+      {
+        "id": "runs",
+        "kind": "panel",
+        "scope": "index",
+        "title": "Runs",
+        "border": true,
+        "props": {"summaryOf": "runs.table"},
+        "children": [
+          {
+            "id": "runs.table",
+            "kind": "table",
+            "focusable": true,
+            "traits": ["nav", "scroll", "filter", "select"],
+            "props": {
+              "noun": "run",
+              "columns": [
+                {"key": "title", "title": "Run"},
+                {"key": "runStatus", "title": "State", "width": 9},
+                {"key": "exitCode", "title": "Exit", "width": 4, "align": "right"},
+                {"key": "flags", "title": "Flags", "width": 5}
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "runs.detail",
+        "kind": "panel",
+        "title": "No run",
+        "border": true,
+        "props": {"selectionOf": "runs.table"},
+        "children": [
+          {"kind": "text", "tone": "muted", "props": {"text": "Nothing is selected."}}
+        ]
+      }
+    ]
+  }
+}
