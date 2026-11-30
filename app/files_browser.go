@@ -223,9 +223,7 @@ func (a *App) filesBrowseOpen(s core.State, c core.Command) core.StepResult {
 			dir = row.ID
 		}
 	}
-	if s.ActivePage != SpaceFiles {
-		s = a.openSpace(s, SpaceFiles)
-	}
+	s = a.openSpace(s, SpaceFiles)
 	if a.files.tab != views.FilesTabBrowse {
 		a.files.tab = views.FilesTabBrowse
 		resetTableSelection(a.files.list)
