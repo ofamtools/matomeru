@@ -134,7 +134,11 @@ func TestPaneDeprecateAndUndeprecate(t *testing.T) {
 func TestPaneRotateHandsOffToAFreshPane(t *testing.T) {
 	f := newHandoffFixture(t)
 	actor := core.Actor{Kind: "agent", ID: "coord"}
-	task, _, err := f.store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "Wave 0"}}, actor)
+	project, _, err := f.store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "Matomeru"}}, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, _, err := f.store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "Wave 0", "parent": project.Ref()}}, actor)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,8 +178,14 @@ func TestPaneRotateHandsOffToAFreshPane(t *testing.T) {
 	if fresh.ID == "" || fresh.ID == f.pane.ID || fresh.Text("harness") != "codex" || fresh.Text("cwd") != "/tmp/rotate-repo" {
 		t.Fatalf("new pane = %+v", fresh)
 	}
-	if ref, ok := fresh.RefField("task"); !ok || ref.ID != task.ID {
+	// A pane's project is the root of its task: inheriting the task inherits
+	// the project.
+	ref, ok := fresh.RefField("task")
+	if !ok || ref.ID != task.ID {
 		t.Fatalf("new pane task = %v", ref)
+	}
+	if got := f.store.RootProjectID(ref.ID); got != project.ID {
+		t.Fatalf("new pane project = %q, want %q", got, project.ID)
 	}
 	related := func(from core.Ref, kind string) []string {
 		rels, err := f.store.Related(from, kind, data.Outgoing)
