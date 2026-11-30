@@ -78,7 +78,7 @@ func mtmDaemonCommand(g globalOpts) oden.Command {
 	}
 	serveParams := []oden.Parameter{
 		socketParam,
-		{Name: "mcp-addr", Type: "string", Description: "TCP listen address for the shared HTTP MCP server (default: " + daemon.DefaultMCPAddr + ", falling back to a free port when busy)"},
+		{Name: "mcp-addr", Type: "string", Description: "Shared MCP and Markdown HTTP listen address, overriding web.listenAddr (default: " + daemon.DefaultMCPAddr + ", falling back to a free loopback port when busy)"},
 		{Name: "db", Type: "string", Description: "Path to the SQLite database"},
 	}
 	socketOnly := []oden.Parameter{socketParam}
@@ -105,7 +105,7 @@ func mtmDaemonCommand(g globalOpts) oden.Command {
 					if db := p.String("db"); db != "" {
 						dbOpts.db = db
 					}
-					return runDaemonServe(c.Context, dbOpts, p.String("socket"), p.String("mcp-addr"))
+					return runDaemonServe(c.Context, dbOpts, p)
 				},
 			},
 			{
@@ -283,21 +283,26 @@ func mtmDaemonCommand(g globalOpts) oden.Command {
 	}
 }
 
-func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr string) error {
+func runDaemonServe(ctx context.Context, g globalOpts, flags oden.Parsed) error {
 	store, schemas, err := openConfiguredStore(g)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
 
-	sock := daemon.ResolveSocketPath(socketFlag)
+	cfgDir := configDir()
+	settings := loadWebSettings(cfgDir)
+	mcpAddr := settings.String(app.SetWebListenAddr, "")
+	if flags.Has("mcp-addr") {
+		mcpAddr = flags.String("mcp-addr")
+	}
 	srv, err := daemon.New(daemon.Config{
-		SocketPath:                 sock,
+		SocketPath:                 daemon.ResolveSocketPath(flags.String("socket")),
 		MCPAddr:                    mcpAddr,
 		Store:                      store,
-		HooksPath:                  daemon.HooksPath(configDir()),
+		HooksPath:                  daemon.HooksPath(cfgDir),
 		RefreshSchemas:             schemas.Refresh,
-		DisableWebIndexAutoRefresh: !webMDAutoRefresh(configDir()),
+		DisableWebIndexAutoRefresh: !settings.Bool(app.SetWebMDAutoRefresh, true),
 	})
 	if err != nil {
 		return err

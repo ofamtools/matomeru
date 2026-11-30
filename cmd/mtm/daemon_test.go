@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -183,34 +186,68 @@ func TestDaemonStatusResetStop(t *testing.T) {
 }
 
 func TestDaemonServeLifecycle(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		settings string
+		wantHost string
+	}{
+		{name: "default loopback", settings: `{}`, wantHost: "127.0.0.1"},
+		{name: "configured address", settings: `{"web.listenAddr":"[::1]:0"}`, wantHost: "::1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.wantHost == "::1" {
+				probe, err := net.Listen("tcp", "[::1]:0")
+				if err != nil {
+					t.Skipf("IPv6 loopback unavailable: %v", err)
+				}
+				_ = probe.Close()
+			}
+			testDaemonServeLifecycle(t, tc.settings, tc.wantHost)
+		})
+	}
+}
+
+func testDaemonServeLifecycle(t *testing.T, settings, wantHost string) {
+	t.Helper()
 	sock := shortTestSocket(t)
-	dbPath := filepath.Join(t.TempDir(), "daemon.db")
+	dir := t.TempDir()
+	t.Setenv("MTM_CONFIG_DIR", dir)
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	args := []string{"daemon", "serve", "--socket", sock, "--db", filepath.Join(dir, "daemon.db")}
+	cli := newCLIApp(globalOpts{}, args, cancel, strings.NewReader(""), io.Discard, io.Discard)
 	done := make(chan error, 1)
-	go func() {
-		done <- runDaemonServe(ctx, globalOpts{db: dbPath}, sock, "127.0.0.1:0")
-	}()
+	go func() { done <- cli.Run(ctx) }()
 
 	client := daemon.NewClient(sock)
 	var st *daemon.StatusResult
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
+	readyCtx, cancelReady := context.WithTimeout(ctx, 3*time.Second)
+	defer cancelReady()
+	for readyCtx.Err() == nil {
 		var err error
-		if st, err = client.Status(context.Background()); err == nil {
+		if st, err = client.Status(readyCtx); err == nil {
 			break
 		}
-		time.Sleep(20 * time.Millisecond)
+		select {
+		case err := <-done:
+			t.Fatalf("daemon serve exited before becoming ready: %v", err)
+		case <-time.After(20 * time.Millisecond):
+		}
 	}
 	if st == nil {
-		t.Fatal("runDaemonServe did not become ready")
+		t.Fatal("daemon serve did not become ready")
 	}
-	if st.MCPURL == "" {
-		t.Fatalf("daemon serve did not start HTTP MCP server: %+v", st)
+	base, err := url.Parse(st.MCPURL)
+	if err != nil || base.Hostname() != wantHost {
+		t.Fatalf("daemon HTTP base URL = %q, want host %q", st.MCPURL, wantHost)
 	}
-	resp, err := http.Get(st.MCPURL + "/health")
+	httpClient := http.Client{Timeout: 3 * time.Second}
+	resp, err := httpClient.Get(st.MCPURL + "/health")
 	if err != nil {
 		t.Fatalf("GET /health: %v", err)
 	}
@@ -223,10 +260,10 @@ func TestDaemonServeLifecycle(t *testing.T) {
 	select {
 	case err := <-done:
 		if err != nil {
-			t.Fatalf("runDaemonServe returned error on cancel: %v", err)
+			t.Fatalf("daemon serve returned error on cancel: %v", err)
 		}
 	case <-time.After(3 * time.Second):
-		t.Fatal("runDaemonServe did not exit after context cancellation")
+		t.Fatal("daemon serve did not exit after context cancellation")
 	}
 }
 

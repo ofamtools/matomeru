@@ -31,7 +31,7 @@ func mtmWebCommand() oden.Command {
 	baseURLParam := oden.Parameter{
 		Name:        "base-url",
 		Type:        "string",
-		Description: "Reachable HTTP(S) URL of the viewer host. FILE is an absolute path on that host.",
+		Description: "Reachable HTTP(S) URL of the viewer host, overriding web.md.baseURL. FILE is an absolute path on that host.",
 	}
 	serveParams := []oden.Parameter{
 		{Name: "host", Type: "string", Default: "127.0.0.1", Description: "Bind host address"},
@@ -112,7 +112,7 @@ func mtmWebCommand() oden.Command {
 					if len(pos) != 1 {
 						return errors.New("usage: mtm web open <FILE> [--socket PATH] [--base-url URL] [--no-open] [--json]")
 					}
-					viewURL, absPath, err := resolveMarkdownURL(c.Context, p.String("socket"), p.String("base-url"), pos[0])
+					viewURL, absPath, err := resolveMarkdownURL(c.Context, p, pos[0])
 					if err != nil {
 						return err
 					}
@@ -148,7 +148,7 @@ func mtmWebCommand() oden.Command {
 					if len(pos) != 1 {
 						return errors.New("usage: mtm web url <FILE> [--socket PATH] [--base-url URL] [--json]")
 					}
-					viewURL, absPath, err := resolveMarkdownURL(c.Context, p.String("socket"), p.String("base-url"), pos[0])
+					viewURL, absPath, err := resolveMarkdownURL(c.Context, p, pos[0])
 					if err != nil {
 						return err
 					}
@@ -192,7 +192,7 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 		return fmt.Errorf("stat %q: %w", absTarget, err)
 	}
 	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath}
-	if webMDAutoRefresh(configDir()) {
+	if loadWebSettings(configDir()).Bool(app.SetWebMDAutoRefresh, true) {
 		cfg.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
 	}
 	if !st.IsDir() {
@@ -238,27 +238,35 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	}
 }
 
-func webMDAutoRefresh(cfgDir string) bool {
-	if cfgDir == "" {
-		return true
+func loadWebSettings(cfgDir string) *config.Settings {
+	var raw []byte
+	if cfgDir != "" {
+		if data, err := os.ReadFile(filepath.Join(cfgDir, "settings.json")); err == nil {
+			raw = data
+		}
 	}
-	raw, err := os.ReadFile(filepath.Join(cfgDir, "settings.json"))
+	defaults := app.DefaultSettings()
+	settings, err := config.LoadSettings(raw, defaults)
 	if err != nil {
-		return true
+		settings, _ = config.LoadSettings(nil, defaults)
 	}
-	settings, err := config.LoadSettings(raw, app.DefaultSettings())
-	return err != nil || settings.Bool(app.SetWebMDAutoRefresh, true)
+	return settings
 }
 
-func resolveMarkdownURL(ctx context.Context, socketFlag, baseURL, fileArg string) (string, string, error) {
+func resolveMarkdownURL(ctx context.Context, flags oden.Parsed, fileArg string) (string, string, error) {
+	baseURL, source := flags.String("base-url"), "--base-url"
+	if !flags.Has("base-url") {
+		source = app.SetWebMDBaseURL
+		baseURL = loadWebSettings(configDir()).String(source, "")
+	}
 	if baseURL != "" {
 		base, err := url.Parse(baseURL)
 		if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Hostname() == "" ||
 			base.User != nil || base.ForceQuery || base.RawQuery != "" || base.Fragment != "" {
-			return "", "", errors.New("--base-url must be an HTTP(S) URL without credentials, query, or fragment")
+			return "", "", fmt.Errorf("%s must be an HTTP(S) URL without credentials, query, or fragment", source)
 		}
 		if !filepath.IsAbs(fileArg) {
-			return "", "", errors.New("--base-url requires an absolute file path on the viewer host")
+			return "", "", fmt.Errorf("%s requires an absolute file path on the viewer host", source)
 		}
 		absPath := filepath.Clean(fileArg)
 		return markdownViewURL(base, absPath), absPath, nil
@@ -272,7 +280,7 @@ func resolveMarkdownURL(ctx context.Context, socketFlag, baseURL, fileArg string
 	} else if st.IsDir() {
 		return "", "", fmt.Errorf("%q is a directory; pass a .md or .mmd file or run `mtm web %s`", absPath, fileArg)
 	}
-	sock := daemon.ResolveSocketPath(socketFlag)
+	sock := daemon.ResolveSocketPath(flags.String("socket"))
 	st, err := daemon.NewClient(sock).Status(ctx)
 	if err != nil {
 		return "", "", fmt.Errorf("mtm daemon not running on %s (start `mtm` or run `mtm web %s`): %w", sock, fileArg, err)

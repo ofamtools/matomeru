@@ -178,6 +178,14 @@ The Status column names conflicts (duplicate, shadowed, prefix collision, same k
 
 `mtm config export` prints the settings and bindings in effect as JSON. With `--jsonl` it prints one setting per line, then one binding per line.
 
+### Remote Markdown viewer
+
+Set `web.md.baseURL` in the caller's `settings.json` to the reachable HTTP(S) base URL of the viewer, such as a Tailscale hostname with the viewer port. Both `mtm web open` and `mtm web url` use it with an absolute file path on the viewer host. `--base-url` overrides the setting. Its empty default uses local daemon discovery.
+
+For direct Tailscale access, set `web.listenAddr` in the daemon host's `settings.json` to its Tailscale IP and port in `host:port` form. `mtm daemon serve --mcp-addr` overrides the setting. The empty default listens on `127.0.0.1:4388`, falling back to a free loopback port when busy. A fresh daemon start applies the address. An in-place upgrade keeps the existing listener.
+
+**Security.** Binding a network interface exposes the daemon's shared HTTP server, including MCP tools and the Markdown viewer, to clients that can reach that interface. It serves plain HTTP without built-in authentication. Bind a trusted interface and restrict access with your tailnet policy or firewall.
+
 ## Agents: `mtm mcp serve`
 
 `mtm mcp serve` is an MCP server on stdin and stdout (JSON-RPC 2.0, one message per line) over the same store the TUI shows.
