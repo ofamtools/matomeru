@@ -345,9 +345,10 @@ func (c *Client) HookEvent(ctx context.Context, ev HookEvent) (*HookEventResult,
 		return nil, err
 	}
 	return &HookEventResult{
-		OK:       resp.OK,
-		Decision: resp.Decision,
-		Reason:   resp.Reason,
+		InjectSteps: resp.InjectSteps,
+		OK:          resp.OK,
+		Decision:    resp.Decision,
+		Reason:      resp.Reason,
 	}, nil
 }
 

@@ -64,7 +64,8 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 		{Name: "on-done-run", Type: "string", Description: "One-shot shell command run when the pane first emits agent.done (event JSON on stdin)"},
 		{Name: "on-done-argv", Type: "string", Repeatable: true, Description: "One-shot exact argv element (repeat in order) run on agent.done"},
 		{Name: "on-done-webhook", Type: "string", Description: "One-shot URL that receives the agent.done event JSON as a POST body"},
-		{Name: "on-done-notify", Type: "string", Description: "Pane ID (e.g. your $MTM_PANE_ID) mailed on agent.done/needs_input/blocked and woken only once idle"},
+		{Name: "on-done-persistent", Type: "bool", Description: "Repeat completion callbacks on every agent.done (default: first only)"},
+		{Name: "on-done-notify", Type: "string", Description: "Pane ID (e.g. your $MTM_PANE_ID) mailed on first agent.done and every needs_input/blocked; woken only when idle"},
 	}
 	snapParams := []oden.Parameter{
 		{Name: "lines", Type: "int", Default: "0", Description: "Optional tail line limit (0 = all rows)"},
@@ -247,6 +248,7 @@ func paneOnDoneFromParams(p oden.Parsed) *mcpui.PaneOnDone {
 		Command:    p.Strings("on-done-argv"),
 		Webhook:    strings.TrimSpace(p.String("on-done-webhook")),
 		NotifyPane: strings.TrimSpace(p.String("on-done-notify")),
+		Persistent: p.Bool("on-done-persistent"),
 	}
 	if run := strings.TrimSpace(p.String("on-done-run")); run != "" && len(od.Command) == 0 {
 		od.Command = []string{"/bin/sh", "-c", run}

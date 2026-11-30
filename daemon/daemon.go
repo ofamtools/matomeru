@@ -803,7 +803,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			s.indexHookEvent(ev)
 		}
 		s.summarizePaneTitle(ev)
-		return Response{OK: true}, false
+		return Response{OK: true, InjectSteps: s.invocationNudge(ev)}, false
 
 	case OpResolveApproval:
 		if err := s.telemetry.resolveApproval(req.RequestID, req.Decision, req.Reason); err != nil {

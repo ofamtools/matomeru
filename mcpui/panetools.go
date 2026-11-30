@@ -66,12 +66,12 @@ type PaneRuntime interface {
 	Close(ctx context.Context, paneID string) error
 }
 
-// PaneOnDone is a one-shot callback fired the first time a spawned pane
-// emits agent.done: Command gets the event JSON on stdin, Webhook gets it as
-// a POST body. NotifyPane gets a mailbox message on every agent.done,
-// agent.needs_input and agent.blocked of the pane, and a wake notice pasted
-// only once NotifyPane is idle.
+// PaneOnDone fires on the first agent.done, or every completion with Persistent.
+// Command receives event JSON on stdin and Webhook as a POST body. NotifyPane
+// also receives every agent.needs_input and agent.blocked, even after completion,
+// with a wake notice pasted only when the recipient is idle.
 type PaneOnDone struct {
+	Persistent bool              `json:"persistent,omitempty"`
 	Command    []string          `json:"command,omitempty"`
 	Webhook    string            `json:"webhook,omitempty"`
 	Headers    map[string]string `json:"headers,omitempty"`
@@ -85,7 +85,7 @@ func (o *PaneOnDone) Empty() bool {
 }
 
 // PaneCallbackRuntime is an optional PaneRuntime extension that registers a
-// one-shot agent.done callback for a pane.
+// agent.done callback for a pane.
 type PaneCallbackRuntime interface {
 	RegisterOnDone(ctx context.Context, paneID string, onDone PaneOnDone) error
 }
@@ -224,13 +224,14 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 				"noLaunch":  flag("if true, create the pane record and relations without starting a live PTY"),
 				"onDone": props{
 					"type":        "object",
-					"description": "optional one-shot callback fired when this pane first emits agent.done (running/needs_you -> done/idle)",
+					"description": "optional completion callback; one-shot unless persistent is true (running/needs_you -> done/idle)",
 					"properties": props{
 						"command":    props{"type": "array", "items": props{"type": "string"}, "description": "argv to run; the agent.done event JSON arrives on stdin"},
 						"webhook":    text("URL that receives the agent.done event JSON as an HTTP POST body"),
 						"headers":    props{"type": "object", "description": "extra webhook headers; ${VAR} expands from the daemon environment"},
 						"timeoutSec": count("per-attempt timeout in seconds (default 15; one retry on failure)"),
-						"notifyPane": text("pane ID (e.g. the orchestrator's MTM_PANE_ID) that gets a mailbox message on agent.done, agent.needs_input and agent.blocked, plus a wake notice pasted only once it is idle"),
+						"notifyPane": text("pane ID mailed on the first agent.done (every completion with persistent), and every agent.needs_input/agent.blocked; woken only when idle"),
+						"persistent": flag("repeat completion callbacks on every agent.done; default false"),
 					},
 				},
 				"by": by,

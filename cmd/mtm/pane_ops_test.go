@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/oden"
 )
 
 func runMTMCLI(t *testing.T, dbPath string, args ...string) string {
@@ -58,5 +59,28 @@ func TestCLINounSetRelatedPageAndPaneSpawnNoLaunch(t *testing.T) {
 	pagesOut := runMTMCLI(t, dbPath, "page", "list")
 	if !strings.Contains(pagesOut, "[") {
 		t.Fatalf("page list output = %s", pagesOut)
+	}
+}
+
+func TestPaneOnDonePersistentFlag(t *testing.T) {
+	var params []oden.Parameter
+	for _, command := range mtmPaneOpsCommands(globalOpts{}) {
+		if command.Name == "spawn" {
+			params = command.Parameters
+		}
+	}
+	for _, persistent := range []bool{false, true} {
+		args := []string{"--on-done-notify", "orchestrator"}
+		if persistent {
+			args = append(args, "--on-done-persistent")
+		}
+		parsed, err := oden.ParseFlags(args, params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := paneOnDoneFromParams(parsed)
+		if got == nil || got.Persistent != persistent || got.NotifyPane != "orchestrator" {
+			t.Fatalf("callback = %+v, want persistent=%v", got, persistent)
+		}
 	}
 }

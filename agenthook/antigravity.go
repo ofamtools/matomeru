@@ -6,6 +6,7 @@ import (
 )
 
 func translateAntigravity(evName string, payload map[string]any) Result {
+	payload["hookEventName"] = evName
 	switch evName {
 	case "SessionStart":
 		return okResult(HookEvent{

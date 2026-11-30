@@ -9,7 +9,7 @@ import (
 
 func TestAgentProfileBuiltIns(t *testing.T) {
 	cat := DefaultAgentProfileCatalog()
-	for _, id := range []string{"neon-architect", "fable-implementer", "opus-implementer", "sol-worker", "astra-worker", "refiner-default", "reviewer-neon", "haiku-scanner"} {
+	for _, id := range []string{"opus-orchestrator", "neon-architect", "fable-implementer", "opus-implementer", "sol-worker", "astra-worker", "refiner-default", "reviewer-neon", "haiku-scanner"} {
 		p, ok := cat.Get(id)
 		if !ok || !p.BuiltIn || p.Harness == "" || p.Role == "" {
 			t.Fatalf("built-in %q = %+v, %v", id, p, ok)
@@ -21,6 +21,12 @@ func TestAgentProfileBuiltIns(t *testing.T) {
 	list := cat.List(false)
 	if list[0].Role != RoleOrchestrator {
 		t.Fatalf("List not ordered by role: first is %+v", list[0])
+	}
+	if got := cat.ByRole(RoleArchitectReviewer); len(got) != 1 || got[0].ID != "neon-architect" {
+		t.Fatalf("ByRole(architect-reviewer) = %+v", got)
+	}
+	if got := cat.ByRole(RoleOrchestrator); len(got) != 1 || got[0].ID != DefaultOrchestratorProfileID {
+		t.Fatalf("ByRole(orchestrator) = %+v", got)
 	}
 	if got := cat.ByRole(RoleReviewer); len(got) != 1 || got[0].ID != "reviewer-neon" {
 		t.Fatalf("ByRole(reviewer) = %+v", got)
