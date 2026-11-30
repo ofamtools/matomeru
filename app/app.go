@@ -300,7 +300,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 		core.Frame{ID: SpaceJobs, Mode: ModeNormal, FocusID: views.JobsListID},
 	)
 	if a.featuresPageActive() {
-		frames = append(frames, core.Frame{ID: SpaceFeatures, Mode: ModeNormal, FocusID: views.FeaturesNavPrefix + a.featuresCtrl().activeItemKey()})
+		frames = append(frames, core.Frame{ID: SpaceFeatures, Mode: ModeNormal, FocusID: views.FeaturesNavTreeID})
 	}
 	for id, page := range standalonePages {
 		frames = append(frames, core.Frame{ID: id, Mode: ModeNormal, FocusID: page.focus})

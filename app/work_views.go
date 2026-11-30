@@ -222,15 +222,15 @@ func workSectionCommandSpecs() []core.CommandSpec {
 	}
 }
 
-// workSectionBindings binds the Work keys on the Project Portal content
-// scope, guarded on the Work section's own fact. Views cycle on alt+v (the
-// "cycle view" key of the filter modes): plain v stays visual select and
-// ( / ) stay the outline's own view cycle. The Queue view keeps its own b.
+// workSectionBindings binds the grouping key on the Project Portal content
+// scope, guarded on the Work section's own fact. The view keys (alt+v,
+// alt+V, alt+1..alt+5) are rows of bindings/work.json. The Queue view keeps
+// its own b.
 func workSectionBindings() []core.Binding {
 	n := ModeNormal
-	return append(workViewBindings(),
+	return []core.Binding{
 		when(with(bind(n, views.ScopeProjectContent, "b", CmdWorkGroupingCycle, "group work"), map[string]any{"dir": "next"}), whenWorkSection+" && facts.workGroupable"),
-	)
+	}
 }
 
 func (a *App) registerWorkSection() {

@@ -134,7 +134,7 @@ func (a *App) defaultFocus(s core.State) string {
 		return views.JobsListID
 	}
 	if s.ActivePage == SpaceFeatures {
-		return views.FeaturesNavPrefix + a.featuresCtrl().activeItemKey()
+		return views.FeaturesNavTreeID
 	}
 	if isProjectTab(s.ActivePage) {
 		pid := projectIDFromTab(s.ActivePage)
@@ -714,7 +714,7 @@ func (a *App) openSpace(s core.State, id string) core.State {
 		s = withPage(s, id, projectNavPrefix+a.projectCtrl().activeSection(pid), ModeNormal)
 	}
 	if id == SpaceFeatures && s.Pages[id].ID == "" {
-		s = withPage(s, id, views.FeaturesNavPrefix+a.featuresCtrl().activeItemKey(), ModeNormal)
+		s = withPage(s, id, views.FeaturesNavTreeID, ModeNormal)
 	}
 	a.recordJump(from, a.currentJump(s))
 	return s

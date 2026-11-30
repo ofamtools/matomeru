@@ -16,7 +16,7 @@ func (a *App) featuresItemizationEnabled() bool {
 }
 
 func (a *App) featuresConceptNav(records []data.Record, activeKey string, validKeys map[string]bool) views.FeaturesNavGroup {
-	group := views.FeaturesNavGroup{Key: featuresConceptsGroup, Title: "Concepts", Collapsed: a.featuresCtrl().collapsedGroups[featuresConceptsGroup]}
+	group := views.FeaturesNavGroup{Key: featuresConceptsGroup, Title: "Concepts", Collapsed: a.featuresCtrl().groupCollapsed(featuresConceptsGroup)}
 	if a.Store == nil {
 		return group
 	}

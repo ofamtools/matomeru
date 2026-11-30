@@ -83,9 +83,9 @@ func TestFeaturesItemizationProjectsSchemasAndTrackedConcepts(t *testing.T) {
 	if got := a.featuresCtrl().activeItemKey(); got != "concept:prop" {
 		t.Fatalf("selected Features key = %q, want concept:prop", got)
 	}
-	root := a.View(a.State())
+	_ = a.View(a.State())
 	for _, kind := range []string{"page", "noun", "verb", "view", "feature", "prop", "binding", "setting", "workflow"} {
-		if root.Find(views.FeaturesNavPrefix+"concept:"+kind) == nil {
+		if !featuresNavRowVisible(a, views.FeaturesNavPrefix+"concept:"+kind) {
 			t.Fatalf("Concepts navigation missing %s", kind)
 		}
 	}
@@ -97,8 +97,8 @@ func TestFeaturesItemizationProjectsSchemasAndTrackedConcepts(t *testing.T) {
 		t.Fatal("Prop Concepts category did not filter tracked records by kind in unified Features outline")
 	}
 	d.Keys("space")
-	root = a.View(a.State())
-	if !a.featuresCtrl().collapsedGroups[featuresConceptsGroup] || root.Find(views.FeaturesNavPrefix+"concept:prop") != nil {
+	_ = a.View(a.State())
+	if !a.featuresCtrl().groupCollapsed(featuresConceptsGroup) || featuresNavRowVisible(a, views.FeaturesNavPrefix+"concept:prop") {
 		t.Fatal("Concepts group did not collapse from its focused child")
 	}
 }
@@ -144,8 +144,9 @@ func TestFeaturesSuggestionsUseScopedKeysAndRecordForms(t *testing.T) {
 	focusNav := func(key string) {
 		t.Helper()
 		d.Send(core.CommandEvent{Command: core.Command{ID: CmdFeaturesNavSelect, Args: map[string]any{"key": key}, Actor: User}})
-		if a.Focus() != views.FeaturesNavPrefix+key {
-			t.Fatalf("nav focus = %q, want %q", a.Focus(), views.FeaturesNavPrefix+key)
+		_ = a.View(a.State())
+		if sel := a.featuresCtrl().navModel().SelectedID; a.Focus() != views.FeaturesNavTreeID || sel != views.FeaturesNavPrefix+key {
+			t.Fatalf("nav focus = %q selected = %q, want the nav tree on %q", a.Focus(), sel, views.FeaturesNavPrefix+key)
 		}
 	}
 	focusContent := func(key string) {
@@ -184,7 +185,7 @@ func TestFeaturesSuggestionsUseScopedKeysAndRecordForms(t *testing.T) {
 	}
 	root := a.View(a.State())
 	if root.Find("features.section.views") != nil || root.Find("features.section.props."+data.KindPane) != nil ||
-		root.Find(views.FeaturesNavPrefix+"concept:prop") == nil {
+		!featuresNavRowVisible(a, views.FeaturesNavPrefix+"concept:prop") {
 		t.Fatal("itemization opt-out did not hide prop/view inventory while keeping Concept tracking")
 	}
 }

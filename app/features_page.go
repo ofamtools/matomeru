@@ -8,9 +8,9 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
-	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/input"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 // Space, widget, task-root, and command constants for the self-hosted Features page.
@@ -35,11 +35,13 @@ const (
 	CmdFeaturesSuggestConcept = "features.suggest.concept"
 )
 
-// FeaturesController owns cached local-checkout detection, left-nav selection
-// and collapse state, inline raw note editing, and Quick Capture expansion for the Features page.
+// FeaturesController owns cached local-checkout detection, the left-nav tree
+// (selection, folds and filter live on the tree model), inline raw note
+// editing, and Quick Capture expansion for the Features page.
 type FeaturesController struct {
 	activeKey        string
-	collapsedGroups  map[string]bool
+	navTree          *tree.Model
+	navAdoptActive   bool // next sync selects activeKey's row instead of reading the selection
 	captureExpanded  bool
 	noteInput        *input.Model
 	noteEditing      bool
@@ -55,7 +57,32 @@ type FeaturesController struct {
 }
 
 func newFeaturesController() *FeaturesController {
-	return &FeaturesController{collapsedGroups: map[string]bool{}}
+	return &FeaturesController{}
+}
+
+// navModel returns the left-nav tree model, creating it on first use.
+func (fc *FeaturesController) navModel() *tree.Model {
+	if fc.navTree == nil {
+		fc.navTree = tree.New(nil)
+		views.ConfigureFeaturesNavTree(fc.navTree)
+	}
+	return fc.navTree
+}
+
+// inFeaturesNavTree reports whether the Features left-nav tree has focus.
+func (a *App) inFeaturesNavTree(s *core.State) bool {
+	return a != nil && s != nil && s.ActivePage == SpaceFeatures && s.ActiveFrame().FocusID == views.FeaturesNavTreeID && !a.hasOpenModal()
+}
+
+// groupCollapsed reports whether nav group key is folded in the nav tree.
+func (fc *FeaturesController) groupCollapsed(key string) bool {
+	return fc != nil && fc.navTree != nil && fc.navTree.Folded[views.FeaturesGroupPrefix+key]
+}
+
+// navViewKey is the nav tree's part of the Features view memo key.
+func (fc *FeaturesController) navViewKey() string {
+	tm := fc.navModel()
+	return fmt.Sprintf("%s:%d:%s:%q:%s", tm.SelectedID, tm.Offset, sortedTrueKeys(tm.Folded), tm.FilterQuery(), tm.FilterMode())
 }
 
 func (a *App) featuresCtrl() *FeaturesController {
@@ -95,47 +122,14 @@ func (a *App) featuresViewKey(s core.State) string {
 		return "1:" + repoPath
 	}
 	fc := a.featuresCtrl()
-	var collapsed []string
-	for k, v := range fc.collapsedGroups {
-		if v {
-			collapsed = append(collapsed, k)
-		}
-	}
-	slices.Sort(collapsed)
-	return fmt.Sprintf("1:%s:%s:%t:%t:%t:%t:%t:%t:%d:%s:%s:%q:%s",
+	return fmt.Sprintf("1:%s:%s:%t:%t:%t:%t:%t:%t:%d:%s:%s",
 		repoPath, fc.activeItemKey(), fc.captureExpanded,
 		a.featuresCaptureDockedEnabled(), a.featuresOutlineEnabled(), a.featuresDomainNavEnabled(), fc.noteEditing,
 		a.isCleanSlateActive(data.KindTask, featuresCaptureTree),
 		fc.noteGen,
 		a.featuresOutlineViewKeySuffix(),
-		strings.Join(collapsed, ","),
-		a.filterQuery(views.FeaturesNavFilterID), a.filterMode(views.FeaturesNavFilterID),
+		fc.navViewKey(),
 	)
-}
-
-func filterFeaturesNavGroups(groups []views.FeaturesNavGroup, query string, mode traits.MatchMode) []views.FeaturesNavGroup {
-	if strings.TrimSpace(query) == "" {
-		return groups
-	}
-	mm, _ := traits.CompileMultiTerm(query, mode, traits.FilterConfig{})
-	var out []views.FeaturesNavGroup
-	for _, g := range groups {
-		var kept []views.FeaturesNavItem
-		for _, it := range g.Items {
-			text := traits.FormatFilterableText("group", g.Title, "section", it.Section, "label", it.Label, "key", it.Key, "badge", it.Badge)
-			if mm.Match(text) {
-				kept = append(kept, it)
-			}
-		}
-		if len(kept) == 0 {
-			continue
-		}
-		cp := g
-		cp.Items = kept
-		cp.Collapsed = false
-		out = append(out, cp)
-	}
-	return out
 }
 
 // --- Nav & Detail Projection ----------------------------------------------------
@@ -317,19 +311,19 @@ func (a *App) buildFeaturesNav(snap featuresSnapshot, activeKey string) ([]views
 	fc := a.featuresCtrl()
 	validKeys := map[string]bool{}
 	groups := []views.FeaturesNavGroup{
-		{Key: "pages", Title: "By Page", Collapsed: fc.collapsedGroups["pages"], Items: a.buildFeaturesPageNavItems(snap, activeKey, validKeys)},
-		{Key: "nouns", Title: "By Noun", Collapsed: fc.collapsedGroups["nouns"], Items: a.buildFeaturesNounNavItems(snap, activeKey, validKeys)},
+		{Key: "pages", Title: "By Page", Collapsed: fc.groupCollapsed("pages"), Items: a.buildFeaturesPageNavItems(snap, activeKey, validKeys)},
+		{Key: "nouns", Title: "By Noun", Collapsed: fc.groupCollapsed("nouns"), Items: a.buildFeaturesNounNavItems(snap, activeKey, validKeys)},
 	}
 	if a.featuresDomainNavEnabled() {
 		groups = append(groups, views.FeaturesNavGroup{
 			Key:       featuresDomainNavGroup,
 			Title:     "Domain",
-			Collapsed: fc.collapsedGroups[featuresDomainNavGroup],
+			Collapsed: fc.groupCollapsed(featuresDomainNavGroup),
 			Items:     a.buildFeaturesDomainNavItems(snap, activeKey, validKeys),
 		})
 	}
 	groups = append(groups,
-		views.FeaturesNavGroup{Key: "groups", Title: "Organized Groups", Collapsed: fc.collapsedGroups["groups"], Items: a.buildFeaturesGroupNavItems(snap, activeKey, validKeys)},
+		views.FeaturesNavGroup{Key: "groups", Title: "Organized Groups", Collapsed: fc.groupCollapsed("groups"), Items: a.buildFeaturesGroupNavItems(snap, activeKey, validKeys)},
 		a.featuresConceptNav(snap.concepts, activeKey, validKeys),
 	)
 	return groups, validKeys
@@ -653,16 +647,17 @@ func (a *App) featuresSuggestConcept(s core.State, _ core.Command) core.StepResu
 	}})
 }
 
-func (a *App) resolveFeaturesNavSelection(s core.State, snap featuresSnapshot) (string, []views.FeaturesNavGroup) {
+// resolveFeaturesNavSelection syncs the nav tree with the current catalog and
+// returns the active item: the tree's selected item row (live preview), or the
+// last active item while a group row is selected.
+func (a *App) resolveFeaturesNavSelection(snap featuresSnapshot) (string, []views.FeaturesNavGroup) {
 	fc := a.featuresCtrl()
+	tm := fc.navModel()
+	adopt := fc.navAdoptActive || len(tm.Nodes) == 0
+	fc.navAdoptActive = false
 	activeKey := fc.activeItemKey()
-	if s.ActivePage == SpaceFeatures {
-		focus := s.Pages[SpaceFeatures].FocusID
-		if !strings.HasPrefix(focus, views.FeaturesGroupPrefix) {
-			if k, ok := strings.CutPrefix(focus, views.FeaturesNavPrefix); ok && k != "" {
-				activeKey = k
-			}
-		}
+	if k, ok := featuresNavItemKey(tm.SelectedID); ok && !adopt {
+		activeKey = k
 	}
 	navGroups, validKeys := a.buildFeaturesNav(snap, activeKey)
 	if !validKeys[activeKey] {
@@ -670,7 +665,22 @@ func (a *App) resolveFeaturesNavSelection(s core.State, snap featuresSnapshot) (
 		navGroups, _ = a.buildFeaturesNav(snap, activeKey)
 	}
 	fc.activeKey = activeKey
+	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(views.FeaturesNavTreeID)
+	tm.SetNodes(views.FeaturesNavTreeNodes(navGroups, activeKey))
+	if adopt {
+		tm.Reveal(views.FeaturesNavPrefix + activeKey)
+	}
 	return activeKey, navGroups
+}
+
+// featuresNavItemKey returns the item key of a nav tree row id; group rows and
+// foreign ids report false.
+func featuresNavItemKey(rowID string) (string, bool) {
+	if strings.HasPrefix(rowID, views.FeaturesGroupPrefix) {
+		return "", false
+	}
+	k, ok := strings.CutPrefix(rowID, views.FeaturesNavPrefix)
+	return k, ok && k != ""
 }
 
 func firstValidFeaturesNavKey(navGroups []views.FeaturesNavGroup, validKeys map[string]bool) string {
@@ -686,14 +696,13 @@ func firstValidFeaturesNavKey(navGroups []views.FeaturesNavGroup, validKeys map[
 }
 
 // featuresSpace projects the complete self-hosted Features page view tree.
-func (a *App) featuresSpace(s core.State) ui.ViewNode {
+func (a *App) featuresSpace(_ core.State) ui.ViewNode {
 	_, repoPath := a.detectMatomeruCheckout()
 	fc := a.featuresCtrl()
 	snap := a.collectFeaturesSnapshot()
 
-	activeKey, navGroups := a.resolveFeaturesNavSelection(s, snap)
-	navQuery := a.filterQuery(views.FeaturesNavFilterID)
-	navGroups = filterFeaturesNavGroups(navGroups, navQuery, a.filterMode(views.FeaturesNavFilterID))
+	activeKey, navGroups := a.resolveFeaturesNavSelection(snap)
+	a.registerTreeFilterable(views.FeaturesNavFilterID, fc.navModel())
 
 	docked := a.featuresCaptureDockedEnabled()
 	outlineOn := !docked && a.featuresOutlineEnabled()
@@ -710,8 +719,8 @@ func (a *App) featuresSpace(s core.State) ui.ViewNode {
 		RepoPath:        repoPath,
 		ActiveKey:       activeKey,
 		NavRatio:        0.24,
-		NavFilterQuery:  navQuery,
 		NavGroups:       navGroups,
+		NavTree:         fc.navModel(),
 		Detail:          detail,
 		CaptureNode:     captureNode,
 		ShowCapture:     docked,

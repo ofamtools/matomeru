@@ -8,7 +8,9 @@ import (
 
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 // Scopes and node ID prefixes used by the self-hosted Features page.
@@ -18,8 +20,11 @@ const (
 	ScopeFeaturesContent = "features.content"
 	ScopeFeaturesCapture = "features.capture"
 
+	// FeaturesNavTreeID is the left rail's tree widget; its filter trait is
+	// registered under the same id.
+	FeaturesNavTreeID      = "features.nav.tree"
+	FeaturesNavFilterID    = FeaturesNavTreeID
 	FeaturesNavPrefix      = "features.nav."
-	FeaturesNavFilterID    = "features.nav"
 	FeaturesGroupPrefix    = "features.nav.group."
 	FeaturesThoughtInputID = "features.thoughts.input"
 )
@@ -110,11 +115,13 @@ type FeaturesDetailSpec struct {
 
 // FeaturesPageSpec is the pure data contract for FeaturesPageView.
 type FeaturesPageSpec struct {
-	RepoPath        string
-	ActiveKey       string
-	NavRatio        float64 // default 0.20 if <= 0
-	NavFilterQuery  string
-	NavGroups       []FeaturesNavGroup
+	RepoPath  string
+	ActiveKey string
+	NavRatio  float64 // default 0.20 if <= 0
+	NavGroups []FeaturesNavGroup
+	// NavTree is the live left-rail tree model (selection, folds, filter). When
+	// nil the view builds one from NavGroups.
+	NavTree         *tree.Model
 	Detail          FeaturesDetailSpec
 	CaptureNode     ui.ViewNode // embedded clean-slate outline widget (features.capture.tree)
 	ShowCapture     bool
@@ -185,16 +192,124 @@ func activeNavItemPlanned(groups []FeaturesNavGroup, activeKey string) bool {
 	return false
 }
 
+// ConfigureFeaturesNavTree applies the Features left-rail tree layout: compact
+// rows, an active-item gutter marker, and the group count shown as row meta.
+func ConfigureFeaturesNavTree(tm *tree.Model) {
+	tm.GapTopLevel, tm.ShowFoldCount, tm.ShowGutter = false, false, true
+}
+
+// FeaturesNavTreeNodes projects the grouped Features nav into tree nodes: one
+// collapsible root per group and one leaf per item. Facts carry the guard data
+// bindings read; SearchText carries the field-qualified filter text.
+func FeaturesNavTreeNodes(groups []FeaturesNavGroup, activeKey string) []tree.Node {
+	nodes := make([]tree.Node, 0, len(groups))
+	for _, g := range groups {
+		title := strings.TrimSpace(g.Title)
+		if title == "" {
+			title = g.Key
+		}
+		children := make([]tree.Node, 0, len(g.Items))
+		for _, item := range g.Items {
+			children = append(children, featuresNavItemNode(title, item, activeKey))
+		}
+		nodes = append(nodes, tree.Node{
+			ID:         FeaturesGroupPrefix + g.Key,
+			Label:      title,
+			Scope:      ScopeFeaturesNav,
+			Tone:       "muted",
+			Meta:       []ui.TreeMeta{{Text: fmt.Sprintf("(%d)", len(g.Items)), Tone: "muted"}},
+			SearchText: traits.FormatFilterableText("group", title),
+			Facts: map[string]any{
+				"navGroup": g.Key,
+				"count":    len(g.Items),
+			},
+			Children: children,
+		})
+	}
+	return nodes
+}
+
+func featuresNavItemNode(groupTitle string, item FeaturesNavItem, activeKey string) tree.Node {
+	isActive := item.Active || (activeKey != "" && item.Key == activeKey)
+	icon := strings.TrimSpace(item.Icon)
+	if icon == "" {
+		icon = "·"
+	}
+	badge := strings.TrimSpace(item.Badge)
+	if badge == "" {
+		if item.Planned {
+			badge = "planned"
+		} else if item.Count > 0 {
+			badge = fmt.Sprintf("%d", item.Count)
+		}
+	}
+	tone := strings.TrimSpace(item.Tone)
+	if tone == "" {
+		if isActive {
+			tone = "accent"
+		} else if item.Planned {
+			tone = "warning"
+		}
+	}
+	nd := tree.Node{
+		ID:         FeaturesNavPrefix + item.Key,
+		Label:      item.Label,
+		Scope:      ScopeFeaturesNav,
+		Tone:       tone,
+		Icon:       icon,
+		Badge:      badge,
+		SearchText: traits.FormatFilterableText("group", groupTitle, "section", item.Section, "label", item.Label, "key", item.Key, "badge", item.Badge),
+		Facts: map[string]any{
+			"navItem":    item.Key,
+			"section":    item.Section,
+			"planned":    item.Planned,
+			"existing":   item.Status == "existing",
+			"nounStatus": item.Status,
+			"active":     isActive,
+			"count":      item.Count,
+		},
+	}
+	if isActive {
+		nd.Gutter, nd.GutterTone = "▸", "accent"
+	}
+	return nd
+}
+
+// NewFeaturesNavTree builds a Features nav tree model from pure spec data:
+// collapsed groups folded and the active item selected.
+func NewFeaturesNavTree(groups []FeaturesNavGroup, activeKey string) *tree.Model {
+	tm := tree.New(FeaturesNavTreeNodes(groups, activeKey))
+	ConfigureFeaturesNavTree(tm)
+	for _, g := range groups {
+		if g.Collapsed {
+			if tm.Folded == nil {
+				tm.Folded = map[string]bool{}
+			}
+			tm.Folded[FeaturesGroupPrefix+g.Key] = true
+		}
+	}
+	if activeKey != "" {
+		tm.Select(FeaturesNavPrefix + activeKey)
+	}
+	return tm
+}
+
+// featuresNavPanel renders the left rail as one tree widget inside a panel.
+// Filtering, folding, selection and scrolling all belong to the tree's traits.
 func featuresNavPanel(spec FeaturesPageSpec, activeKey string) ui.ViewNode {
-	var navRows []ui.ViewNode
+	tm := spec.NavTree
+	if tm == nil {
+		tm = NewFeaturesNavTree(spec.NavGroups, activeKey)
+	}
 	var navBadges []ui.Badge
+	var children []ui.ViewNode
 
 	if repo := strings.TrimSpace(spec.RepoPath); repo != "" {
 		base := filepath.Base(repo)
 		if base != "" && base != "." && base != string(filepath.Separator) {
 			navBadges = append(navBadges, ui.Badge{Text: base, Tone: "muted"})
 		}
-		navRows = append(navRows, ui.ViewNode{
+		children = append(children, ui.ViewNode{
 			ID:    "features.nav.repo",
 			Kind:  ui.KindText,
 			Tone:  "muted",
@@ -202,37 +317,33 @@ func featuresNavPanel(spec FeaturesPageSpec, activeKey string) ui.ViewNode {
 			Props: map[string]any{"text": " " + repo},
 		})
 	}
+	if tm.IsFiltered() {
+		navBadges = append(navBadges, ui.Badge{Text: "/" + tm.FilterQuery(), Tone: "accent"})
+	}
 
 	totalItems := 0
-	for _, g := range spec.NavGroups {
-		totalItems += len(g.Items)
-		navRows = append(navRows, featuresNavGroupRow(g))
-		if g.Collapsed {
-			continue
-		}
-		for _, item := range g.Items {
-			navRows = append(navRows, featuresNavItemRow(item, activeKey))
-		}
+	for _, g := range tm.Nodes {
+		totalItems += len(g.Children)
 	}
 
-	if q := strings.TrimSpace(spec.NavFilterQuery); q != "" {
-		navBadges = append(navBadges, ui.Badge{Text: "/" + q, Tone: "accent"})
-	}
+	treeNode := tm.View(FeaturesNavTreeID)
+	treeNode.Scope = ScopeFeaturesNav
+	treeNode.Box = layout.Constraints{Flex: 1}
+	treeNode.Props["scrollKey"] = spec.RepoPath
+	treeNode.Facts["hasFilter"] = tm.IsFiltered()
+	children = append(children, treeNode)
 
-	if len(spec.NavGroups) == 0 {
+	if treeNode.Facts["rowCount"] == 0 {
 		emptyMsg := " No feature sections"
-		if strings.TrimSpace(spec.NavFilterQuery) != "" {
+		if tm.IsFiltered() {
 			emptyMsg = " No matching features"
 		}
-		navRows = append(navRows, ui.ViewNode{
-			ID:        "features.nav.empty",
-			Kind:      ui.KindText,
-			Scope:     ScopeFeaturesNav,
-			Focusable: true,
-			Tone:      "muted",
-			Box:       layout.Constraints{FixedH: 1},
-			Props:     map[string]any{"text": emptyMsg},
-			Facts:     map[string]any{"empty": true},
+		children = append(children, ui.ViewNode{
+			ID:    "features.nav.empty",
+			Kind:  ui.KindText,
+			Tone:  "muted",
+			Box:   layout.Constraints{FixedH: 1},
+			Props: map[string]any{"text": emptyMsg},
 		})
 	}
 
@@ -247,113 +358,11 @@ func featuresNavPanel(spec FeaturesPageSpec, activeKey string) ui.ViewNode {
 		Box:    layout.Constraints{Flex: 1},
 		Facts: map[string]any{
 			"activeItem": activeKey,
-			"groupCount": len(spec.NavGroups),
+			"groupCount": len(tm.Nodes),
 			"navCount":   totalItems,
-			"hasFilter":  strings.TrimSpace(spec.NavFilterQuery) != "",
+			"hasFilter":  tm.IsFiltered(),
 		},
-		Children: []ui.ViewNode{
-			{
-				ID:    "features.nav.scroll",
-				Kind:  ui.KindScroll,
-				Props: map[string]any{"scrollKey": spec.RepoPath},
-				Box:   layout.Constraints{Flex: 1},
-				Children: []ui.ViewNode{
-					{
-						ID:       "features.nav.list",
-						Kind:     ui.KindVStack,
-						Children: navRows,
-					},
-				},
-			},
-		},
-	}
-}
-
-func featuresNavGroupRow(g FeaturesNavGroup) ui.ViewNode {
-	arrow := "▾"
-	if g.Collapsed {
-		arrow = "▸"
-	}
-	title := strings.TrimSpace(g.Title)
-	if title == "" {
-		title = g.Key
-	}
-	lineText := fmt.Sprintf(" %s %s (%d)", arrow, title, len(g.Items))
-	return ui.ViewNode{
-		ID:        FeaturesGroupPrefix + g.Key,
-		Kind:      ui.KindText,
-		Scope:     ScopeFeaturesNav,
-		Focusable: true,
-		Tone:      "muted",
-		Box:       layout.Constraints{FixedH: 1},
-		Props: map[string]any{
-			"text":        lineText,
-			"focusedText": lineText,
-		},
-		Facts: map[string]any{
-			"navGroup":  g.Key,
-			"collapsed": g.Collapsed,
-			"count":     len(g.Items),
-		},
-	}
-}
-
-func featuresNavItemRow(item FeaturesNavItem, activeKey string) ui.ViewNode {
-	isActive := item.Active || (activeKey != "" && item.Key == activeKey)
-	icon := strings.TrimSpace(item.Icon)
-	if icon == "" {
-		icon = "·"
-	}
-	marker := " "
-	if isActive {
-		marker = "▸"
-	}
-
-	suffix := strings.TrimSpace(item.Badge)
-	if suffix == "" {
-		if item.Planned {
-			suffix = "planned"
-		} else if item.Count > 0 {
-			suffix = fmt.Sprintf("%d", item.Count)
-		}
-	}
-
-	lineText := fmt.Sprintf("  %s %s %s", marker, icon, item.Label)
-	focusedText := fmt.Sprintf("  ▸ %s %s", icon, item.Label)
-	if suffix != "" {
-		lineText = fmt.Sprintf("%s  [%s]", lineText, suffix)
-		focusedText = fmt.Sprintf("%s  [%s]", focusedText, suffix)
-	}
-
-	tone := strings.TrimSpace(item.Tone)
-	if tone == "" {
-		if isActive {
-			tone = "accent"
-		} else if item.Planned {
-			tone = "warning"
-		}
-	}
-
-	return ui.ViewNode{
-		ID:        FeaturesNavPrefix + item.Key,
-		Kind:      ui.KindText,
-		Scope:     ScopeFeaturesNav,
-		Focusable: true,
-		Tone:      tone,
-		Box:       layout.Constraints{FixedH: 1},
-		Props: map[string]any{
-			"text":        lineText,
-			"focusedText": focusedText,
-		},
-		Facts: map[string]any{
-			"navItem":    item.Key,
-			"section":    item.Section,
-			"planned":    item.Planned,
-			"existing":   item.Status == "existing",
-			"nounStatus": item.Status,
-			"active":     isActive,
-			"count":      item.Count,
-		},
+		Children: children,
 	}
 }
 

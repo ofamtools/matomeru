@@ -6,7 +6,6 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/widgets/modal"
 )
@@ -17,7 +16,6 @@ const (
 	refinerDenyKey    = "alt+d"
 	refinerRawKey     = "alt+l"
 	refinerReviewKey  = "alt+r"
-	refinerRunKey     = "R"
 )
 
 func refinerBindings() []core.Binding {
@@ -35,13 +33,7 @@ func refinerBindings() []core.Binding {
 			when(bind(mode, data.KindTask, refinerReviewKey, cmdRefinerReview, "review refinements"), proposal+" || "+raw),
 		)
 	}
-	// The Work section and outline mode hint R in their footers. The task row
-	// carries no hint of its own, so a task table's footer keeps its keys.
-	out = append(out,
-		hidden(when(bind(ModeNormal, data.KindTask, refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkRecordRow)),
-		when(bind(ModeNormal, views.ScopeProjectContent, refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkSection+" && !facts.workExtra"),
-		when(bind(ModeOutline, "", refinerRunKey, cmdRefinerRun, "refine raw work"), whenWorkRecordRow),
-	)
+	// R (refiner.run) is a row of bindings/work.json.
 	return append(out, refinerModalBindings()...)
 }
 

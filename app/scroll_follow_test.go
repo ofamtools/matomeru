@@ -72,9 +72,9 @@ func walkScrollFollow(t *testing.T, a *App, d *Driver, scrollID string) {
 	}
 }
 
-// TestFeaturesNavScrollFollowPadding: a plain list in a KindScroll outside
-// the Show page (the Features nav) gets the same padded, stateful follow from
-// the renderer, with no app-side offset.
+// TestFeaturesNavScrollFollowPadding: the Features nav is a tree widget, so
+// its viewport follows the selection through the tree's own scroll trait,
+// keeping ui.scrolloff rows between the selected row and the edge it nears.
 func TestFeaturesNavScrollFollowPadding(t *testing.T) {
 	a, _ := newFeaturesTestApp(t, Options{FS: matomeruCheckoutFS("/home/dev", "/home/dev/proj/matomeru")})
 	d := NewDriver(a, 150, 24)
@@ -83,7 +83,35 @@ func TestFeaturesNavScrollFollowPadding(t *testing.T) {
 		t.Fatalf("slot 4 did not open SpaceFeatures: space=%q", a.Space())
 	}
 	d.Frame()
-	walkScrollFollow(t, a, d, "features.nav.scroll")
+	tm := a.featuresCtrl().navModel()
+	pad := a.scrollOff()
+	scrolled := false
+	for i := range 40 {
+		d.Keys("j")
+		d.Frame()
+		row, ok := tm.Focused()
+		if !ok {
+			t.Fatalf("j #%d: nav tree has no selected row", i+1)
+		}
+		total := len(tm.Flatten())
+		p := min(pad, max(0, (tm.PageSize-1)/2))
+		if below := tm.Offset + tm.PageSize - 1 - row.VisualRow; tm.Offset+tm.PageSize < total && below < p {
+			t.Fatalf("j #%d: selected row %d is %d rows from the viewport bottom, want >= %d (offset %d, page %d)", i+1, row.VisualRow, below, p, tm.Offset, tm.PageSize)
+		}
+		scrolled = scrolled || tm.Offset > 0
+	}
+	if !scrolled {
+		t.Fatalf("features nav tree never scrolled; content too short for the test (page %d)", tm.PageSize)
+	}
+	for i := range 40 {
+		d.Keys("k")
+		d.Frame()
+		row, _ := tm.Focused()
+		p := min(pad, max(0, (tm.PageSize-1)/2))
+		if above := row.VisualRow - tm.Offset; tm.Offset > 0 && above < p {
+			t.Fatalf("k #%d: selected row %d is %d rows from the viewport top, want >= %d (offset %d)", i+1, row.VisualRow, above, p, tm.Offset)
+		}
+	}
 }
 
 // TestScrollFollowTraitSetting: nav.scrollFollowTrait and ui.scrolloff

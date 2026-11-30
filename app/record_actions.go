@@ -34,6 +34,9 @@ type recordActionCandidate struct {
 // triggered on the currently focused record (without spaces, navigation,
 // list/graph controls, settings or other global commands).
 func (a *App) recordActionsOpen(s core.State, c core.Command) core.StepResult {
+	if a.contextChainPickerEnabled() {
+		return a.contextActionsOpen(s, c)
+	}
 	ref, ok := a.subject(s, c)
 	if !ok {
 		a.say("no focused record")

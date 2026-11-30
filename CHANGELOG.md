@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The record actions picker (`;`) has two levels. Level 1 lists the context chain of the focus, innermost first, and under each item its direct relations (ref fields, then relation edges in both directions). `l`, `right` or `enter` lists the actions of the highlighted record; `h`, `left` or `esc` steps back to the same row. Running an action closes both levels and targets the highlighted record. Settings: `actions.contextChainPicker` (default `true`; `false` opens the actions of the focused record directly) and `actions.contextRelationsLimit` (default `8`, 1 to 50; relations listed under each chain item).
+
 - Give Neon an `architect-reviewer` role and route queue orchestration to the new `opus-orchestrator` profile. The general implementation default stays `opus-implementer`.
 - Make pane completion callbacks one-shot by default. `onDone.persistent: true` / `--on-done-persistent` repeats them; needs-input and blocked mailbox notifications remain persistent independently.
 - Send a soft architect-reviewer reminder through Antigravity `PreInvocation` at step 50 and every 25 steps afterward. Configure `roleNudges` in `agent_profiles.json` (`enabled`, `start`, `every`, `message`); `enabled: false` opts out. Explicit `MTM_AGENT_PROFILE` selects the profile; otherwise the first enabled profile for the harness in catalog role order is used. Other roles receive no reminder unless configured.
