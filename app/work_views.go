@@ -34,7 +34,7 @@ const (
 // existing body the view draws. Routes lists the old section keys that land
 // on the view (the first is the key the view falls back to when the unified
 // nav is off). Extra views are reachable by command and old key but are not
-// in the v cycle. ActiveOnly filters the outline to active items.
+// in the alt+v cycle. ActiveOnly filters the outline to active items.
 type workViewSpec struct {
 	ID, Label, Section string
 	Routes             []string
@@ -208,12 +208,13 @@ func workSectionCommandSpecs() []core.CommandSpec {
 }
 
 // workSectionBindings binds the Work keys on the Project Portal content
-// scope, guarded on the Work section's own fact. v yields to visual select
-// while a visual selection is active; the Queue view keeps its own b.
+// scope, guarded on the Work section's own fact. Views cycle on alt+v (the
+// "cycle view" key of the filter modes): plain v stays visual select and
+// ( / ) stay the outline's own view cycle. The Queue view keeps its own b.
 func workSectionBindings() []core.Binding {
 	n := ModeNormal
 	return []core.Binding{
-		when(with(bind(n, views.ScopeProjectContent, "v", CmdWorkViewCycle, "work view"), map[string]any{"dir": "next"}), whenWorkSection+" && !facts.visualActive"),
+		when(with(bind(n, views.ScopeProjectContent, "alt+v", CmdWorkViewCycle, "work view"), map[string]any{"dir": "next"}), whenWorkSection),
 		when(with(bind(n, views.ScopeProjectContent, "b", CmdWorkGroupingCycle, "group work"), map[string]any{"dir": "next"}), whenWorkSection+" && facts.workGroupable"),
 	}
 }
@@ -291,7 +292,7 @@ func (a *App) showWorkView(s core.State, projectID, view string) core.StepResult
 	if target != "" {
 		s = withFocus(s, target)
 	}
-	a.say("work: %s · v cycles", strings.ToLower(spec.Label))
+	a.say("work: %s · alt+v cycles", strings.ToLower(spec.Label))
 	return core.Next(s)
 }
 

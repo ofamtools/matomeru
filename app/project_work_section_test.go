@@ -189,7 +189,7 @@ func TestProjectWorkSectionViewsGroupingAndRouting(t *testing.T) {
 	}
 }
 
-// The Work keys through the real keymap: an old section key opens Work, v
+// The Work keys through the real keymap: an old section key opens Work, alt+v
 // cycles the views, b cycles the grouping, and a line added inside a group
 // keeps a real parent.
 func TestProjectWorkSectionKeys(t *testing.T) {
@@ -202,6 +202,13 @@ func TestProjectWorkSectionKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	feature, _, err := a.Store.Create(data.CreateInput{Kind: data.KindConcept, Fields: map[string]any{"title": "Keys feature"}}, User)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.Store.Relate(data.RelateInput{From: child.Ref(), Kind: data.RelFeature, To: feature.Ref()}, User); err != nil {
+		t.Fatal(err)
+	}
 	pc := a.projectCtrl()
 	pc.openTabs = append(pc.openTabs, proj.ID)
 	d.Keys("4")
@@ -211,30 +218,54 @@ func TestProjectWorkSectionKeys(t *testing.T) {
 	}
 	tm := a.trees.projectModel(proj.ID)
 	if row, ok := tm.Focused(); !ok || row.ID != child.ID {
-		t.Fatalf("grouped outline opened on %q, want the first item %q", row.ID, child.ID)
+		t.Fatalf("outline opened on %q, want the first item %q", row.ID, child.ID)
 	}
 
 	for _, want := range []string{WorkViewQueue, WorkViewActive, WorkViewOutline} {
-		d.Keys("v")
+		d.Keys("alt+v")
 		if got := a.workView(proj.ID); got != want {
-			t.Fatalf("v: view %q, want %q (status %q, focus %q)", got, want, a.Status(), a.Focus())
+			t.Fatalf("alt+v: view %q, want %q (status %q, focus %q)", got, want, a.Status(), a.Focus())
 		}
 	}
 	if a.Focus() != projectOutlineTree {
 		t.Fatalf("back on the outline view focus = %q", a.Focus())
 	}
 
+	tm.SelectedID = child.ID
+	a.viewMemo.gen++
+	_ = d.Frame()
 	d.Keys("o")
 	d.Type("Typed in a group")
 	d.Keys("enter")
 	added, err := a.Store.Query(data.Query{Kind: data.KindTask, Query: "Typed in a group"})
 	if err != nil || len(added.Items) != 1 {
-		t.Fatalf("items added in the Unsorted group = %d (%v, status %q)", len(added.Items), err, a.Status())
+		t.Fatalf("items added in the feature group = %d (%v, status %q)", len(added.Items), err, a.Status())
 	}
 	if parent, ok := added.Items[0].RefField("parent"); !ok || parent.ID != proj.ID {
 		t.Fatalf("added item parent = %+v, want the project", parent)
 	}
+	if features, err := data.FeaturesOf(a.Store, added.Items[0].Ref()); err != nil || len(features) != 1 || features[0].ID != feature.ID {
+		t.Fatalf("added item features = %v (%v), want the group it was typed in", features, err)
+	}
 	d.Keys("esc")
+
+	// A header is not a record: the edit keys are not offered on it.
+	tm.SelectedID = "workgroup:feature:" + feature.ID
+	a.viewMemo.gen++
+	_ = d.Frame()
+	if row, ok := tm.Focused(); !ok || row.Node.Facts["workGroup"] != true {
+		t.Fatalf("focused row = %+v, want the feature header", row.Node)
+	}
+	if mode := a.Engine.Mode(a.State()); mode != ModeNormal {
+		t.Fatalf("mode before i = %q, want normal", mode)
+	}
+	d.Keys("i")
+	if mode := a.Engine.Mode(a.State()); mode == ModeOutlineEdit {
+		t.Fatalf("i on a group header started an inline edit")
+	}
+	tm.SelectedID = child.ID
+	a.viewMemo.gen++
+	_ = d.Frame()
 
 	d.Keys("b")
 	if got := a.workGrouping(proj.ID); got != WorkGroupingProjectTree {
