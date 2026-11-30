@@ -13,10 +13,18 @@ import (
 )
 
 func TestRefinerRunUsesConfiguredHandoff(t *testing.T) {
+	for _, mode := range []string{"off", "confirm", "cancel"} {
+		t.Run(mode, func(t *testing.T) { testRefinerConfiguredHandoff(t, mode) })
+	}
+}
+
+func testRefinerConfiguredHandoff(t *testing.T, mode string) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{
-		"refiner.agentProfile":"test-refiner", "refiner.promptSegment":"test-segment"
-	}`), 0o600); err != nil {
+	settings := `{"refiner.agentProfile":"test-refiner", "refiner.promptSegment":"test-segment"}`
+	if mode == "off" {
+		settings = strings.Replace(settings, "{", `{"refiner.previewPrompt":false,`, 1)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := agentcfg.SaveAgentProfileFile(agentcfg.AgentProfilesPath(dir), agentcfg.AgentProfileFile{
@@ -72,6 +80,30 @@ func TestRefinerRunUsesConfiguredHandoff(t *testing.T) {
 	driver := NewDriver(a, 120, 32)
 	ref := raw.Ref()
 	driver.Send(core.CommandEvent{Command: core.Command{ID: cmdRefinerRun, Target: &ref, Actor: User}})
+	if mode != "off" {
+		if a.Modal() != refinerPromptScope {
+			t.Fatalf("default preview did not open: %s", a.Status())
+		}
+		frame := driver.Frame()
+		for _, want := range []string{"Profile test-refiner", "Segment test-segment", "Profile prefix", "Segment instruction", "Handoff begins"} {
+			if !strings.Contains(frame, want) {
+				t.Errorf("preview is missing %q:", want)
+				t.Log(frame)
+			}
+		}
+		assertRefinerHasNoPanes(t, store)
+		if mode == "cancel" {
+			driver.Keys("q")
+			assertRefinerHasNoPanes(t, store)
+			if a.Modal() != "" {
+				t.Fatalf("cancel left the prompt preview open: %q", a.Modal())
+			}
+			return
+		}
+		driver.Keys("i", "shift+enter")
+		driver.Type("Owner prompt edit")
+		driver.Keys("ctrl+s")
+	}
 	panes, err := store.Query(data.Query{Kind: data.KindPane})
 	if err != nil || len(panes.Items) != 1 {
 		t.Fatalf("refiner.run did not create an agent: %+v, %v", panes.Items, err)
@@ -86,10 +118,21 @@ func TestRefinerRunUsesConfiguredHandoff(t *testing.T) {
 			t.Errorf("handoff lacks %q: %s", want, prompt)
 		}
 	}
+	if mode == "confirm" && !strings.Contains(prompt, "\nOwner prompt edit") {
+		t.Errorf("confirmed prompt lost the edit: %q", prompt)
+	}
 	for _, excluded := range []string{other.ID, "Private idea", "Legacy row", "Different project feature", "mtm refiner propose"} {
 		if strings.Contains(prompt, excluded) {
 			t.Errorf("handoff included %q: %s", excluded, prompt)
 		}
+	}
+}
+
+func assertRefinerHasNoPanes(t *testing.T, store *data.Store) {
+	t.Helper()
+	panes, err := store.Query(data.Query{Kind: data.KindPane})
+	if err != nil || len(panes.Items) != 0 {
+		t.Fatalf("preview dispatched before confirmation: %+v, %v", panes.Items, err)
 	}
 }
 

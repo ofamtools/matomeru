@@ -11,6 +11,9 @@ import (
 	"ofam.dev/ochazuke/config"
 )
 
+const RefinerPreviewPromptKey = "refiner.previewPrompt"
+const DefaultRefinerPreviewPrompt = true
+
 // The refiner setting keys and defaults: the one source the app's settings
 // registry and headless clients (CLI, MCP) both read.
 const (
