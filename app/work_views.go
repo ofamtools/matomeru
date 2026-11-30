@@ -278,7 +278,7 @@ func (a *App) showWorkView(s core.State, projectID, view string) core.StepResult
 	nodes := a.focusables(s)
 	target := ""
 	for _, n := range nodes {
-		if n.region != "project.content" {
+		if n.region != views.ScopeProjectContent {
 			continue
 		}
 		if n.id == spec.EntryFocus {

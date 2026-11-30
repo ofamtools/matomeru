@@ -198,10 +198,8 @@ func (a *App) buildProjectNavChildren(ws projectWorkspaceData, secKey, focusID s
 		lockedFocus = locked.FocusID
 	}
 	switch secKey {
-	case "tasks":
-		return a.projectTaskNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
-	case projectWorkSection:
-		return a.projectWorkNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
+	case "tasks", projectWorkSection:
+		return a.outlineNavNodes(secKey, ws, focusID, lockedFocus, expanded, allowPeek)
 	case "pages":
 		return a.projectPageNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
 	case "panes":
@@ -229,6 +227,16 @@ func (a *App) buildProjectNavChildren(ws projectWorkspaceData, secKey, focusID s
 		return a.projectWorktreeNavNodes(ws.projectKey, ws.worktrees, focusID, lockedFocus), 0
 	}
 	return nil, 0
+}
+
+// outlineNavNodes builds the nav children of a task-outline section: the
+// plain task tree, or the unified Work entry that replaces it.
+func (a *App) outlineNavNodes(secKey string, ws projectWorkspaceData, focusID, lockedFocus string, expanded, allowPeek bool) ([]views.ProjectNavNode, int) {
+	build := map[string]func(projectWorkspaceData, string, string, bool, bool) ([]views.ProjectNavNode, int){
+		"tasks":            a.projectTaskNavNodes,
+		projectWorkSection: a.projectWorkNavNodes,
+	}[secKey]
+	return build(ws, focusID, lockedFocus, expanded, allowPeek)
 }
 
 func (a *App) projectTaskNavNodes(ws projectWorkspaceData, focusID, lockedFocus string, expanded, allowPeek bool) ([]views.ProjectNavNode, int) {

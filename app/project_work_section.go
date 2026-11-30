@@ -142,7 +142,7 @@ func (a *App) projectSectionWork(s core.State, ws projectWorkspaceData) ui.ViewN
 // tree, built is returned as it is. A tree with no selection yet opens on
 // its first item.
 func (a *App) workOutlineNodes(tm *tree.Model, projectID, treeID string, nodes []data.TreeNode, built []tree.Node) []tree.Node {
-	if treeID != projectOutlineTree || !a.unifiedWorkNavEnabled() || len(nodes) != 1 || len(built) != 1 || a.Store == nil {
+	if !a.workOutlineApplies(treeID, nodes, built) {
 		return built
 	}
 	view := lookupWorkView(a.workView(projectID))
@@ -150,39 +150,13 @@ func (a *App) workOutlineNodes(tm *tree.Model, projectID, treeID string, nodes [
 	if !view.Outline || (!view.ActiveOnly && grouping == WorkGroupingProjectTree) {
 		return built
 	}
-	items := nodes[0].Children
-	var contextOnly map[string]bool
-	if view.ActiveOnly {
-		lanes, err := data.LiveLaneStatesByTask(a.Store)
-		if err != nil {
-			a.fail("work active view", err)
-			return built
-		}
-		filtered := data.FilterTreeByPredicate(items, func(rec data.Record) bool {
-			return data.IsActiveWorkItem(rec, lanes[rec.ID])
-		})
-		items, contextOnly = data.FilteredToTreeNodes(filtered), data.CollectContextOnlyIDs(filtered)
+	items, contextOnly, ok := a.workOutlineItems(view, nodes[0].Children)
+	if !ok {
+		return built
 	}
 	groups := data.GroupWorkItems(items, grouping, a.workFeaturesOf(grouping), a.workQueueOf(grouping))
-
-	byID := map[string]tree.Node{}
-	var index func(ns []tree.Node)
-	index = func(ns []tree.Node) {
-		for _, nd := range ns {
-			byID[nd.ID] = nd
-			index(nd.Children)
-		}
-	}
-	index(built[0].Children)
-	isItem := map[string]bool{}
-	var mark func(ns []data.TreeNode)
-	mark = func(ns []data.TreeNode) {
-		for _, nd := range ns {
-			isItem[nd.Record.ID] = true
-			mark(nd.Children)
-		}
-	}
-	mark(nodes[0].Children)
+	byID := indexTreeNodes(built[0].Children, map[string]tree.Node{})
+	isItem := markItemIDs(nodes[0].Children, map[string]bool{})
 
 	root := built[0]
 	root.Children = workGroupTreeNodes(groups, byID, isItem)
@@ -197,6 +171,48 @@ func (a *App) workOutlineNodes(tm *tree.Model, projectID, treeID string, nodes [
 		})
 	}
 	return out
+}
+
+// workOutlineApplies reports whether the Work section reshapes this tree:
+// only the project outline, with the unified nav on, over one root.
+func (a *App) workOutlineApplies(treeID string, nodes []data.TreeNode, built []tree.Node) bool {
+	return treeID == projectOutlineTree && a.unifiedWorkNavEnabled() && len(nodes) == 1 && len(built) == 1 && a.Store != nil
+}
+
+// workOutlineItems is the items the Work outline shows: all of them, or in
+// the Active view only the active ones plus their context-only ancestors.
+// ok is false when the live lane states could not be read.
+func (a *App) workOutlineItems(view workViewSpec, items []data.TreeNode) ([]data.TreeNode, map[string]bool, bool) {
+	if !view.ActiveOnly {
+		return items, nil, true
+	}
+	lanes, err := data.LiveLaneStatesByTask(a.Store)
+	if err != nil {
+		a.fail("work active view", err)
+		return nil, nil, false
+	}
+	filtered := data.FilterTreeByPredicate(items, func(rec data.Record) bool {
+		return data.IsActiveWorkItem(rec, lanes[rec.ID])
+	})
+	return data.FilteredToTreeNodes(filtered), data.CollectContextOnlyIDs(filtered), true
+}
+
+// indexTreeNodes adds every row of ns and its descendants to byID by ID.
+func indexTreeNodes(ns []tree.Node, byID map[string]tree.Node) map[string]tree.Node {
+	for _, nd := range ns {
+		byID[nd.ID] = nd
+		indexTreeNodes(nd.Children, byID)
+	}
+	return byID
+}
+
+// markItemIDs adds the record ID of every node in ns and its descendants.
+func markItemIDs(ns []data.TreeNode, isItem map[string]bool) map[string]bool {
+	for _, nd := range ns {
+		isItem[nd.Record.ID] = true
+		markItemIDs(nd.Children, isItem)
+	}
+	return isItem
 }
 
 func firstWorkItemID(groups []data.GroupNode) string {
