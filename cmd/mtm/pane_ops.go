@@ -30,6 +30,11 @@ func newCLIToolbox(g globalOpts, store *data.Store) *mcpui.Toolbox {
 			cmd, env, delivered, err := daemon.ResolveHarnessLaunchWithPrompt(configDir(), harnessID, mcpURL, paneID, customCmd, prompt)
 			return mcpui.PaneLaunchSpec{Cmd: cmd, Env: env, PromptDeliveredInCmd: delivered}, err
 		}
+		if h := box.Panes.Handoffs; h != nil {
+			// The same summarizer, settings and files as the daemon's.
+			h.Runner = daemon.NewHarnessHandoffRunner(configDir())
+			h.ConfigDir = configDir()
+		}
 		box.Panes.MCPURL = func(paneID string) string {
 			if base := strings.TrimSpace(os.Getenv(daemon.EnvMCPURL)); base != "" {
 				if idx := strings.Index(base, "/mcp/"); idx > 0 {
@@ -74,7 +79,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 		{Name: "no-enter", Type: "bool", Description: "Send raw text without trailing carriage return"},
 	}
 
-	return []oden.Command{
+	return append(mtmPaneLifecycleCommands(g), []oden.Command{
 		{
 			Name:       "spawn",
 			Summary:    "spawn a live pane/agent in any project and claim it on a lane",
@@ -239,7 +244,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				return printJSON(c.Stdout, res)
 			},
 		},
-	}
+	}...)
 }
 
 // paneOnDoneFromParams maps --on-done-* flags to a pane.spawn onDone callback (nil when unset).

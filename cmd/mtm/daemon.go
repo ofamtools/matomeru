@@ -306,6 +306,10 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 		TailscaleAccess:            iconfig.WebTailscaleAccess(configDir()),
 		RefreshSchemas:             schemas.Refresh,
 		DisableWebIndexAutoRefresh: !webMDAutoRefresh(configDir()),
+		// Rolling pane handoffs: settings from settings.json, written by the
+		// headless command of the agent.handoffHarness harness.
+		ConfigDir:         configDir(),
+		PaneHandoffRunner: daemon.NewHarnessHandoffRunner(configDir()),
 	})
 	if err != nil {
 		return err

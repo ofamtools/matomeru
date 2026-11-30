@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/panesearch"
 	"ofam.dev/matomeru/ptyhost"
 	"ofam.dev/matomeru/views"
@@ -61,6 +62,9 @@ type PaneController struct {
 	searchCache         *panesearch.Cache
 	searchGen           uint64
 	activePinnedPaneID  string
+	// lifecycle serves pane.deprecate, pane.handoff.refresh and pane.rotate;
+	// built on first use.
+	lifecycle *mcpui.PaneTools
 }
 
 func newPaneController() *PaneController {

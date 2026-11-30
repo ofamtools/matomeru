@@ -11,6 +11,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/handlers"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
@@ -508,6 +509,10 @@ func SettingSpecs() []core.ParamSpec {
 	return append(specs,
 		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),
 		flag(SetWebMDAutoRefresh, true, "automatically refresh registered Markdown web index sources (applies when starting the server)"),
+		flag(agentcfg.SetAgentAutoHandoff, agentcfg.DefaultAgentAutoHandoff, "keep each agent pane's handoff document current in the background with a cheap model (off: only pane.handoff.refresh and pane.rotate write it)"),
+		core.ParamSpec{Name: agentcfg.SetAgentHandoffHarness, Type: core.ParamString, Default: agentcfg.DefaultAgentHandoffHarness, Description: "harness whose headless command writes pane handoff documents (any harness id of harnesses.json, e.g. claude-fable, claude-sonnet, codex-astra, codex-sol)"},
+		core.ParamSpec{Name: agentcfg.SetAgentHandoffEveryTurns, Type: core.ParamInt, Default: agentcfg.DefaultAgentHandoffEveryTurns, Description: "finished agent turns between automatic handoff refreshes (0 turns the turn cadence off)"},
+		flag(agentcfg.SetAgentHandoffOnBudgetWarn, agentcfg.DefaultAgentHandoffOnBudgetWarn, "refresh a pane's handoff document when it crosses its context budget warning"),
 	)
 }
 

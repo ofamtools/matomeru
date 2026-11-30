@@ -954,6 +954,7 @@ func (a *App) register() {
 	a.registerIdeas()
 	a.registerNeedsMe()
 	a.registerPinnedAgents()
+	a.registerPaneRotation()
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
 	a.registerCustomActions()

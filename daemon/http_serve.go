@@ -56,6 +56,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 	}
 	if box.Panes != nil {
 		box.Panes.Runtime = NewServerPaneRuntime(s)
+		box.Panes.Handoffs = s.handoffs
 		box.Panes.ResolveLaunch = func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error) {
 			return ResolveHarnessLaunch(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd)
 		}
