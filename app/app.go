@@ -952,6 +952,7 @@ func (a *App) register() {
 	a.registerCaptures()
 	a.registerReminders()
 	a.registerIdeas()
+	a.registerWorkReadiness()
 	a.registerNeedsMe()
 	a.handle(CmdWorkLegend, a.workLegendOpen)
 	a.registerWorkExtras()

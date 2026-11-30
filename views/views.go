@@ -527,15 +527,12 @@ func seedInitialRelations(initial map[string]any, schema data.Schema, rels map[s
 	}
 }
 
-// EditFields lists the specs of a record's Edit form: every visible schema
+// EditFields lists the specs of a record's Edit form: every schema
 // field, then declarative InForm relation fields, then the universal fields,
 // then the record's undeclared fields.
 func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.ParamSpec {
 	specs := make([]core.ParamSpec, 0, len(schema.Fields))
 	for _, f := range schema.Fields {
-		if f.FormHidden {
-			continue
-		}
 		specs = append(specs, f.ParamSpec())
 	}
 	has := func(name string) bool {
@@ -579,9 +576,6 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 	if rec != nil {
 		title = "Edit " + Title(schema, *rec)
 		for name, v := range rec.MergedFields() {
-			if f, declared := schema.Field(name); declared && f.FormHidden {
-				continue
-			}
 			if ref, ok := data.AsRef(v); ok {
 				v = ref // shown as kind:id, read back as a reference
 			}

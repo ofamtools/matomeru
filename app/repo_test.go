@@ -51,8 +51,8 @@ func TestRepoMultiSelectRefPickerAndFormSubmit(t *testing.T) {
 		t.Fatalf("expected active record form, modal=%q", a.Modal())
 	}
 	fm := rf.Model()
-	if slices.ContainsFunc(fm.Specs, func(sp core.ParamSpec) bool { return sp.Name == "repo" }) {
-		t.Fatal("legacy free-text repo field should be hidden from task form")
+	if !slices.ContainsFunc(fm.Specs, func(sp core.ParamSpec) bool { return sp.Name == "repo" }) {
+		t.Fatal("every schema field is editable: the free-text repo field belongs in the task form")
 	}
 	if !slices.ContainsFunc(fm.Specs, func(sp core.ParamSpec) bool { return sp.Name == "repos" && sp.Repeatable && sp.Type == core.ParamRef }) {
 		t.Fatalf("expected repeatable ParamRef 'repos' in task form specs")

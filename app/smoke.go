@@ -443,7 +443,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("n makes a record of that noun", a.Modal() == "form" && k.has("New lane", "laneStatus", "worktree"))
 	k.Keys("esc", "esc", "e")
 	k.check("e edits every prop: the schema's, then star, archive and snooze", a.Modal() == "form" && k.has("Edit Matomeru v2 Step 2", "agentModel", "starStatus", "archiveStatus", "snoozedUntil"))
-	for range len(a.schema(data.KindLane).Fields) {
+	for range slices.IndexFunc(a.activeRecordForm().Model().Specs, func(sp core.ParamSpec) bool { return sp.Name == data.ColStarStatus }) {
 		k.Keys("j")
 	}
 	k.Keys("l", "ctrl+s")

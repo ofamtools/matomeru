@@ -20,20 +20,34 @@ func (a *App) refinerRun(s core.State, cmd core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	projectID := a.defaultCaptureProjectID(s)
-	refs, multi := a.targetRefs(s, cmd)
-	refs = a.refinableKeyTarget(cmd, refs, multi)
+	focus, multi := a.targetRefs(s, cmd)
+	refs := a.refinableKeyTarget(cmd, focus, multi)
 	if projectID == "" && len(refs) > 0 {
 		projectID = a.Store.RootTaskID(refs[0].ID)
 	}
 	if a.workFlag(agentcfg.RefinerPreviewPromptKey, agentcfg.DefaultRefinerPreviewPrompt) {
-		return core.Next(a.previewRefinerPrompt(s, projectID, refs, multi))
+		return core.Next(a.previewRefinerPrompt(s, projectID, refs, focus, multi))
 	}
 	if err := a.dispatchRefiner(projectID, refs); err != nil {
-		a.fail("refiner", err)
+		a.failRefinerRun(err, focus)
 	} else if multi {
 		a.clearActiveVisual(s)
 	}
 	return core.Next(s)
+}
+
+// failRefinerRun reports a refiner run error. When nothing raw was in scope
+// and the owner pointed at a task that is not raw, it says so and how to make
+// it raw, instead of the bare "no raw work".
+func (a *App) failRefinerRun(err error, focus []core.Ref) {
+	if errors.Is(err, data.ErrNoRawWork) && len(focus) > 0 {
+		if rec, _ := a.Store.Get(focus[0]); rec != nil && data.IsTaskRef(focus[0]) && !data.CanRefine(*rec) {
+			a.observeActionFailure(err)
+			a.say("refiner: this task is %s (not raw) — set readiness to raw (e or ; %s) first", data.Readiness(*rec), CmdWorkReadinessCycle)
+			return
+		}
+	}
+	a.fail("refiner", err)
 }
 
 // refinableKeyTarget drops a single key-targeted ref that cannot be refined.
@@ -95,10 +109,10 @@ func (a *App) dispatchRefinerPrompt(projectID string, d agentcfg.ComposedDispatc
 
 const refinerPromptScope = "refiner.prompt"
 
-func (a *App) previewRefinerPrompt(s core.State, projectID string, refs []core.Ref, multi bool) core.State {
+func (a *App) previewRefinerPrompt(s core.State, projectID string, refs, focus []core.Ref, multi bool) core.State {
 	dispatch, count, err := a.composeRefiner(projectID, refs)
 	if err != nil {
-		a.fail("refiner", err)
+		a.failRefinerRun(err, focus)
 		return s
 	}
 	fm := form.New("", []core.ParamSpec{

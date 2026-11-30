@@ -315,14 +315,11 @@ func TestProjectShowPage(t *testing.T) {
 }
 
 // schemaFormFieldCount counts the form fields a schema itself offers: its
-// fields that are not FormHidden, then its InForm relations whose form field
-// no visible field already names.
+// fields, then its InForm relations whose form field no field already names.
 func schemaFormFieldCount(schema data.Schema) int {
 	visible := map[string]bool{}
 	for _, f := range schema.Fields {
-		if !f.FormHidden {
-			visible[f.Name] = true
-		}
+		visible[f.Name] = true
 	}
 	n := len(visible)
 	for _, rel := range schema.FormRelations() {

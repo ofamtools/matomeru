@@ -421,6 +421,9 @@ type refinerFeature struct {
 	Summary string `json:"summary,omitempty"`
 }
 
+// ErrNoRawWork is returned when a refiner run finds nothing raw to refine.
+var ErrNoRawWork = errors.New("refiner: no active raw work in scope")
+
 // RefinerHandoff returns JSON containing only active raw work and feature
 // candidates from its projects. Explicit selections take precedence over scope.
 func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body string, count int, err error) {
@@ -449,7 +452,7 @@ func (s *Store) RefinerHandoff(projectID string, selected []core.Ref) (body stri
 		})
 	}
 	if len(handoff.Sources) == 0 {
-		return "", 0, errors.New("refiner: no active raw work in scope")
+		return "", 0, ErrNoRawWork
 	}
 	if handoff.Features, err = s.refinerHandoffFeatures(projects, handoff.Features); err != nil {
 		return "", 0, err
