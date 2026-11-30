@@ -200,6 +200,8 @@ func (a *App) buildProjectNavChildren(ws projectWorkspaceData, secKey, focusID s
 	switch secKey {
 	case "tasks":
 		return a.projectTaskNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
+	case projectWorkSection:
+		return a.projectWorkNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
 	case "pages":
 		return a.projectPageNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
 	case "panes":

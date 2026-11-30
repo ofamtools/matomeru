@@ -152,6 +152,7 @@ func setupProjectWorkspaceFixture(t *testing.T) *projectWorkspaceFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 	for _, item := range []struct{ kind, value string }{
 		{"url", "https://example.com/scraped"},

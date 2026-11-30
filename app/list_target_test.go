@@ -11,6 +11,7 @@ import (
 func openProjectTabOnNav(t *testing.T, section string) (*App, *Driver) {
 	t.Helper()
 	a, d := demo(t)
+	separateWorkNavForTest(a)
 	proj, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "List Target Project"}}, User)
 	if err != nil {
 		t.Fatal(err)

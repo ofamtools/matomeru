@@ -464,6 +464,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	}
 
 	h := schema.EffectiveHierarchy()
+	workGroup := a.workGroupAddTarget(tm, &res)
 	fields := map[string]any{field: title}
 	if res.ParentID != "" && h != nil && h.ParentField != "" {
 		fields[h.ParentField] = core.Ref{Kind: meta.kind, ID: res.ParentID}
@@ -474,6 +475,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 		return ret, true
 	}
 
+	a.workGroupAdopt(created, workGroup)
 	if res.ParentID == "" {
 		a.addCleanSlateRoot(meta.kind, treeID, created.ID)
 	}

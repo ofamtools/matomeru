@@ -204,6 +204,7 @@ func TestUniversalFilterEverySurface(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 	enableLegacyPagesForTest(a, SpacePanes)
 	a.cfg.userSettings[SetSelfHostedFeaturesEnabled] = SelfHostedFeaturesOn

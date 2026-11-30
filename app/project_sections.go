@@ -251,6 +251,7 @@ func (a *App) buildProjectNavItems(defs []projectNavDef, ws projectWorkspaceData
 		"notes": len(ws.notes), "questions": len(ws.questions), "commands": len(ws.commands),
 		projectQueueSection:   a.projectOpenQueueItems(ws.projectID),
 		projectThreadsSection: a.projectThreadCount(ws.projectID),
+		projectWorkSection:    len(ws.tasks),
 	}
 	pc.resetNavTargets(ws.projectKey)
 
@@ -341,6 +342,8 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 		return a.projectSectionQueues(ws)
 	case projectThreadsSection:
 		return a.projectSectionThreads(ws)
+	case projectWorkSection:
+		return a.projectSectionWork(s, ws)
 	case "worktrees":
 		return a.projectSectionWorktrees(ws)
 	case "prs":

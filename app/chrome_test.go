@@ -117,6 +117,7 @@ func TestW2DetachLeftToTOCAndRightEntersLive(t *testing.T) {
 
 func TestW2ProjectSectionPickAndCtrlWRegionJump(t *testing.T) {
 	a, d := demo(t)
+	separateWorkNavForTest(a)
 	proj, _, err := a.Store.Create(data.CreateInput{
 		Kind:   data.KindTask,
 		ID:     "w2-proj",
