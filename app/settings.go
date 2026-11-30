@@ -494,6 +494,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
+		queueAgentChipSetting(),
 	}, workSettingSpecs()...)
 }
 

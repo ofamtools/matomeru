@@ -13,6 +13,7 @@ type DispatchTargetSpec struct {
 	ExistingPaneID        string `json:"existingPaneId,omitempty"`
 	CWD                   string `json:"cwd,omitempty"`
 	Harness               string `json:"harness,omitempty"`
+	Model                 string `json:"model,omitempty"`
 	Orchestrator          bool   `json:"orchestrator,omitempty"`
 	IncludeProjectContext bool   `json:"includeProjectContext,omitempty"`
 	WatchMode             string `json:"watchMode,omitempty"`   // "on_done" | "schedule" | "manual"
@@ -26,6 +27,7 @@ func (t DispatchTargetSpec) Normalized() DispatchTargetSpec {
 	t.ExistingPaneID = strings.TrimSpace(t.ExistingPaneID)
 	t.CWD = strings.TrimSpace(t.CWD)
 	t.Harness = strings.TrimSpace(t.Harness)
+	t.Model = strings.TrimSpace(t.Model)
 	t.WatchMode = NormalizeWatchMode(t.WatchMode)
 	t.WatchQueues = strings.Join(ParseWatchQueues(t.WatchQueues), ",")
 	t.NewAgent = t.ExistingPaneID == ""

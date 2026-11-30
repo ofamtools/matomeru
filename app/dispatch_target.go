@@ -209,6 +209,7 @@ func (a *App) openDispatchTargetPicker(s core.State, req dispatchTargetRequest) 
 			spec := defaults
 			spec.NewAgent, spec.ExistingPaneID = false, pane.ID
 			spec.Harness, spec.CWD = pane.Text("harness"), pane.Text("cwd")
+			spec.Model = pane.Text(dispatchPaneModelField)
 			// An existing pane keeps the watch cadence it already has.
 			spec.WatchMode, spec.WatchQueues = pane.Text(data.FieldWatchMode), pane.Text(data.FieldWatchQueues)
 			a.afterModal(func(st core.State) core.State {
@@ -267,6 +268,7 @@ func (a *App) openNewAgentForm(s core.State, req dispatchTargetRequest, defaults
 		},
 		OnSubmit: func(vals map[string]any) modal.Result {
 			spec := dispatchSpecFromForm(vals)
+			applyDispatchDefaultModel(&spec, defaults)
 			a.afterModal(func(st core.State) core.State {
 				a.finishDispatchTarget(req, spec)
 				return st
@@ -343,6 +345,7 @@ func (a *App) resolveDispatchPane(req dispatchTargetRequest, spec data.DispatchT
 		harnessName = "claude"
 	}
 	fields := a.newDispatchPaneFields(req, spec, harnessName)
+	a.dispatchModelFields(fields, spec, harnessName)
 	pane, cs, err := a.Store.Create(data.CreateInput{Kind: data.KindPane, Fields: fields}, User)
 	if err != nil {
 		return data.Record{}, false, err

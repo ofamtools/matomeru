@@ -478,7 +478,7 @@ func (a *App) openQueueDispatchWithPreset(s core.State, queueName, projectID str
 			if !ok {
 				return "", false
 			}
-			return data.BuildQueueDispatchPrompt(in), true
+			return a.buildQueueDispatchPrompt(in), true
 		},
 		OnTarget: func(spec data.DispatchTargetSpec, pane data.Record, promptDelivered bool) {
 			a.dispatchQueueItems(queueName, taskIDs, spec, pane, promptDelivered)
@@ -516,22 +516,20 @@ func (a *App) prepareQueueDispatch(queueName string, taskIDs []string, spec data
 func (a *App) queueDispatchDefaults(queueName, projectID, preset string, orchestrator bool) data.DispatchTargetSpec {
 	defaults := data.DispatchTargetSpec{
 		NewAgent:              true,
+		Harness:               strings.TrimSpace(preset),
 		IncludeProjectContext: a.autoInjectProjectContextEnabled(),
 		WatchQueues:           queueName,
 	}
 	if queues, err := a.Store.NamedQueues(projectID); err == nil {
 		if rec := data.QueueRecordByName(queues, queueName); rec != nil {
 			defaults.CWD = strings.TrimSpace(rec.Text("defaultCwd"))
-			defaults.Harness = strings.TrimSpace(rec.Text("defaultHarness"))
+			defaults.Harness, defaults.Model = queueAgentDefaults(defaults.Harness, a.queueAgentProfile(rec), rec.Text("defaultHarness"))
 			defaults.Orchestrator = rec.Bool("orchestratorDefault")
 			defaults.WatchMode = rec.Text(data.FieldWatchMode)
 			if _, set := rec.Value("includeContextDefault"); set {
 				defaults.IncludeProjectContext = rec.Bool("includeContextDefault")
 			}
 		}
-	}
-	if preset = strings.TrimSpace(preset); preset != "" {
-		defaults.Harness = preset
 	}
 	if orchestrator {
 		defaults.Orchestrator = true
@@ -547,7 +545,7 @@ func (a *App) dispatchQueueItems(queueName string, taskIDs []string, spec data.D
 		return
 	}
 	if !promptDelivered {
-		a.deliverDispatchedPrompt(pane, data.BuildQueueDispatchPrompt(in))
+		a.deliverDispatchedPrompt(pane, a.buildQueueDispatchPrompt(in))
 	}
 	ids := make([]string, 0, len(in.Items))
 	for _, it := range in.Items {

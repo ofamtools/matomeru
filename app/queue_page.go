@@ -398,7 +398,7 @@ func (a *App) queueView(projectID, section string) ui.ViewNode {
 	spec := views.QueuePageSpec{
 		Queues: snap.queues, ActiveQueue: q.active, Items: q.visible, Watchers: snap.watchers,
 		FilterQuery: q.list.FilterQuery(), GroupBy: q.groupBy, SelectedIdx: q.list.SelectedIdx,
-		Section: section,
+		Section: section, AgentChips: a.queueAgentChips(snap),
 	}
 	if len(q.visible) == 0 {
 		spec.SelectedIdx = -1
@@ -471,6 +471,7 @@ func queueCommandSpecs() []core.CommandSpec {
 			{Name: "all", Type: core.ParamBool, Default: false, Description: "dispatch every undispatched item of the active queue"},
 		}},
 		spec(cmdQueueWatch, "Configure how an agent pane watches the queues (on_done, schedule, manual)", "editing"),
+		spec(cmdQueueAgentEdit, "Edit the active queue's agent and prompt", "editing"),
 	}
 }
 
@@ -490,6 +491,7 @@ func queueBindings() []core.Binding {
 		with(bind(n, scope, "A", cmdQueueItemAdd, "add & start"), map[string]any{"start": true}),
 		bind(n, scope, "C", cmdQueueCreate, "new queue"),
 		bind(n, scope, "W", cmdQueueWatch, "agent watch cadence"),
+		bind(n, scope, "P", cmdQueueAgentEdit, "queue agent & prompt"),
 		bind(n, scope, "b", cmdQueueGroupCycle, "group items"),
 		when(with(bind(n, scope, "<", cmdQueueItemReorder, "move up"), map[string]any{"direction": "up"}), "facts.hasSelection"),
 		when(with(bind(n, scope, ">", cmdQueueItemReorder, "move down"), map[string]any{"direction": "down"}), "facts.hasSelection"),
@@ -534,6 +536,7 @@ func (a *App) registerQueue() {
 	a.handle(cmdQueueItemDone, a.queueItemDone)
 	a.handle(cmdQueueDispatch, a.queueDispatch)
 	a.handle(cmdQueueWatch, a.queueWatchConfigure)
+	a.handle(cmdQueueAgentEdit, a.queueAgentEdit)
 }
 
 func (a *App) cycleQueueTabDir(s core.State, step int) core.StepResult {
