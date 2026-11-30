@@ -78,7 +78,7 @@ func paneLifecycleToolSpecs() []ToolSpec {
 		},
 		{
 			Name:        ToolPaneRotate,
-			Description: "Replace a long-running pane with a fresh one in one step: refresh its handoff document if stale, mark it deprecated, spawn a new pane (pane.spawn) that inherits its task, lanes and cwd, relate newPane --continues--> oldPane and newPane --handoff--> document, and start the new session with a continuation prompt that names the handoff document path.",
+			Description: "Replace a long-running pane with a fresh one in one step: refresh its handoff document if stale, mark it deprecated, spawn a new pane (pane.spawn) that inherits its task, open lanes and cwd, relate newPane --continues--> oldPane and newPane --handoff--> document, and start the new session with a continuation prompt that names the handoff document path.",
 			InputSchema: object([]string{"pane"}, props{
 				"pane":      text("ID of the pane to rotate out"),
 				"harness":   text("harness of the new pane; defaults to the old pane's"),
@@ -262,29 +262,26 @@ func (p *PaneTools) Rotate(ctx context.Context, actor core.Actor, args PaneRotat
 	return res, nil
 }
 
-// claimingLanes lists the lanes that claim pane, open ones first.
+// claimingLanes lists the open lanes that claim pane. A lane whose
+// laneStatus ends its work (done, merged, cancelled: data.LaneProgressOf) stays
+// with the old pane and is not carried to its successor.
 func (p *PaneTools) claimingLanes(pane core.Ref) []core.Ref {
 	rels, err := p.store.Related(pane, data.RelClaim, data.Incoming)
 	if err != nil {
 		return nil
 	}
-	var open, ended []core.Ref
+	var open []core.Ref
 	for _, rel := range rels {
 		if rel.From.Kind != data.KindLane {
 			continue
 		}
 		lane, err := p.store.Get(rel.From)
-		if err != nil {
+		if err != nil || !data.LaneProgressOf(*lane).IsOpen() {
 			continue
 		}
-		switch lane.Text("laneStatus") {
-		case "done", "merged", "cancelled":
-			ended = append(ended, rel.From)
-		default:
-			open = append(open, rel.From)
-		}
+		open = append(open, rel.From)
 	}
-	return append(open, ended...)
+	return open
 }
 
 // RotatePrompt is the first prompt of a pane that continues old: where the

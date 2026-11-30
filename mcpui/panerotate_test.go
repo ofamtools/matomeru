@@ -152,6 +152,14 @@ func TestPaneRotateHandsOffToAFreshPane(t *testing.T) {
 	if _, _, err := f.store.Relate(data.RelateInput{From: lane.Ref(), Kind: data.RelClaim, To: f.pane.Ref()}, actor); err != nil {
 		t.Fatal(err)
 	}
+	// A finished lane stays with the old pane.
+	doneLane, _, err := f.store.Create(data.CreateInput{Kind: data.KindLane, Fields: map[string]any{"title": "Shipped", "laneStatus": "done"}}, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.store.Relate(data.RelateInput{From: doneLane.Ref(), Kind: data.RelClaim, To: f.pane.Ref()}, actor); err != nil {
+		t.Fatal(err)
+	}
 
 	var res PaneRotateResult
 	f.call(t, ToolPaneRotate, map[string]any{"pane": f.pane.ID, "harness": "codex"}, &res)
@@ -210,6 +218,9 @@ func TestPaneRotateHandsOffToAFreshPane(t *testing.T) {
 	}
 	if got := related(lane.Ref(), data.RelClaim); len(got) != 2 {
 		t.Fatalf("lane claims = %v, want old and new pane", got)
+	}
+	if got := related(doneLane.Ref(), data.RelClaim); len(got) != 1 || got[0] != f.pane.ID {
+		t.Fatalf("done lane claims = %v, want only the old pane %s", got, f.pane.ID)
 	}
 
 	// The new session was opened and given the handoff document path.
