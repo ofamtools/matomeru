@@ -397,17 +397,25 @@ func (a *App) featuresCaptureNode(wishlistRoot *data.Record) ui.ViewNode {
 	return panel
 }
 
+// featuresNavSelect opens the nav tree's selected item (or the item named by
+// the key argument); on a group row it toggles the group's fold.
 func (a *App) featuresNavSelect(s core.State, c core.Command) core.StepResult {
 	fc := a.featuresCtrl()
 	if key := strings.TrimSpace(c.Arg("key")); key != "" {
-		fc.activeKey = key
-		return core.Next(withFocus(s, views.FeaturesNavPrefix+key))
+		fc.activeKey, fc.navAdoptActive = key, true
+		return core.Next(withFocus(s, views.FeaturesNavTreeID))
 	}
-	focus := s.ActiveFrame().FocusID
-	if groupKey, ok := strings.CutPrefix(focus, views.FeaturesGroupPrefix); ok && groupKey != "" {
+	if !a.inFeaturesNavTree(&s) {
+		return core.Next(s)
+	}
+	row, ok := fc.navModel().Focused()
+	if !ok {
+		return core.Next(s)
+	}
+	if groupKey, isGroup := strings.CutPrefix(row.ID, views.FeaturesGroupPrefix); isGroup {
 		return a.toggleFeaturesNavGroup(s, groupKey)
 	}
-	if itemKey, ok := strings.CutPrefix(focus, views.FeaturesNavPrefix); ok && itemKey != "" {
+	if itemKey, isItem := featuresNavItemKey(row.ID); isItem {
 		fc.activeKey = itemKey
 		for _, nd := range a.focusables(s) {
 			if nd.region == "features.content" {
@@ -419,13 +427,17 @@ func (a *App) featuresNavSelect(s core.State, c core.Command) core.StepResult {
 	return core.Next(s)
 }
 
+// toggleFeaturesNavGroup folds or unfolds one nav group through the tree's
+// fold trait, leaving the selection on the group row.
 func (a *App) toggleFeaturesNavGroup(s core.State, groupKey string) core.StepResult {
-	fc := a.featuresCtrl()
-	if fc.collapsedGroups == nil {
-		fc.collapsedGroups = map[string]bool{}
+	tm := a.featuresCtrl().navModel()
+	groupID := views.FeaturesGroupPrefix + groupKey
+	if !tm.Select(groupID) {
+		a.say("no navigation group %s", groupKey)
+		return core.Next(s)
 	}
-	fc.collapsedGroups[groupKey] = !fc.collapsedGroups[groupKey]
-	if fc.collapsedGroups[groupKey] {
+	tm.ToggleFold()
+	if tm.Folded[groupID] {
 		a.say("collapsed %s", groupKey)
 	} else {
 		a.say("expanded %s", groupKey)
@@ -437,15 +449,14 @@ func (a *App) featuresNavGroupToggle(s core.State, c core.Command) core.StepResu
 	if g := strings.TrimSpace(c.Arg("group")); g != "" {
 		return a.toggleFeaturesNavGroup(s, g)
 	}
-	focus := s.ActiveFrame().FocusID
-	if groupKey, ok := strings.CutPrefix(focus, views.FeaturesGroupPrefix); ok && groupKey != "" {
-		return a.toggleFeaturesNavGroup(s, groupKey)
-	}
-	if strings.HasPrefix(focus, views.FeaturesNavPrefix) {
-		root := a.View(s)
-		if node := root.Find(focus); node != nil {
-			if section, ok := node.Facts["section"].(string); ok && section != "" {
-				return a.toggleFeaturesNavGroup(s, section)
+	if a.inFeaturesNavTree(&s) {
+		if row, ok := a.featuresCtrl().navModel().Focused(); ok {
+			groupID := row.ID
+			if row.ParentID != "" {
+				groupID = row.ParentID
+			}
+			if groupKey, isGroup := strings.CutPrefix(groupID, views.FeaturesGroupPrefix); isGroup {
+				return a.toggleFeaturesNavGroup(s, groupKey)
 			}
 		}
 	}

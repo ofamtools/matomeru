@@ -40,7 +40,7 @@ type BrowseEntry struct {
 	Size      int64
 	ModTime   time.Time
 	Ext       string // lowercased, with its dot
-	Hidden    bool
+	Dotfile   bool   // the name starts with a dot
 }
 
 // BrowseCrumb is one segment of the path to a listed directory.
@@ -93,7 +93,7 @@ func ReadDirectory(dir string, opts BrowseOptions) (BrowseListing, error) {
 	}
 	for _, d := range dirents {
 		e := browseEntry(abs, d)
-		if e.Hidden {
+		if e.Dotfile {
 			l.HiddenCount++
 			if !opts.ShowHidden {
 				continue
@@ -114,7 +114,7 @@ func browseEntry(dir string, d fs.DirEntry) BrowseEntry {
 		IsDir:     d.IsDir(),
 		IsSymlink: d.Type()&fs.ModeSymlink != 0,
 		Ext:       strings.ToLower(filepath.Ext(name)),
-		Hidden:    strings.HasPrefix(name, "."),
+		Dotfile:   strings.HasPrefix(name, "."),
 	}
 	if info, err := d.Info(); err == nil {
 		e.Size, e.ModTime = info.Size(), info.ModTime()

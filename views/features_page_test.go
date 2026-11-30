@@ -1,11 +1,14 @@
 package views
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 func TestFeaturesPageViewSplitNavCollapseAndNounDetail(t *testing.T) {
@@ -95,32 +98,54 @@ func TestFeaturesPageViewSplitNavCollapseAndNounDetail(t *testing.T) {
 		t.Fatalf("unexpected root facts: %+v", root.Facts)
 	}
 
-	// Collapsed "pages" group header is focusable, while its children are omitted.
-	pagesHdr := root.Find(FeaturesGroupPrefix + "pages")
-	if pagesHdr == nil || !pagesHdr.Focusable || pagesHdr.Facts["collapsed"] != true {
-		t.Fatalf("expected focusable collapsed pages header, got %+v", pagesHdr)
+	// The left rail is one real tree widget declaring the filter trait.
+	navTree := root.Find(FeaturesNavTreeID)
+	if navTree == nil || navTree.Kind != ui.KindTree || !navTree.Focusable || navTree.Scope != ScopeFeaturesNav ||
+		!slices.Contains(navTree.Traits, traits.TraitFilter) {
+		t.Fatalf("features nav must be a focusable KindTree with the filter trait, got %+v", navTree)
 	}
-	if root.Find(FeaturesNavPrefix+"page:panes") != nil {
+	// The selected (active) row's facts surface on the tree node.
+	if navTree.Facts["navItem"] != "noun:schedule" || navTree.Facts["active"] != true {
+		t.Fatalf("nav tree facts do not describe the active row: %+v", navTree.Facts)
+	}
+
+	// Collapsed "pages" group keeps its header row, while its children are omitted.
+	tm := NewFeaturesNavTree(spec.NavGroups, spec.ActiveKey)
+	rows := map[string]tree.VisibleRow{}
+	for _, r := range tm.Flatten() {
+		rows[r.ID] = r
+	}
+	if hdr, ok := rows[FeaturesGroupPrefix+"pages"]; !ok || !hdr.Folded || hdr.Node.Facts["navGroup"] != "pages" {
+		t.Fatalf("expected folded pages header row, got %+v", hdr)
+	}
+	if _, ok := rows[FeaturesNavPrefix+"page:panes"]; ok {
 		t.Fatalf("collapsed group items must not be rendered")
 	}
 
-	// Expanded "nouns" group items are focusable with truthful facts.
-	schedNav := root.Find(FeaturesNavPrefix + "noun:schedule")
-	if schedNav == nil || !schedNav.Focusable || schedNav.Facts["navItem"] != "noun:schedule" || schedNav.Facts["active"] != true {
+	// Expanded "nouns" group items carry truthful facts.
+	schedNav := rows[FeaturesNavPrefix+"noun:schedule"].Node
+	if schedNav.Facts["navItem"] != "noun:schedule" || schedNav.Facts["active"] != true || schedNav.Gutter == "" {
 		t.Fatalf("unexpected schedule nav node: %+v", schedNav)
 	}
-	prNav := root.Find(FeaturesNavPrefix + "noun:pr")
-	if prNav == nil || !prNav.Focusable || prNav.Facts["planned"] != true || prNav.Facts["nounStatus"] != "planned" ||
-		prNav.Facts["existing"] != false || prNav.Tone != "warning" || !strings.Contains(prNav.Props["text"].(string), "[planned]") {
+	prNav := rows[FeaturesNavPrefix+"noun:pr"].Node
+	if prNav.Facts["planned"] != true || prNav.Facts["nounStatus"] != "planned" ||
+		prNav.Facts["existing"] != false || prNav.Tone != "warning" || prNav.Badge != "planned" {
 		t.Fatalf("unexpected planned pr nav node: %+v", prNav)
 	}
-	presetNav := root.Find(FeaturesNavPrefix + "noun:preset")
-	if presetNav == nil || presetNav.Facts["nounStatus"] != "existing" || presetNav.Facts["existing"] != true ||
-		presetNav.Facts["planned"] != false || presetNav.Tone != "success" || !strings.Contains(presetNav.Props["text"].(string), "[existing]") {
+	presetNav := rows[FeaturesNavPrefix+"noun:preset"].Node
+	if presetNav.Facts["nounStatus"] != "existing" || presetNav.Facts["existing"] != true ||
+		presetNav.Facts["planned"] != false || presetNav.Tone != "success" || presetNav.Badge != "existing" {
 		t.Fatalf("unexpected existing preset nav node: %+v", presetNav)
 	}
 	if schedNav.Facts["nounStatus"] != "" || schedNav.Facts["existing"] != false {
 		t.Fatalf("live noun must carry an empty nounStatus: %+v", schedNav.Facts)
+	}
+
+	// Filtering goes through the tree's own filter trait state.
+	tm.Filter("preset", traits.MatchSubstring)
+	filtered := tm.Flatten()
+	if len(filtered) != 2 || filtered[1].ID != FeaturesNavPrefix+"noun:preset" {
+		t.Fatalf("tree filter kept rows %+v, want the By Noun group and preset", filtered)
 	}
 
 	// Linked items carry recordRef facts.
@@ -138,7 +163,7 @@ func TestFeaturesPageViewSplitNavCollapseAndNounDetail(t *testing.T) {
 	}
 
 	// Context chain for nav item includes ScopeFeaturesNav and ScopeFeaturesPage.
-	chain := ui.ContextChain(root, FeaturesNavPrefix+"noun:schedule", nil)
+	chain := ui.ContextChain(root, FeaturesNavTreeID, nil)
 	var scopes []string
 	for _, f := range chain {
 		scopes = append(scopes, f.Scope)
@@ -148,7 +173,7 @@ func TestFeaturesPageViewSplitNavCollapseAndNounDetail(t *testing.T) {
 		t.Fatalf("context chain scopes = %v, want %q and %q", scopes, ScopeFeaturesNav, ScopeFeaturesPage)
 	}
 
-	rendered := frame(t, root, FeaturesNavPrefix+"noun:schedule", 140, 48)
+	rendered := frame(t, root, FeaturesNavTreeID, 140, 48)
 	wantText(t, rendered,
 		"Features",
 		"By Page",

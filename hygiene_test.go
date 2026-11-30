@@ -10,11 +10,18 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
 	"unicode"
+
+	"ofam.dev/matomeru/app"
+	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
+	"ofam.dev/ochazuke/ui"
 )
 
 const (
@@ -1414,4 +1421,424 @@ func assertFileRatchet(t *testing.T, dirs []string, findings []hygieneFinding, c
 			t.Errorf("%s lists %s with non-positive ceiling %d: remove its entry", mapName, file, ceiling)
 		}
 	}
+}
+
+// --- Constitutional-law guards --------------------------------------------------
+//
+// The five tests below enforce the Constitutional Laws at the top of AGENTS.md.
+// Their ceilings (hygiene_ceilings_test.go) are locked to the exact present
+// count and only shrink.
+
+// hidingPropRe names the struct fields law 1 (Complete Transparency) forbids.
+var hidingPropRe = regexp.MustCompile(`^(FormHidden|Hidden|InternalOnly|OmitFrom\w*|HideIn\w*|SkipIn\w*)$`)
+
+// TestNoHidingOrExclusionProps fails on any struct field in data/, views/,
+// app/ or internal/ named as a hiding or omission prop. The ceiling is zero.
+func TestNoHidingOrExclusionProps(t *testing.T) {
+	fset := token.NewFileSet()
+	scanned := 0
+	walkRepoGoFiles(t, false, func(rel string) {
+		if !slices.ContainsFunc([]string{"data/", "views/", "app/", "internal/"}, func(dir string) bool { return strings.HasPrefix(rel, dir) }) {
+			return
+		}
+		scanned++
+		ast.Inspect(parseGoFile(t, fset, rel), func(n ast.Node) bool {
+			st, ok := n.(*ast.StructType)
+			if !ok || st.Fields == nil {
+				return true
+			}
+			for _, field := range st.Fields.List {
+				for _, name := range field.Names {
+					if hidingPropRe.MatchString(name.Name) {
+						t.Errorf("%s: struct field %q is a hiding/omission prop: every field is visible and inspectable (Constitutional Law 1)", fset.Position(name.Pos()), name.Name)
+					}
+				}
+			}
+			return true
+		})
+	})
+	if scanned == 0 {
+		t.Fatal("no Go files scanned in data/, views/, app/, internal/")
+	}
+}
+
+// renderedSurface is one registered page or space and its rendered view tree.
+type renderedSurface struct {
+	id   string // registry id; dynamic ids are normalised by surfaceCeilingKey
+	root ui.ViewNode
+}
+
+var renderedSurfacesMemo []renderedSurface
+
+// surfaceCeilingKey makes a registry id usable as a ceiling key: a dynamic
+// tab id carrying a record id ("project:<id>") becomes "project:*".
+func surfaceCeilingKey(id string) string {
+	if prefix, _, ok := strings.Cut(id, ":"); ok {
+		return prefix + ":*"
+	}
+	return id
+}
+
+// seedEveryNoun creates a few records of every registered noun so each page
+// renders its collections with rows, not its empty state.
+func seedEveryNoun(t *testing.T, store *data.Store) {
+	t.Helper()
+	parent, _, err := store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "Guard Project", "workStatus": "active"}}, app.User)
+	if err != nil {
+		t.Fatalf("seed project: %v", err)
+	}
+	schemas := store.Registry().List()
+	slices.SortFunc(schemas, func(x, y data.Schema) int { return strings.Compare(x.Kind, y.Kind) })
+	for _, sc := range schemas {
+		for i := range 4 {
+			fields := map[string]any{}
+			for _, f := range sc.Fields {
+				switch f.Name {
+				case "title", "name", "body", "command", "value", "binary":
+					fields[f.Name] = fmt.Sprintf("%s %s %d", sc.Kind, f.Name, i)
+				case "task", "parent":
+					fields[f.Name] = parent.Ref()
+				}
+			}
+			// A noun that needs more than these fields simply stays unseeded.
+			_, _, _ = store.Create(data.CreateInput{Kind: sc.Kind, Fields: fields}, app.User)
+		}
+	}
+}
+
+// renderRegisteredSurfaces opens every page and space in the app's own
+// registry (the frames of core.State.Pages, built from the space and
+// standalone-page registries plus every dynamic tab) and returns each one's
+// rendered ViewNode tree. Nothing here lists a page by name. Modals have no
+// registry yet, so they are covered only where a page renders one.
+func renderRegisteredSurfaces(t *testing.T) []renderedSurface {
+	t.Helper()
+	if renderedSurfacesMemo != nil {
+		return renderedSurfacesMemo
+	}
+	home := t.TempDir()
+	for _, name := range []string{"alpha.md", "beta.md", "gamma.md", "delta.md"} {
+		if err := os.WriteFile(filepath.Join(home, name), []byte("# "+name+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", home)
+	cfgDir := t.TempDir()
+	settings := fmt.Sprintf(`{%q: %q, %q: true}`, app.SetSelfHostedFeaturesEnabled, app.SelfHostedFeaturesOn, app.SetProjectsTopNavTab)
+	if err := os.WriteFile(filepath.Join(cfgDir, "settings.json"), []byte(settings), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store, err := data.Open(filepath.Join(t.TempDir(), "mtm.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	seedEveryNoun(t, store)
+	a, err := app.New(store, app.Options{ConfigDir: cfgDir})
+	if err != nil {
+		t.Fatalf("app.New: %v", err)
+	}
+	defer a.Close()
+	d := app.NewDriver(a, 170, 50)
+
+	open := func(cmd string, args map[string]any) {
+		d.Send(core.CommandEvent{Command: core.Command{ID: cmd, Args: args, Actor: app.User}})
+		_ = d.Frame()
+	}
+	var out []renderedSurface
+	done := map[string]bool{}
+	openedProjectTab := false
+	for {
+		var pending []string
+		for id := range a.State().Pages {
+			if !done[id] {
+				pending = append(pending, id)
+			}
+		}
+		if len(pending) == 0 && !openedProjectTab {
+			// Dynamic tabs register a page when opened: open the seeded
+			// project's tab from the Projects directory, then keep going.
+			openedProjectTab = true
+			open(core.CmdPageOpen, map[string]any{"id": app.SpaceProjects})
+			open(app.CmdProjectTabOpen, nil)
+			continue
+		}
+		if len(pending) == 0 {
+			break
+		}
+		sort.Strings(pending)
+		for _, id := range pending {
+			done[id] = true
+			open(core.CmdPageOpen, map[string]any{"id": id})
+			if a.Space() != id {
+				t.Errorf("registered page %q did not open (active page %q, status %q): the guard cannot see it", id, a.Space(), a.Status())
+				continue
+			}
+			out = append(out, renderedSurface{id: id, root: a.View(a.State())})
+		}
+	}
+	if len(out) < 8 || !slices.ContainsFunc(out, func(sf renderedSurface) bool { return strings.HasPrefix(sf.id, app.ProjectTabPrefix) }) {
+		t.Fatalf("only %d registered surfaces rendered, or no project tab among them; the page registry discovery is broken", len(out))
+	}
+	renderedSurfacesMemo = out
+	return out
+}
+
+// walkViewNodes calls fn for n and every descendant.
+func walkViewNodes(n ui.ViewNode, fn func(ui.ViewNode)) {
+	fn(n)
+	for _, ch := range n.Children {
+		walkViewNodes(ch, fn)
+	}
+}
+
+// assertSurfaceRatchet compares per-surface offender ids with shrink-only
+// ceilings: more than the ceiling fails, and so does fewer (lower the ceiling).
+// An offender seen on several surfaces (shared chrome) counts once, on the
+// first surface in id order.
+func assertSurfaceRatchet(t *testing.T, offenders map[string][]string, ceilings map[string]int, mapName, reason string) {
+	t.Helper()
+	keys := make([]string, 0, len(offenders))
+	for k := range offenders {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		ids := offenders[key]
+		switch ceiling := ceilings[key]; {
+		case len(ids) > ceiling:
+			t.Errorf("%s: %d %s (ceiling %d): %s", key, len(ids), reason, ceiling, strings.Join(ids, ", "))
+		case len(ids) < ceiling:
+			t.Errorf("%s: %d findings, under its ceiling of %d: lower %s[%q] to %d", key, len(ids), ceiling, mapName, key, len(ids))
+		}
+	}
+	for key, ceiling := range ceilings {
+		if _, ok := offenders[key]; !ok {
+			t.Errorf("%s lists %s, which no longer renders: remove its entry", mapName, key)
+		} else if ceiling <= 0 {
+			t.Errorf("%s lists %s with non-positive ceiling %d: remove its entry", mapName, key, ceiling)
+		}
+	}
+}
+
+// surfaceOffenders walks every registered surface and collects, per surface
+// ceiling key, the ids of nodes that offend. Every surface gets a key, so a
+// clean surface is recorded as zero.
+func surfaceOffenders(t *testing.T, offends func(ui.ViewNode) bool) map[string][]string {
+	t.Helper()
+	out := map[string][]string{}
+	seen := map[string]bool{}
+	for _, sf := range renderRegisteredSurfaces(t) {
+		key := surfaceCeilingKey(sf.id)
+		if _, ok := out[key]; !ok {
+			out[key] = nil
+		}
+		walkViewNodes(sf.root, func(n ui.ViewNode) {
+			if !offends(n) {
+				return
+			}
+			id := n.ID
+			if id == "" {
+				id = "(no id " + string(n.Kind) + ")"
+			}
+			if dedupe := surfaceCeilingKey(id); !seen[dedupe] {
+				seen[dedupe] = true
+				out[key] = append(out[key], id)
+			}
+		})
+	}
+	return out
+}
+
+// isHandRolledList reports a stack or scroll holding more than two focusable
+// text rows: a list or tree built by hand instead of from a widget.
+func isHandRolledList(n ui.ViewNode) bool {
+	if n.Kind != ui.KindVStack && n.Kind != ui.KindScroll {
+		return false
+	}
+	rows := 0
+	for _, ch := range n.Children {
+		if ch.Kind == ui.KindText && ch.Focusable {
+			rows++
+		}
+	}
+	return rows > 2
+}
+
+// TestNoHandRolledListsOrTrees walks the rendered view of every registered
+// page and space and fails on any hand-rolled list (law 3: one system, no
+// special cases). The Features page must be clean.
+func TestNoHandRolledListsOrTrees(t *testing.T) {
+	row := ui.ViewNode{Kind: ui.KindText, Focusable: true}
+	if !isHandRolledList(ui.ViewNode{Kind: ui.KindScroll, Children: []ui.ViewNode{row, row, row}}) ||
+		isHandRolledList(ui.ViewNode{Kind: ui.KindVStack, Children: []ui.ViewNode{row, row}}) {
+		t.Fatal("isHandRolledList no longer detects three focusable text rows in a stack or scroll")
+	}
+	offenders := surfaceOffenders(t, isHandRolledList)
+	if ids, ok := offenders[app.SpaceFeatures]; !ok || len(ids) != 0 {
+		t.Errorf("Features page must render with zero hand-rolled lists (rendered=%v): %v", ok, ids)
+	}
+	assertSurfaceRatchet(t, offenders, handRolledListCeilings, "handRolledListCeilings", "hand-rolled list(s) of focusable text rows; use the tree, table or list widget")
+}
+
+// isCollectionWithoutFilterTrait reports a list, tree or table that does not
+// declare the filter trait.
+func isCollectionWithoutFilterTrait(n ui.ViewNode) bool {
+	if n.Kind != "list" && n.Kind != ui.KindTree && n.Kind != ui.KindTable {
+		return false
+	}
+	return !slices.Contains(n.Traits, traits.TraitFilter)
+}
+
+// TestUniversalTraitCompliance walks the rendered view of every registered
+// page and space and fails on any list, tree or table that does not declare
+// the filter trait. The Features page must be fully compliant and must render
+// its nav as a tree.
+func TestUniversalTraitCompliance(t *testing.T) {
+	offenders := surfaceOffenders(t, isCollectionWithoutFilterTrait)
+	if ids, ok := offenders[app.SpaceFeatures]; !ok || len(ids) != 0 {
+		t.Errorf("Features page must have zero collections without the filter trait (rendered=%v): %v", ok, ids)
+	}
+	navIsTree := false
+	for _, sf := range renderRegisteredSurfaces(t) {
+		if sf.id != app.SpaceFeatures {
+			continue
+		}
+		if nav := sf.root.Find("features.nav.tree"); nav != nil && nav.Kind == ui.KindTree && slices.Contains(nav.Traits, traits.TraitFilter) {
+			navIsTree = true
+		}
+	}
+	if !navIsTree {
+		t.Error("features.nav must render as a KindTree declaring the filter trait")
+	}
+	assertSurfaceRatchet(t, offenders, traitComplianceCeilings, "traitComplianceCeilings", "list/tree/table node(s) without the filter trait")
+}
+
+// Code-defined instance categories counted by TestNoCodeDefinedInstances.
+const (
+	instSchemaLiteral  = "data.Schema literals"
+	instSpaceEntry     = "spaceDef registry entries"
+	instStandalonePage = "standalonePages entries"
+	instViewsPageSpec  = "views *PageSpec structs"
+	instBindingRow     = "Go binding rows"
+)
+
+func isIdentNamed(expr ast.Expr, name string) bool {
+	id, ok := expr.(*ast.Ident)
+	return ok && id.Name == name
+}
+
+// codeDefinedInstanceCounts counts, by category, the instances still defined
+// in Go: noun schemas, registered spaces and standalone pages, per-page view
+// specs, and binding rows.
+func codeDefinedInstanceCounts(t *testing.T) map[string]int {
+	t.Helper()
+	counts := map[string]int{instSchemaLiteral: 0, instSpaceEntry: 0, instStandalonePage: 0, instViewsPageSpec: 0, instBindingRow: 0}
+	fset := token.NewFileSet()
+	walkRepoGoFiles(t, false, func(rel string) {
+		if strings.HasPrefix(rel, "examples/") {
+			return
+		}
+		inData, inApp, inViews := strings.HasPrefix(rel, "data/"), strings.HasPrefix(rel, "app/"), strings.HasPrefix(rel, "views/")
+		ast.Inspect(parseGoFile(t, fset, rel), func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.CompositeLit:
+				switch typ := x.Type.(type) {
+				case *ast.SelectorExpr:
+					if len(x.Elts) > 0 && isIdentNamed(typ.X, "data") && typ.Sel.Name == "Schema" {
+						counts[instSchemaLiteral]++
+					}
+					if len(x.Elts) > 0 && inApp && isIdentNamed(typ.X, "core") && typ.Sel.Name == "Binding" {
+						counts[instBindingRow]++
+					}
+				case *ast.Ident:
+					if len(x.Elts) > 0 && inData && typ.Name == "Schema" {
+						counts[instSchemaLiteral]++
+					}
+					if inApp && typ.Name == "spaceDef" {
+						counts[instSpaceEntry]++
+					}
+					if inApp && typ.Name == "standalonePageDef" {
+						counts[instStandalonePage]++
+					}
+				case *ast.ArrayType:
+					if inApp && isIdentNamed(typ.Elt, "spaceDef") {
+						counts[instSpaceEntry] += len(x.Elts)
+					}
+					if inData && isIdentNamed(typ.Elt, "Schema") {
+						for _, el := range x.Elts {
+							if lit, ok := el.(*ast.CompositeLit); ok && lit.Type == nil {
+								counts[instSchemaLiteral]++
+							}
+						}
+					}
+				case *ast.MapType:
+					if inApp && isIdentNamed(typ.Value, "standalonePageDef") {
+						counts[instStandalonePage] += len(x.Elts)
+					}
+				}
+			case *ast.CallExpr:
+				if inApp && isIdentNamed(x.Fun, "bind") {
+					counts[instBindingRow]++
+				}
+			case *ast.TypeSpec:
+				if _, isStruct := x.Type.(*ast.StructType); isStruct && inViews && strings.HasSuffix(x.Name.Name, "PageSpec") {
+					counts[instViewsPageSpec]++
+				}
+			}
+			return true
+		})
+	})
+	return counts
+}
+
+// TestNoCodeDefinedInstances locks the number of instances defined in Go
+// (law 3: instances are data, code is only the system). A new one fails; a
+// removed one asks for the ceiling to be lowered.
+func TestNoCodeDefinedInstances(t *testing.T) {
+	counts := codeDefinedInstanceCounts(t)
+	for category, count := range counts {
+		switch ceiling, ok := codeDefinedInstanceCeilings[category]; {
+		case !ok:
+			t.Errorf("codeDefinedInstanceCeilings has no entry for %q (count %d)", category, count)
+		case count > ceiling:
+			t.Errorf("%s: %d defined in Go (ceiling %d): define the new instance in a config/data file, not in code", category, count, ceiling)
+		case count < ceiling:
+			t.Errorf("%s: %d defined in Go, under its ceiling of %d: lower codeDefinedInstanceCeilings[%q] to %d", category, count, ceiling, category, count)
+		}
+	}
+	for category := range codeDefinedInstanceCeilings {
+		if _, ok := counts[category]; !ok {
+			t.Errorf("codeDefinedInstanceCeilings lists unknown category %q: remove its entry", category)
+		}
+	}
+}
+
+// actionHandlerFindings returns one finding per Go command handler
+// registration (x.handle(...)) in app/.
+func actionHandlerFindings(t *testing.T) []hygieneFinding {
+	t.Helper()
+	fset := token.NewFileSet()
+	var findings []hygieneFinding
+	for _, path := range nonTestGoFiles(t, "app") {
+		ast.Inspect(parseGoFile(t, fset, path), func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "handle" {
+				findings = append(findings, hygieneFinding{File: path, Line: fset.Position(call.Pos()).Line})
+			}
+			return true
+		})
+	}
+	return findings
+}
+
+// TestActionCatalogBoundary locks the number of bespoke Go command handlers
+// per app/ file (law 3: new behaviour composes catalog verbs in data). A new
+// handler fails; a removed one asks for the ceiling to be lowered.
+func TestActionCatalogBoundary(t *testing.T) {
+	assertFileRatchet(t, []string{"app"}, actionHandlerFindings(t), actionHandlerCeilings,
+		"actionHandlerCeilings", "Go command handler registration(s); compose existing catalog verbs in bindings/actions data instead")
 }

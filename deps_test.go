@@ -82,8 +82,9 @@ var noTea = []string{"bubbletea", ochazuke + "/tea"}
 var noUI = append([]string{"lipgloss", ochazuke + "/ui", ochazuke + "/widgets", ochazuke + "/buffer"}, noTea...)
 
 var policies = map[string]policy{
-	// The module root holds only this test.
-	mod: {},
+	// The module root holds only tests: this one and the hygiene guards, which
+	// drive the app to render every registered page (hygiene_test.go).
+	mod: {allow: []string{mod + "/app", mod + "/data", ochazuke + "/core", ochazuke + "/traits", ochazuke + "/ui"}},
 	// The Data API: no UI of any kind, direct or transitive.
 	mod + "/data": {
 		allow:      []string{sqlite, ochazuke + "/core"},

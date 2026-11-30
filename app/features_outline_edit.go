@@ -424,6 +424,10 @@ func (a *App) cancelFeaturesOutlineEdit() (string, bool) {
 }
 
 func (a *App) handleFeaturesTreeMotion(s core.State, c core.Command) bool {
+	if a.inFeaturesNavTree(&s) {
+		a.featuresCtrl().navModel().HandleCommand(c)
+		return true
+	}
 	if a.inFeaturesOutlineTree(&s) {
 		a.featuresOutlineTreeMove(c)
 		return true

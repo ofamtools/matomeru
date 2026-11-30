@@ -73,7 +73,7 @@ func browseRows(spec BrowseViewSpec, now time.Time) []filesRow {
 			name, size = name+"/", "—"
 		}
 		tone := ""
-		if e.Hidden {
+		if e.Dotfile {
 			tone = "dim"
 		}
 		nameTone := look.tone

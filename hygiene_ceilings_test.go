@@ -436,3 +436,93 @@ var cyclomaticCeilings = map[string]int{
 	"views/views.go:StatusBadges":                                               13,
 	"views/views.go:TableFromRecordsWith":                                       23,
 }
+
+// handRolledListCeilings are the hand-rolled lists (a stack or scroll of more
+// than two focusable text rows) each registered page still renders. Keys are
+// page registry ids. The Features page has none and must stay at none.
+var handRolledListCeilings = map[string]int{
+	"project:*": 11,
+}
+
+// traitComplianceCeilings are the list/tree/table nodes each registered page
+// still renders without the filter trait. Keys are page registry ids.
+var traitComplianceCeilings = map[string]int{
+	"captures":   1,
+	"extensions": 1,
+	"focus":      1,
+	"ideas":      1,
+	"jobs":       2,
+	"reminders":  1,
+	"runs":       1,
+	"sessions":   1,
+}
+
+// codeDefinedInstanceCeilings are the instances still defined in Go, by
+// category. Each moves to config/data files and its ceiling to zero.
+var codeDefinedInstanceCeilings = map[string]int{
+	instSchemaLiteral:  10,
+	instSpaceEntry:     4,
+	instStandalonePage: 8,
+	instViewsPageSpec:  5,
+	instBindingRow:     1112,
+}
+
+// actionHandlerCeilings are the Go command handler registrations each app/
+// file still holds.
+var actionHandlerCeilings = map[string]int{
+	"app/app.go":                    201,
+	"app/bindings_keyboard.go":      1,
+	"app/capture.go":                4,
+	"app/capture_page.go":           7,
+	"app/chips.go":                  2,
+	"app/clipboard_attach.go":       1,
+	"app/clipboard_exchange.go":     2,
+	"app/code_viewer.go":            3,
+	"app/composer_context.go":       1,
+	"app/content_hints.go":          1,
+	"app/contextual_undo.go":        2,
+	"app/custom_actions.go":         3,
+	"app/ext_actions.go":            1,
+	"app/features_capture.go":       10,
+	"app/features_note.go":          11,
+	"app/features_outline.go":       3,
+	"app/files.go":                  11,
+	"app/files_browser.go":          9,
+	"app/focus_page.go":             10,
+	"app/git_hub.go":                2,
+	"app/ideas.go":                  8,
+	"app/insert_picker.go":          3,
+	"app/jobs.go":                   6,
+	"app/lane_bars.go":              3,
+	"app/needs_me.go":               2,
+	"app/note_deck.go":              2,
+	"app/outline_scope.go":          4,
+	"app/outline_suggest.go":        3,
+	"app/outline_views.go":          2,
+	"app/pane_rotation.go":          4,
+	"app/paste.go":                  3,
+	"app/picker_picker.go":          1,
+	"app/pinned_agents.go":          7,
+	"app/project_cycle.go":          2,
+	"app/project_home.go":           10,
+	"app/project_portal.go":         4,
+	"app/project_section_picker.go": 2,
+	"app/project_tabs.go":           4,
+	"app/queue_page.go":             13,
+	"app/refiner.go":                8,
+	"app/reminders.go":              11,
+	"app/reminders_notify.go":       4,
+	"app/schemas_config.go":         1,
+	"app/scope_mode.go":             8,
+	"app/screen_search.go":          9,
+	"app/sessions_desk.go":          7,
+	"app/split_resize.go":           5,
+	"app/standard_verbs.go":         3,
+	"app/threads_chat.go":           13,
+	"app/threads_page.go":           6,
+	"app/view_tabs.go":              1,
+	"app/work_extras.go":            1,
+	"app/work_readiness.go":         1,
+	"app/work_views.go":             4,
+	"app/zero_field.go":             7,
+}
