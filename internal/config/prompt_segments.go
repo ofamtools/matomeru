@@ -107,7 +107,7 @@ func DefaultPromptSegments() map[string]PromptSegment {
 			"Read only what the answer needs, cite file:line evidence, answer in under a page."),
 		typeSeg("large_question", "Large question", "an answer that needs investigation or design judgment", "opus-implementer", ReasoningXHigh, "large",
 			"Investigate thoroughly, weigh the options, give a recommendation, and publish anything over 10 lines as its own page."),
-		typeSeg("queue_orchestration", "Queue orchestration", "plan, route and track queued work", "neon-architect", ReasoningHigh, "medium",
+		typeSeg("queue_orchestration", "Queue orchestration", "plan, route and track queued work", DefaultOrchestratorProfileID, ReasoningHigh, "medium",
 			"Triage the queue into lanes, pick a profile per lane, write self-contained briefs, and keep lane statuses and dossiers current. Delegate; do not implement."),
 		typeSeg("document", "Document", "draft or revise a Markdown document", "opus-implementer", ReasoningLow, "medium",
 			"Write the document as structured Markdown and link it to the lane as its dossier."),

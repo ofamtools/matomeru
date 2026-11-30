@@ -157,9 +157,10 @@ type Response struct {
 	// list
 	Panes []PaneInfo `json:"panes,omitempty"`
 
-	// hook_event (approval)
-	Decision string `json:"decision,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	// hook_event (approval or soft invocation reminder)
+	InjectSteps []InvocationStep `json:"injectSteps,omitempty"`
+	Decision    string           `json:"decision,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
 
 	// telemetry
 	Telemetry        map[string]*PaneTelemetry `json:"telemetry,omitempty"`
@@ -233,9 +234,10 @@ type HookEvent struct {
 
 // HookEventResult is the daemon's response to a hook_event call.
 type HookEventResult struct {
-	OK       bool   `json:"ok"`
-	Decision string `json:"decision,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	InjectSteps []InvocationStep `json:"injectSteps,omitempty"`
+	OK          bool             `json:"ok"`
+	Decision    string           `json:"decision,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
 }
 
 // SubagentInfo tracks an active subagent reported by hook events.

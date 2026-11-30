@@ -187,13 +187,13 @@ func TestPaneSpawnRegistersOnDoneCallback(t *testing.T) {
 	rt := &fakeCallbackRuntime{}
 	box := NewToolbox(store, nil)
 	box.Panes.Runtime = rt
-	raw := json.RawMessage(`{"harness":"zsh","cwd":"/tmp","onDone":{"webhook":"http://127.0.0.1:1/done","timeoutSec":3}}`)
+	raw := json.RawMessage(`{"harness":"zsh","cwd":"/tmp","onDone":{"webhook":"http://127.0.0.1:1/done","timeoutSec":3,"persistent":true}}`)
 	out, err := box.Panes.Call(context.Background(), actor, ToolPaneSpawn, raw)
 	if err != nil {
 		t.Fatal(err)
 	}
 	res := out.(PaneSpawnResult)
-	if got := rt.onDone[res.Pane.ID]; !res.OnDone || got.Webhook != "http://127.0.0.1:1/done" || got.TimeoutSec != 3 {
+	if got := rt.onDone[res.Pane.ID]; !res.OnDone || got.Webhook != "http://127.0.0.1:1/done" || got.TimeoutSec != 3 || !got.Persistent {
 		t.Fatalf("onDone = %+v registered=%v", rt.onDone, res.OnDone)
 	}
 

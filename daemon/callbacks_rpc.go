@@ -115,8 +115,8 @@ func claimingLane(store *data.Store, pane core.Ref) string {
 const OnDoneNotifyEvents = EventAgentDone + "," + EventAgentNeedsInput + "," + EventAgentBlocked
 
 // OnDoneRules builds the in-memory rules pane.spawn registers for paneID: the
-// one-shot command/webhook rule and, with NotifyPane, a standing rule that
-// mails NotifyPane on agent.done, agent.needs_input and agent.blocked.
+// completion callbacks (one-shot unless Persistent) and a separate standing
+// notification rule for agent.needs_input and agent.blocked.
 func OnDoneRules(paneID string, onDone mcpui.PaneOnDone) []HookRule {
 	var rules []HookRule
 	if len(onDone.Command) > 0 || strings.TrimSpace(onDone.Webhook) != "" {
@@ -125,7 +125,13 @@ func OnDoneRules(paneID string, onDone mcpui.PaneOnDone) []HookRule {
 	if target := strings.TrimSpace(onDone.NotifyPane); target != "" {
 		rules = append(rules, HookRule{
 			ID:    "pane-" + paneID + "-notify",
-			On:    OnDoneNotifyEvents,
+			On:    EventAgentDone,
+			Once:  !onDone.Persistent,
+			Match: HookMatch{Pane: paneID},
+			Run:   HookRun{NotifyPane: target},
+		}, HookRule{
+			ID:    "pane-" + paneID + "-notify-help",
+			On:    EventAgentNeedsInput + "," + EventAgentBlocked,
 			Match: HookMatch{Pane: paneID},
 			Run:   HookRun{NotifyPane: target},
 		})
@@ -133,12 +139,12 @@ func OnDoneRules(paneID string, onDone mcpui.PaneOnDone) []HookRule {
 	return rules
 }
 
-// OnDoneRule builds the one-shot in-memory rule pane.spawn registers for paneID.
+// OnDoneRule builds the completion rule pane.spawn registers for paneID.
 func OnDoneRule(paneID string, onDone mcpui.PaneOnDone) HookRule {
 	return HookRule{
 		ID:    "pane-" + paneID + "-ondone",
 		On:    EventAgentDone,
-		Once:  true,
+		Once:  !onDone.Persistent,
 		Match: HookMatch{Pane: paneID},
 		Run: HookRun{
 			Command:    onDone.Command,
