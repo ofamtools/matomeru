@@ -158,3 +158,30 @@ func writeQueueAgentCatalogs(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 }
+
+func TestQueueAgentModelWithoutModelFlagWarnsAndLaunches(t *testing.T) {
+	dir := t.TempDir()
+	if err := harness.SaveFile(filepath.Join(dir, "harnesses.json"), harness.FileConfig{
+		Harnesses: map[string]harness.HarnessConfig{"no-flag": {Command: []string{"no-flag", "--model", "fable"}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	store, err := data.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	a, err := New(store, Options{ConfigDir: dir, DataDir: t.TempDir(), Host: newDispatchCaptureHost()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { a.Close() })
+	fields := map[string]any{}
+	a.dispatchModelFields(fields, data.DispatchTargetSpec{Harness: "no-flag", Model: "profile-model"}, "no-flag")
+	if _, ok := fields[dispatchPaneModelField]; ok {
+		t.Fatalf("model field set despite missing modelFlag: %v", fields)
+	}
+	if len(a.Warnings) == 0 || !strings.Contains(a.Warnings[len(a.Warnings)-1], `launching without model "profile-model"`) {
+		t.Fatalf("missing warning: %v", a.Warnings)
+	}
+}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -16,14 +15,15 @@ func applyDispatchDefaultModel(spec *data.DispatchTargetSpec, defaults data.Disp
 	}
 }
 
-func (a *App) dispatchModelFields(fields map[string]any, spec data.DispatchTargetSpec, harnessName string) error {
+// A harness without a modelFlag cannot select a model: launch without it and warn.
+func (a *App) dispatchModelFields(fields map[string]any, spec data.DispatchTargetSpec, harnessName string) {
 	if spec.Model == "" {
-		return nil
+		return
 	}
 	entry, ok := a.resolveHarnessForLaunch(harnessName)
 	if !ok || strings.TrimSpace(entry.ModelFlag) == "" {
-		return fmt.Errorf("harness %q needs a modelFlag in harnesses.json to select model %q", harnessName, spec.Model)
+		a.warn("harness %q has no modelFlag in harnesses.json; launching without model %q", harnessName, spec.Model)
+		return
 	}
 	fields[dispatchPaneModelField] = spec.Model
-	return nil
 }
