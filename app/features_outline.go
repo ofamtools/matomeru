@@ -691,6 +691,7 @@ func (a *App) syncFeaturesOutlineTree(snap featuresSnapshot, activeKey string, d
 	tm.ShowFoldCount = true
 	tm.ShowGutter = a.outlineGutterEnabled()
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
+	tm.LabelFormat, tm.LabelFormatCursor = a.outlineLabelFormat()
 	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(featuresOutlineTree)
 	tm.SetNodes(roots)
 	fo.folded[activeKey] = tm.Folded

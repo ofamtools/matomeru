@@ -36,6 +36,16 @@
       "description": "guard expression over Facts"
     },
     {
+      "name": "as",
+      "type": "string",
+      "description": "alias row: the key this key acts as (one hop; an explicit row for this key wins)"
+    },
+    {
+      "name": "widget",
+      "type": "bool",
+      "description": "alias row: send the target key (true) or the original key (false) to a focused widget"
+    },
+    {
       "name": "args",
       "type": "object",
       "description": "arguments passed to the verb"

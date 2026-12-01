@@ -170,6 +170,7 @@ const (
 	SetWrapOutline                     = "ui.wrapOutline"
 	SetOutlineEnterNewline             = "outline.enterNewline"
 	SetOutlineStartCollapsed           = "outline.startCollapsed"
+	SetOutlineMarkdown                 = "outline.markdown"
 	SetCardBorderStyle                 = "ui.cardBorderStyle"
 	SetRailEnterMode                   = "panes.railEnterMode"
 	SetSideTermSplit                   = "panes.sideTermSplit"
@@ -395,6 +396,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetWrapInputs, true, "wrap long text in form inputs so overflow stays visible"),
 		flag(SetWrapOutline, true, "wrap long titles and multiline items in trees and outline"),
 		flag(SetOutlineEnterNewline, true, "pressing enter in inline outline edit commits the row and starts a new sibling below"),
+		enum(SetOutlineMarkdown, OutlineMarkdownRendered, "how outline rows show inline Markdown (rendered, raw-on-cursor, off); the row being edited is always raw", OutlineMarkdownRendered, OutlineMarkdownRawOnCursor, OutlineMarkdownOff),
 		flag(SetOutlineStartCollapsed, true, "Start outlines and hierarchical trees collapsed to reduce visual noise"),
 		enum(SetCardBorderStyle, ui.CardBorderSubtle, "how cards are framed (subtle, rounded, minimal, none)", ui.CardBorderSubtle, ui.CardBorderRounded, ui.CardBorderMinimal, ui.CardBorderNone),
 		enum(SetRailEnterMode, RailEnterModeLive, "what enter on a pane in the left rail does (live enters terminal, toc focuses pages)", RailEnterModeLive, RailEnterModeTOC),

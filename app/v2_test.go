@@ -66,7 +66,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetSessionUXNotes: true,
 		SetPageLockScroll: true, SetInteractiveCanvas: true, SetTOCLivePreview: true, SetEdgeFocusSpill: false, SetLongJumpPolicy: "half-page", SetScrollFollowTrait: true, SetVerboseHookBar: false,
 		SetLaneInTOC: true, SetCompactTOC: true, SetTOCGrouped: true,
-		SetModalEscapeGuard: "double", SetWrapInputs: true, SetWrapOutline: true, SetOutlineEnterNewline: true, SetOutlineStartCollapsed: true,
+		SetModalEscapeGuard: "double", SetWrapInputs: true, SetWrapOutline: true, SetOutlineEnterNewline: true, SetOutlineStartCollapsed: true, SetOutlineMarkdown: OutlineMarkdownRendered,
 		SetCardBorderStyle: ui.CardBorderSubtle, SetRailEnterMode: RailEnterModeLive,
 		SetSideTermSplit: true, SetInheritProjectTask: true, SetCloseOnExit: true, SetFocusRailOnExit: true, SetFocusRailOnDetach: true,
 		SetExtensionsShowCatalog: true, SetExtensionsGoPrivate: "ofam.dev", SetExtensionCatalogDiagnostics: true, SetWebMDAutoRefresh: true,

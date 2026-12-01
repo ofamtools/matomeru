@@ -130,12 +130,8 @@ func codeViewerBindings() []core.Binding {
 		// Vim motions.
 		bind(m, all, "j", "motion.down", "down"),
 		bind(m, all, "k", "motion.up", "up"),
-		hidden(bind(m, all, "down", "motion.down", "down")),
-		hidden(bind(m, all, "up", "motion.up", "up")),
 		bind(m, all, "h", "motion.left", "left"),
 		bind(m, all, "l", "motion.right", "right"),
-		hidden(bind(m, all, "left", "motion.left", "left")),
-		hidden(bind(m, all, "right", "motion.right", "right")),
 		hidden(bind(m, all, "w", CmdCodeMotionWordNext, "next word")),
 		hidden(bind(m, all, "b", CmdCodeMotionWordPrev, "prev word")),
 		hidden(bind(m, all, "e", CmdCodeMotionWordEnd, "word end")),

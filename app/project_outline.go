@@ -167,6 +167,7 @@ func (a *App) syncProjectTaskTree(tm *tree.Model, projectID, treeID string) (dat
 	tm.ShowFoldCount = opts.ShowFoldCount
 	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
+	tm.LabelFormat, tm.LabelFormatCursor = a.outlineLabelFormat()
 	tm.ScrollOff = a.scrollOff()
 	tm.PageSize = a.treeViewportHeight(treeID)
 

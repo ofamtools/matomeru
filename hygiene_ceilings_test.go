@@ -462,7 +462,7 @@ var codeDefinedInstanceCeilings = map[string]int{
 	instSpaceEntry:     4,
 	instStandalonePage: 8,
 	instViewsPageSpec:  5,
-	instBindingRow:     1111,
+	instBindingRow:     1063,
 }
 
 // actionHandlerCeilings are the Go command handler registrations each app/

@@ -500,8 +500,6 @@ func queueBindings() []core.Binding {
 		when(bind(n, scope, "x", cmdQueueItemDone, "mark done"), "facts.hasSelection"),
 		with(bind(n, scope, "j", cmdQueueRowsMove, "next item"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdQueueRowsMove, "previous item"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdQueueRowsMove, "next item"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdQueueRowsMove, "previous item"), map[string]any{"direction": "up"})),
 		when(with(bind(n, scope, "n", cmdQueueRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
 		when(with(bind(n, scope, "N", cmdQueueRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
 	}

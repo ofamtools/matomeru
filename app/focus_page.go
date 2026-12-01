@@ -224,8 +224,6 @@ func focusBindings() []core.Binding {
 		when(hidden(bind(n, scope, "enter", cmdFocusProjectOpen, "open project")), sel),
 		with(bind(n, scope, "j", cmdFocusRowsMove, "next project"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdFocusRowsMove, "previous project"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdFocusRowsMove, "next project"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdFocusRowsMove, "previous project"), map[string]any{"direction": "up"})),
 		bind(ModeFormEdit, focusCaptureFormID, "enter", form.CmdSubmit, "capture"),
 		bind(ModeForm, focusCaptureFormID, "enter", form.CmdSubmit, "capture"),
 		bind(ModeFormEdit, focusCaptureFormID, "esc", CmdModalCancel, "cancel"),

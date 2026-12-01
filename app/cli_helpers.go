@@ -82,7 +82,7 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 					issue.Mode = user[d.Index].Mode
 					issue.Scope = user[d.Index].Scope
 					issue.Keys = strings.Join(user[d.Index].Keys, " ")
-					issue.Command = user[d.Index].Command
+					issue.Command = bindingCommandLabel(user[d.Index])
 				}
 				if d.Severity == config.SevError {
 					rep.Errors = append(rep.Errors, issue)
@@ -107,7 +107,7 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 			issue.Mode = rows[d.Index].Mode
 			issue.Scope = rows[d.Index].Scope
 			issue.Keys = strings.Join(rows[d.Index].Keys, " ")
-			issue.Command = rows[d.Index].Command
+			issue.Command = bindingCommandLabel(rows[d.Index])
 		}
 		rep.Errors = append(rep.Errors, issue)
 	}
@@ -123,7 +123,7 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 				Mode:     row.Mode,
 				Scope:    row.Scope,
 				Keys:     strings.Join(row.Keys, " "),
-				Command:  row.Command,
+				Command:  bindingCommandLabel(row),
 				Message:  cf.Message,
 			}
 			rep.Warnings = append(rep.Warnings, issue)

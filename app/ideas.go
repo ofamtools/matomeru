@@ -81,8 +81,6 @@ func ideasBindings() []core.Binding {
 		when(bind(n, scope, "enter", cmdIdeaOpen, "open idea"), sel),
 		with(bind(n, scope, "j", cmdIdeaRowsMove, "next idea"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdIdeaRowsMove, "previous idea"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdIdeaRowsMove, "next idea"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdIdeaRowsMove, "previous idea"), map[string]any{"direction": "up"})),
 	}
 }
 

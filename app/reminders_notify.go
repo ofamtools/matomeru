@@ -47,8 +47,6 @@ func reminderAlertBindings() []core.Binding {
 		// Scoped actions inside the focused top-right persistent alerts overlay.
 		bind(m, "", "j", "motion.down", "next alert"),
 		bind(m, "", "k", "motion.up", "previous alert"),
-		hidden(bind(m, "", "down", "motion.down", "next alert")),
-		hidden(bind(m, "", "up", "motion.up", "previous alert")),
 		hidden(bind(m, "", "g g", "motion.top", "first alert")),
 		hidden(bind(m, "", "G", "motion.bottom", "last alert")),
 		bind(m, "", "enter", CmdRemindersAlertAck, "acknowledge"),

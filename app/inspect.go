@@ -71,6 +71,15 @@ type ModeInfo struct {
 	Bindings int `json:"bindings"`
 }
 
+// bindingCommandLabel is what a binding row runs: its command, or "= T" for
+// a key alias row (which has no command).
+func bindingCommandLabel(b core.Binding) string {
+	if b.As != "" {
+		return "= " + b.As
+	}
+	return b.Command
+}
+
 func bindingKeys(b core.Binding) string {
 	keys := strings.Join(b.Keys, " ")
 	if keys == "" {
@@ -181,6 +190,25 @@ func ActionsOf(rows []core.Binding, specs []core.CommandSpec) []ActionInfo {
 		}
 		if w := strings.TrimSpace(b.When); w != "" && !slices.Contains(whenExprs[b.Command], w) {
 			whenExprs[b.Command] = append(whenExprs[b.Command], w)
+		}
+	}
+	// An alias row lists its key on every action its target key reaches in
+	// the same mode and scope (an empty alias mode or scope matches any).
+	for _, al := range rows {
+		if al.As == "" || al.Unbind || len(al.Keys) != 1 {
+			continue
+		}
+		for _, b := range rows {
+			if b.Command == "" || b.Unbind || len(b.Keys) != 1 || b.Keys[0] != al.As {
+				continue
+			}
+			if (al.Mode != "" && al.Mode != b.Mode) || (al.Scope != "" && al.Scope != b.Scope) {
+				continue
+			}
+			ak := bindingKeys(core.Binding{Keys: al.Keys, Mode: b.Mode, Scope: b.Scope})
+			if !slices.Contains(keys[b.Command], ak) {
+				keys[b.Command] = append(keys[b.Command], ak)
+			}
 		}
 	}
 	var out []ActionInfo
@@ -295,7 +323,7 @@ func InspectText(v any) string {
 			if keys == "" {
 				keys = "‹" + r.Class + "›"
 			}
-			command := r.Command
+			command := bindingCommandLabel(r)
 			switch {
 			case r.Layer != nil:
 				command = "layer " + r.Layer.Name

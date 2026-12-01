@@ -49,10 +49,8 @@ func projectSectionPickerBindings() []core.Binding {
 func nestedPickerBindings(sc, drill, back string) []core.Binding {
 	return []core.Binding{
 		when(bind(ModePicker, sc, "l", CmdProjectSectionPickDrill, drill), "facts.canDrillDown"),
-		hidden(when(bind(ModePicker, sc, "right", CmdProjectSectionPickDrill, drill), "facts.canDrillDown")),
 		hidden(when(bind(ModePicker, sc, "tab", CmdProjectSectionPickDrill, drill), "facts.canDrillDown")),
 		when(bind(ModePicker, sc, "h", CmdProjectSectionPickBack, back), "facts.canStepBack"),
-		hidden(when(bind(ModePicker, sc, "left", CmdProjectSectionPickBack, back), "facts.canStepBack")),
 		hidden(when(bind(ModePicker, sc, "shift+tab", CmdProjectSectionPickBack, back), "facts.canStepBack")),
 		hidden(when(bind(ModePicker, sc, "backspace", CmdProjectSectionPickBack, back), "facts.canStepBack")),
 
