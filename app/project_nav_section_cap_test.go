@@ -8,6 +8,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/core"
 )
 
 const navCapDocs = 15
@@ -153,5 +154,65 @@ func TestNavSpillCappedSectionWalksEveryRowAndSpillsOnlyAtEdges(t *testing.T) {
 	d.Keys("k")
 	if a.Focus() != header {
 		t.Fatalf("k at the first row: focus=%q, want %q", a.Focus(), header)
+	}
+}
+
+// navColumn is the left nav of a frame: the first w runes of each line.
+func navColumn(frame string, w int) string {
+	var b strings.Builder
+	for _, ln := range strings.Split(frame, "\n") {
+		r := []rune(ln)
+		b.WriteString(string(r[:min(w, len(r))]) + "\n")
+	}
+	return b.String()
+}
+
+// TestNavCappedSectionKeepsShownItemInViewWhenRowsChange covers the Portal
+// content and nav parity rule while the focus is in the content panel: rows
+// added or archived above the row the content shows never push that row out
+// of the capped section's window.
+func TestNavCappedSectionKeepsShownItemInViewWhenRowsChange(t *testing.T) {
+	a, d, docRows, titles := setupNavCapFixture(t, 7)
+	const pick = 6 // the 7th row, at the bottom of the capped window
+	for range pick + 1 {
+		d.Keys("j")
+	}
+	d.Keys("enter")
+	if strings.HasPrefix(a.Focus(), projectNavPrefix) || strings.HasPrefix(a.Focus(), projectNavNodePrefix) {
+		t.Fatalf("enter did not move the focus to the content panel: %q", a.Focus())
+	}
+	docRef := func(i int) core.Ref {
+		return core.Ref{Kind: data.KindDocument, ID: strings.TrimPrefix(docRows[i], projectNavNodePrefix+"documents.")}
+	}
+	doc, err := a.Store.Get(docRef(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	projRef, _ := doc.RefField("task")
+	check := func(step string) {
+		t.Helper()
+		frame := d.Frame()
+		row := findNode(a, docRows[pick])
+		if row == nil || row.Facts["active"] != true {
+			t.Fatalf("%s: the nav row of %s is not marked active: %+v", step, titles[pick], row)
+		}
+		if !strings.Contains(navColumn(frame, 34), "· "+titles[pick]) {
+			t.Fatalf("%s: %s is shown in the content but not drawn in the nav:\n%s", step, titles[pick], frame)
+		}
+	}
+	check("before")
+	for i := range 6 {
+		if _, _, err := a.Store.Create(data.CreateInput{Kind: data.KindDocument, Fields: map[string]any{"title": fmt.Sprintf("Added-%02d", i), "body": "b", "task": projRef}}, User); err != nil {
+			t.Fatal(err)
+		}
+		d.Send(resize(165, 70))
+		check(fmt.Sprintf("after adding %d", i+1))
+	}
+	for i := range 3 {
+		if _, _, err := a.Store.Archive(docRef(i), User); err != nil {
+			t.Fatal(err)
+		}
+		d.Send(resize(165, 70))
+		check(fmt.Sprintf("after archiving %s", titles[i]))
 	}
 }
