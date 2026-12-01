@@ -40,3 +40,18 @@ func TestTaskLineageMCP(t *testing.T) {
 		t.Fatalf("join audit actor: %+v, %v", cs, err)
 	}
 }
+
+func TestTaskLineageMCPRelatesPane(t *testing.T) {
+	f := setup(t)
+	box := NewToolbox(f.store, f.r)
+	raw, _ := json.Marshal(taskRewriteArgs{SourceID: f.task.ID, Title: "Rewrite", Pane: f.pane.ID})
+	result, err := box.Call(context.Background(), agent, ToolTaskRewrite, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rewrite := result.(taskLineageResult).Task
+	links, err := f.store.Related(rewrite.Ref(), data.RelCreated, data.Incoming)
+	if err != nil || len(links) != 1 || links[0].From != f.pane.Ref() {
+		t.Fatalf("pane relation: %v, %v", links, err)
+	}
+}

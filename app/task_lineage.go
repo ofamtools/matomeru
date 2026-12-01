@@ -135,7 +135,7 @@ func (a *App) taskRewrite(s core.State, c core.Command) core.StepResult {
 			a.fail("rewrite task", err)
 			return st, false
 		}
-		record, err := a.Store.RewriteTask(id, data.Text(values["title"]), data.Text(values["body"]), lineageActor(c))
+		record, err := a.Store.RewriteTask(id, data.Text(values["title"]), data.Text(values["body"]), lineageActor(c), a.lineageOptions(c.Arg("pane")))
 		return st, a.finishTaskLineage("rewrote task", record, err)
 	}
 	values := map[string]any{"sourceID": source, "title": c.Args["title"], "body": c.Args["body"]}
@@ -172,7 +172,7 @@ func (a *App) taskSplit(s core.State, c core.Command) core.StepResult {
 			a.fail("split task", err)
 			return st, false
 		}
-		records, err := a.Store.SplitTask(id, parts, lineageActor(c))
+		records, err := a.Store.SplitTask(id, parts, lineageActor(c), a.lineageOptions(c.Arg("pane")))
 		if err != nil {
 			a.fail("split task", err)
 			return st, false
@@ -228,7 +228,7 @@ func (a *App) taskJoin(s core.State, c core.Command) core.StepResult {
 			a.fail("join tasks", err)
 			return st, false
 		}
-		record, err := a.Store.JoinTasks(ids, data.Text(values["title"]), data.Text(values["body"]), lineageActor(c))
+		record, err := a.Store.JoinTasks(ids, data.Text(values["title"]), data.Text(values["body"]), lineageActor(c), a.lineageOptions(c.Arg("pane")))
 		return st, a.finishTaskLineage("joined tasks", record, err)
 	}
 	values := map[string]any{"sourceIDs": ids, "title": c.Args["title"], "body": c.Args["body"]}

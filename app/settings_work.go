@@ -30,6 +30,9 @@ const (
 	SetRefinerAgentProfile    = agentcfg.RefinerAgentProfileKey
 	SetRefinerPromptSegment   = agentcfg.RefinerPromptSegmentKey
 	SetRefinerFoldOriginals   = agentcfg.RefinerFoldOriginalsKey
+	SetLineageJoinPlacement   = agentcfg.LineageJoinPlacementKey
+	SetLineagePlaceAtSource   = agentcfg.LineagePlaceAtSourceKey
+	SetLineageRelateAuthor    = agentcfg.LineageRelateAuthorPaneKey
 	WorkGroupingDomainFeature = "domain_feature"
 	WorkGroupingProjectTree   = "project_tree"
 	WorkGroupingQueue         = "queue"
@@ -69,7 +72,10 @@ func workSettingSpecs() []core.ParamSpec {
 		flag(agentcfg.RefinerPreviewPromptKey, agentcfg.DefaultRefinerPreviewPrompt, "preview and edit the refiner prompt before sending it"),
 		text(SetRefinerAgentProfile, defaultRefinerProfile, "agent profile (an id in agent_profiles.json) that refines raw items"),
 		text(SetRefinerPromptSegment, agentcfg.DefaultRefinerPromptSegment, "prompt segment id the refiner uses (empty uses the profile's own prompt)"),
-		flag(SetRefinerFoldOriginals, agentcfg.DefaultRefinerFoldOriginals, "fold the raw originals under the refined item they became"),
+		flag(SetRefinerFoldOriginals, agentcfg.DefaultRefinerFoldOriginals, "archive raw originals once their rewrite, split or join is accepted (refiner approve, or task.rewrite/split/join)"),
+		flag(SetLineagePlaceAtSource, agentcfg.DefaultLineagePlaceAtSource, "put rewritten, split, joined and refined tasks directly before their source in the outline (off puts them at the end)"),
+		{Name: SetLineageJoinPlacement, Type: core.ParamString, Enum: agentcfg.LineageJoinPlacements, Default: agentcfg.DefaultLineageJoinPlacement, Description: "where a joined task goes: first (the place of the source that comes first in the outline) or shared (parent and project only when every source shares them)"},
+		flag(SetLineageRelateAuthor, agentcfg.DefaultLineageRelateAuthor, "relate the pane that rewrote, split, joined or refined a task to the new task"),
 	}
 }
 
@@ -112,6 +118,12 @@ func (a *App) workMarkGutterDedupe() bool { return a.workFlag(SetWorkMarkGutterD
 func (a *App) refinerAutoAccept() bool { return a.workFlag(SetRefinerAutoAccept, false) }
 
 func (a *App) refinerFoldOriginals() bool { return a.workFlag(SetRefinerFoldOriginals, true) }
+
+// lineageOptions is the lineage writes' options from the settings; pane is
+// the authoring pane ("" for none).
+func (a *App) lineageOptions(pane string) data.LineageOptions {
+	return agentcfg.NewLineageSettings(a.workText, a.workFlag).Options(a.refinerFoldOriginals(), pane)
+}
 
 // workDefaultGrouping is the configured grouping, or the default when the
 // stored value is not one of WorkGroupings.

@@ -26,8 +26,8 @@ type TaskSplitPart struct {
 }
 
 // RewriteTask creates a sibling with new content and a link to the source.
-func (s *Store) RewriteTask(sourceID, newTitle, newBody string, actor core.Actor) (*Record, error) {
-	created, err := s.createTaskLineage([]string{sourceID}, []TaskSplitPart{{Title: newTitle, Body: newBody}}, TaskTypeRewrite, RelDerivedFrom, actor)
+func (s *Store) RewriteTask(sourceID, newTitle, newBody string, actor core.Actor, opts ...LineageOptions) (*Record, error) {
+	created, err := s.createTaskLineage([]string{sourceID}, []TaskSplitPart{{Title: newTitle, Body: newBody}}, TaskTypeRewrite, RelDerivedFrom, actor, lineageOptions(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -35,13 +35,16 @@ func (s *Store) RewriteTask(sourceID, newTitle, newBody string, actor core.Actor
 }
 
 // SplitTask creates one sibling per part, each linked to the original task.
-func (s *Store) SplitTask(sourceID string, parts []TaskSplitPart, actor core.Actor) ([]Record, error) {
-	return s.createTaskLineage([]string{sourceID}, parts, TaskTypeSplit, RelSplitFrom, actor)
+func (s *Store) SplitTask(sourceID string, parts []TaskSplitPart, actor core.Actor, opts ...LineageOptions) ([]Record, error) {
+	return s.createTaskLineage([]string{sourceID}, parts, TaskTypeSplit, RelSplitFrom, actor, lineageOptions(opts))
 }
 
-// JoinTasks creates one task linked to each distinct source. The new task
-// inherits a parent or explicit project only when every source shares it.
-func (s *Store) JoinTasks(sourceIDs []string, newTitle, newBody string, actor core.Actor) (*Record, error) {
+// RewriteTask, SplitTask and JoinTasks take the parent, project and place of
+// their source (LineageOptions), archive raw sources (Fold) and relate the
+// authoring pane, all inside the one change set.
+//
+// JoinTasks creates one task linked to each distinct source.
+func (s *Store) JoinTasks(sourceIDs []string, newTitle, newBody string, actor core.Actor, opts ...LineageOptions) (*Record, error) {
 	seen := make(map[string]bool, len(sourceIDs))
 	unique := make([]string, 0, len(sourceIDs))
 	for _, id := range sourceIDs {
@@ -54,14 +57,14 @@ func (s *Store) JoinTasks(sourceIDs []string, newTitle, newBody string, actor co
 	if len(unique) < 2 {
 		return nil, fmt.Errorf("data: joining needs at least two distinct tasks")
 	}
-	created, err := s.createTaskLineage(unique, []TaskSplitPart{{Title: newTitle, Body: newBody}}, TaskTypeJoin, RelJoinedFrom, actor)
+	created, err := s.createTaskLineage(unique, []TaskSplitPart{{Title: newTitle, Body: newBody}}, TaskTypeJoin, RelJoinedFrom, actor, lineageOptions(opts))
 	if err != nil {
 		return nil, err
 	}
 	return &created[0], nil
 }
 
-func (s *Store) createTaskLineage(sourceIDs []string, parts []TaskSplitPart, taskType, relation string, actor core.Actor) ([]Record, error) {
+func (s *Store) createTaskLineage(sourceIDs []string, parts []TaskSplitPart, taskType, relation string, actor core.Actor, opts LineageOptions) ([]Record, error) {
 	if len(parts) == 0 {
 		return nil, fmt.Errorf("data: %s needs at least one new task", taskType)
 	}
@@ -83,11 +86,18 @@ func (s *Store) createTaskLineage(sourceIDs []string, parts []TaskSplitPart, tas
 			}
 			sources = append(sources, *source)
 		}
-		placement := taskLineagePlacement(sources)
+		place, err := t.lineagePlacement(sources, opts)
+		if err != nil {
+			return err
+		}
+		var newRefs, sourceRefs []core.Ref
+		for _, source := range sources {
+			sourceRefs = append(sourceRefs, source.Ref())
+		}
 		for _, part := range parts {
 			ref := core.Ref{Kind: KindTask, ID: newID()}
 			fields := map[string]any{FieldTaskType: taskType, "title": strings.TrimSpace(part.Title), "description": part.Body}
-			for field, value := range placement {
+			for field, value := range place.fields {
 				fields[field] = value
 			}
 			if err := t.createRecord(ref, CreateInput{Kind: KindTask, Fields: fields}, actor); err != nil {
@@ -104,6 +114,25 @@ func (s *Store) createTaskLineage(sourceIDs []string, parts []TaskSplitPart, tas
 				return err
 			}
 			created = append(created, *record)
+			newRefs = append(newRefs, ref)
+		}
+		if err := t.insertSiblings(place.anchor, newRefs); err != nil {
+			return err
+		}
+		if opts.Fold {
+			if err := t.foldRefinerSources(sourceRefs); err != nil {
+				return err
+			}
+		}
+		if err := t.relateAuthorPane(opts.Pane, newRefs); err != nil {
+			return err
+		}
+		for i := range created {
+			rec, err := s.loadRecord(t.tx, created[i].Ref())
+			if err != nil {
+				return err
+			}
+			created[i] = *rec
 		}
 		return nil
 	})

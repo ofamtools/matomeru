@@ -2,6 +2,7 @@ package data
 
 import (
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -9,6 +10,15 @@ import (
 
 	"ofam.dev/ochazuke/core"
 )
+
+// sameContent compares what a lineage write must preserve of a source: its
+// fields (the outline position, order, may be renumbered) and archive state.
+func sameContent(a, b *Record) bool {
+	fa, fb := maps.Clone(a.Fields), maps.Clone(b.Fields)
+	delete(fa, "order")
+	delete(fb, "order")
+	return reflect.DeepEqual(fa, fb) && a.ArchiveStatus == b.ArchiveStatus
+}
 
 func TestTaskLineagePreservesSources(t *testing.T) {
 	store := openTest(t)
@@ -41,7 +51,7 @@ func TestTaskLineagePreservesSources(t *testing.T) {
 	assertEqualRecord := func(before *Record) {
 		t.Helper()
 		after, err := store.Get(before.Ref())
-		if err != nil || !reflect.DeepEqual(after, before) {
+		if err != nil || !sameContent(after, before) {
 			t.Fatalf("source %s changed: before %+v, after %+v, err %v", before.ID, before, after, err)
 		}
 	}
@@ -120,7 +130,7 @@ func TestTaskLineageAtomicSplitAndUndo(t *testing.T) {
 	if links, err := store.Related(source.Ref(), RelSplitFrom, Incoming); err != nil || len(links) != 0 {
 		t.Fatalf("undo left relations %v: %v", links, err)
 	}
-	if after, err := store.Get(source.Ref()); err != nil || !reflect.DeepEqual(after, source) {
+	if after, err := store.Get(source.Ref()); err != nil || !sameContent(after, source) {
 		t.Fatalf("undo changed the source: %+v, %v", after, err)
 	}
 }

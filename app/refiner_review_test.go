@@ -46,7 +46,7 @@ func (f refinerReviewFixture) raw(t *testing.T, title string) core.Ref {
 
 func (f refinerReviewFixture) propose(t *testing.T, sources []core.Ref, items ...data.ProposedItem) []data.Record {
 	t.Helper()
-	proposals, err := data.ProposeRefinement(f.store, data.RefineProposalInput{Sources: sources, Items: items}, false, User)
+	proposals, err := data.ProposeRefinementWith(f.store, data.RefineProposalInput{Sources: sources, Items: items}, false, User, data.LineageOptions{JoinPlacement: data.JoinPlacementFirst}) // proposals end up adjacent, so one visual selection covers two
 	if err != nil {
 		t.Fatal(err)
 	}
