@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.65.0
 
 - Selective undo: undo one change and keep the later ones. Setting `undo.onLater` (`keep` default, `overwrite`, `refuse`): with `keep`, a field (relation, record) a later change wrote again keeps its later value and is recorded on the undo as a `kept` conflict, shown on the status line and in a toast; the rest is taken back. A redo re-applies only what the undo took back. `u` and `ctrl+r` follow the setting, so `u` no longer refuses by default (`refuse` restores the old "cannot undo on this page").
 - `change` is a noun (planned as `history.entry`): every change set, read-only, from the `change` record source (`g n` → Changes; state active, undone, partly undone, redone). Verbs `change.pick`, `change.list`, `change.show`, `change.open`, `change.undo`, `change.undo_to`, `change.redo`, `change.yank` (`number`, `onLater` params).
