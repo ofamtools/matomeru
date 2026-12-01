@@ -80,7 +80,11 @@ func runRefinerCLI(c *oden.Ctx, g globalOpts, tool string, raw json.RawMessage) 
 		return err
 	}
 	defer store.Close()
-	out, err := newCLIToolbox(g, store).Call(c.Context, cliActor, tool, raw)
+	actor := cliActor
+	if tool == mcpui.ToolRefinerPropose {
+		actor = cliLineageActor()
+	}
+	out, err := newCLIToolbox(g, store).Call(c.Context, actor, tool, raw)
 	if err != nil {
 		return err
 	}

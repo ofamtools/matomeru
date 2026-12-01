@@ -43,6 +43,9 @@ var (
 // TaskTools serves the task.* MCP tools over a store.
 type TaskTools struct {
 	store *data.Store
+	// ConfigDir holds settings.json for the lineage settings; empty gives
+	// the defaults.
+	ConfigDir string
 }
 
 // NewTaskTools returns the task queue and note thread tools over store.

@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -207,6 +208,8 @@ func (b *Toolbox) envDefaults(getenv func(string) string, name string, raw json.
 		keys = []string{"pane", "task"}
 	case ToolTaskFlagAgent, ToolTaskThread:
 		keys = []string{"task"}
+	case ToolTaskRewrite, ToolTaskSplit, ToolTaskJoin:
+		keys = []string{"pane"}
 	case ToolUpdatePage, ToolRecordAgentInput:
 		keys = []string{"pane"}
 	default:
@@ -244,6 +247,14 @@ func (b *Toolbox) envDefaults(getenv func(string) string, name string, raw json.
 	return out
 }
 
+// configDir is the config directory the toolbox reads settings from.
+func (b *Toolbox) configDir(getenv func(string) string) string {
+	if b.Agents != nil && b.Agents.ConfigDir != "" {
+		return b.Agents.ConfigDir
+	}
+	return agentcfg.ConfigDir(getenv)
+}
+
 // Call runs one tool by name with JSON arguments.
 func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw json.RawMessage) (any, error) {
 	b.refreshSchemas()
@@ -277,7 +288,9 @@ func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw j
 		agents.Getenv = getenv
 		return agents.Call(name, raw)
 	case b.Tasks != nil && b.Tasks.HasTool(name):
-		return b.Tasks.Call(ctx, actor, name, b.envDefaults(getenv, name, raw))
+		tasks := *b.Tasks
+		tasks.ConfigDir = b.configDir(getenv)
+		return tasks.Call(ctx, actor, name, b.envDefaults(getenv, name, raw))
 	case b.Context != nil && b.Context.HasTool(name):
 		ctxTools := *b.Context
 		ctxTools.Getenv = getenv

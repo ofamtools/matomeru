@@ -34,6 +34,9 @@ type ProposedItem struct {
 type RefineProposalRequest struct {
 	Sources []string               `json:"sources"`
 	Items   []RefineProposalRecord `json:"items"`
+	// Pane is the authoring pane to relate to the new tasks (default
+	// $MTM_PANE_ID).
+	Pane string `json:"pane,omitempty"`
 }
 
 type RefineProposalRecord struct {
@@ -64,6 +67,16 @@ func (r RefineProposalRequest) Input() RefineProposalInput {
 // ProposeRefinement writes the new tasks, lineage, feature membership and
 // optional archival in one undoable change set. Folding defaults to enabled.
 func ProposeRefinement(s *Store, in RefineProposalInput, autoAccept bool, actor core.Actor, foldOriginals ...bool) ([]Record, error) {
+	opts := DefaultLineageOptions()
+	if len(foldOriginals) != 0 {
+		opts.Fold = foldOriginals[0]
+	}
+	return ProposeRefinementWith(s, in, autoAccept, actor, opts)
+}
+
+// ProposeRefinementWith is ProposeRefinement with explicit lineage options
+// (placement, fold and authoring pane).
+func ProposeRefinementWith(s *Store, in RefineProposalInput, autoAccept bool, actor core.Actor, opts LineageOptions) ([]Record, error) {
 	refs := uniqueRefinerRefs(in.Sources)
 	taskType, relation, err := refinerLineage(len(refs), len(in.Items))
 	if err != nil {
@@ -78,7 +91,7 @@ func ProposeRefinement(s *Store, in RefineProposalInput, autoAccept bool, actor 
 	}
 	created := make([]Record, 0, len(in.Items))
 	_, err = s.write(actor, "refiner.propose", "propose refinements", 0, false, func(t *txn) error {
-		return t.proposeRefinerItems(in, refs, taskType, relation, readiness, autoAccept && (len(foldOriginals) == 0 || foldOriginals[0]), actor, &created)
+		return t.proposeRefinerItems(in, refs, taskType, relation, readiness, autoAccept && opts.Fold, opts, actor, &created)
 	})
 	if err != nil {
 		return nil, err
@@ -95,7 +108,7 @@ func validateRefinerTitles(items []ProposedItem) error {
 	return nil
 }
 
-func (t *txn) proposeRefinerItems(in RefineProposalInput, refs []core.Ref, taskType, relation, readiness string, fold bool, actor core.Actor, created *[]Record) error {
+func (t *txn) proposeRefinerItems(in RefineProposalInput, refs []core.Ref, taskType, relation, readiness string, fold bool, opts LineageOptions, actor core.Actor, created *[]Record) error {
 	sources := make([]Record, 0, len(refs))
 	for _, ref := range refs {
 		rec, err := t.refinerTask(ref, ReadinessRaw)
@@ -104,13 +117,34 @@ func (t *txn) proposeRefinerItems(in RefineProposalInput, refs []core.Ref, taskT
 		}
 		sources = append(sources, *rec)
 	}
-	placement := taskLineagePlacement(sources)
+	place, err := t.lineagePlacement(sources, opts)
+	if err != nil {
+		return err
+	}
+	var placed, all []core.Ref
 	for _, item := range in.Items {
-		rec, err := t.createRefinerItem(item, refs, placement, taskType, relation, readiness, actor)
+		rec, err := t.createRefinerItem(item, refs, place.fields, taskType, relation, readiness, actor)
 		if err != nil {
 			return err
 		}
 		*created = append(*created, *rec)
+		all = append(all, rec.Ref())
+		if item.Parent == (core.Ref{}) { // an explicit parent keeps its own place
+			placed = append(placed, rec.Ref())
+		}
+	}
+	if err := t.insertSiblings(place.anchor, placed); err != nil {
+		return err
+	}
+	if err := t.relateAuthorPane(opts.Pane, all); err != nil {
+		return err
+	}
+	for i := range *created {
+		rec, err := t.s.loadRecord(t.tx, (*created)[i].Ref())
+		if err != nil {
+			return err
+		}
+		(*created)[i] = *rec
 	}
 	if fold {
 		return t.foldRefinerSources(refs)

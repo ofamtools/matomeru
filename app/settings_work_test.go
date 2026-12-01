@@ -18,7 +18,8 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetRefinerPromptSegment: "refiner", SetRefinerFoldOriginals: true,
 		agentcfg.RefinerPreviewPromptKey: agentcfg.DefaultRefinerPreviewPrompt,
 		SetWorkNavLanes:                  true, SetWorkShowExtraViews: true, SetWorkDefaultCaptureReadiness: data.ReadinessRaw,
-		SetWorkGutterColumns: "attention,refinement,pipeline,flags,subtasks",
+		SetWorkGutterColumns:    "attention,refinement,pipeline,flags,subtasks",
+		SetLineagePlaceAtSource: true, SetLineageJoinPlacement: data.JoinPlacementFirst, SetLineageRelateAuthor: true,
 	}
 	specs := workSettingSpecs()
 	if len(specs) != len(want) {
