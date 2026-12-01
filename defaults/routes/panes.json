@@ -6,6 +6,6 @@
    "pageTemplate": "panes", "focusRef": "{{ref}}", "mode": "live", "when": "!facts.archived", "fallback": ["screen", "show"], "priority": 15,
    "description": "the pane's live terminal, attached"},
   {"path": "page.site", "subjectKind": "ui.page", "name": "site", "label": "Pane site",
-   "pageTemplate": "page:{{id}}", "when": "facts.has.pane", "fallback": ["show"], "priority": 10, "isDefault": true,
-   "description": "the page on its pane's site (a page with no pane opens its Show page)"}
+   "pageTemplate": "page:{{id}}", "mode": "page", "when": "facts.has.pane", "fallback": ["show"], "priority": 10, "isDefault": true,
+   "description": "the page on its pane's site in page mode, its first widget focused (a page with no pane opens its Show page)"}
 ]

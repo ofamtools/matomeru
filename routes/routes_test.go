@@ -156,12 +156,14 @@ func TestResolveFollowsDefaultGuardAndFallback(t *testing.T) {
 	}
 }
 
-// FirstDeclared picks the first preferred route the kind declares.
-func TestFirstDeclared(t *testing.T) {
-	for names, want := range map[string]string{"claimed,board": "board", "nope": "", "lane.portal,board": "lane.portal"} {
-		if got := FirstDeclared(testRoutes(), strings.Split(names, ",")); got != want {
-			t.Errorf("FirstDeclared(%s) = %q, want %q", names, got, want)
-		}
+// ActDefaultName picks the kind's own actDefault route, else none.
+func TestActDefaultName(t *testing.T) {
+	rs := []Route{{SubjectKind: "lane", Name: "portal", IsDefault: true}, {SubjectKind: "lane", Name: "claimed", ActDefault: true}}
+	if got := ActDefaultName(rs); got != "claimed" {
+		t.Errorf("ActDefaultName = %q, want claimed", got)
+	}
+	if got := ActDefaultName(testRoutes()); got != "" {
+		t.Errorf("ActDefaultName(no actDefault) = %q, want none", got)
 	}
 }
 

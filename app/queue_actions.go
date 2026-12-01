@@ -51,7 +51,8 @@ func (a *App) queueJumpAttention(s core.State, _ core.Command) core.StepResult {
 
 // openQueueAttentionTarget opens the one record the attention target names
 // (its open question, else its question page, else its pane, else its task)
-// through the router to act on it (routes.actOn), else at its default route.
+// through the router to act on it: at its kind's actDefault route (a pane's
+// screen inline in its Portal), else at its default route.
 func (a *App) openQueueAttentionTarget(s core.State, target data.QueueAttentionTarget) core.State {
 	return a.actOnRoute(s, target.Ref())
 }

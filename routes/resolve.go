@@ -141,13 +141,15 @@ func Lookup(routes []Route, name string) (Route, bool) {
 	return Route{}, false
 }
 
-// FirstDeclared is the first of names that routes declares (by name or
-// path), or "" when it declares none of them: a caller can prefer routes that
-// only some kinds declare and leave the rest to their default.
-func FirstDeclared(routes []Route, names []string) string {
-	for _, name := range names {
-		if _, ok := Lookup(routes, name); ok {
-			return name
+// ActDefaultName is the route a record opens at when a surface acts on it
+// (Needs Me, the Queue's J, a record card): the kind's own actDefault route,
+// else an AnyKind one, else "" (the kind's default route, as @ opens).
+func ActDefaultName(routes []Route) string {
+	for _, own := range []bool{true, false} {
+		for _, r := range routes {
+			if r.ActDefault && (r.SubjectKind != AnyKind) == own {
+				return r.Name
+			}
 		}
 	}
 	return ""

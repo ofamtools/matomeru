@@ -49,10 +49,12 @@
       "type": "enum",
       "enum": [
         "normal",
-        "live"
+        "screen",
+        "live",
+        "page"
       ],
       "default": "normal",
-      "description": "normal shows the page; live attaches the pane's terminal"
+      "description": "what happens once the page is open and the focus revealed: normal leaves it there; screen opens the selected record's screen (inline in a Project Portal when projects.childPaneView is on, else on the Panes page); live does the same and attaches its terminal; page enters page mode on the opened page with its first widget focused"
     },
     {
       "name": "when",
@@ -73,6 +75,11 @@
       "name": "isDefault",
       "type": "bool",
       "description": "built-in default route for the kind; the routes.default.<kind> setting wins over it"
+    },
+    {
+      "name": "actDefault",
+      "type": "bool",
+      "description": "the route a record opens at when a surface acts on it (Needs Me, the Queue's J, a record card on a page); a kind with none opens at its default route, as @ does"
     },
     {
       "name": "page",

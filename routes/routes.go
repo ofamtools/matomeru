@@ -46,6 +46,7 @@ type Route struct {
 	Fallback     []string          `json:"fallback,omitempty"`
 	Priority     int               `json:"priority,omitempty"`
 	IsDefault    bool              `json:"isDefault,omitempty"`
+	ActDefault   bool              `json:"actDefault,omitempty"`
 	Page         string            `json:"page,omitempty"`
 	Params       []any             `json:"params,omitempty"`
 	Description  string            `json:"description,omitempty"`

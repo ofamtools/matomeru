@@ -253,9 +253,9 @@ func (sc needsMeScope) addClaimedPanes(panes map[string]bool, lane data.Record) 
 	}
 }
 
-// openNeedsMeEntry opens the entry's target through the router to act on it
-// (routes.actOn: a lane's claimed live pane, a pane's screen), else at the
-// kind's default route.
+// openNeedsMeEntry opens the entry's target through the router to act on it:
+// at its kind's actDefault route (a lane's claimed live pane, a pane's screen
+// inline in its Portal), else at its default route.
 func (a *App) openNeedsMeEntry(s core.State, entry data.NeedsMeEntry) core.State {
 	if entry.TargetID == "" {
 		a.say("%s · no pane or lane linked yet", entry.Title)

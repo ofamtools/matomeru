@@ -258,10 +258,10 @@ func recordCardPropSummary(props map[string]any) string {
 }
 
 // openRecordTarget opens ref from views.CmdOpen. A hydrated record ref card
-// inside a ui.page deep-links through the router to act on the record
-// (routes.actOn: a pane's screen), else at its kind's default route (a
-// page's site, a lane's Portal section); every other place opens the Show
-// page.
+// inside a ui.page deep-links through the router to act on the record: at
+// its kind's actDefault route (a pane's screen inline in its Portal), else at
+// its default route (a page in page mode on its site, a lane's Portal
+// section); every other place opens the Show page.
 func (a *App) openRecordTarget(s core.State, ref core.Ref) core.State {
 	if a.focusedIsRecordCard(s) {
 		return a.actOnRoute(s, ref)

@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/routes"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 )
 
 func newRouteApp(t *testing.T, settings map[string]any) (*App, *Driver) {
@@ -48,14 +50,15 @@ func TestRouteOpenDefaultIsShow(t *testing.T) {
 	}
 }
 
-// A pane's built-in default route (pane.screen) opens the Panes screen.
-func TestRouteOpenPaneDefaultOpensScreen(t *testing.T) {
+// A pane with no project falls back from pane.portal to pane.live: attached
+// on the Panes screen.
+func TestRouteOpenPaneWithoutProjectAttachesOnPanes(t *testing.T) {
 	a, d := newRouteApp(t, nil)
 	ref := routeTestRecord(t, a, data.KindPane, false)
 	a.Shell.State = a.openSpace(a.State(), SpaceProjects)
 	sendRouteOpen(d, map[string]any{"ref": data.RefText(ref)})
-	if a.State().ActivePage != SpacePanes || !strings.Contains(a.Status(), "Panes › Screen") {
-		t.Fatalf("page %q status %q", a.State().ActivePage, a.Status())
+	if s := a.State(); s.ActivePage != SpacePanes || s.ActiveFrame().Mode != ModeTerminal || !strings.Contains(a.Status(), "Panes › Live terminal") {
+		t.Fatalf("page %q mode %q status %q", s.ActivePage, s.ActiveFrame().Mode, a.Status())
 	}
 }
 
@@ -219,13 +222,20 @@ func TestRouteRevealSelectsTableRowThroughFilter(t *testing.T) {
 	assertRevealed(t, a, project, projectDocumentsTable, doc)
 }
 
-// Reveal in a tree: a pane in a project lands selected in the Portal's
-// panes tree (pane.portal, the pane default).
-func TestRouteRevealSelectsTreeNode(t *testing.T) {
+// @ on a pane in a project opens it inline in its Portal's Panes section
+// with its terminal attached (pane.portal, mode live): the route's mode runs
+// after the reveal selected the pane in the panes tree.
+func TestRouteOpenPaneInlineLiveInPortal(t *testing.T) {
 	a, d := newRouteApp(t, nil)
 	project, pane := routeProjectRecord(t, a, data.KindPane)
 	sendRouteOpen(d, map[string]any{"ref": data.RefText(pane)})
-	assertRevealed(t, a, project, projectPanesTree, pane)
+	s := a.State()
+	if s.ActivePage != projectTabID(project.ID) || a.activeChildPaneID(s) != pane.ID {
+		t.Fatalf("on %q child pane %q, want %q inline (status %q)", s.ActivePage, a.activeChildPaneID(s), pane.ID, a.Status())
+	}
+	if s.ActiveFrame().Mode != ModeTerminal || a.proj.childPaneReturnFocus[project.ID] != projectPanesTree {
+		t.Fatalf("mode %q, returns to %q", s.ActiveFrame().Mode, a.proj.childPaneReturnFocus[project.ID])
+	}
 }
 
 // An archived lane fails the Portal guard and falls back off the Portal, to
@@ -245,27 +255,39 @@ func TestRouteOpenArchivedLaneFallsBackOffPortal(t *testing.T) {
 	}
 }
 
-// routes.actOn: Needs Me (and the Queue's J, record cards) open a lane at its
-// claimed live pane; with the list empty they open its default route, as @.
-func TestRouteActOnSetting(t *testing.T) {
-	for _, names := range [][]string{nil, {}} {
-		var settings map[string]any
-		if names != nil {
-			settings = map[string]any{SetRoutesActOn: ""}
-		}
-		a, _ := newRouteApp(t, settings)
-		project, lane := routeProjectRecord(t, a, data.KindLane)
-		pane := routeTestRecord(t, a, data.KindPane, false)
-		if _, _, err := a.Store.Relate(data.RelateInput{From: lane, Kind: data.RelClaim, To: pane}, User); err != nil {
-			t.Fatal(err)
-		}
-		a.Shell.State = a.openNeedsMeEntry(a.State(), data.NeedsMeEntry{Title: "lane", TargetKind: lane.Kind, TargetID: lane.ID})
-		if names == nil {
-			if got := a.selectedRailPaneID(); a.State().ActivePage != SpacePanes || got != pane.ID {
-				t.Errorf("actOn default: on %q pane %q, want the claimed pane %q (status %q)", a.State().ActivePage, got, pane.ID, a.Status())
-			}
-			continue
-		}
-		assertRevealed(t, a, project, projectLanesTree, lane)
+// A surface acting on a record opens it at its kind's actDefault route:
+// Needs Me opens a lane at its claimed live pane, while @ keeps the lane's
+// Portal section.
+func TestRouteActDefaultOpensLaneClaimedPane(t *testing.T) {
+	a, _ := newRouteApp(t, nil)
+	_, lane := routeProjectRecord(t, a, data.KindLane)
+	pane := routeTestRecord(t, a, data.KindPane, false)
+	if _, _, err := a.Store.Relate(data.RelateInput{From: lane, Kind: data.RelClaim, To: pane}, User); err != nil {
+		t.Fatal(err)
+	}
+	a.Shell.State = a.openNeedsMeEntry(a.State(), data.NeedsMeEntry{Title: "lane", TargetKind: lane.Kind, TargetID: lane.ID})
+	if got := a.selectedRailPaneID(); a.State().ActivePage != SpacePanes || got != pane.ID {
+		t.Errorf("on %q pane %q, want the claimed pane %q (status %q)", a.State().ActivePage, got, pane.ID, a.Status())
+	}
+}
+
+// A ui.page record card opens the page on its site in page mode with the
+// first widget focused (page.site, mode page).
+func TestRouteRecordCardOpensPageInPageMode(t *testing.T) {
+	a, _ := newRouteApp(t, nil)
+	pane := routeTestRecord(t, a, data.KindPane, false)
+	res, err := a.Router.CreatePage(User, mcpui.CreatePageArgs{Pane: pane.ID, Title: "card target", Root: ui.ViewNode{
+		Kind: ui.KindTable, ID: "target.table", Focusable: true, Traits: []string{"nav", "filter"},
+		Props: map[string]any{"columns": []any{"a"}, "rows": []any{map[string]any{"a": "x"}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Shell.State = a.actOnRoute(a.State(), core.Ref{Kind: data.KindPage, ID: res.ID})
+	s := a.State()
+	if s.ActiveFrame().Mode != ModePage || a.activeSitePageIDFor(s) != res.ID {
+		t.Fatalf("mode %q on page %q, want page mode on %q (status %q)", s.ActiveFrame().Mode, a.activeSitePageIDFor(s), res.ID, a.Status())
+	}
+	if first := a.firstCanvasWidgetID(s); first == "" || s.ActiveFrame().FocusID != first {
+		t.Errorf("focus %q, want the first widget %q", s.ActiveFrame().FocusID, first)
 	}
 }

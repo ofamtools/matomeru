@@ -474,12 +474,12 @@ func TestQueueNeedsYouJumpToQuestionAndPane(t *testing.T) {
 	if f.pageFact("queueName") != data.DefaultQueueName || f.pageFact("selectedNeedsYou") != true {
 		t.Fatalf("default queue telemetry needs_you facts = name=%v selectedNeedsYou=%v", f.pageFact("queueName"), f.pageFact("selectedNeedsYou"))
 	}
+	// The pane belongs to Apollo: J opens its screen inline in Apollo's
+	// Portal, not attached (pane.inline, the pane's actDefault route).
 	d.Keys("J")
-	if a.Space() != SpacePanes {
-		t.Fatalf("J on telemetry needs_you pane did not switch to panes: %q", a.Space())
-	}
-	if activePane, ok := a.activePane(a.State()); !ok || activePane.ID != paneNeed.ID {
-		t.Fatalf("J selected pane %+v (ok=%v), want %q", activePane, ok, paneNeed.ID)
+	if s := a.State(); s.ActivePage != projectTabID(f.proj.ID) || a.activeChildPaneID(s) != paneNeed.ID || s.ActiveFrame().Mode != ModeNormal {
+		t.Fatalf("J on telemetry needs_you pane: on %q child pane %q mode %q, want %q inline (status %q)",
+			s.ActivePage, a.activeChildPaneID(s), s.ActiveFrame().Mode, paneNeed.ID, a.Status())
 	}
 }
 

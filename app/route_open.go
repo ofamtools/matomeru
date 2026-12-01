@@ -31,7 +31,6 @@ const (
 	SetRoutesRevealClearsFilter = "routes.revealClearsFilter"
 	SetRoutesJumpStatusLine     = "routes.jumpStatusLine"
 	SetNounIndexDynamic         = "ui.nounIndexDynamic"
-	SetRoutesActOn              = "routes.actOn"
 	setRoutesDefaultPrefix      = "routes.default."
 )
 
@@ -51,7 +50,6 @@ func routeSettingSpecs() []core.ParamSpec {
 		flag(SetRoutesRevealClearsFilter, true, "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"),
 		flag(SetRoutesJumpStatusLine, true, "after @ or g @, the status line says which route opened and which routes were skipped and why"),
 		flag(SetNounIndexDynamic, true, "g n opens a per-noun Dynamic Noun Index page (off: the legacy index inside 2 Work); until that page ships both open the legacy index"),
-		{Name: SetRoutesActOn, Type: core.ParamString, Default: "claimed-pane,screen", Description: "comma-separated routes tried first, in order, when Needs Me, the Queue's J or a record card on a page opens a record to act on (claimed-pane: a lane's claimed live pane; screen: a pane's screen); a kind that declares none of them, or an empty value, opens at its default route, as @ does"},
 	}
 }
 
@@ -206,16 +204,10 @@ func (a *App) jumpRoute(s core.State, ref core.Ref, want string) core.State {
 	return next
 }
 
-// actOnRoute opens ref to act on it: at the first routes.actOn route its kind
-// declares, else at its default route.
+// actOnRoute opens ref to act on it: at its kind's actDefault route (route
+// data), else at its default route.
 func (a *App) actOnRoute(s core.State, ref core.Ref) core.State {
-	var names []string
-	if a.cfg != nil && a.cfg.Settings != nil {
-		for name := range strings.SplitSeq(a.cfg.Settings.String(SetRoutesActOn, ""), ",") {
-			names = append(names, strings.TrimSpace(name))
-		}
-	}
-	return a.jumpRoute(s, ref, routes.FirstDeclared(a.routeSet().For(ref.Kind), names))
+	return a.jumpRoute(s, ref, routes.ActDefaultName(a.routeSet().For(ref.Kind)))
 }
 
 // recordRouteJump records the jump unless the page opener already did.
@@ -268,12 +260,39 @@ func (a *App) openRoute(s core.State, rc routeContext, r routes.Route) core.Stat
 	a.setPageParams(target, routes.ExpandParams(r.PageParams, rc.subj))
 	scheme, rest, _ := strings.Cut(target, ":")
 	if open := routePageOpeners[scheme]; open != nil {
-		return open(a, s, rest, focus, r)
+		return a.applyRouteMode(open(a, s, rest, focus, r), focus, r)
 	}
 	if target == "" {
 		return a.show(s, rc.rec.Ref())
 	}
-	return a.revealRoute(a.openSpace(s, target), focus, r)
+	return a.applyRouteMode(a.revealRoute(a.openSpace(s, target), focus, r), focus, r)
+}
+
+// routeModes are what a route's mode does once its page is open and its
+// focus revealed (normal, or no mode, leaves it there). The route data says
+// which mode a kind's route uses; nothing here checks a kind.
+var routeModes = map[string]func(a *App, s core.State, f routeFocus) core.State{
+	"screen": func(a *App, s core.State, f routeFocus) core.State { return a.openRouteScreen(s, f.ref, false) },
+	"live":   func(a *App, s core.State, f routeFocus) core.State { return a.openRouteScreen(s, f.ref, true) },
+	"page":   func(a *App, s core.State, f routeFocus) core.State { return a.focusOpenedPage(s, f.ref.ID) },
+}
+
+func (a *App) applyRouteMode(s core.State, f routeFocus, r routes.Route) core.State {
+	if apply := routeModes[r.Mode]; apply != nil {
+		return apply(a, s, f)
+	}
+	return s
+}
+
+// openRouteScreen opens the revealed record's screen where the page shows
+// it: inline in the open Project Portal (projects.childPaneView), returning
+// to the focus the reveal left, else on the Panes page. live attaches its
+// terminal.
+func (a *App) openRouteScreen(s core.State, ref core.Ref, live bool) core.State {
+	if projKey := a.activeProjectWorkspaceKey(s); projKey != "" && a.projectChildPaneViewEnabled() {
+		return a.openProjectChildPaneInPlace(s, projKey, ref.ID, s.ActiveFrame().FocusID, live)
+	}
+	return a.jumpToPane(withMode(s, ModeNormal), ref.ID, live)
 }
 
 func (a *App) openRouteShow(s core.State, rest string) core.State {
@@ -285,10 +304,11 @@ func (a *App) openRouteShow(s core.State, rest string) core.State {
 	return a.show(s, ref)
 }
 
-// openRoutePane opens the pane named by the focus (the subject when the
-// focus names no record) on the Panes page; it selects the pane itself.
-func openRoutePane(a *App, s core.State, _ string, focus routeFocus, r routes.Route) core.State {
-	return a.jumpToPane(withMode(s, ModeNormal), focus.ref.ID, r.Mode == "live")
+// openRoutePane selects the pane named by the focus (the subject when the
+// focus names no record) on the Panes page; the route's mode opens or
+// attaches its screen.
+func openRoutePane(a *App, s core.State, _ string, focus routeFocus, _ routes.Route) core.State {
+	return a.jumpToPane(withMode(s, ModeNormal), focus.ref.ID, false)
 }
 
 // openRouteIndex opens a noun's index with the focused record revealed. R2

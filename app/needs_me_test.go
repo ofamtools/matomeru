@@ -128,8 +128,9 @@ func TestNeedsMeNextTargetsAndBinding(t *testing.T) {
 	if ref, ok := a.subject(a.State(), core.Command{}); !ok || ref != question.Ref() || a.State().ActivePage != projectTabID(task.ID) {
 		t.Fatalf("first jump = %v %v on %q (%s)", ref, ok, a.State().ActivePage, a.Status())
 	}
+	// The pane is in the task's project: it opens inline in that Portal.
 	d.Keys("g", "e")
-	if got := a.selectedRailPaneID(); got != pane.ID {
+	if got := a.activeChildPaneID(a.State()); got != pane.ID {
 		t.Fatalf("pane jump = %q, want %q (%s)", got, pane.ID, a.Status())
 	}
 	d.Keys("g", "e")
