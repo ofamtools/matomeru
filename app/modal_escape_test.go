@@ -415,7 +415,7 @@ func TestWrapInputsAndWrapOutlineSettings(t *testing.T) {
 	if idx < 0 || idx+len(wantSeq) > len(names) || !slices.Equal(names[idx:idx+len(wantSeq)], wantSeq) {
 		t.Fatalf("SettingSpecs missing ordered sequence %v in %v", wantSeq, names)
 	}
-	wantGroup := []string{SetCardBorderStyle, SetRailEnterMode, SetSideTermSplit, SetInheritProjectTask, SetFocusRailOnExit, SetFocusRailOnDetach, SetExtensionsShowCatalog, SetExtensionsGoPrivate, SetFocusHintsStyle, SetFocusHintsDrilldown}
+	wantGroup := []string{SetCardBorderStyle, SetRailEnterMode, SetSideTermSplit, SetInheritProjectTask, SetCloseOnExit, SetFocusRailOnExit, SetFocusRailOnDetach, SetExtensionsShowCatalog, SetExtensionsGoPrivate, SetFocusHintsStyle, SetFocusHintsDrilldown}
 	gIdx := slices.Index(names, SetCardBorderStyle)
 	if gIdx < 0 || gIdx+len(wantGroup) > len(names) || !slices.Equal(names[gIdx:gIdx+len(wantGroup)], wantGroup) {
 		t.Fatalf("SettingSpecs missing ordered group %v in %v", wantGroup, names)

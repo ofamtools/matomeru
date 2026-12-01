@@ -621,3 +621,54 @@ func TestPanesUXNewAgentAndProjectNavPaneAttach(t *testing.T) {
 			a.Mode(), a.Focus(), ModeTerminal, siteScreen, a.Status())
 	}
 }
+
+// terminal.closeOnExit: one mechanism (handlePaneExited) closes whatever
+// hosts the dead terminal and starts nothing; off leaves the host open.
+func TestPanesUXCloseOnExitClosesHostsAndStartsNothing(t *testing.T) {
+	for _, on := range []bool{true, false} {
+		a, d := demoLegacy(t)
+		a.cfg.userSettings[SetCloseOnExit] = on
+		a.reloadSettings()
+		first, _ := a.SelectedPane()
+		d.Keys("enter")
+		d.Keys("ctrl+a", "t")
+		sideID := a.panes.sideSplit[first.ID]
+		if sideID == "" {
+			t.Fatalf("on=%v: no side split opened", on)
+		}
+		panes := paneCount(a)
+		a.Shell.State = a.handlePaneExited(a.State(), sideID, 0)
+		if !on {
+			if a.Mode() != ModeNormal {
+				t.Fatalf("off: mode=%q after side exit, want normal", a.Mode())
+			}
+			if rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: sideID}); err != nil || rec.Text("runStatus") != "dead" {
+				t.Fatalf("off: side pane not marked dead: %v %v", rec, err)
+			}
+		}
+		if open := a.panes.sideSplit[first.ID] != ""; open == on {
+			t.Fatalf("on=%v: side split open=%v", on, open)
+		}
+		d.Keys("ctrl+a", "S")
+		scratchID := ""
+		if sm := a.activeScratch(); sm != nil {
+			scratchID = sm.paneID
+		}
+		if scratchID == "" {
+			t.Fatalf("on=%v: scratch did not open", on)
+		}
+		panes = paneCount(a)
+		a.Shell.State = a.handlePaneExited(a.State(), scratchID, 0)
+		if open := a.Modal() == "scratch"; open == on {
+			t.Fatalf("on=%v: scratch open=%v", on, open)
+		}
+		if got := paneCount(a); got != panes {
+			t.Fatalf("on=%v: a pane was created on exit (%d -> %d)", on, panes, got)
+		}
+	}
+}
+
+func paneCount(a *App) int {
+	res, _ := a.Store.Query(data.Query{Kind: data.KindPane, IncludeArchived: true})
+	return len(res.Items)
+}

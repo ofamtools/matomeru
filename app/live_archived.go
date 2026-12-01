@@ -1,0 +1,66 @@
+package app
+
+import (
+	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
+)
+
+// reapArchivedSessions stops the live session of every pane the store now
+// holds as archived, whichever verb archived it (nav, rail, batch, outline,
+// undo of a restore). Archiving is a fact in the store; the process follows
+// it. Nothing is started: the session is closed, its cached frame and shown
+// markers dropped, and an embedded Project Portal child pane that showed it
+// is cleared.
+func (a *App) reapArchivedSessions() bool {
+	if a.Store == nil || a.panes == nil || a.panes.Host == nil {
+		return false
+	}
+	reaped := false
+	for id := range a.rt.live.frames {
+		rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id})
+		if err != nil || !rec.IsArchived() {
+			continue
+		}
+		a.dropSession(id)
+		reaped = true
+	}
+	return reaped
+}
+
+// storeRevMoved notes a new store revision n: it reports whether n differs
+// from the one drawn; needGen is returned set when archived sessions were
+// stopped by it.
+func (a *App) storeRevMoved(n int64, needGen bool) (moved, regen bool) {
+	l := &a.rt.live
+	if n == l.drawn {
+		return false, needGen
+	}
+	l.drawn = n
+	if a.reapArchivedSessions() {
+		needGen = true
+	}
+	return true, needGen
+}
+
+// dropSession closes one pane's session and forgets every cached trace of it.
+func (a *App) dropSession(id string) {
+	delete(a.rt.live.frames, id)
+	if a.rt.live.shown == id {
+		a.rt.live.shown = ""
+	}
+	if a.rt.live.shownSide == id {
+		a.rt.live.shownSide = ""
+	}
+	if a.panes.Term != nil {
+		a.panes.Term.Forget(id)
+	}
+	_ = a.panes.Host.Close(id)
+	if a.proj == nil {
+		return
+	}
+	for key, child := range a.proj.childPaneByProject {
+		if child == id {
+			delete(a.proj.childPaneByProject, key)
+		}
+	}
+}

@@ -249,8 +249,9 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 	if a.Store != nil {
 		n := a.refreshStoreRev()
 		l.seen.Store(n)
-		if n != l.drawn {
-			l.drawn, changed = n, true
+		var moved bool
+		if moved, needGen = a.storeRevMoved(n, needGen); moved {
+			changed = true
 		}
 	}
 	if moved, exited := a.screenMoved(s); moved {
@@ -650,6 +651,15 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		return s
 	}
 
+	// terminal.closeOnExit off: the container (scratch, side split, pane
+	// screen) stays open showing the exited terminal; only the record is marked.
+	if a.cfg != nil && a.cfg.Settings != nil && !a.cfg.Settings.Bool(SetCloseOnExit, true) {
+		a.markPaneDead(paneID, exitCode)
+		a.say("pane exited (%d) · left open", exitCode)
+		a.viewMemo.gen++
+		return a.detachDeadTerminal(s, paneID)
+	}
+
 	// If a global scratch overlay's pane died, close the scratch modal cleanly.
 	if sm := a.activeScratch(); sm != nil && sm.paneID == paneID {
 		s, _ = a.modals.Close(s, "scratch", modal.CloseCancel)
@@ -697,11 +707,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	}
 
 	// Always detach from live terminal mode so the user is never stuck in a dead PTY.
-	if s.ActiveFrame().Mode == ModeTerminal {
-		if !hasTerm || termMatches {
-			s = withMode(s, ModeNormal)
-		}
-	}
+	s = a.detachDeadTerminal(s, paneID)
 
 	// Always close a dead side split (or detach any side split belonging to a dead parent).
 	if a.rt.live.shownSide == paneID {
@@ -728,16 +734,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		return s
 	}
 	title := views.Title(a.schema(data.KindPane), *rec)
-	if rec.Text("runStatus") != "dead" {
-		_, _, _ = a.Store.Patch(data.PatchInput{
-			Ref: ref,
-			Fields: map[string]any{
-				"runStatus": "dead",
-				"exitCode":  exitCode,
-			},
-			Summary: "pane process exited",
-		}, daemonSyncActor)
-	}
+	a.markPaneDead(paneID, exitCode)
 	if a.cfg.Settings.Bool(SetAutoArchiveExited, true) && rec.ArchiveStatus != data.ArchiveArchived {
 		_, _, _ = a.Store.Archive(ref, daemonSyncActor)
 		delete(a.rt.live.frames, paneID)
@@ -783,6 +780,35 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	}
 	a.viewMemo.gen++
 	return s
+}
+
+// detachDeadTerminal leaves terminal mode when the terminal keys go to is the
+// exited pane (or there is none), so keys are never swallowed by a dead PTY.
+func (a *App) detachDeadTerminal(s core.State, paneID string) core.State {
+	if s.ActiveFrame().Mode != ModeTerminal {
+		return s
+	}
+	if termP, hasTerm := a.termPane(s); !hasTerm || termP.ID == paneID {
+		return withMode(s, ModeNormal)
+	}
+	return s
+}
+
+// markPaneDead records that a pane's process exited (once).
+func (a *App) markPaneDead(paneID string, exitCode int) {
+	if a.Store == nil {
+		return
+	}
+	ref := core.Ref{Kind: data.KindPane, ID: paneID}
+	rec, err := a.Store.Get(ref)
+	if err != nil || rec.Text("runStatus") == "dead" {
+		return
+	}
+	_, _, _ = a.Store.Patch(data.PatchInput{
+		Ref:     ref,
+		Fields:  map[string]any{"runStatus": "dead", "exitCode": exitCode},
+		Summary: "pane process exited",
+	}, daemonSyncActor)
 }
 
 func cursorProp(x, y int, shape any) map[string]any {
