@@ -24,6 +24,10 @@ const (
 	routePickKinds  = "kinds"
 	routesModalID   = "routes"
 
+	// routeArgNoRecord is the status line route.open says when it has no
+	// record to jump from (an alias's own message, e.g. no pinned agent).
+	routeArgNoRecord = "noRecord"
+
 	// factHasRef is true when the focus has a record (a subject) to jump from.
 	factHasRef = "hasRef"
 
@@ -159,7 +163,11 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	}
 	ref, ok := a.routeSubject(s, c)
 	if !ok {
-		a.say("%s: no record to jump from (pass ref=kind:id)", c.ID)
+		if msg := c.Arg(routeArgNoRecord); msg != "" {
+			a.say("%s", msg)
+		} else {
+			a.say("%s: no record to jump from (pass ref=kind:id)", c.ID)
+		}
 		return core.Next(s)
 	}
 	if pick == routePickRoutes {
@@ -193,7 +201,9 @@ func (a *App) routeContext(ref core.Ref) (routeContext, error) {
 	if err != nil {
 		return routeContext{}, err
 	}
-	rc := routeContext{rec: *rec, subj: routes.Subject{Rec: *rec, ProjectID: a.recordRootProjectID(*rec), Settings: a.settingsMap(), Related: a.routeRelated(ref)}}
+	projectID := a.recordRootProjectID(*rec)
+	rc := routeContext{rec: *rec, subj: routes.Subject{Rec: *rec, ProjectID: projectID, ProjectFocusRefused: a.focusAccess(projectID).Locked,
+		Settings: a.settingsMap(), Related: a.routeRelated(ref)}}
 	rc.facts = routes.RecordFacts(a.schema(rec.Kind), rc.subj)
 	rc.routes = a.routeSet().For(rec.Kind)
 	return rc, nil

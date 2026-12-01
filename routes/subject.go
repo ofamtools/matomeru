@@ -11,7 +11,11 @@ import (
 type Subject struct {
 	Rec       data.Record
 	ProjectID string
-	Settings  map[string]any
+	// ProjectFocusRefused is true when the focus lock would refuse opening
+	// the record's project (projectFocusRefused in the facts), so a route
+	// into the project falls back instead of being refused.
+	ProjectFocusRefused bool
+	Settings            map[string]any
 	// Related lists, per relation kind, the ends of the record's outgoing
 	// relations that are stored and not archived, in relation order.
 	Related map[string][]core.Ref

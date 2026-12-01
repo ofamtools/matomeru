@@ -30,15 +30,16 @@ func RecordFacts(schema data.Schema, subj Subject) map[string]any {
 		has[name] = isSet(v)
 	}
 	facts := map[string]any{
-		"archived":   rec.IsArchived(),
-		"starred":    rec.IsStarred(),
-		"kind":       rec.Kind,
-		"id":         rec.ID,
-		"has":        has,
-		"hasProject": projectID != "",
-		"projectId":  projectID,
-		"rel":        subj.relCounts(),
-		"settings":   Nest(subj.Settings),
+		"archived":            rec.IsArchived(),
+		"starred":             rec.IsStarred(),
+		"kind":                rec.Kind,
+		"id":                  rec.ID,
+		"has":                 has,
+		"hasProject":          projectID != "",
+		"projectId":           projectID,
+		"projectFocusRefused": subj.ProjectFocusRefused,
+		"rel":                 subj.relCounts(),
+		"settings":            Nest(subj.Settings),
 	}
 	if field, _, ok := schema.PrimaryStatusField(); ok {
 		facts[field] = rec.Text(field)
