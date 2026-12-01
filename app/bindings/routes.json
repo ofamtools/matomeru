@@ -1,0 +1,4 @@
+[
+  {"mode": "normal", "keys": ["@"], "command": "route.open", "when": "facts.hasRef", "hint": "jump to default route"},
+  {"mode": "normal", "keys": ["g", "@"], "command": "route.open", "args": {"pick": "routes"}, "when": "facts.hasRef", "hint": "jump to..."}
+]

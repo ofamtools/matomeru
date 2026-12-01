@@ -71,6 +71,7 @@ type NavController struct {
 	syncPathRev           int64
 	syncPathVal           string
 	syncPathValid         bool
+	routing               routeState
 }
 
 func newNavController() *NavController {

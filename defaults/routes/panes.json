@@ -1,0 +1,11 @@
+[
+  {"path": "pane.screen", "subjectKind": "pane", "name": "screen", "label": "Panes › Screen",
+   "pageTemplate": "panes", "focusRef": "{{ref}}", "mode": "normal", "when": "true", "priority": 10, "isDefault": true,
+   "description": "the pane selected in the Panes rail with its Screen open"},
+  {"path": "pane.live", "subjectKind": "pane", "name": "live", "label": "Panes › Live terminal",
+   "pageTemplate": "panes", "focusRef": "{{ref}}", "mode": "live", "when": "!facts.archived", "fallback": ["screen", "show"], "priority": 15,
+   "description": "the pane's live terminal, attached"},
+  {"path": "page.site", "subjectKind": "ui.page", "name": "site", "label": "Pane site",
+   "pageTemplate": "page:{{id}}", "focusRef": "{{ref}}", "when": "facts.has.pane", "fallback": ["show"], "priority": 10, "isDefault": true,
+   "description": "the page on its pane's site (a page with no pane opens its Show page)"}
+]

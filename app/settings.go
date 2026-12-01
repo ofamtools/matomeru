@@ -512,7 +512,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
 		queueAgentChipSetting(),
-	}, workSettingSpecs()...)
+	}, append(workSettingSpecs(), routeSettingSpecs()...)...)
 	// Wave 0 specs come after every earlier group.
 	return append(specs,
 		flag(SetExtensionCatalogDiagnostics, true, "show rejected extension catalog rows in About"),

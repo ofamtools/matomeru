@@ -1,0 +1,11 @@
+[
+  {"path": "*.show", "subjectKind": "*", "name": "show", "label": "Show page",
+   "pageTemplate": "show:{{ref}}", "focusRef": "{{ref}}", "when": "true", "priority": 100, "isDefault": true,
+   "description": "the record's Show page: every chain ends here"},
+  {"path": "*.index", "subjectKind": "*", "name": "index", "label": "Index",
+   "pageTemplate": "index:{{kind}}", "focusRef": "{{ref}}", "when": "!facts.archived", "fallback": ["archived", "show"], "priority": 200,
+   "description": "the record selected in its noun's index"},
+  {"path": "*.archived", "subjectKind": "*", "name": "archived", "label": "Archived",
+   "pageTemplate": "archived:{{kind}}", "focusRef": "{{ref}}", "when": "facts.archived", "fallback": ["index", "show"], "priority": 210,
+   "description": "the archived record selected in its noun's archived index"}
+]

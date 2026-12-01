@@ -10,6 +10,71 @@
       "description": "route path a page opens at"
     },
     {
+      "name": "subjectKind",
+      "type": "string",
+      "description": "noun kind this route shows; * means every kind"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "slug unique per subjectKind (show, index, archived, screen, site)"
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "label shown in the jump-to picker (g @)"
+    },
+    {
+      "name": "pageTemplate",
+      "type": "string",
+      "description": "page id to open, with {{ref}}, {{kind}}, {{id}}, {{field.<name>}}, {{project.id}} and {{settings.<key>}} templates"
+    },
+    {
+      "name": "pageParams",
+      "type": "object",
+      "description": "page params written before the page renders, e.g. {\"section\": \"lanes\"}"
+    },
+    {
+      "name": "component",
+      "type": "string",
+      "description": "container id the record is revealed in first; empty finds it by ref"
+    },
+    {
+      "name": "focusRef",
+      "type": "string",
+      "description": "template of the record to select on the page (default {{ref}})"
+    },
+    {
+      "name": "mode",
+      "type": "enum",
+      "enum": [
+        "normal",
+        "live"
+      ],
+      "default": "normal",
+      "description": "normal shows the page; live attaches the pane's terminal"
+    },
+    {
+      "name": "when",
+      "type": "string",
+      "description": "guard over record facts and settings (facts.archived, facts.has.<field>, settings.<key>), in the bindings when language"
+    },
+    {
+      "name": "fallback",
+      "type": "list",
+      "description": "route names tried in order when the guard fails; every chain ends at show"
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "description": "order in the jump-to picker (lower first)"
+    },
+    {
+      "name": "isDefault",
+      "type": "bool",
+      "description": "built-in default route for the kind; the routes.default.<kind> setting wins over it"
+    },
+    {
       "name": "page",
       "type": "ref",
       "refKinds": [
@@ -53,7 +118,9 @@
   ],
   "defaultColumns": [
     "path",
-    "page",
+    "subjectKind",
+    "name",
+    "pageTemplate",
     "source"
   ],
   "relations": [

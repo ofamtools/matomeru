@@ -338,6 +338,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 			factListTarget:             a.listTargetFact(s),
 			factTreeTarget:             a.treeTargetFact(),
 			factSelectTarget:           a.selectTargetFact(s),
+			factHasRef:                 a.hasRefFact(s),
 		}
 	}
 	a.Shell.OnPassThrough = func(e core.PassToWidgetEffect) tea.Cmd {
@@ -542,6 +543,14 @@ func (a *App) canFinishSilentHandle(s core.State, out core.StepResult, prevStatu
 // handle registers fn as the handler of id. Every handler bumps the view
 // generation after running and is followed by settle, so the view never shows
 // stale data and the focus never points at a node that is gone.
+// registerRouteOpen registers route.open, the one navigation primitive, and
+// nouns.pick, which is route.open {pick: "kinds"}.
+func (a *App) registerRouteOpen() {
+	for _, id := range []string{CmdRouteOpen, CmdNounsPick} {
+		a.handle(id, a.routeOpen)
+	}
+}
+
 func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResult) {
 	a.Engine.Handle(id, func(s core.State, c core.Command) core.StepResult {
 		a.viewMemo.skipNextGen = false
@@ -618,7 +627,7 @@ func (a *App) register() {
 	a.handle(views.CmdNew, a.create)
 	a.handle(CmdNewHere, a.newHere)
 	a.handle(CmdAssign, a.assign)
-	a.handle(CmdNounsPick, a.nounsPick)
+	a.registerRouteOpen()
 	a.handle(CmdFilterFieldPick, a.fieldPick("filter"))
 	a.handle(CmdSortFieldPick, a.fieldPick("sort"))
 	a.handle(CmdGroupFieldPick, a.fieldPick("group"))
