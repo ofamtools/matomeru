@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The built-in harnesses are data: `harness/defaults.json` (the shape of `harnesses.json`, read by the same parser) replaces the Go literal. `aliasOf` names a second name of another harness (`antigravity` is `aliasOf: "agy"`) in place of the name check.
+
 ## v1.62.0
 
 - `mtm setup` writes the HTTP MCP entry of each harness with the caller's pane: Claude Code `headers` `X-MTM-Pane-ID: ${MTM_PANE_ID:-}` (empty outside a pane), Gemini CLI `headers` `${MTM_PANE_ID}`, Codex `env_http_headers`. Antigravity's `mcp_config.json` has no documented expansion and is unchanged. The daemon reads an empty or unexpanded `X-MTM-Pane-ID` as no pane. Sync adds the header to an existing entry of the shape setup wrote (HTTP, a local daemon `/mcp` URL, nothing else); any other existing entry is replaced only with `--force`.

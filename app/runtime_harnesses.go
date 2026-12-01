@@ -28,11 +28,10 @@ const (
 func defaultInstalledHarnesses() []harness.InstalledHarness {
 	defs := harness.DefaultConfigs()
 	out := make([]harness.InstalledHarness, 0, len(defs))
-	for id := range defs {
-		if id == "antigravity" {
-			if _, hasAgy := defs["agy"]; hasAgy {
-				continue
-			}
+	for id, def := range defs {
+		// A second name for another built-in harness is found through that one.
+		if _, hasTarget := defs[def.AliasOf]; hasTarget {
+			continue
 		}
 		out = append(out, harness.InstalledHarness{ID: id, Installed: true})
 	}

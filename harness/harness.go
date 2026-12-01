@@ -7,6 +7,7 @@ package harness
 
 import (
 	"cmp"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // Entry sources produced by MergeInstalled.
@@ -57,6 +59,10 @@ type HarnessConfig struct {
 	HeadlessStrip []string `json:"headlessStrip,omitempty"`
 	Shell         bool     `json:"shell,omitempty"`
 	Disabled      bool     `json:"disabled,omitempty"`
+	// AliasOf names another harness this one is a second name for (the
+	// antigravity entry runs agy): a lookup of either finds the other, and
+	// the built-in installed list keeps only the one it names.
+	AliasOf string `json:"aliasOf,omitempty"`
 }
 
 // FileConfig represents ~/.config/matomeru/harnesses.json.
@@ -114,162 +120,34 @@ func DefaultConfigPath() string {
 	return filepath.Join(home, ".config", "matomeru", "harnesses.json")
 }
 
-// DefaultConfigs returns the minimal built-in harness defaults for omp, claude,
-// codex, gemini, agy/antigravity, opencode, pi, and zsh. Users can override
-// any field in harnesses.json.
-func DefaultConfigs() map[string]HarnessConfig {
-	return map[string]HarnessConfig{
-		"omp": {
-			Name:       "omp",
-			Label:      "OMP",
-			Command:    []string{"omp"},
-			PromptMode: PromptModePositional,
-			ModelFlag:  "--model",
-			HookConfig: map[string]any{
-				"command": "mtm-hook omp",
-				"events": []string{
-					"session_start",
-					"agent_start",
-					"agent_end",
-					"tool_start",
-					"tool_end",
-					"tool_error",
-					"tool_approval_requested",
-					"tool_approval_resolved",
-					"subagent_start",
-					"subagent_stop",
-				},
-			},
-		},
-		"claude": {
-			Name:       "claude",
-			Label:      "Claude Code",
-			Command:    []string{"claude"},
-			PromptMode: PromptModePositional,
-			ModelFlag:  "--model",
-			// Text in, text out: no built-in tools, no MCP servers, no session file.
-			Headless:      []string{"-p", "--tools", "", "--strict-mcp-config", "--no-session-persistence"},
-			HeadlessStrip: []string{"--permission-mode=", "--mcp-config="},
-			HookConfig: map[string]any{
-				"hooks": map[string]any{
-					"UserPromptSubmit":   []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"PreToolUse":         []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"PostToolUse":        []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"PostToolUseFailure": []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"PermissionRequest":  []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude", "timeout": 310}}}},
-					"Notification":       []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"Stop":               []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"StopFailure":        []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"SessionEnd":         []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"SubagentStart":      []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-					"SubagentStop":       []map[string]any{{"hooks": []map[string]any{{"type": "command", "command": "mtm-hook claude"}}}},
-				},
-			},
-		},
-		"codex": {
-			Name:       "codex",
-			Label:      "Codex",
-			Command:    []string{"codex"},
-			PromptMode: PromptModePositional,
-			ModelFlag:  "--model",
-			// A read-only sandbox, whatever the interactive command allows.
-			Headless:      []string{"exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"},
-			HeadlessStrip: []string{"exec", "--full-auto", "--skip-git-repo-check", "--sandbox=", "-s=", "--ask-for-approval=", "-a="},
-			HookConfig: map[string]any{
-				"command": "mtm-hook codex",
-				"events": []string{
-					"SessionStart",
-					"UserPromptSubmit",
-					"PreToolUse",
-					"PostToolUse",
-					"PostToolUseFailure",
-					"PermissionRequest",
-					"Stop",
-					"StopFailure",
-					"Interrupt",
-					"SessionEnd",
-				},
-			},
-		},
-		"gemini": {
-			Name:       "gemini",
-			Label:      "Gemini CLI",
-			Command:    []string{"gemini"},
-			PromptMode: PromptModeFlag,
-			PromptFlag: "-i",
-			ModelFlag:  "--model",
-			HookConfig: map[string]any{
-				"command": "mtm-hook gemini",
-				"events": []string{
-					"SessionStart",
-					"BeforeAgent",
-					"BeforeTool",
-					"AfterTool",
-					"Notification",
-					"AfterAgent",
-					"SessionEnd",
-				},
-			},
-		},
-		"agy": {
-			Name:       "agy",
-			Label:      "Antigravity",
-			Command:    []string{"agy"},
-			PromptMode: PromptModeFlag,
-			PromptFlag: "-i",
-			HookConfig: map[string]any{
-				"command": "mtm-hook antigravity",
-				"events": []string{
-					"PreInvocation",
-					"PostInvocation",
-					"BeforeTool",
-					"AfterTool",
-					"PermissionRequest",
-					"SessionEnd",
-				},
-			},
-		},
-		"antigravity": {
-			Name:       "antigravity",
-			Label:      "Antigravity",
-			Command:    []string{"agy"},
-			PromptMode: PromptModeFlag,
-			PromptFlag: "-i",
-			HookConfig: map[string]any{
-				"command": "mtm-hook antigravity",
-				"events": []string{
-					"PreInvocation",
-					"PostInvocation",
-					"BeforeTool",
-					"AfterTool",
-					"PermissionRequest",
-					"SessionEnd",
-				},
-			},
-		},
-		"opencode": {
-			Name:       "opencode",
-			Label:      "OpenCode",
-			Command:    []string{"opencode"},
-			PromptMode: PromptModeFlag,
-			PromptFlag: "--prompt",
-			ModelFlag:  "--model",
-		},
-		"pi": {
-			Name:       "pi",
-			Label:      "Pi",
-			Command:    []string{"pi"},
-			PromptMode: PromptModePositional,
-			ModelFlag:  "--model",
-		},
-		"zsh": {
-			Name:       "zsh",
-			Label:      "Shell (zsh)",
-			Command:    []string{"zsh"},
-			PromptMode: PromptModeStdin,
-			Shell:      true,
-		},
+// The built-in harnesses are instances, so they are data: defaults.json, in
+// the same shape as the user's harnesses.json and read through the same
+// ParseConfig. The user file overrides any field of an entry.
+//
+//go:embed defaults.json
+var defaultsJSON []byte
+
+var embeddedDefaults = sync.OnceValue(func() FileConfig {
+	cfg, err := ParseConfig(defaultsJSON)
+	if err != nil {
+		panic("harness: defaults.json: " + err.Error())
 	}
+	return cfg
+})
+
+// DefaultsFile is the name the built-in harnesses are reported under.
+const DefaultsFile = "defaults.json"
+
+// DefaultConfigs returns the built-in harnesses (harness/defaults.json): omp,
+// claude, codex, gemini, agy/antigravity, opencode, pi and zsh. Each call
+// returns a fresh copy the caller may change.
+func DefaultConfigs() map[string]HarnessConfig {
+	src := embeddedDefaults().Harnesses
+	out := make(map[string]HarnessConfig, len(src))
+	for id, h := range src {
+		out[id] = cloneConfig(h)
+	}
+	return out
 }
 
 // ParseConfig parses a harnesses.json (or JSONC with comments/trailing commas).
@@ -807,6 +685,7 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 		HeadlessStrip: slices.Clone(base.HeadlessStrip),
 		Disabled:      base.Disabled,
 		HookConfig:    cloneMap(base.HookConfig),
+		AliasOf:       cmp.Or(override.AliasOf, base.AliasOf),
 	}
 	if len(base.Env) > 0 {
 		out.Env = make(map[string]string, len(base.Env))
@@ -912,14 +791,31 @@ func AliasID(id string) string {
 }
 
 func aliasID(id string) string {
-	switch id {
-	case "agy":
-		return "antigravity"
-	case "antigravity":
-		return "agy"
-	default:
+	if id == "" {
 		return ""
 	}
+	defs := embeddedDefaults().Harnesses
+	if alias := normalizeID(defs[id].AliasOf); alias != "" {
+		return alias
+	}
+	for _, other := range slices.Sorted(maps.Keys(defs)) {
+		if normalizeID(defs[other].AliasOf) == id {
+			return other
+		}
+	}
+	return ""
+}
+
+// cloneConfig returns a deep copy of h.
+func cloneConfig(h HarnessConfig) HarnessConfig {
+	h.Command = slices.Clone(h.Command)
+	h.Env = maps.Clone(h.Env)
+	h.HookConfig = cloneMap(h.HookConfig)
+	h.HookArgs = slices.Clone(h.HookArgs)
+	h.MCPFlag = slices.Clone(h.MCPFlag)
+	h.Headless = slices.Clone(h.Headless)
+	h.HeadlessStrip = slices.Clone(h.HeadlessStrip)
+	return h
 }
 
 func cloneMap(m map[string]any) map[string]any {
