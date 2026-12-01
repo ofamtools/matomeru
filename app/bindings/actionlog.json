@@ -1,0 +1,4 @@
+[
+  {"mode": "normal", "keys": ["g", ";"], "command": "page.open", "args": {"id": "actions"}, "hint": "action log"},
+  {"mode": "normal", "keys": ["g", "="], "command": "web.open", "hint": "page in mtm web"}
+]
