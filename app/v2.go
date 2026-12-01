@@ -70,17 +70,13 @@ func (a *App) kindOfTable(id string) string {
 func (a *App) nounsPick(s core.State, _ core.Command) core.StepResult {
 	var items []picker.Item
 	for _, schema := range a.Store.Registry().List() {
-		res, err := a.Store.Query(data.Query{Kind: schema.Kind, IncludeArchived: a.nav.showArchived, Limit: 1})
-		if err != nil {
-			a.fail("count "+schema.Kind, err)
-			continue
-		}
+		total := a.schemaCount(schema.Kind)
 		title := schema.Plural
 		if title == "" {
 			title = schema.Kind
 		}
 		item := picker.Item{ID: schema.Kind, Title: title, Subtitle: schema.Kind, Keywords: []string{schema.Title},
-			Badges: []ui.Badge{{Text: fmt.Sprint(res.Total)}}}
+			Badges: []ui.Badge{{Text: fmt.Sprint(total)}}}
 		if schema.Kind == a.workKind() {
 			item.Badges = append(item.Badges, ui.Badge{Text: "open", Tone: "accent"})
 		}

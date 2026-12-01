@@ -50,6 +50,11 @@
       "description": "relation sections the noun shows"
     },
     {
+      "name": "recordSource",
+      "type": "string",
+      "description": "record source that serves the noun's records (empty: mtm's own store)"
+    },
+    {
       "name": "description",
       "type": "string",
       "showFormat": "markdown",

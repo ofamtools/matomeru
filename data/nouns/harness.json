@@ -1,0 +1,205 @@
+{
+  "kind": "harness",
+  "title": "Harness",
+  "plural": "Harnesses",
+  "recordSource": "harness",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "description": "harness id: the key in harnesses.json and the value of a pane's harness",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "display name"
+    },
+    {
+      "name": "command",
+      "type": "list",
+      "description": "argv the harness launches with"
+    },
+    {
+      "name": "env",
+      "type": "object",
+      "description": "environment set for the launch"
+    },
+    {
+      "name": "promptMode",
+      "type": "enum",
+      "description": "how a prompt reaches the harness",
+      "enum": [
+        "positional",
+        "flag",
+        "stdin"
+      ]
+    },
+    {
+      "name": "promptFlag",
+      "type": "string",
+      "description": "flag a prompt follows in flag mode"
+    },
+    {
+      "name": "modelFlag",
+      "type": "string",
+      "description": "flag a model name follows"
+    },
+    {
+      "name": "mcpFlag",
+      "type": "list",
+      "description": "argv added with the MCP URL ({{mcp_url}}, {{pane_id}})"
+    },
+    {
+      "name": "hookArgs",
+      "type": "list",
+      "description": "argv added to wire mtm's hooks"
+    },
+    {
+      "name": "hookConfig",
+      "type": "object",
+      "description": "hook settings mtm setup writes for the harness"
+    },
+    {
+      "name": "headless",
+      "type": "list",
+      "description": "argv added for a one-shot run without a terminal"
+    },
+    {
+      "name": "headlessStrip",
+      "type": "list",
+      "description": "command arguments a headless run drops"
+    },
+    {
+      "name": "submitDelayMs",
+      "type": "int",
+      "description": "pause between pasting a prompt and Enter"
+    },
+    {
+      "name": "executable",
+      "type": "path",
+      "description": "installed executable (from o-ai)"
+    },
+    {
+      "name": "installed",
+      "type": "bool",
+      "description": "on this machine"
+    },
+    {
+      "name": "configured",
+      "type": "bool",
+      "description": "configured for mtm (from o-ai)"
+    },
+    {
+      "name": "shell",
+      "type": "bool",
+      "description": "a plain shell rather than an agent"
+    },
+    {
+      "name": "custom",
+      "type": "bool",
+      "description": "defined only in harnesses.json"
+    },
+    {
+      "name": "disabled",
+      "type": "bool",
+      "description": "left out of the launch pickers"
+    },
+    {
+      "name": "default",
+      "type": "bool",
+      "description": "the default harness"
+    },
+    {
+      "name": "aliasOf",
+      "type": "string",
+      "description": "harness this id is a second name for"
+    },
+    {
+      "name": "source",
+      "type": "enum",
+      "description": "group in the launch picker",
+      "enum": [
+        "installed",
+        "custom",
+        "shell"
+      ]
+    },
+    {
+      "name": "origin",
+      "type": "enum",
+      "description": "where it is defined: defaults.json, harnesses.json, or both",
+      "enum": [
+        "builtin",
+        "user",
+        "override"
+      ]
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file that defines it"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "owner and agent notes about it",
+      "showFormat": "markdown"
+    }
+  ],
+  "defaultColumns": [
+    "label",
+    "id",
+    "installed",
+    "origin",
+    "command"
+  ],
+  "summaryField": "label",
+  "uniqueFields": [
+    "id"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.default == true",
+      "text": "default",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.disabled == true",
+      "text": "disabled",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.disabled == true || fields.installed != true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "icon": "⚒",
+  "position": 345
+}

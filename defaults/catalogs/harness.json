@@ -1,0 +1,267 @@
+{
+  "name": "harness",
+  "verbs": [
+    {
+      "id": "harness.test_launch",
+      "description": "Show the exact launch command of the harness without starting it (a run whose output is the command)",
+      "kinds": [
+        "harness"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "test-launch",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "test launch {{id}}"
+      }
+    },
+    {
+      "id": "harness.edit",
+      "description": "Set a field of the harness in harnesses.json (backup first); an empty value removes the override",
+      "kinds": [
+        "harness"
+      ],
+      "params": [
+        {
+          "name": "field",
+          "type": "string",
+          "description": "harnesses.json key: label, command, env, promptMode, promptFlag, modelFlag, mcpFlag, headless, submitDelayMs, ...",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "description": "new value: JSON ([\"claude\",\"--x\"], true, 300) or text; empty removes the field"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "edit",
+          "{{id}}",
+          "{{field}}",
+          "{{value}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "edit {{id}} {{field}}",
+        "refreshKinds": [
+          "harness"
+        ]
+      },
+      "feedback": {
+        "success": "Edited {{id}} {{field}}"
+      }
+    },
+    {
+      "id": "harness.set_default",
+      "description": "Make the harness the default in harnesses.json (backup first)",
+      "kinds": [
+        "harness"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "set-default",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "set default {{id}}",
+        "refreshKinds": [
+          "harness"
+        ]
+      },
+      "feedback": {
+        "success": "{{id}} is the default harness"
+      }
+    },
+    {
+      "id": "harness.duplicate",
+      "description": "Copy the harness into a new harnesses.json entry (backup first)",
+      "kinds": [
+        "harness"
+      ],
+      "params": [
+        {
+          "name": "newId",
+          "type": "string",
+          "description": "id of the copy (default: ID-copy)"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "duplicate",
+          "{{id}}",
+          "{{newId}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "duplicate {{id}}",
+        "refreshKinds": [
+          "harness"
+        ]
+      },
+      "feedback": {
+        "success": "Duplicated {{id}}"
+      }
+    },
+    {
+      "id": "harness.disable",
+      "description": "Leave the harness out of the launch pickers (harnesses.json, backup first)",
+      "kinds": [
+        "harness"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "disable",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "disable {{id}}",
+        "refreshKinds": [
+          "harness"
+        ]
+      },
+      "feedback": {
+        "success": "Disabled {{id}}"
+      }
+    },
+    {
+      "id": "harness.enable",
+      "description": "Put a disabled harness back in the launch pickers (harnesses.json, backup first)",
+      "kinds": [
+        "harness"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "harness",
+          "enable",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "enable {{id}}",
+        "refreshKinds": [
+          "harness"
+        ]
+      },
+      "feedback": {
+        "success": "Enabled {{id}}"
+      }
+    },
+    {
+      "id": "harness.launch",
+      "description": "Start a pane running the harness (the pane spawn path)",
+      "kinds": [
+        "harness"
+      ],
+      "params": [
+        {
+          "name": "project",
+          "type": "string",
+          "description": "project id"
+        },
+        {
+          "name": "task",
+          "type": "string",
+          "description": "task id"
+        },
+        {
+          "name": "lane",
+          "type": "string",
+          "description": "lane id"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "pane",
+          "spawn",
+          "--harness",
+          "{{id}}",
+          "--project",
+          "{{project}}",
+          "--task",
+          "{{task}}",
+          "--lane",
+          "{{lane}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "launch {{id}}"
+      },
+      "feedback": {
+        "success": "Launched {{id}}"
+      }
+    },
+    {
+      "id": "pane.launch",
+      "description": "Start a pane running a harness (the pane spawn path; harness.launch from the pane side)",
+      "params": [
+        {
+          "name": "harness",
+          "type": "string",
+          "description": "harness id (claude, codex, omp, zsh, ...)",
+          "required": true
+        },
+        {
+          "name": "project",
+          "type": "string",
+          "description": "project id"
+        },
+        {
+          "name": "task",
+          "type": "string",
+          "description": "task id"
+        },
+        {
+          "name": "lane",
+          "type": "string",
+          "description": "lane id"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "pane",
+          "spawn",
+          "--harness",
+          "{{harness}}",
+          "--project",
+          "{{project}}",
+          "--task",
+          "{{task}}",
+          "--lane",
+          "{{lane}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "launch {{harness}}"
+      },
+      "feedback": {
+        "success": "Launched {{harness}}"
+      }
+    }
+  ]
+}

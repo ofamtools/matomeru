@@ -120,12 +120,12 @@ func TestFeaturesNounCatalogStatuses(t *testing.T) {
 			t.Errorf("%q: unknown status %q", entry.Kind, entry.Status)
 		}
 	}
-	for _, kind := range []string{"concept", "queue", "repo", "capture", "binding", "setting"} {
+	for _, kind := range []string{"concept", "queue", "repo", "capture", "binding", "setting", "harness"} {
 		if !slices.Contains(byStatus[NounStatusLive], kind) {
 			t.Errorf("newly-live schema %q has no live catalog entry", kind)
 		}
 	}
-	for _, kind := range []string{"project", "preset", "harness", "macro", "bookmark", "session"} {
+	for _, kind := range []string{"project", "preset", "macro", "bookmark", "session"} {
 		if !slices.Contains(byStatus[NounStatusExisting], kind) {
 			t.Errorf("missing existing in-app noun %q", kind)
 		}

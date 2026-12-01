@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Record sources: a noun file can name `recordSource`, and the noun's records are read from that registered source (an I/O adapter) instead of the store, through the read cache mounted extensions already used; star, archive, notes, Show and `g n` counts work through the store's shadow records. A mounted extension is the source `ext:BINARY`. `g n` counts sourced nouns from their source (mounted extension nouns showed the store's shadow count before).
+- harness is a noun: `g n` → Harnesses lists every harness of `harness/defaults.json` and `harnesses.json` (disabled and not-installed ones dimmed, the default badged). Verbs `harness.test_launch`, `harness.edit {field, value}`, `harness.set_default`, `harness.duplicate {newId}`, `harness.disable`, `harness.enable`, `harness.launch {project, task, lane}` and `pane.launch {harness}`, declared in `defaults/catalogs/harness.json` and run as mtm CLI commands; each writer keeps `harnesses.json.bak-YYYY-MM-DD` (the first copy of the day). CLI: `mtm harness show ID`, `test-launch ID [--prompt] [--mcp-url]`, `edit ID FIELD [VALUE]`, `set-default ID`, `duplicate ID [NEW]`, `disable ID`, `enable ID`. Record actions expand their declared parameters and `{{configDir}}` in exec templates.
+- The built-in harnesses are data: `harness/defaults.json` (the shape of `harnesses.json`, read by the same parser) replaces the Go literal. `aliasOf` names a second name of another harness (`antigravity` is `aliasOf: "agy"`) in place of the name check.
+
 ## v1.62.0
 
 - `mtm setup` writes the HTTP MCP entry of each harness with the caller's pane: Claude Code `headers` `X-MTM-Pane-ID: ${MTM_PANE_ID:-}` (empty outside a pane), Gemini CLI `headers` `${MTM_PANE_ID}`, Codex `env_http_headers`. Antigravity's `mcp_config.json` has no documented expansion and is unchanged. The daemon reads an empty or unexpanded `X-MTM-Pane-ID` as no pane. Sync adds the header to an existing entry of the shape setup wrote (HTTP, a local daemon `/mcp` URL, nothing else); any other existing entry is replaced only with `--force`.

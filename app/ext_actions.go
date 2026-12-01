@@ -10,7 +10,6 @@ import (
 
 	"ofam.dev/matomeru/actions"
 	"ofam.dev/matomeru/data"
-	"ofam.dev/matomeru/ext"
 	"ofam.dev/matomeru/runs"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
@@ -69,7 +68,7 @@ func (a *App) resolveRecord(ref core.Ref) (*data.Record, bool) {
 }
 
 func (a *App) recordTemplateVars(ref *core.Ref, rec *data.Record, spec actions.RecordActionSpec) map[string]string {
-	vars := map[string]string{}
+	vars := map[string]string{"configDir": a.opts.ConfigDir}
 	if spec.Binary != "" {
 		vars["binary"] = spec.Binary
 	}
@@ -168,6 +167,7 @@ func (a *App) runRecordAction(spec actions.RecordActionSpec) func(core.State, co
 		}
 
 		vars := a.recordTemplateVars(refPtr, rec, spec)
+		addParamVars(vars, spec.Params, c.Args)
 
 		if spec.Guard != nil && strings.TrimSpace(spec.Guard.When) != "" {
 			var env map[string]any
@@ -291,6 +291,7 @@ func (a *App) execRecordAction(s core.State, spec actions.RecordActionSpec, refP
 		}
 		doneCh := a.rt.Runner.Done(rec.ID)
 		runID := rec.ID
+		sources := a.sourcesOf(refreshKinds)
 		a.background(func(ctx context.Context) func(core.State) core.State {
 			if doneCh != nil {
 				select {
@@ -299,15 +300,7 @@ func (a *App) execRecordAction(s core.State, spec actions.RecordActionSpec, refP
 					return nil
 				}
 			}
-			refreshed := map[string]*data.QueryResult{}
-			for _, rk := range refreshKinds {
-				if bin := a.ext.extCatalogs[rk]; bin != "" {
-					if res, qerr := ext.QueryExternal(ctx, bin, rk, a.Store); qerr == nil {
-						cp := res
-						refreshed[rk] = &cp
-					}
-				}
-			}
+			refreshed := refreshSourcedKinds(ctx, sources)
 			finalRec, _ := a.Store.Get(core.Ref{Kind: data.KindRun, ID: runID})
 			return func(s2 core.State) core.State {
 				if a.ext.readCache != nil {
@@ -354,4 +347,14 @@ func (a *App) execRecordAction(s core.State, spec actions.RecordActionSpec, refP
 	}
 	a.pushToast(msg, toast.Ok)
 	return s
+}
+
+// addParamVars adds the action's declared parameters, as the command passed
+// them, to its template variables.
+func addParamVars(vars map[string]string, params []core.ParamSpec, args map[string]any) {
+	for _, p := range params {
+		if v, ok := args[p.Name]; ok && v != nil {
+			vars[p.Name] = data.Text(v)
+		}
+	}
 }

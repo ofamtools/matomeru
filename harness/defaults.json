@@ -1,0 +1,294 @@
+{
+  "harnesses": {
+    "agy": {
+      "name": "agy",
+      "label": "Antigravity",
+      "command": [
+        "agy"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook antigravity",
+        "events": [
+          "PreInvocation",
+          "PostInvocation",
+          "BeforeTool",
+          "AfterTool",
+          "PermissionRequest",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "flag",
+      "promptFlag": "-i"
+    },
+    "antigravity": {
+      "name": "antigravity",
+      "label": "Antigravity",
+      "command": [
+        "agy"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook antigravity",
+        "events": [
+          "PreInvocation",
+          "PostInvocation",
+          "BeforeTool",
+          "AfterTool",
+          "PermissionRequest",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "flag",
+      "promptFlag": "-i",
+      "aliasOf": "agy"
+    },
+    "claude": {
+      "name": "claude",
+      "label": "Claude Code",
+      "command": [
+        "claude"
+      ],
+      "hookConfig": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PermissionRequest": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "timeout": 310,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUseFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SessionEnd": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "StopFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "-p",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence"
+      ],
+      "headlessStrip": [
+        "--permission-mode=",
+        "--mcp-config="
+      ]
+    },
+    "codex": {
+      "name": "codex",
+      "label": "Codex",
+      "command": [
+        "codex"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook codex",
+        "events": [
+          "SessionStart",
+          "UserPromptSubmit",
+          "PreToolUse",
+          "PostToolUse",
+          "PostToolUseFailure",
+          "PermissionRequest",
+          "Stop",
+          "StopFailure",
+          "Interrupt",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "-"
+      ],
+      "headlessStrip": [
+        "exec",
+        "--full-auto",
+        "--skip-git-repo-check",
+        "--sandbox=",
+        "-s=",
+        "--ask-for-approval=",
+        "-a="
+      ]
+    },
+    "gemini": {
+      "name": "gemini",
+      "label": "Gemini CLI",
+      "command": [
+        "gemini"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook gemini",
+        "events": [
+          "SessionStart",
+          "BeforeAgent",
+          "BeforeTool",
+          "AfterTool",
+          "Notification",
+          "AfterAgent",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "flag",
+      "promptFlag": "-i",
+      "modelFlag": "--model"
+    },
+    "omp": {
+      "name": "omp",
+      "label": "OMP",
+      "command": [
+        "omp"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook omp",
+        "events": [
+          "session_start",
+          "agent_start",
+          "agent_end",
+          "tool_start",
+          "tool_end",
+          "tool_error",
+          "tool_approval_requested",
+          "tool_approval_resolved",
+          "subagent_start",
+          "subagent_stop"
+        ]
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model"
+    },
+    "opencode": {
+      "name": "opencode",
+      "label": "OpenCode",
+      "command": [
+        "opencode"
+      ],
+      "promptMode": "flag",
+      "promptFlag": "--prompt",
+      "modelFlag": "--model"
+    },
+    "pi": {
+      "name": "pi",
+      "label": "Pi",
+      "command": [
+        "pi"
+      ],
+      "promptMode": "positional",
+      "modelFlag": "--model"
+    },
+    "zsh": {
+      "name": "zsh",
+      "label": "Shell (zsh)",
+      "command": [
+        "zsh"
+      ],
+      "promptMode": "stdin",
+      "shell": true
+    }
+  }
+}

@@ -18,7 +18,7 @@
 //	mtm agent state <state> [flags]          send a manual turn state update
 //	mtm agent profiles|segments|compose      standard agent profiles, prompt segments, dispatch resolution
 //	mtm daemon serve|status|reset|stop       manage the local self-hosted daemon
-//	mtm harness list [--json]                list available harnesses and configured launch commands
+//	mtm harness list|show|test-launch|edit|set-default|duplicate|disable|enable   harnesses and their launch commands
 //	mtm migrate --from V1_DB [--dry-run | --apply]
 //
 // Record commands print JSON; --format table prints records as a table.
@@ -100,7 +100,7 @@ mtm daemon reset [--socket PATH] [--json]
 mtm daemon upgrade [--binary PATH] [--socket PATH] [--json]
                                          re-exec the daemon in place without killing live panes or subagents
 mtm daemon stop [--socket PATH] [--json] stop the local daemon
-mtm harness list [--json]                list available harnesses and configured launch commands
+mtm harness list|show|test-launch|edit|set-default|duplicate|disable|enable   harnesses and their launch commands
 mtm setup [machine|agents|skills|hooks|mcp|check] [--home DIR] [--dry-run] [--check] [--force] [--json]
 mtm backup [--out FILE] [--dir DIR] [--bin-dir DIR] [--only NAME] [--bins-only] [--json]
                                          zip the installed binaries, config and data before an update;

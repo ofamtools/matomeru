@@ -317,6 +317,12 @@ type Schema struct {
 	// inline, row, card, detail), as an extension catalog does; the
 	// PresentationRegistry lays the embedded and user files over them.
 	Presentations map[string]PresentationSpec `json:"presentations,omitempty"`
+
+	// RecordSource names the record source that serves the noun's records
+	// (an I/O adapter the app registers by name, such as "harness"). Empty
+	// means mtm's own store. Star, archive, notes and edits of a sourced
+	// record are kept in the store as a shadow of the same kind and ID.
+	RecordSource string `json:"recordSource,omitempty"`
 }
 
 // Field returns the declared field named name.
