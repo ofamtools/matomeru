@@ -1,0 +1,50 @@
+{
+  "id": "actions",
+  "slug": "actions",
+  "title": "Action Log",
+  "pageKind": "app",
+  "tabSetting": "ui.actionLogPage",
+  "root": {
+    "id": "actions",
+    "kind": "panel",
+    "scope": "index",
+    "title": "Action Log",
+    "border": true,
+    "children": [
+      {
+        "id": "actions.tree",
+        "kind": "tree",
+        "focusable": true,
+        "scope": "index",
+        "traits": ["nav", "scroll", "filter", "select", "fold"],
+        "props": {
+          "noun": "action",
+          "title": "`{source}` {command} · {target} · {createdAt:time}",
+          "group": "{createdAt:day}",
+          "sort": "{createdAt}",
+          "sortDesc": true,
+          "defaultFolded": true,
+          "details": [
+            {"key": "source", "title": "Binding", "format": "code"},
+            {"key": "mode", "title": "Mode", "format": "code"},
+            {"key": "modal", "title": "Modal", "format": "code"},
+            {"key": "command", "title": "Action", "format": "code"},
+            {"key": "detail", "title": "Description"},
+            {"key": "outcome", "title": "Outcome"},
+            {"key": "args", "title": "Arguments", "format": "code"},
+            {"key": "count", "title": "Count"},
+            {"key": "targets", "title": "Targets", "format": "list"},
+            {"key": "actor", "title": "Actor"},
+            {"key": "spaceLabel", "title": "Page"},
+            {"key": "region", "title": "Region", "format": "code"},
+            {"key": "contextChain", "title": "Context", "format": "list", "join": " › "},
+            {"key": "subjects", "title": "Subjects", "format": "list"},
+            {"key": "showRef", "title": "Show page", "format": "code"},
+            {"key": "projectKey", "title": "Project", "format": "code"},
+            {"key": "changeSets", "title": "Change sets", "format": "list"}
+          ]
+        }
+      }
+    ]
+  }
+}

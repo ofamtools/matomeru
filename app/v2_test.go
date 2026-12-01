@@ -104,6 +104,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
 		SetOutlineCleanSlateProjectPicker: true, SetActionsContextChainPicker: true, SetActionsContextRelationsLimit: defaultContextRelationsLimit, SetContextBudgetAlert: true, SetFilesBrowseShowHidden: false,
 		SetUndoOnLater: data.UndoOnLaterKeep, SetUndoPickerStaysOpen: true,
+		SetActionLogDispatchFields: true, SetActionLogPage: false, SetPageExportLive: true, SetPageExportDebounceMs: 500,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default

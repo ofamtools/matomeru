@@ -19,6 +19,7 @@ type pageData struct {
 	spaces     []spaceDef
 	pages      map[string]mtmconfig.PageDefinition
 	tables     map[string]mtmconfig.PageTableProps
+	trees      map[string]*pageTree
 	warnings   map[string]bool
 	revision   int64
 	valid      bool
@@ -110,7 +111,7 @@ func walkPageNodes(root ui.ViewNode, visit func(ui.ViewNode)) {
 }
 
 func configuredSpace(page mtmconfig.PageDefinition) spaceDef {
-	sp := spaceDef{id: page.Slug, title: page.Title}
+	sp := spaceDef{id: page.Slug, title: page.Title, tabSetting: page.TabSetting}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if sp.focus == "" && n.Focusable {
 			sp.focus = n.ID
@@ -218,6 +219,7 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 		}
 	})
 	root := a.bindPageNode(page.Root, tables)
+	a.bindPageTrees(&root)
 	a.hydratePageRefCards(&root)
 	return root, true
 }

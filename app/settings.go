@@ -236,6 +236,9 @@ const (
 	DetachFocusStay                    = "stay"
 	SetActionLogEnabled                = "ui.actionLogEnabled"
 	SetActionLogDispatchFields         = "actionLog.dispatchFields"
+	SetActionLogPage                   = "ui.actionLogPage"
+	SetPageExportLive                  = "page.exportLive"
+	SetPageExportDebounceMs            = "page.exportDebounceMs"
 	SetProjectPortalOnP                = "project.portalOnP"
 	SetPagedNoteComposer               = "ui.pagedNoteComposer"
 	SetLivePointerChips                = "ui.livePointerChips"
@@ -460,6 +463,9 @@ func SettingSpecs() []core.ParamSpec {
 		enum(SetColorByRecency, views.RecencyCell, "color records by recency bucket (today/this week/last week/older): cell, row, or off", views.RecencyCell, views.RecencyRow, views.RecencyOff),
 		flag(SetStickyTreeBreadcrumbs, true, "pin scrolled-off ancestor breadcrumb lines at the top of deep tree views"),
 		flag(SetActionLogEnabled, true, "record executed actions, target, and context in the generic action log"),
+		flag(SetPageExportLive, true, "rewrite a page's Markdown file for mtm web as the page changes, once web.open has exported it (off: only when web.open runs)"),
+		{Name: SetPageExportDebounceMs, Type: core.ParamInt, Default: 500, Description: "milliseconds a live page export waits after a change before rewriting the file"},
+		flag(SetActionLogPage, false, "show the Action Log page (one folded entry per action that ran) as a top tab; off by default so the number keys keep their tabs (g ; opens it either way)"),
 		flag(SetActionLogDispatchFields, true, "action log entries also keep the mode, modal, arguments, count, targets, actor, change sets and context chain the dispatch already held (off: key, verb, page, target and outcome only)"),
 		flag(SetFeaturesItemization, true, "show itemized schema props and page views and enable suggestions for them in Features"),
 		flag(SetFeaturesCaptureDocked, false, "restore the legacy docked bottom Quick Capture outline on the Features page instead of the inline Raw Captured Thoughts note box"),

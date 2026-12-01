@@ -57,6 +57,7 @@ type spaceDef struct {
 	focus                  string
 	columns                []table.Column
 	legacy                 bool
+	tabSetting             string // off: left out of the top tab strip
 }
 
 var legacySpaces = []spaceDef{
@@ -206,6 +207,7 @@ type App struct {
 	trees             *treeController
 	viewMemo          viewMemoState
 	pageData          *pageData
+	exports           pageExports
 	cfg               *ConfigController
 	bind              *BindingsController
 	nav               *NavController
@@ -263,6 +265,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
 	a.registerHarnessSource()
 	a.registerChangeSource()
+	a.registerActionSource()
 	a.mountBuiltinCatalogs()
 
 	if dir := opts.ConfigDir; dir != "" {

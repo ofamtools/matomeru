@@ -924,9 +924,13 @@ func (a *App) contextAddOfficial(s core.State, c core.Command) core.StepResult {
 	return core.Next(a.pushModal(s, mod))
 }
 
-// projectSectionTree returns the tree.Model for a Project Page section tree
-// (project.panes.tree or project.lanes.tree) when focused.
+// projectSectionTree returns the tree.Model of a focused section tree: a data
+// page's tree bound to a noun, or a Project Page section tree
+// (project.panes.tree or project.lanes.tree).
 func (a *App) projectSectionTree(focusID string) (*tree.Model, bool) {
+	if pt, ok := a.pageTreeFor(focusID); ok {
+		return pt.model, true
+	}
 	if focusID != projectPanesTree && focusID != projectLanesTree {
 		return nil, false
 	}
@@ -944,8 +948,11 @@ func (a *App) handleProjectTreeMotion(s core.State, c core.Command) bool {
 	if !ok {
 		return false
 	}
+	before := tm.SelectedID
 	tm.HandleCommand(c)
-	return true
+	// At the tree's edge with nav.edgeFocusSpill, j/k spill into the next thing drawn.
+	edge := (c.ID == "motion.down" || c.ID == "motion.up") && tm.SelectedID == before
+	return !edge || !a.edgeFocusSpillEnabled()
 }
 
 func (a *App) railGroupPanesKey(groupName string) string {

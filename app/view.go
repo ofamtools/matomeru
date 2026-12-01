@@ -49,6 +49,7 @@ func (a *App) View(s core.State) ui.ViewNode {
 	}
 	prevStatus, prevGen, prevOverlayGen := a.status, a.viewMemo.gen, a.viewMemo.overlayGen
 	root := a.build(s)
+	a.scheduleLiveExports()
 	if a.status == prevStatus && a.viewMemo.gen == prevGen && a.viewMemo.overlayGen == prevOverlayGen {
 		// Save under the post-build key so harmless projection sync (such as
 		// renderProjectWorkspace updating pc.activeSection for the new focus)

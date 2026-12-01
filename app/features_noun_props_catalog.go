@@ -44,13 +44,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("command", "string", "Command run for a custom target"),
 		nprop("priority", "int", "Order among matching rules"),
 	},
-	"action": {
-		nprop("id", "string", "Command id the action registers"),
-		nprop("title", "string", "Name shown in the palette"),
-		nprop("run", "string", "Shell command or verb the action runs"),
-		nprop("scope", "string", "Scope the action is offered in"),
-		nprop("lastRun", "time", "When the action last ran, from the action log"),
-	},
 	"macro": {
 		nprop("register", "string", "Register the macro is stored in"),
 		nprop("keys", "list", "Recorded key sequence"),

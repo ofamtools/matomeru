@@ -80,10 +80,32 @@ func (a *App) projectChildPaneViewEnabled() bool {
 func (a *App) topTabsCacheKey() string {
 	rev := a.storeRev()
 	pc := a.projectCtrl()
-	return fmt.Sprintf("%d|%t|%t|%t|%t|%t|%t|%d|%s|%s",
-		rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
+	return fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%t|%d|%s|%s",
+		a.spaceTabSettingsKey(), rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
 		a.featuresPageActive(), a.remindersTopNavTabEnabled(), a.remindersPendingCount(), strings.Join(pc.openTabs, ","), a.viewTabsCacheKey(),
 	)
+}
+
+// spaceInTabStrip reports whether a space has a top tab: a legacy space only
+// with ui.showLegacyPanesWorkPages, any space only while its tab setting is on.
+func (a *App) spaceInTabStrip(sp spaceDef, showLegacy bool) bool {
+	return (!sp.legacy || showLegacy) && a.spaceTabShown(sp)
+}
+
+// spaceTabShown reports whether a space's tab setting (when it names one)
+// leaves its tab in the strip.
+func (a *App) spaceTabShown(sp spaceDef) bool {
+	return sp.tabSetting == "" || a.cfg.Settings.Bool(sp.tabSetting, true)
+}
+
+func (a *App) spaceTabSettingsKey() string {
+	var b strings.Builder
+	for _, sp := range a.spaceDefs() {
+		if sp.tabSetting != "" {
+			fmt.Fprintf(&b, "%s=%t,", sp.tabSetting, a.spaceTabShown(sp))
+		}
+	}
+	return b.String()
 }
 
 func (a *App) buildDynamicProjectTabs(pc *ProjectController) []topTabDef {
@@ -139,7 +161,7 @@ func (a *App) topTabs() []topTabDef {
 		out = append(out, topTabDef{id: SpaceProjects, title: "Projects"})
 	}
 	for _, sp := range a.spaceDefs() {
-		if sp.legacy && !showLegacy {
+		if !a.spaceInTabStrip(sp, showLegacy) {
 			continue
 		}
 		out = append(out, topTabDef{id: sp.id, title: sp.title})

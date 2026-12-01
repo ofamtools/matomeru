@@ -68,6 +68,14 @@ func srcs(v ...string) []string { return v }
 // newlyLiveFeaturesNounCatalog covers schemas registered after the original catalog.
 func newlyLiveFeaturesNounCatalog() []featuresNounCatalogEntry {
 	return []featuresNounCatalogEntry{
+		nounEntry("action", "Action", "↯", "One action that ran: the key pressed, the mode, the verb and its arguments, the change sets it wrote and the context chain; read from the action log (data/actionlog.go). Custom actions from actions.json become verbs.", false,
+			[]string{"action.", "actions."},
+			[]string{"Noun defined in data/nouns/action.json, served by the action record source (app/action_source.go)", "Shown on the Action Log page (g ;) and in mtm web (g =)"},
+			[]string{"action", "action log", "custom action", "recipe", "history"},
+			pv("action.pick", "execution", "Pick a custom action from anywhere and fill in its inputs"),
+			pv("action.edit", "configuration", "Edit a custom action's command and inputs"),
+			pv("action.again", "execution", "Run an entry's command again with the same arguments"),
+			pv("action.clear", "lifecycle", "Clear the action log")),
 		nounEntry("binding", "Binding", "⌨", "Key row in bindings.json: a key, a mode, a when guard over Facts, and the verb it runs.", false,
 			[]string{"bindings."},
 			[]string{"Noun defined in data/nouns/binding.json", "Rows live in bindings.json (app/bindings.go)"},
@@ -197,13 +205,6 @@ func existingFeaturesNounCatalog() []featuresNounCatalogEntry {
 			pv("handler.list", "inspection", "List the open rules in match order"),
 			pv("handler.add", "creation", "Add an open rule for a pattern"),
 			pv("handler.test", "inspection", "Show which rule a target would match")),
-		existingNoun("action", "Custom Action", "⚡", "User-defined action from the actions config that becomes a command, plus the action log of what ran.",
-			srcs("actions/actions.go", "actions/record_action.go", "data/actionlog.go", "app/actionlog.go"),
-			[]string{"action.", "actions."},
-			[]string{"action", "custom action", "action log", "recipe"},
-			pv("action.pick", "execution", "Pick a custom action from anywhere and fill in its inputs"),
-			pv("action.edit", "configuration", "Edit a custom action's command and inputs"),
-			pv("action.log.open", "inspection", "Open the log of actions that ran")),
 		existingNoun("macro", "Macro", "●", "Recorded key sequence that can be replayed.",
 			srcs("app/bindings.go", "app/command_specs.go"),
 			[]string{"macro."},
