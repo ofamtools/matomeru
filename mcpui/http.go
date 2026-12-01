@@ -88,6 +88,9 @@ func (h *HTTPHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if paneID == "" {
 		paneID = strings.TrimSpace(r.Header.Get(HeaderPaneID))
+		if strings.Contains(paneID, "${") {
+			paneID = "" // a harness that did not expand the variable: no pane
+		}
 	}
 	taskID := strings.TrimSpace(r.Header.Get(HeaderTaskID))
 

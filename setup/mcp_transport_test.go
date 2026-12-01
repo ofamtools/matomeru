@@ -69,9 +69,9 @@ func TestConfigureMCP_HTTPTransportMigration(t *testing.T) {
 	}
 
 	wantJSON := map[string]map[string]any{
-		filepath.Join(home, ".claude.json"):                         {"type": "http", "url": url},
+		filepath.Join(home, ".claude.json"):                         {"type": "http", "url": url, "headers": map[string]any{"X-MTM-Pane-ID": "${MTM_PANE_ID:-}"}},
 		filepath.Join(home, ".gemini", "config", "mcp_config.json"): {"serverUrl": url},
-		filepath.Join(home, ".gemini", "settings.json"):             {"httpUrl": url},
+		filepath.Join(home, ".gemini", "settings.json"):             {"httpUrl": url, "headers": map[string]any{"X-MTM-Pane-ID": "${MTM_PANE_ID}"}},
 	}
 	for path, want := range wantJSON {
 		if got := readMTMEntry(t, path); !sameMCPEntry(got, want) {
@@ -82,7 +82,7 @@ func TestConfigureMCP_HTTPTransportMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := string(codex); got != "[mcp_servers.mtm]\nurl = \""+url+"\"\n" || strings.Contains(got, "command") {
+	if got := string(codex); got != "[mcp_servers.mtm]\nurl = \""+url+"\"\nenv_http_headers = { \"X-MTM-Pane-ID\" = \"MTM_PANE_ID\" }\n" || strings.Contains(got, "command") {
 		t.Fatalf("codex config = %q", got)
 	}
 

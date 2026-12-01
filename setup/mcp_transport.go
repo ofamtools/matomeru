@@ -55,12 +55,29 @@ var httpURLKey = map[string]string{
 	"gemini":      "httpUrl",
 }
 
+// paneHeader is the header the daemon's HTTP MCP reads the calling pane from
+// (mcpui.HeaderPaneID). A harness expands the variable when it starts, so each
+// pane's agent reaches the one shared endpoint as its own pane.
+const paneHeader = "X-MTM-Pane-ID"
+
+// paneHeaderValue is, per JSON harness, the header value that expands to
+// $MTM_PANE_ID. Claude Code documents ${VAR:-default} in headers, an empty
+// default outside a pane. Gemini CLI expands ${VAR} in settings.json.
+// Antigravity's mcp_config.json has no documented expansion, so it has none.
+var paneHeaderValue = map[string]string{
+	"claude": "${MTM_PANE_ID:-}",
+	"gemini": "${MTM_PANE_ID}",
+}
+
 // jsonEntry renders the mcpServers.mtm object for a JSON-configured harness.
 func (s mcpSpec) jsonEntry(target string) map[string]any {
 	if s.transport == MCPTransportHTTP {
 		entry := map[string]any{httpURLKey[target]: s.url}
 		if target == "claude" {
 			entry["type"] = "http"
+		}
+		if header, ok := paneHeaderValue[target]; ok {
+			entry["headers"] = map[string]any{paneHeader: header}
 		}
 		return entry
 	}
@@ -78,7 +95,9 @@ func (s mcpSpec) jsonEntry(target string) map[string]any {
 // codexBlock renders the [mcp_servers.mtm] table for ~/.codex/config.toml.
 func (s mcpSpec) codexBlock() string {
 	if s.transport == MCPTransportHTTP {
-		return fmt.Sprintf("[mcp_servers.mtm]\nurl = %s\n", strconv.Quote(s.url))
+		// env_http_headers names the environment variable behind each header;
+		// Codex omits the header when the variable is unset.
+		return fmt.Sprintf("[mcp_servers.mtm]\nurl = %s\nenv_http_headers = { %s = \"MTM_PANE_ID\" }\n", strconv.Quote(s.url), strconv.Quote(paneHeader))
 	}
 	return formatCodexMTMMCPBlock(s.cmd)
 }
