@@ -446,8 +446,8 @@ func queueCommandSpecs() []core.CommandSpec {
 	return []core.CommandSpec{
 		spec(CmdQueueOpen, "Open Queues & Dispatch"),
 		{ID: CmdQueueTaskAdd, Description: "Add a task to a named agent queue, optionally starting it or applying a preset", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "task", Type: core.ParamString, Description: "task ID; default is the focused task"},
-			{Name: "queue", Type: core.ParamString, Description: "queue name; omitted opens the queue picker"},
+			{Name: "task", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "task; default is the focused task"},
+			{Name: "queue", Type: core.ParamRef, RefKinds: []string{data.KindQueue}, Description: "queue (record or name); omitted opens the queue picker"},
 			{Name: "start", Type: core.ParamBool, Default: false, Description: "also dispatch the task to an agent"},
 			{Name: "preset", Type: core.ParamString, Description: "optional harness/model preset for dispatch"},
 		}},
@@ -500,8 +500,6 @@ func queueBindings() []core.Binding {
 		when(bind(n, scope, "x", cmdQueueItemDone, "mark done"), "facts.hasSelection"),
 		with(bind(n, scope, "j", cmdQueueRowsMove, "next item"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdQueueRowsMove, "previous item"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdQueueRowsMove, "next item"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdQueueRowsMove, "previous item"), map[string]any{"direction": "up"})),
 		when(with(bind(n, scope, "n", cmdQueueRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
 		when(with(bind(n, scope, "N", cmdQueueRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
 	}
@@ -598,7 +596,7 @@ func (a *App) queueWatchConfigure(s core.State, _ core.Command) core.StepResult 
 		}
 		items = append(items, picker.Item{
 			ID: p.ID, Title: title, Subtitle: sub, Ref: &ref, Scope: data.KindPane,
-			Badges: views.StatusBadges(paneSchema, p), Keywords: []string{title, p.ID, p.Text("harness")}, Data: p,
+			Badges: views.StatusBadges(paneSchema, a.effectivePaneRecord(p)), Keywords: []string{title, p.ID, p.Text("harness")}, Data: p,
 		})
 	}
 	if len(items) == 0 {

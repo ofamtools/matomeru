@@ -35,3 +35,18 @@ func TestConceptCLI(t *testing.T) {
 		t.Fatalf("concept CLI result: %+v", concept)
 	}
 }
+
+func TestTaskLineageCLIActorFromPane(t *testing.T) {
+	c := cli{t: t, db: filepath.Join(t.TempDir(), "mtm.db")}
+	source := decode[data.Record](t, c.ok("task", "create", "--title", "Original"))
+	t.Setenv("MTM_PANE_ID", "pane-7")
+	rewrite := decode[data.Record](t, c.ok("task", "rewrite", source.ID, "--title", "Rewrite"))
+	store, err := data.Open(c.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if cs, err := store.ChangeSet(rewrite.ChangeSetNumber); err != nil || cs.Actor.Kind != "agent" || cs.Actor.ID != "pane-7" {
+		t.Fatalf("actor = %+v, %v", cs.Actor, err)
+	}
+}

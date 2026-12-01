@@ -34,9 +34,9 @@ func TestFeaturesCatalogContainsAllPagesAnd16Plus3Nouns(t *testing.T) {
 	currentNouns := []string{
 		"task", "pane", "note", "document", "lane", "schedule", "schedule.occurrence",
 		"run", "signal", "triage.rule", "directory", "extension", "question",
-		"command", "context", "ui.page",
+		"command", "context", "ui.page", "tag",
 	}
-	plannedNouns := []string{"pr", "worktree", "tag"}
+	plannedNouns := []string{"pr", "worktree"}
 
 	for _, kind := range currentNouns {
 		entry, ok := lookupFeaturesNounCatalog(kind)
@@ -120,21 +120,21 @@ func TestFeaturesNounCatalogStatuses(t *testing.T) {
 			t.Errorf("%q: unknown status %q", entry.Kind, entry.Status)
 		}
 	}
-	for _, kind := range []string{"concept", "queue", "repo", "capture", "binding", "setting"} {
+	for _, kind := range []string{"concept", "queue", "repo", "capture", "binding", "setting", "harness", "change"} {
 		if !slices.Contains(byStatus[NounStatusLive], kind) {
 			t.Errorf("newly-live schema %q has no live catalog entry", kind)
 		}
 	}
-	for _, kind := range []string{"project", "preset", "harness", "macro", "bookmark", "session"} {
+	for _, kind := range []string{"project", "preset", "macro", "bookmark", "session"} {
 		if !slices.Contains(byStatus[NounStatusExisting], kind) {
 			t.Errorf("missing existing in-app noun %q", kind)
 		}
 	}
 	planned := byStatus[NounStatusPlanned]
-	if len(planned) < 4 || !slices.Equal(planned[:3], []string{"pr", "worktree", "tag"}) {
-		t.Fatalf("planned nouns must start with pr, worktree, tag and add more: %v", planned)
+	if len(planned) < 3 || !slices.Equal(planned[:2], []string{"pr", "worktree"}) {
+		t.Fatalf("planned nouns must start with pr, worktree and add more: %v", planned)
 	}
-	for _, kind := range planned[3:] {
+	for _, kind := range planned[2:] {
 		if entry, _ := lookupFeaturesNounCatalog(kind); len(entry.Sources) == 0 {
 			t.Errorf("planned noun %q names no source note or task", kind)
 		}

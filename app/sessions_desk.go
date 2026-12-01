@@ -243,8 +243,6 @@ func sessionsBindings() []core.Binding {
 		bind(n, scope, "s", cmdSessionsSortCycle, "sort sessions"),
 		with(bind(n, scope, "j", cmdSessionsRowsMove, "next session"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdSessionsRowsMove, "previous session"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdSessionsRowsMove, "next session"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdSessionsRowsMove, "previous session"), map[string]any{"direction": "up"})),
 	}
 }
 

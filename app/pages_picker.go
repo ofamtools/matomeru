@@ -41,10 +41,8 @@ var coreNounOrder = []string{
 }
 
 func (a *App) schemaCount(kind string) int {
-	if a.isExternalKind(kind) && a.ext.readCache != nil {
-		if snap, ok := a.ext.readCache.Get(kind); ok {
-			return len(snap.Items)
-		}
+	if recs, ok := a.externalRecords(kind); ok {
+		return len(recs)
 	}
 	if res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: a.nav.showArchived, Limit: 1}); err == nil {
 		return res.Total
@@ -189,9 +187,9 @@ func (a *App) pagesPick(s core.State, _ core.Command) core.StepResult {
 		n := a.schemaCount(sc.Kind)
 		badges := []ui.Badge{{Text: "[noun]", Tone: "success"}, {Text: fmt.Sprint(n), Tone: "muted"}}
 		sub := sc.Kind
-		if a.isExternalKind(sc.Kind) {
-			badges = append(badges, ui.Badge{Text: "ext", Tone: "info"})
-			sub = sc.Kind + " · extension"
+		if label := a.recordSourceLabel(sc.Kind); label != "" {
+			badges = append(badges, ui.Badge{Text: label, Tone: "info"})
+			sub = sc.Kind + " · " + label
 		}
 		items = append(items, picker.Item{
 			ID:       pagePickNounPrefix + sc.Kind,

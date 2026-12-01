@@ -1,0 +1,131 @@
+{
+  "kind": "change",
+  "title": "Change",
+  "plural": "Changes",
+  "recordSource": "change",
+  "fields": [
+    {
+      "name": "number",
+      "type": "int",
+      "description": "change set number (the change's ID)",
+      "required": true
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "what the change did"
+    },
+    {
+      "name": "state",
+      "type": "enum",
+      "description": "undo state: active, undone, partly undone (an undo kept fields a later change wrote) or redone (an undo that was taken back)",
+      "enum": [
+        "active",
+        "undone",
+        "partly undone",
+        "redone"
+      ]
+    },
+    {
+      "name": "action",
+      "type": "string",
+      "description": "the verb that wrote it (create, patch, star, undo, redo, ...)"
+    },
+    {
+      "name": "actor",
+      "type": "string",
+      "description": "who wrote it: user, agent, job, cli, ..."
+    },
+    {
+      "name": "at",
+      "type": "string",
+      "description": "when it was written"
+    },
+    {
+      "name": "undoOf",
+      "type": "ref",
+      "refKinds": [
+        "change"
+      ],
+      "description": "the change this undo or redo took back"
+    },
+    {
+      "name": "partial",
+      "type": "bool",
+      "description": "an undo or redo that kept fields a later change wrote"
+    },
+    {
+      "name": "targets",
+      "type": "list",
+      "description": "records the change touched"
+    },
+    {
+      "name": "changes",
+      "type": "list",
+      "description": "every field change, old → new"
+    },
+    {
+      "name": "conflicts",
+      "type": "list",
+      "description": "what the write went ahead over: kept fields, overwritten values, missing records"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "owner and agent notes about it",
+      "showFormat": "markdown"
+    }
+  ],
+  "defaultColumns": [
+    "number",
+    "state",
+    "summary",
+    "actor",
+    "at"
+  ],
+  "summaryField": "summary",
+  "badgeRules": [
+    {
+      "when": "fields.partial == true",
+      "text": "kept",
+      "tone": "warning"
+    },
+    {
+      "when": "fields.state == \"partly undone\"",
+      "text": "partly undone",
+      "tone": "warning"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.state == \"undone\" || fields.state == \"redone\"",
+      "target": "row",
+      "tone": "row.muted"
+    },
+    {
+      "when": "fields.state == \"partly undone\"",
+      "target": "state",
+      "tone": "warning"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "icon": "↺",
+  "position": 385
+}

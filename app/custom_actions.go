@@ -43,9 +43,10 @@ func customActionsSpecs() []core.CommandSpec {
 		},
 		{
 			ID:          CmdWebOpen,
-			Description: "Open a local Markdown or Mermaid file in the running MTM web viewer (mdweb)",
+			Description: "Open a local Markdown or Mermaid file, or a page written as Markdown, in the running MTM web viewer (mdweb)",
 			Params: []core.ParamSpec{
-				{Name: "file", Type: core.ParamPath, Required: true, Description: "Local .md or .mmd file path"},
+				{Name: "file", Type: core.ParamPath, Description: "Local .md or .mmd file path (empty: the page)"},
+				{Name: "page", Type: core.ParamString, Description: "Page to write as Markdown and open when no file is given (default: the page in view); page.exportLive keeps the file current"},
 			},
 		},
 		spec(CmdUpgradePreview, "Preview pending g U upgrade (compare installed vs running binary version and changelog delta)"),
@@ -413,12 +414,17 @@ func (a *App) mdwebBaseURL() string {
 }
 
 // webOpen opens a local Markdown or Mermaid file in the running MTM daemon's
-// mdweb viewer (`http://127.0.0.1:<port>/md/view?file=<absPath>`).
+// mdweb viewer (`http://127.0.0.1:<port>/md/view?file=<absPath>`). With no
+// file it writes a page as Markdown (ui.ExportMarkdown) and opens that.
 func (a *App) webOpen(s core.State, c core.Command) core.StepResult {
 	rawPath := strings.TrimSpace(c.Arg("file"))
 	if rawPath == "" {
-		a.say("web.open: missing file path")
-		return core.Next(s)
+		file, err := a.exportPage(s, c.Arg("page"))
+		if err != nil {
+			a.fail("web.open", err)
+			return core.Next(s)
+		}
+		rawPath = file
 	}
 	expanded := expandHome(rawPath)
 	absPath, err := filepath.Abs(expanded)

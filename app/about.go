@@ -206,7 +206,7 @@ func BuildAboutInfo(store *data.Store, configDir string, client *daemon.Client, 
 // BuildAboutInfo gathers AboutInfo using this App's store, daemon, mounted
 // extension catalogs, config directory, and discovered harnesses.
 func (a *App) BuildAboutInfo() AboutInfo {
-	info := buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.ext.extCatalogs)
+	info := buildAboutInfoWithCatalogs(a.Store, a.opts.ConfigDir, a.daemonClient(), a.Harnesses(), a.extCatalogBinaries())
 	if a.cfg.Settings.Bool(SetExtensionCatalogDiagnostics, true) {
 		for i := range info.Extensions {
 			e := &info.Extensions[i]

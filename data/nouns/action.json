@@ -1,0 +1,44 @@
+{
+  "kind": "action",
+  "title": "Action",
+  "plural": "Actions",
+  "recordSource": "action",
+  "fields": [
+    {"name": "command", "type": "string", "description": "verb that ran", "showFormat": "code"},
+    {"name": "source", "type": "string", "description": "what started it: key:<keys> for the binding pressed, palette, cli, mcp, effect:<slot>, app", "showFormat": "code"},
+    {"name": "outcome", "type": "enum", "description": "how it ended", "enum": ["ok", "error"]},
+    {"name": "detail", "type": "string", "description": "the verb's description, plus the cause when it failed"},
+    {"name": "space", "type": "string", "description": "page it ran on"},
+    {"name": "target", "type": "string", "description": "subject record or focused node"},
+    {"name": "mode", "type": "string", "description": "mode at dispatch"},
+    {"name": "modal", "type": "string", "description": "modal open at dispatch"},
+    {"name": "args", "type": "object", "description": "arguments the command carried"},
+    {"name": "count", "type": "int", "description": "numeric prefix"},
+    {"name": "targets", "type": "list", "description": "records the command was given"},
+    {"name": "actor", "type": "string", "description": "who ran it"},
+    {"name": "changeSets", "type": "list", "description": "numbers of the change sets it wrote"},
+    {"name": "changeCount", "type": "int", "description": "how many change sets it wrote"},
+    {"name": "spaceLabel", "type": "string", "description": "page label where its changes originated"},
+    {"name": "region", "type": "string", "description": "focused region where its changes originated"},
+    {"name": "contextChain", "type": "list", "description": "context chain from the page down to the focused thing"},
+    {"name": "subjects", "type": "list", "description": "records its changes touched"},
+    {"name": "showRef", "type": "string", "description": "Show page in view"},
+    {"name": "projectKey", "type": "string", "description": "project in view"},
+    {"name": "notes", "type": "string", "description": "owner and agent notes about it", "showFormat": "markdown"}
+  ],
+  "defaultColumns": ["source", "command", "target", "outcome", "space"],
+  "summaryField": "command",
+  "badgeRules": [
+    {"when": "fields.outcome == \"error\"", "text": "error", "tone": "error"}
+  ],
+  "styleRules": [
+    {"when": "fields.outcome == \"error\"", "target": "row", "tone": "state.errored"},
+    {"when": "fields.outcome != \"error\" && fields.changeCount == 0", "target": "row", "tone": "row.muted"}
+  ],
+  "relations": [
+    {"kind": "about", "title": "Notes", "targetKinds": ["note"], "direction": "incoming"},
+    {"kind": "tag", "title": "Tags", "targetKinds": ["tag"], "direction": "outgoing"}
+  ],
+  "icon": "↯",
+  "position": 346
+}

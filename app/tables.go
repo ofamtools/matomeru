@@ -58,10 +58,10 @@ func (a *App) pageSize(tbl *table.Model, id string) {
 // SQLite queries when the store has not changed.
 func (a *App) records(id, kind string) *table.Model {
 	styleOpts := a.styleOptions()
-	if _, isExt := a.ext.extCatalogs[kind]; !isExt && a.Store != nil {
+	if !a.isExternalKind(kind) && a.Store != nil {
 		rev := a.storeRev()
 		key := fmt.Sprintf("%s|%d|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
-		key += a.pageColumnsCacheKey(id)
+		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind)
 		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
@@ -76,7 +76,11 @@ func (a *App) records(id, kind string) *table.Model {
 	}
 	schema := a.schema(kind)
 	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
-	fresh := views.TableFromRecordsWith(schema, items, styleOpts)
+	custom := a.customColumns(kind)
+	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
+	a.applyTagCells(fresh, items)
+	// The columns the table has without the user's choice: what a reset returns to.
+	fresh.Columns = views.DefaultColumns(schema, styleOpts)
 	// A reference shows the record it points at, not its ID.
 	names := a.refCellLabels(schema, items)
 	for _, f := range schema.Fields {
@@ -113,6 +117,8 @@ func (a *App) records(id, kind string) *table.Model {
 	if !a.cfg.Settings.Bool(SetFlagsColumn, true) {
 		fresh.Columns = slices.DeleteFunc(slices.Clone(fresh.Columns), func(c table.Column) bool { return c.Key == views.FlagsField })
 	}
+	a.noteBaseColumns(id, fresh.Columns)
+	fresh.Columns = a.applyCustomColumns(kind, schema, fresh.Columns)
 	tbl := keep(a.nav.tables[id], fresh)
 	if a.nav.tables[id] == nil {
 		tbl.MatchMode = a.matchMode()
@@ -220,7 +226,7 @@ func (a *App) attention(pane string) bool {
 func (a *App) rail() *table.Model {
 	if a.Store != nil {
 		rev := a.storeRev()
-		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s",
+		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s%s",
 			rev,
 			a.telemetryViewSeq(),
 			a.nav.showArchived,
@@ -230,7 +236,8 @@ func (a *App) rail() *table.Model {
 			a.cfg.Settings.Bool(SetFlagsColumn, true),
 			a.cfg.Settings.Bool(SetRailStateColumn, false),
 			a.archiveAnimCacheKey(),
-		)
+			a.focusProjectsKey(),
+		) + a.customColumnsCacheKey(a.kindOfTable(railTable))
 		if key == a.panes.railCacheKey && a.nav.tables[railTable] != nil {
 			a.pageSize(a.nav.tables[railTable], railTable)
 			a.registerTableFilterable(railTable, a.nav.tables[railTable])
@@ -387,13 +394,19 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 	return core.Next(s)
 }
 
-func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
+// tableVerb runs the table commands that do not act on the list model
+// itself: the columns verbs, and the match mode and filter field of a
+// filterable that is not a table.
+func (a *App) tableVerb(s core.State, c core.Command) (core.StepResult, bool) {
+	if verb, ok := a.tableColumnsVerbs()[c.ID]; ok {
+		return verb(s, c), true
+	}
 	if c.ID == CmdFilterMode {
 		if f, _ := a.activeFilterable(s); f != nil {
 			mode := a.cycleFilterableMode(f)
 			a.say("filter matches by %s", mode)
 			a.viewMemo.gen++
-			return core.Next(s)
+			return core.Next(s), true
 		}
 	}
 	if c.ID == CmdFilterField {
@@ -407,8 +420,15 @@ func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
 				}
 				a.viewMemo.gen++
 			}
-			return core.Next(s)
+			return core.Next(s), true
 		}
+	}
+	return core.StepResult{}, false
+}
+
+func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
+	if out, ok := a.tableVerb(s, c); ok {
+		return out
 	}
 	tbl, id := a.activeListTable(s)
 	if a.Modal() != "" {

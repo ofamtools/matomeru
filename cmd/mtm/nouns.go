@@ -620,6 +620,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		},
 		mtmSetVerb(noun, kind, g),
 		mtmRelatedVerb(noun, kind, g),
+		mtmTagVerb(noun, kind, g, false), mtmTagVerb(noun, kind, g, true),
 		mtmInheritFromVerb(noun, kind, g),
 	}
 
@@ -931,7 +932,7 @@ func mtmBindingCommand() oden.Command {
 						if !p.Bool("all") {
 							filtered := make([]core.Binding, 0, len(rows))
 							for _, b := range rows {
-								if b.Hint == "" || b.Class != "" {
+								if (b.Hint == "" && b.As == "") || b.Class != "" {
 									continue
 								}
 								filtered = append(filtered, b)

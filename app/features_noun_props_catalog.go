@@ -38,25 +38,11 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("density", "enum", "compact, balanced or spacious"),
 		nprop("borderStyle", "enum", "rounded, sharp, minimal or none"),
 	},
-	"harness": {
-		nprop("name", "string", "Harness id, such as claude-fable or codex-sol"),
-		nprop("command", "string", "Command line that starts the agent"),
-		nprop("promptMode", "string", "How the first prompt is passed"),
-		nprop("mcpFlags", "list", "Flags that attach the mtm MCP server"),
-		nprop("installed", "bool", "Whether the binary is on this machine"),
-	},
 	"handler": {
 		nprop("match", "string", "URL, file or path pattern the rule applies to"),
 		nprop("target", "enum", "Where it opens: browser, reader, editor or pane"),
 		nprop("command", "string", "Command run for a custom target"),
 		nprop("priority", "int", "Order among matching rules"),
-	},
-	"action": {
-		nprop("id", "string", "Command id the action registers"),
-		nprop("title", "string", "Name shown in the palette"),
-		nprop("run", "string", "Shell command or verb the action runs"),
-		nprop("scope", "string", "Scope the action is offered in"),
-		nprop("lastRun", "time", "When the action last ran, from the action log"),
 	},
 	"macro": {
 		nprop("register", "string", "Register the macro is stored in"),
@@ -201,11 +187,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("dirty", "bool", "Whether there are uncommitted changes"),
 		nprop("lane", "ref", "Lane working in it"),
 	},
-	"tag": {
-		nprop("name", "string", "Tag text"),
-		nprop("color", "tone", "Tone the tag is drawn with"),
-		nprop("count", "int", "How many records carry the tag"),
-	},
 	"branch": {
 		nprop("name", "string", "Branch name"),
 		nprop("repo", "ref", "Repository the branch is in"),
@@ -333,12 +314,5 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("kind", "enum", "skill, agent definition or hook"),
 		nprop("path", "path", "File the asset lives in"),
 		nprop("description", "string", "When the asset is used"),
-	},
-	"history.entry": {
-		nprop("cause", "enum", "user action, background job or schedule"),
-		nprop("group", "string", "Action, job or schedule the entry is grouped under"),
-		nprop("summary", "string", "What happened"),
-		nprop("at", "time", "When it happened"),
-		nprop("expiresAt", "time", "When the entry is dropped"),
 	},
 }

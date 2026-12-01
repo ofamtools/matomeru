@@ -255,36 +255,38 @@ func TestContextualUndoOptOutRestoresLegacyGlobalUndo(t *testing.T) {
 	}
 }
 
-func TestContextualUndoRefusesConflictingCrossScreenRecordEdit(t *testing.T) {
-	a, d := demo(t)
-	setSettingForTest(t, a, SetShowLegacyPanesWorkPages, true) // these cases cross the legacy 1 Panes / 2 Work spaces
-	task := titled(t, a, data.KindTask, "ochazuke-v2")
+// u follows undo.onLater when a later edit on another page touched the same
+// record: keep (default) takes back the star and keeps the later archive;
+// refuse refuses as before.
+func TestContextualUndoFollowsOnLater(t *testing.T) {
+	for _, onLater := range []string{data.UndoOnLaterKeep, data.UndoOnLaterRefuse} {
+		t.Run(onLater, func(t *testing.T) {
+			a, d := demo(t)
+			setSettingForTest(t, a, SetShowLegacyPanesWorkPages, true) // these cases cross the legacy 1 Panes / 2 Work spaces
+			setSettingForTest(t, a, SetUndoOnLater, onLater)
+			task := titled(t, a, data.KindTask, "ochazuke-v2")
 
-	// Star task on 2 Work.
-	d.Keys("2", "m")
-	if rec, _ := a.Store.Get(task.Ref()); !rec.IsStarred() {
-		t.Fatalf("task not starred on 2 Work (status=%q)", a.Status())
-	}
+			d.Keys("2", "m")
+			if rec, _ := a.Store.Get(task.Ref()); !rec.IsStarred() {
+				t.Fatalf("task not starred on 2 Work (status=%q)", a.Status())
+			}
+			// Archive the same task from its Project tab.
+			a.ensureProjectTabOpen(task.ID)
+			a.Shell.State = a.openSpace(a.State(), projectTabID(task.ID))
+			a.Shell.State = a.Engine.Step(a.State(), nil, core.CommandEvent{Command: core.Command{ID: "record.archive", Target: &core.Ref{Kind: data.KindTask, ID: task.ID}, Actor: User}}).State
+			if rec, _ := a.Store.Get(task.Ref()); !rec.IsArchived() {
+				t.Fatalf("task not archived on Project tab (status=%q)", a.Status())
+			}
 
-	// Switch to Project tab for ochazuke-v2 and archive the same task there.
-	a.ensureProjectTabOpen(task.ID)
-	a.Shell.State = a.openSpace(a.State(), projectTabID(task.ID))
-	a.projectCtrl().setSection(task.ID, "tasks")
-	a.Shell.State = withFocus(a.State(), projectOutlineTree)
-	a.View(a.State())
-	// Directly archive via record command with target task.Ref() on the project tab.
-	a.Shell.State = a.Engine.Step(a.State(), nil, core.CommandEvent{Command: core.Command{ID: "record.archive", Target: &core.Ref{Kind: data.KindTask, ID: task.ID}, Actor: User}}).State
-	if rec, _ := a.Store.Get(task.Ref()); !rec.IsArchived() {
-		t.Fatalf("task not archived on Project tab (status=%q)", a.Status())
-	}
-
-	// Switch back to 2 Work and press u: must refuse with conflict rather than silently reverting over later edit!
-	d.Keys("2", "u")
-	got, _ := a.Store.Get(task.Ref())
-	if !got.IsStarred() || !got.IsArchived() {
-		t.Fatalf("conflicting undo mutated record: starred=%v archived=%v status=%q", got.IsStarred(), got.IsArchived(), a.Status())
-	}
-	if !strings.Contains(a.Status(), "cannot undo on this page") || !strings.Contains(a.Status(), "modified later") {
-		t.Fatalf("expected conflict status, got %q", a.Status())
+			d.Keys("2", "u")
+			got, _ := a.Store.Get(task.Ref())
+			wantStarred := onLater == data.UndoOnLaterRefuse
+			if got.IsStarred() != wantStarred || !got.IsArchived() {
+				t.Fatalf("after u: starred=%v archived=%v status=%q", got.IsStarred(), got.IsArchived(), a.Status())
+			}
+			if wantStarred && !strings.Contains(a.Status(), "cannot undo on this page") {
+				t.Fatalf("expected conflict status, got %q", a.Status())
+			}
+		})
 	}
 }

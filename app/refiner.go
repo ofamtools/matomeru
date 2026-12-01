@@ -58,7 +58,7 @@ func refinerCommandSpecs() []core.CommandSpec {
 		return cmd
 	}
 	queue := settle(cmdRefinerApproveQueue, "Approve the selected proposals and add them to a queue", "approve-queue ID... [--queue NAME]")
-	queue.Params = []core.ParamSpec{{Name: "queue", Type: core.ParamString, Description: "Queue name or ID (leave empty to pick a queue)"}}
+	queue.Params = []core.ParamSpec{{Name: "queue", Type: core.ParamRef, RefKinds: []string{data.KindQueue}, Description: "Queue (record, name or ID; leave empty to pick a queue)"}}
 	move := core.CommandSpec{ID: cmdRefinerReviewMove, Description: "Move between refinement proposals", Meta: map[string]any{"internal": true}}
 	commit := core.CommandSpec{ID: cmdRefinerReviewCommit, Description: "Apply pending refinement edits", Meta: map[string]any{"internal": true, "actionLog": false}}
 	return []core.CommandSpec{
@@ -81,7 +81,7 @@ func (a *App) registerRefiner() {
 		return a.Store.RefinerApprove(refs, a.refinerFoldOriginals(), User)
 	}))
 	a.handle(cmdRefinerApproveQueue, a.settleRefiner("approved and queued refinements", func(refs []core.Ref, cmd core.Command) (*data.ChangeSet, error) {
-		return a.Store.RefinerApproveQueue(refs, cmd.Arg("queue"), a.refinerFoldOriginals(), User)
+		return a.Store.RefinerApproveQueue(refs, a.refArgName(cmd, "queue", data.KindQueue), a.refinerFoldOriginals(), User)
 	}))
 	a.handle(cmdRefinerLeaveRaw, a.settleRefiner("left sources raw", func(refs []core.Ref, _ core.Command) (*data.ChangeSet, error) {
 		return a.Store.RefinerLeaveRawItems(refs, User)

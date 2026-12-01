@@ -5,6 +5,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/widgets/commandline"
@@ -305,16 +306,12 @@ func DefaultBindings() []core.Binding {
 		// Motions: j and k spill from one list into the next at its edge.
 		bind(n, all, "j", "motion.down", "down"),
 		bind(n, all, "k", "motion.up", "up"),
-		hidden(bind(n, all, "down", "motion.down", "down")),
-		hidden(bind(n, all, "up", "motion.up", "up")),
 		bind(n, all, "h", "motion.left", "column left"),
 		bind(n, all, "l", "motion.right", "column right"),
 		bind(n, all, "ctrl+w h", "motion.left", "previous UI region"),
 		bind(n, all, "ctrl+w l", "motion.right", "next UI region"),
 		hidden(bind(n, all, "ctrl+w left", "motion.left", "previous UI region")),
 		hidden(bind(n, all, "ctrl+w right", "motion.right", "next UI region")),
-		hidden(bind(n, all, "left", "motion.left", "column left")),
-		hidden(bind(n, all, "right", "motion.right", "column right")),
 		bind(n, all, "g g", "motion.top", "top"),
 		bind(n, all, "G", "motion.bottom", "bottom"),
 		bind(n, all, "ctrl+d", "motion.half.down", "half page down"),
@@ -560,8 +557,6 @@ func DefaultBindings() []core.Binding {
 		// Pickers: Normal Mode (j/k navigate, / or i enters filter mode).
 		bind(ModePicker, all, "j", "motion.down", "down"),
 		bind(ModePicker, all, "k", "motion.up", "up"),
-		hidden(bind(ModePicker, all, "down", "motion.down", "down")),
-		hidden(bind(ModePicker, all, "up", "motion.up", "up")),
 		hidden(bind(ModePicker, all, "ctrl+n", "motion.down", "down")),
 		hidden(bind(ModePicker, all, "ctrl+p", "motion.up", "up")),
 		hidden(bind(ModePicker, all, "ctrl+j", "motion.down", "down")),
@@ -584,9 +579,7 @@ func DefaultBindings() []core.Binding {
 		bind(ModePicker, "table.presets", "x", CmdPresetPickerDelete, "delete preset"),
 		bind(ModePicker, "path", "h", pathpicker.CmdParent, "parent directory"),
 		hidden(bind(ModePicker, "path", "-", pathpicker.CmdParent, "parent directory")),
-		hidden(bind(ModePicker, "path", "left", pathpicker.CmdParent, "parent directory")),
 		bind(ModePicker, "path", "l", pathpicker.CmdOpen, "enter directory"),
-		hidden(bind(ModePicker, "path", "right", pathpicker.CmdOpen, "enter directory")),
 		bind(ModePicker, "path", "tab", pathpicker.CmdSelect, "choose this path"),
 		bind(ModePicker, "path", "enter", pathpicker.CmdSelect, "choose this path"),
 		bind(ModePicker, "path", "~", pathpicker.CmdHome, "home directory"),
@@ -594,7 +587,6 @@ func DefaultBindings() []core.Binding {
 		hidden(bind(ModePicker, "path", "ctrl+t", pathpicker.CmdHiddenToggle, "hidden files")),
 		bind(ModePicker, "path", "p", pathpicker.CmdPreviewToggle, "preview"),
 		when(bind(ModePicker, "palette", "tab", palette.CmdFocusForm, "edit arguments"), "facts.hasArgs"),
-		when(bind(ModePicker, "palette", "right", palette.CmdFocusForm, "edit arguments"), "facts.hasArgs"),
 		hidden(when(bind(ModePicker, "palette", "l", palette.CmdFocusForm, "edit arguments"), "facts.hasArgs")),
 		when(bind(ModePicker, all, "space", picker.CmdMarkToggle, "toggle mark"), "facts.multiSelect"),
 		bind(ModePicker, all, "enter", picker.CmdConfirm, "choose"),
@@ -637,11 +629,9 @@ func DefaultBindings() []core.Binding {
 		// Forms: explicit submit (ctrl+s or [ Submit ] row); settings apply live.
 		bind(ModeForm, all, "j", "motion.down", "next field"),
 		bind(ModeForm, all, "k", "motion.up", "previous field"),
-		hidden(bind(ModeForm, all, "down", "motion.down", "next field")),
-		hidden(bind(ModeForm, all, "up", "motion.up", "previous field")),
 		hidden(bind(ModeForm, all, "g g", "motion.top", "first field")),
 		hidden(bind(ModeForm, all, "G", "motion.bottom", "last field")),
-		bind(ModeForm, "palette", "enter", form.CmdSubmit, "run"),
+		bind(ModeForm, "palette", "enter", CmdFormActivate, "pick or edit · run on Run"),
 		bind(ModeForm, "palette", "shift+tab", palette.CmdFocusList, "back to commands"),
 		bind(ModeForm, "palette", "esc", palette.CmdFocusList, "back to commands"),
 		when(bind(ModeForm, "answer", "ctrl+n", CmdAnswerBatchNext, "next question"), "facts.isBatch"),
@@ -677,8 +667,6 @@ func DefaultBindings() []core.Binding {
 		// The binding editor: every change is live and saved; there is no save key.
 		bind(ModeBindings, all, "j", "motion.down", "down"),
 		bind(ModeBindings, all, "k", "motion.up", "up"),
-		hidden(bind(ModeBindings, all, "down", "motion.down", "down")),
-		hidden(bind(ModeBindings, all, "up", "motion.up", "up")),
 		bind(ModeBindings, all, "g g", "motion.top", "top"),
 		bind(ModeBindings, all, "G", "motion.bottom", "bottom"),
 		bind(ModeBindings, all, "ctrl+d", "motion.half.down", "half page down"),
@@ -719,8 +707,6 @@ func DefaultBindings() []core.Binding {
 		// The Markdown reader.
 		bind(ModeReader, all, "j", "motion.down", "down"),
 		bind(ModeReader, all, "k", "motion.up", "up"),
-		hidden(bind(ModeReader, all, "down", "motion.down", "down")),
-		hidden(bind(ModeReader, all, "up", "motion.up", "up")),
 		bind(ModeReader, all, "g g", "motion.top", "top"),
 		bind(ModeReader, all, "G", "motion.bottom", "bottom"),
 		bind(ModeReader, all, "ctrl+d", "motion.half.down", "half page down"),
@@ -748,8 +734,6 @@ func DefaultBindings() []core.Binding {
 		// The inspector: actions and modes.
 		bind(ModeInspect, all, "j", "motion.down", "down"),
 		bind(ModeInspect, all, "k", "motion.up", "up"),
-		hidden(bind(ModeInspect, all, "down", "motion.down", "down")),
-		hidden(bind(ModeInspect, all, "up", "motion.up", "up")),
 		bind(ModeInspect, all, "g g", "motion.top", "top"),
 		bind(ModeInspect, all, "G", "motion.bottom", "bottom"),
 		bind(ModeInspect, all, "ctrl+d", "motion.half.down", "half page down"),
@@ -876,8 +860,6 @@ func DefaultBindings() []core.Binding {
 		// Scrollable About diagnostics overlay.
 		bind(ModeAbout, all, "j", "motion.down", "down"),
 		bind(ModeAbout, all, "k", "motion.up", "up"),
-		hidden(bind(ModeAbout, all, "down", "motion.down", "down")),
-		hidden(bind(ModeAbout, all, "up", "motion.up", "up")),
 		bind(ModeAbout, all, "g g", "motion.top", "top"),
 		bind(ModeAbout, all, "G", "motion.bottom", "bottom"),
 		bind(ModeAbout, all, "ctrl+d", "motion.half.down", "half page down"),
@@ -950,7 +932,9 @@ func DefaultBindings() []core.Binding {
 			out[i].Hint = ""
 		}
 	}
-	return append(out, chipBindings()...)
+	out = append(out, chipBindings()...)
+	// Key aliases come last so every explicit row above wins over them.
+	return append(out, config.DefaultAliases()...)
 }
 
 // appendReadlineBindings appends Ochazuke's default Readline bindings for

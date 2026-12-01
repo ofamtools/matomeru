@@ -7,11 +7,21 @@ import (
 
 	"ofam.dev/matomeru/data"
 	mtmconfig "ofam.dev/matomeru/internal/config"
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
 )
+
+// spaceDef is one space: its table and noun (layout hierarchy: a noun index,
+// tree or table), and the columns the table shows (nil = the schema's
+// default columns). A space with a detail panel shows fewer columns.
+type spaceDef struct {
+	id, title, table, kind, layout string
+	focus                          string
+	columns                        []table.Column
+	legacy                         bool
+	tabSetting                     string // off: left out of the top tab strip
+}
 
 type pageData struct {
 	files      mtmconfig.PageFiles
@@ -21,6 +31,7 @@ type pageData struct {
 	templates  []mtmconfig.PageDefinition
 	instances  map[string]bool // template routes opened so far, re-expanded on refresh
 	tables     map[string]mtmconfig.PageTableProps
+	trees      map[string]*pageTree
 	warnings   map[string]bool
 	revision   int64
 	valid      bool
@@ -126,7 +137,7 @@ func walkPageNodes(root ui.ViewNode, visit func(ui.ViewNode)) {
 }
 
 func configuredSpace(page mtmconfig.PageDefinition) spaceDef {
-	sp := spaceDef{id: page.Slug, title: page.Title}
+	sp := spaceDef{id: page.Slug, title: page.Title, tabSetting: page.TabSetting}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if sp.focus == "" && n.Focusable {
 			sp.focus = n.ID
@@ -239,6 +250,7 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 		}
 	})
 	root := a.bindPageNode(page.Root, b)
+	a.bindPageTrees(&root)
 	a.hydratePageRefCards(&root)
 	return root, true
 }
@@ -267,7 +279,7 @@ func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
 		node.Badges = append(slices.Clone(node.Badges), panel.Badges...)
 		node.Facts = mergePageValues(node.Facts, panel.Facts)
 	} else if tbl := tables[props.SummaryOf]; tbl != nil {
-		index := views.IndexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID)
+		index := a.indexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID, props.SummaryOf)
 		node.Badges = append(slices.Clone(node.Badges), index.Badges...)
 		node.Facts = mergePageValues(node.Facts, index.Facts)
 		node.Actions = append(slices.Clone(node.Actions), index.Actions...)

@@ -260,7 +260,8 @@ func (a *App) runContextualUndo(s core.State, st data.UndoState, cur UndoOrigin)
 		a.reportNoContextualUndo(other, hasUntracked, false)
 		return core.Next(s)
 	}
-	cs, err := a.Store.UndoChangeSet(match.Number, User)
+	res, err := a.Store.UndoChangeSetWith(match.Number, User, a.undoOnLater())
+	cs := res.ChangeSet
 	if err == nil && cs != nil {
 		a.undoCtrlOrInit().redoOrigins[cs.Number] = cur
 	}
@@ -274,8 +275,8 @@ func (a *App) runContextualRedo(s core.State, st data.UndoState, cur UndoOrigin)
 		a.reportNoContextualUndo(other, hasUntracked, true)
 		return core.Next(s)
 	}
-	cs, err := a.Store.RedoChangeSet(match.Number, User)
-	a.finishUndo(cs, err, true)
+	res, err := a.Store.RedoChangeSetWith(match.Number, User, a.undoOnLater())
+	a.finishUndo(res.ChangeSet, err, true)
 	return core.Next(s)
 }
 
@@ -476,7 +477,10 @@ func (a *App) finishUndo(cs *data.ChangeSet, err error, redo bool) {
 		a.say("%s: nothing left to change", word)
 	default:
 		a.say("%s", strings.Replace(cs.Summary, cs.Action, word, 1))
-		if len(cs.Conflicts) > 0 {
+		if kept := keptConflicts(cs); len(kept) > 0 {
+			a.say("%s · kept %d changed later: %s", a.status, len(kept), kept[0].Message)
+			a.pushToast(a.status, toast.Info)
+		} else if len(cs.Conflicts) > 0 {
 			a.say("%s · %s", a.status, cs.Conflicts[0].Message)
 		}
 	}

@@ -18,7 +18,7 @@
 //	mtm agent state <state> [flags]          send a manual turn state update
 //	mtm agent profiles|segments|compose      standard agent profiles, prompt segments, dispatch resolution
 //	mtm daemon serve|status|reset|stop       manage the local self-hosted daemon
-//	mtm harness list [--json]                list available harnesses and configured launch commands
+//	mtm harness list|show|test-launch|edit|set-default|duplicate|disable|enable   harnesses and their launch commands
 //	mtm migrate --from V1_DB [--dry-run | --apply]
 //
 // Record commands print JSON; --format table prints records as a table.
@@ -66,7 +66,7 @@ mtm inspect actions|bindings|modes|schemas|presentations [--json]
                                          every action with its keys, the keymap, the modes, the nouns
 mtm binding list [--all] [--json]        list effective key bindings
 mtm binding check [--json]               validate bindings and report any errors
-mtm <noun> list|get|create|add|edit|set|patch|star|unstar|archive|restore|snooze|unsnooze|delete|relate|unrelate ...
+mtm <noun> list|get|create|add|edit|set|patch|star|unstar|archive|restore|snooze|unsnooze|delete|relate|unrelate|tag|untag ...
                                          nouns: task, pane, note, document (docs), lane, schedule,
                                          run, signal, directory, extension, rule, question (q),
                                          command (cmd), context (ctx) (plus plurals)
@@ -78,6 +78,8 @@ mtm extension install [<name>|--all]     install OFAM tools via go install
 mtm extension run <name> [args...]       run an extension command as a recorded run
 mtm format-test [--asterisk]             print a compact report from Go test JSON on stdin
 mtm undo | redo                          undo or redo the last CLI change
+mtm undo --change N [--to] [--on-later keep|overwrite|refuse]   undo one change set (or back to it)
+mtm change list | show N                 change sets, newest first
 mtm record list KIND [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred]
 mtm record get KIND ID
 mtm record create KIND --title "..." [--field k=v ...]
@@ -100,7 +102,7 @@ mtm daemon reset [--socket PATH] [--json]
 mtm daemon upgrade [--binary PATH] [--socket PATH] [--json]
                                          re-exec the daemon in place without killing live panes or subagents
 mtm daemon stop [--socket PATH] [--json] stop the local daemon
-mtm harness list [--json]                list available harnesses and configured launch commands
+mtm harness list|show|test-launch|edit|set-default|duplicate|disable|enable   harnesses and their launch commands
 mtm setup [machine|agents|skills|hooks|mcp|check] [--home DIR] [--dry-run] [--check] [--force] [--json]
 mtm backup [--out FILE] [--dir DIR] [--bin-dir DIR] [--only NAME] [--bins-only] [--json]
                                          zip the installed binaries, config and data before an update;
@@ -624,60 +626,6 @@ func mtmMigrateCommand(g globalOpts) oden.Command {
 				return err
 			}
 			return runMigrate(c.Context, g, p, c.Stdout)
-		},
-	}
-}
-
-func mtmUndoCommand(g globalOpts) oden.Command {
-	return oden.Command{
-		Name:     "undo",
-		Summary:  "undo the last CLI change",
-		Category: "Records",
-		Handle: func(c *oden.Ctx) error {
-			p, err := c.Parse(nil)
-			if err != nil {
-				return err
-			}
-			if len(p.Positional()) != 0 {
-				return errors.New("usage: mtm undo")
-			}
-			store, err := openStoreWithSeed(g)
-			if err != nil {
-				return err
-			}
-			defer store.Close()
-			cs, err := store.UndoLast(cliActor)
-			if err != nil {
-				return err
-			}
-			return printJSON(c.Stdout, cs)
-		},
-	}
-}
-
-func mtmRedoCommand(g globalOpts) oden.Command {
-	return oden.Command{
-		Name:     "redo",
-		Summary:  "redo the last undone CLI change",
-		Category: "Records",
-		Handle: func(c *oden.Ctx) error {
-			p, err := c.Parse(nil)
-			if err != nil {
-				return err
-			}
-			if len(p.Positional()) != 0 {
-				return errors.New("usage: mtm redo")
-			}
-			store, err := openStoreWithSeed(g)
-			if err != nil {
-				return err
-			}
-			defer store.Close()
-			cs, err := store.RedoLast(cliActor)
-			if err != nil {
-				return err
-			}
-			return printJSON(c.Stdout, cs)
 		},
 	}
 }

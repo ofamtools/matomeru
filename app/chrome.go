@@ -105,6 +105,9 @@ func (a *App) chromeChips() string {
 	if pinned := a.pinnedAgentChromeChip(); pinned != "" {
 		parts = append(parts, pinned)
 	}
+	if narrowed := a.focusProjectsChromeChip(); narrowed != "" {
+		parts = append(parts, narrowed)
+	}
 	if focus := a.focusChromeChip(); focus != "" {
 		parts = append(parts, focus)
 	}

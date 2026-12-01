@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -164,7 +165,24 @@ func (a *App) openDispatchTargetPicker(s core.State, req dispatchTargetRequest) 
 	defaults := a.dispatchTargetDefaults(req)
 	paneSchema := a.schema(data.KindPane)
 	var panes []picker.Item
-	for _, p := range a.liveAgentPanes() {
+	// Panes at rest come before busy ones; liveAgentPanes' recency order is
+	// kept inside each group.
+	agents := a.liveAgentPanes()
+	effective := make(map[string]data.Record, len(agents))
+	for _, p := range agents {
+		effective[p.ID] = a.effectivePaneRecord(p)
+	}
+	slices.SortStableFunc(agents, func(x, y data.Record) int {
+		bx, by := paneBusy(effective[x.ID]), paneBusy(effective[y.ID])
+		switch {
+		case bx == by:
+			return 0
+		case by:
+			return -1
+		}
+		return 1
+	})
+	for _, p := range agents {
 		ref := p.Ref()
 		title := views.Title(paneSchema, p)
 		var sub []string
@@ -180,7 +198,7 @@ func (a *App) openDispatchTargetPicker(s core.State, req dispatchTargetRequest) 
 		panes = append(panes, picker.Item{
 			ID: p.ID, Title: title, Subtitle: strings.Join(sub, " · "),
 			Ref: &ref, Scope: data.KindPane,
-			Badges:   views.StatusBadges(paneSchema, p),
+			Badges:   views.StatusBadges(paneSchema, effective[p.ID]),
 			Keywords: []string{title, p.ID, p.Text("harness")},
 			Data:     p,
 		})

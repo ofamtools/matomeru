@@ -1131,17 +1131,6 @@ func (s *Store) Unmark(ref core.Ref, actor core.Actor) (*ChangeSet, error) {
 	return s.Unrelate(WorkspaceRef, RelMarked, ref, actor)
 }
 
-// Tag tags any record (a "tag" relation from the record to the tag).
-func (s *Store) Tag(ref core.Ref, tag string, actor core.Actor) (*ChangeSet, error) {
-	_, cs, err := s.Relate(RelateInput{From: ref, Kind: RelTag, To: core.Ref{Kind: KindTag, ID: tag}}, actor)
-	return cs, err
-}
-
-// Untag is the opposite of Tag.
-func (s *Store) Untag(ref core.Ref, tag string, actor core.Actor) (*ChangeSet, error) {
-	return s.Unrelate(ref, RelTag, core.Ref{Kind: KindTag, ID: tag}, actor)
-}
-
 // IsPinned reports whether ref is pinned.
 func (s *Store) IsPinned(ref core.Ref) (bool, error) {
 	rel, err := findRelation(s.db, WorkspaceRef, RelPinned, ref)
@@ -1152,19 +1141,6 @@ func (s *Store) IsPinned(ref core.Ref) (bool, error) {
 func (s *Store) IsMarked(ref core.Ref) (bool, error) {
 	rel, err := findRelation(s.db, WorkspaceRef, RelMarked, ref)
 	return rel != nil, err
-}
-
-// Tags returns the tags on ref, in the order they were added.
-func (s *Store) Tags(ref core.Ref) ([]string, error) {
-	rels, err := s.Related(ref, RelTag, Outgoing)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, len(rels))
-	for i, rel := range rels {
-		out[i] = rel.To.ID
-	}
-	return out, nil
 }
 
 // --- history, undo, redo ----------------------------------------------------
@@ -1299,6 +1275,15 @@ func (s *Store) undoState() ([]ChangeSet, map[int64]int, map[int64]bool, error) 
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	undone, redone := UndoStateOf(history)
+	return history, undone, redone, nil
+}
+
+// UndoStateOf derives, from change sets listed newest first, how many undos
+// of each change set have not been redone and which undos were redone. The
+// state of a change set is complete when the list holds every change set
+// newer than it.
+func UndoStateOf(history []ChangeSet) (map[int64]int, map[int64]bool) {
 	undoTarget := map[int64]int64{} // undo change set -> the change set it undid
 	for _, cs := range history {
 		if cs.Action == "undo" {
@@ -1318,7 +1303,7 @@ func (s *Store) undoState() ([]ChangeSet, map[int64]int, map[int64]bool, error) 
 			}
 		}
 	}
-	return history, undone, redone, nil
+	return undone, redone
 }
 
 func sameActor(a, b core.Actor) bool { return a.Kind == b.Kind && a.ID == b.ID }

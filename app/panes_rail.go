@@ -321,6 +321,7 @@ func (a *App) railDurableData() ([]data.Record, map[string]data.Record, map[stri
 
 func (a *App) buildRail() *table.Model {
 	panes, taskByID, paneAttention := a.railDurableData()
+	panes = a.focusFilterPanes(panes, taskByID)
 
 	paneSchema := a.schema(data.KindPane)
 	taskSchema := a.schema(data.KindTask)
@@ -337,6 +338,8 @@ func (a *App) buildRail() *table.Model {
 			{Key: "rail", Title: "Pane"},
 		}
 	}
+	a.noteBaseColumns(railTable, fresh.Columns)
+	fresh.Columns = a.applyCustomColumns(paneSchema.Kind, paneSchema, fresh.Columns)
 
 	projRefs := map[string]core.Ref{}
 	groupPanes := map[string][]data.Record{}

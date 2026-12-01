@@ -124,8 +124,6 @@ func remindersBindings() []core.Binding {
 		// Scoped navigation and actions on the Reminders page.
 		with(bind(n, scope, "j", cmdRemindersMove, "next reminder"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdRemindersMove, "previous reminder"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdRemindersMove, "next reminder"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdRemindersMove, "previous reminder"), map[string]any{"direction": "up"})),
 		hidden(with(bind(n, scope, "g g", cmdRemindersMove, "first reminder"), map[string]any{"direction": "top"})),
 		hidden(with(bind(n, scope, "G", cmdRemindersMove, "last reminder"), map[string]any{"direction": "bottom"})),
 

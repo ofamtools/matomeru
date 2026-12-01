@@ -72,8 +72,6 @@ func captureBindings() []core.Binding {
 		// Scoped actions on the Captures Review page.
 		with(bind(n, scope, "j", cmdCaptureRowsMove, "next capture"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdCaptureRowsMove, "previous capture"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdCaptureRowsMove, "next capture"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdCaptureRowsMove, "previous capture"), map[string]any{"direction": "up"})),
 		when(bind(n, scope, "enter", CmdCaptureEdit, "view/edit capture"), sel),
 		when(bind(n, scope, "o", CmdCaptureEdit, "view/edit capture"), sel),
 		when(bind(n, scope, "s", CmdCaptureSendSelected, "send to pinned agent"), sel),

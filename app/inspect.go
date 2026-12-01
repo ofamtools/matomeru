@@ -71,6 +71,15 @@ type ModeInfo struct {
 	Bindings int `json:"bindings"`
 }
 
+// bindingCommandLabel is what a binding row runs: its command, or "= T" for
+// a key alias row (which has no command).
+func bindingCommandLabel(b core.Binding) string {
+	if b.As != "" {
+		return "= " + b.As
+	}
+	return b.Command
+}
+
 func bindingKeys(b core.Binding) string {
 	keys := strings.Join(b.Keys, " ")
 	if keys == "" {
@@ -162,71 +171,118 @@ func ActionRows(rows []core.Binding, specs []core.CommandSpec) []ActionInfo {
 func ActionsOf(rows []core.Binding, specs []core.CommandSpec) []ActionInfo {
 	reg := core.DefaultRegistry()
 	reg.Register(specs...)
-	keys := map[string][]string{}
-	primaryMode := map[string]string{}
-	whenExprs := map[string][]string{}
-	for _, b := range rows {
-		if b.Command == "" || b.Unbind {
-			continue
-		}
-		if k := bindingKeys(b); !slices.Contains(keys[b.Command], k) {
-			keys[b.Command] = append(keys[b.Command], k)
-		}
-		m := b.Mode
-		if m == "" {
-			m = ModeNormal
-		}
-		if prev, ok := primaryMode[b.Command]; !ok || (prev != ModeNormal && m == ModeNormal) {
-			primaryMode[b.Command] = m
-		}
-		if w := strings.TrimSpace(b.When); w != "" && !slices.Contains(whenExprs[b.Command], w) {
-			whenExprs[b.Command] = append(whenExprs[b.Command], w)
-		}
-	}
+	idx := newActionBindingIndex(rows)
 	var out []ActionInfo
 	for _, sp := range reg.List() {
-		whenVal := ""
-		if sp.Meta != nil {
-			if w, ok := sp.Meta["when"].(string); ok && strings.TrimSpace(w) != "" {
-				whenVal = strings.TrimSpace(w)
-			}
-		}
-		if whenVal == "" && len(whenExprs[sp.ID]) > 0 {
-			whenVal = strings.Join(whenExprs[sp.ID], " || ")
-		}
-		cliVal := actionCLIMap[sp.ID]
-		if sp.Meta != nil {
-			if v, ok := sp.Meta["cli"].(string); ok && v != "" {
-				cliVal = v
-			}
-		}
-		mcpVal := actionMCPMap[sp.ID]
-		if sp.Meta != nil {
-			if v, ok := sp.Meta["mcp"].(string); ok && v != "" {
-				mcpVal = v
-			}
-		}
-		info := ActionInfo{
-			ID:          sp.ID,
-			Description: sp.Description,
-			Namespace:   actionNamespace(sp),
-			Tags:        sp.Tags,
-			Params:      sp.Params,
-			Keys:        keys[sp.ID],
-			Mode:        primaryMode[sp.ID],
-			When:        whenVal,
-			CLI:         cliVal,
-			MCP:         mcpVal,
-			Internal:    internal(sp),
-		}
-		if info.Keys == nil {
-			info.Keys = []string{}
-		}
-		info.Bound = len(info.Keys) > 0
-		out = append(out, info)
+		out = append(out, idx.info(sp))
 	}
 	slices.SortStableFunc(out, func(x, y ActionInfo) int { return strings.Compare(x.ID, y.ID) })
 	return out
+}
+
+// actionBindingIndex holds what the binding rows say about each command ID.
+type actionBindingIndex struct {
+	keys        map[string][]string
+	primaryMode map[string]string
+	whenExprs   map[string][]string
+}
+
+func newActionBindingIndex(rows []core.Binding) actionBindingIndex {
+	idx := actionBindingIndex{map[string][]string{}, map[string]string{}, map[string][]string{}}
+	for _, b := range rows {
+		if b.Command != "" && !b.Unbind {
+			idx.addRow(b)
+		}
+	}
+	idx.addAliasKeys(rows)
+	return idx
+}
+
+func (idx actionBindingIndex) addKey(command, key string) {
+	if !slices.Contains(idx.keys[command], key) {
+		idx.keys[command] = append(idx.keys[command], key)
+	}
+}
+
+func (idx actionBindingIndex) addRow(b core.Binding) {
+	idx.addKey(b.Command, bindingKeys(b))
+	m := b.Mode
+	if m == "" {
+		m = ModeNormal
+	}
+	if prev, ok := idx.primaryMode[b.Command]; !ok || (prev != ModeNormal && m == ModeNormal) {
+		idx.primaryMode[b.Command] = m
+	}
+	if w := strings.TrimSpace(b.When); w != "" && !slices.Contains(idx.whenExprs[b.Command], w) {
+		idx.whenExprs[b.Command] = append(idx.whenExprs[b.Command], w)
+	}
+}
+
+// addAliasKeys lists an alias row's key on every action its target key
+// reaches in the same mode and scope (an empty alias mode or scope matches
+// any).
+func (idx actionBindingIndex) addAliasKeys(rows []core.Binding) {
+	for _, al := range rows {
+		if al.As == "" || al.Unbind || len(al.Keys) != 1 {
+			continue
+		}
+		for _, b := range rows {
+			if aliasTargets(al, b) {
+				idx.addKey(b.Command, bindingKeys(core.Binding{Keys: al.Keys, Mode: b.Mode, Scope: b.Scope}))
+			}
+		}
+	}
+}
+
+func aliasTargets(al, b core.Binding) bool {
+	if b.Command == "" || b.Unbind || len(b.Keys) != 1 || b.Keys[0] != al.As {
+		return false
+	}
+	return (al.Mode == "" || al.Mode == b.Mode) && (al.Scope == "" || al.Scope == b.Scope)
+}
+
+// specMetaRaw returns the string meta key of sp, or "" when absent.
+func specMetaRaw(sp core.CommandSpec, key string) string {
+	v, _ := sp.Meta[key].(string)
+	return v
+}
+
+// specMetaTrimmed is specMetaRaw trimmed.
+func specMetaTrimmed(sp core.CommandSpec, key string) string {
+	return strings.TrimSpace(specMetaRaw(sp, key))
+}
+
+// specMetaOr returns the meta key of sp when set, else fallback.
+func specMetaOr(sp core.CommandSpec, key, fallback string) string {
+	if v := specMetaRaw(sp, key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func (idx actionBindingIndex) info(sp core.CommandSpec) ActionInfo {
+	whenVal := specMetaTrimmed(sp, "when")
+	if whenVal == "" && len(idx.whenExprs[sp.ID]) > 0 {
+		whenVal = strings.Join(idx.whenExprs[sp.ID], " || ")
+	}
+	info := ActionInfo{
+		ID:          sp.ID,
+		Description: sp.Description,
+		Namespace:   actionNamespace(sp),
+		Tags:        sp.Tags,
+		Params:      sp.Params,
+		Keys:        idx.keys[sp.ID],
+		Mode:        idx.primaryMode[sp.ID],
+		When:        whenVal,
+		CLI:         specMetaOr(sp, "cli", actionCLIMap[sp.ID]),
+		MCP:         specMetaOr(sp, "mcp", actionMCPMap[sp.ID]),
+		Internal:    internal(sp),
+	}
+	if info.Keys == nil {
+		info.Keys = []string{}
+	}
+	info.Bound = len(info.Keys) > 0
+	return info
 }
 
 // ModesOf lists the modes with how many bindings name each.
@@ -295,7 +351,7 @@ func InspectText(v any) string {
 			if keys == "" {
 				keys = "‹" + r.Class + "›"
 			}
-			command := r.Command
+			command := bindingCommandLabel(r)
 			switch {
 			case r.Layer != nil:
 				command = "layer " + r.Layer.Name

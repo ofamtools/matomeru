@@ -175,7 +175,7 @@ func TestServeStdioSession(t *testing.T) {
 		ToolWorkIdeaMark, ToolWorkIdeaPromote, ToolWorkMarkReviewed,
 		ToolRefinerRun, ToolRefinerPropose, ToolRefinerApprove, ToolRefinerApproveQueue, ToolRefinerLeaveRaw, ToolRefinerDeny,
 		ToolSchemas, ToolQuery, ToolGet, ToolRelated,
-		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolInheritFrom,
+		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolInheritFrom, ToolUndo, ToolRedo,
 		ToolTriageIngest, ToolTriageEvaluate, ToolPaneSearch, ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose, ToolPaneDeprecate, ToolPaneUndeprecate, ToolPaneHandoffRefresh, ToolPaneRotate,
 		ToolAgentSend, ToolAgentInbox, ToolAgentAck, ToolAgentReply,
 		ToolClipboardPut, ToolClipboardList, ToolClipboardGet,
@@ -300,6 +300,7 @@ func TestDataToolSpecsMatchRealParams(t *testing.T) {
 		ToolSuggestCommand: SuggestCommandArgs{}, ToolCreateDocument: CreateDocumentArgs{}, ToolAddContext: AddContextArgs{},
 		ToolLogQA: LogQAArgs{}, ToolCreate: CreateRecordArgs{}, ToolUpdate: UpdateRecordArgs{},
 		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{}, ToolInheritFrom: InheritFromArgs{},
+		ToolUndo: UndoArgs{}, ToolRedo: RedoArgs{},
 	}
 	specs := NewDataTools(nil).ToolSpecs()
 	if len(specs) != len(args) {

@@ -136,6 +136,9 @@ func renderBlocks(sb *strings.Builder, blocks []BlockNode, lc LinkContext) {
 		case "hr":
 			sb.WriteString(`<hr>`)
 
+		case "details":
+			renderDetailsBlock(sb, b, lc)
+
 		case "blockquote":
 			cls, title := "", ""
 			if b.Alert != "" {

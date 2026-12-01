@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -60,7 +61,7 @@ func TestActionLogPersistentRotationAndClear(t *testing.T) {
 	if len(got) != actionLogCapacity || got[0].ID != "2001" || got[len(got)-1].ID != "1502" {
 		t.Fatalf("unexpected persisted ring order (%d entries)", len(got))
 	}
-	if got[0] != store.List(1)[0] {
+	if !reflect.DeepEqual(got[0], store.List(1)[0]) {
 		t.Fatalf("reopened entry lost fields: %+v", got[0])
 	}
 	if err := reopened.Clear(); err != nil {
@@ -112,5 +113,18 @@ func TestActionLogConcurrentSnapshots(t *testing.T) {
 	workers.Wait()
 	if got := store.List(0); len(got) != 240 {
 		t.Fatalf("concurrent records = %d, want 240", len(got))
+	}
+}
+
+// An amended entry survives a restart as one entry with the amendment.
+func TestActionLogAmendPersists(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "action-log.jsonl")
+	store := NewActionLogStore(path)
+	store.Record(ActionLogEntry{ID: "first"})
+	id := store.Record(ActionLogEntry{ID: "second", Mode: "normal"})
+	store.Amend(id, func(e *ActionLogEntry) { e.Context = &ActionContext{Region: "work.table"} })
+	got := NewActionLogStore(path).List(0)
+	if len(got) != 2 || got[0].ID != "second" || got[0].Context == nil || got[0].Context.Region != "work.table" || got[0].Mode != "normal" {
+		t.Fatalf("reopened = %+v", got)
 	}
 }

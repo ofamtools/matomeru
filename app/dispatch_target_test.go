@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/widgets/picker"
 )
@@ -475,4 +476,65 @@ func TestTaskPageDispatchSpawnsWithPromptAndDeliversToLivePane(t *testing.T) {
 			t.Fatalf("spawnProjectAgentPane trapped %d prompt(s) in queuedPrompts", qn)
 		}
 	})
+}
+
+// The target and watch pickers show each pane's live agent state, not the
+// stored runStatus, and the target picker lists panes at rest before busy
+// ones, most recently prompted first inside each group.
+func TestPanePickersShowLiveStateAndListRestingPanesFirst(t *testing.T) {
+	f := setupQueueFixture(t)
+	a, d := f.app, f.driver
+	now := time.Now()
+	mk := func(title string, age time.Duration) data.Record {
+		return f.mk(data.KindPane, map[string]any{"title": title, "harness": "claude", "runStatus": "running", "promptedAt": now.Add(-age)})
+	}
+	busy := mk("busy", time.Minute)
+	ask := mk("ask", 2*time.Minute)
+	done := mk("done", 3*time.Minute)
+	idle := mk("idle", 4*time.Minute)
+	a.setTelemetry(&daemon.TelemetryResult{
+		Telemetry: map[string]*daemon.PaneTelemetry{
+			busy.ID: {State: daemon.StateRunning}, ask.ID: {State: daemon.StateRunning},
+			done.ID: {State: daemon.StateDone}, idle.ID: {State: daemon.StateIdle},
+		},
+		PendingApprovals: []*daemon.PendingApproval{{RequestID: "apr-1", PaneID: ask.ID}},
+	}, true)
+	badges := func(items []picker.Item) (titles, states []string) {
+		for _, it := range items {
+			if it.Scope != data.KindPane {
+				continue
+			}
+			titles = append(titles, it.Title)
+			state := ""
+			if len(it.Badges) > 0 {
+				state = it.Badges[0].Text
+			}
+			states = append(states, state)
+		}
+		return titles, states
+	}
+
+	d.Keys("g", "q", "tab", "D")
+	pm := a.activePicker(dispatchTargetPickerID)
+	if pm == nil {
+		t.Fatalf("D did not open the target picker (modal %q)", a.Modal())
+	}
+	titles, states := badges(pm.Model().Items)
+	if got, want := strings.Join(titles, ","), "done,idle,busy,ask"; got != want {
+		t.Fatalf("target picker order = %s, want %s", got, want)
+	}
+	if got, want := strings.Join(states, ","), "done,idle,running,needs you"; got != want {
+		t.Fatalf("target picker states = %s, want %s", got, want)
+	}
+	d.Keys("esc", "esc")
+
+	d.Keys("W")
+	wm := a.activePicker(queueWatchPickerID)
+	if wm == nil {
+		t.Fatalf("W did not open the watch picker (modal %q)", a.Modal())
+	}
+	titles, states = badges(wm.Model().Items)
+	if got, want := strings.Join(titles, ",")+"|"+strings.Join(states, ","), "busy,ask,done,idle|running,needs you,done,idle"; got != want {
+		t.Fatalf("watch picker = %s, want %s", got, want)
+	}
 }

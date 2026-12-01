@@ -25,6 +25,31 @@ type ActionLogEntry struct {
 	Source  string    `json:"source"`
 	Outcome string    `json:"outcome"`
 	Detail  string    `json:"detail"`
+
+	// Dispatch fields: values the dispatch already held when the command ran
+	// (setting actionLog.dispatchFields). Entries written without them read
+	// back with these empty.
+	Mode       string         `json:"mode,omitempty"`
+	Modal      string         `json:"modal,omitempty"`
+	Args       map[string]any `json:"args,omitempty"`
+	Count      int            `json:"count,omitempty"`
+	Targets    []string       `json:"targets,omitempty"`
+	Actor      string         `json:"actor,omitempty"`
+	ChangeSets []int64        `json:"changeSets,omitempty"`
+	Context    *ActionContext `json:"context,omitempty"`
+}
+
+// ActionContext is the UI origin captured for the change sets an action
+// wrote (the same values contextual undo keeps): the page label, the region,
+// the context chain from the page down to the focused thing, the Show page
+// and project in view, and the records the change sets touched.
+type ActionContext struct {
+	SpaceLabel   string   `json:"spaceLabel,omitempty"`
+	Region       string   `json:"region,omitempty"`
+	ContextChain []string `json:"contextChain,omitempty"`
+	ShowRef      string   `json:"showRef,omitempty"`
+	ProjectKey   string   `json:"projectKey,omitempty"`
+	Subjects     []string `json:"subjects,omitempty"`
 }
 
 // ActionLogStore retains the last 500 entries and optionally persists them as JSONL.
@@ -36,6 +61,7 @@ type ActionLogStore struct {
 	count        int
 	lines        int
 	needsNewline bool
+	rev          int64
 }
 
 // NewActionLogStore restores the retained entries from filePath, when present.
@@ -56,7 +82,7 @@ func NewActionLogStore(filePath string) *ActionLogStore {
 			store.needsNewline = line[len(line)-1] != '\n'
 			var entry *ActionLogEntry
 			if json.Unmarshal(line, &entry) == nil && entry != nil {
-				store.push(*entry)
+				store.restore(*entry)
 			}
 		}
 		if err != nil {
@@ -70,8 +96,9 @@ func NewActionLogStore(filePath string) *ActionLogStore {
 	return store
 }
 
-// Record keeps entry in memory even when its best-effort disk write fails.
-func (s *ActionLogStore) Record(entry ActionLogEntry) {
+// Record keeps entry in memory even when its best-effort disk write fails,
+// and returns its ID.
+func (s *ActionLogStore) Record(entry ActionLogEntry) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if entry.ID == "" {
@@ -81,12 +108,34 @@ func (s *ActionLogStore) Record(entry ActionLogEntry) {
 		entry.At = time.Now().UTC()
 	}
 	s.push(entry)
+	s.rev++
 	if s.path == "" {
-		return
+		return entry.ID
 	}
 	s.appendFile(entry)
 	if s.lines > actionLogCompactAbove {
 		_ = s.replaceFile(s.count)
+	}
+	return entry.ID
+}
+
+// Amend changes the newest entry when its ID is id (an action adds what it
+// learned after it was first recorded, such as its context) and appends the
+// amended line; reading the file keeps the last line written for an ID.
+func (s *ActionLogStore) Amend(id string, change func(*ActionLogEntry)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.count == 0 || id == "" {
+		return
+	}
+	idx := (s.next + len(s.ring) - 1) % len(s.ring)
+	if s.ring[idx].ID != id {
+		return
+	}
+	change(&s.ring[idx])
+	s.rev++
+	if s.path != "" {
+		s.appendFile(s.ring[idx])
 	}
 }
 
@@ -115,9 +164,30 @@ func (s *ActionLogStore) Clear() error {
 		}
 	}
 	clear(s.ring[:])
+	s.rev++
 	s.next, s.count, s.lines = 0, 0, 0
 	s.needsNewline = false
 	return nil
+}
+
+// Revision moves each time an entry is recorded or the log is cleared.
+func (s *ActionLogStore) Revision() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rev
+}
+
+// restore adds an entry read from the file; a line repeating the newest
+// entry's ID (an amendment) replaces it.
+func (s *ActionLogStore) restore(entry ActionLogEntry) {
+	if s.count > 0 && entry.ID != "" {
+		idx := (s.next + len(s.ring) - 1) % len(s.ring)
+		if s.ring[idx].ID == entry.ID {
+			s.ring[idx] = entry
+			return
+		}
+	}
+	s.push(entry)
 }
 
 func (s *ActionLogStore) push(entry ActionLogEntry) {

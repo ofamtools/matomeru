@@ -265,8 +265,6 @@ func threadsBindings() []core.Binding {
 		when(hidden(bind(n, scope, "enter", cmdThreadsMarkRead, "open thread")), "!facts.threadsIndexShow && facts.hasSelection"),
 		when(with(bind(n, scope, "j", cmdThreadsRowsMove, "next thread"), map[string]any{"direction": "down"}), "!facts.threadsIndexShow"),
 		when(with(bind(n, scope, "k", cmdThreadsRowsMove, "previous thread"), map[string]any{"direction": "up"}), "!facts.threadsIndexShow"),
-		hidden(when(with(bind(n, scope, "down", cmdThreadsRowsMove, "next thread"), map[string]any{"direction": "down"}), "!facts.threadsIndexShow")),
-		hidden(when(with(bind(n, scope, "up", cmdThreadsRowsMove, "previous thread"), map[string]any{"direction": "up"}), "!facts.threadsIndexShow")),
 	}
 	return append(base, threadsChatBindings()...)
 }

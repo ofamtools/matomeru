@@ -7,10 +7,12 @@ import (
 	"ofam.dev/matomeru/data"
 	mtmconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/routes"
+	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/picker"
+	"ofam.dev/ochazuke/widgets/table"
 )
 
 // The Dynamic Noun Index: one template page (defaults/pages/noun_index.json)
@@ -125,11 +127,20 @@ func (a *App) openRouteIndex(s core.State, scheme, kind string, focus routeFocus
 // nounsPick lists every registered noun with its record count and opens the
 // one picked at <route>:<kind> (route.open {pick: kinds}; route defaults to
 // index, and archived opens its archived index, counting archived records).
-// The registries the app runs on (inspect:) are listed too, as before.
+// The registries the app runs on (inspect:) are listed too, as before. With a
+// "kind" it opens that noun's page directly (openNamedKindIndex); "view"
+// picks the layout (table, tree) or the archived page.
 func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
+	view := strings.TrimSpace(c.Arg("view"))
 	scheme := c.Arg("route")
+	if view == routes.ArchivedName {
+		scheme = routes.ArchivedName
+	}
 	if scheme == "" {
 		scheme = routeSchemeIndex
+	}
+	if name := strings.TrimSpace(c.Arg("kind")); name != "" {
+		return core.Next(a.openNamedKindIndex(s, name, view, scheme))
 	}
 	open, _ := a.pageSpace(s.ActivePage)
 	var items []picker.Item
@@ -159,6 +170,9 @@ func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
 // nounCount is how many records the kind's <scheme> page lists: archived
 // ones for archived, else those the global toggle shows.
 func (a *App) nounCount(kind, scheme string) int {
+	if scheme != routes.ArchivedName {
+		return a.schemaCount(kind)
+	}
 	count := func(archived bool) int {
 		res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: archived, Limit: 1})
 		if err != nil {
@@ -166,10 +180,7 @@ func (a *App) nounCount(kind, scheme string) int {
 		}
 		return res.Total
 	}
-	if scheme == routes.ArchivedName {
-		return count(true) - count(false)
-	}
-	return count(a.nav.showArchived)
+	return count(true) - count(false)
 }
 
 func (a *App) nounsPicked(id, scheme string) modal.Result {
@@ -184,4 +195,78 @@ func (a *App) nounsPicked(id, scheme string) modal.Result {
 // openKindIndex opens <scheme>:<kind> (no record to reveal).
 func (a *App) openKindIndex(s core.State, kind, scheme string) core.State {
 	return a.openNounIndex(a.dropModals(s), scheme+":"+kind, routeFocus{}, routes.Route{})
+}
+
+// nounsPickParams are the arguments nouns.pick (and route.open with
+// pick=kinds) take to open a noun's page without the picker.
+func nounsPickParams() []core.ParamSpec {
+	return []core.ParamSpec{
+		{Name: "kind", Type: core.ParamString, Description: "noun kind, or its singular or plural title (empty opens the picker)"},
+		{Name: "view", Type: core.ParamString, Enum: []string{WorkTasksLayoutTable, WorkTasksLayoutTree, routes.ArchivedName},
+			Description: "table or tree: the layout of a noun with a hierarchy; archived: its archived page"},
+	}
+}
+
+// openNamedKindIndex opens <scheme>:<kind> for what the user typed (a kind,
+// or its singular or plural title), in the given layout when the noun has a
+// hierarchy. It is nouns.pick (route.open pick=kinds) with a "kind".
+func (a *App) openNamedKindIndex(s core.State, name, view, scheme string) core.State {
+	kind, ok := a.nounKind(name)
+	if !ok {
+		a.say("no noun %q · g n lists every noun", name)
+		return s
+	}
+	hierarchical := a.schema(kind).EffectiveHierarchy() != nil
+	if (view == WorkTasksLayoutTable || view == WorkTasksLayoutTree) && hierarchical && a.trees != nil {
+		a.trees.layoutOverride[kind] = view
+	}
+	s = a.openKindIndex(s, kind, scheme)
+	if view == WorkTasksLayoutTree && !hierarchical {
+		a.say("%s has no hierarchy to display as a tree: showing its table", kind)
+	}
+	return s
+}
+
+// nounKind resolves what the user typed to a registered noun kind: the kind
+// itself, or its singular or plural title in any case.
+func (a *App) nounKind(name string) (string, bool) {
+	if a.Store == nil {
+		return "", false
+	}
+	schemas := a.Store.Registry().List()
+	for _, schema := range schemas {
+		if schema.Kind == name {
+			return schema.Kind, true
+		}
+	}
+	for _, schema := range schemas {
+		if strings.EqualFold(schema.Kind, name) || strings.EqualFold(schema.Title, name) || strings.EqualFold(schema.Plural, name) {
+			return schema.Kind, true
+		}
+	}
+	return "", false
+}
+
+// indexView is the Index page of a noun around table tableID (a legacy
+// space's or a page table's, such as index:<kind>), with the header
+// "ui.nounIndexRichHeader" asks for.
+func (a *App) indexView(schema data.Schema, tbl *table.Model, id, tableID string) ui.ViewNode {
+	return views.IndexViewWith(schema, tbl, id, a.indexOptions(schema, tbl, tableID))
+}
+
+func (a *App) indexOptions(schema data.Schema, tbl *table.Model, tableID string) views.IndexOptions {
+	if !a.cfg.Settings.Bool(SetNounIndexRichHeader, true) {
+		return views.IndexOptions{}
+	}
+	opts := views.IndexOptions{
+		RichHeader:    true,
+		QuerySummary:  a.zeroFieldSpecs[tableID].FilterSummary(),
+		Preset:        a.nav.activePreset[tableID],
+		CustomColumns: a.customColumns(schema.Kind) != nil,
+		Hierarchical:  a.isIndexTable(tableID) && schema.EffectiveHierarchy() != nil,
+	}
+	if opts.CustomColumns {
+		opts.TotalColumns = len(a.tableKeys(tableID, tbl))
+	}
+	return opts
 }

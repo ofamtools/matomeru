@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.65.0
+
+- Selective undo: undo one change and keep the later ones. Setting `undo.onLater` (`keep` default, `overwrite`, `refuse`): with `keep`, a field (relation, record) a later change wrote again keeps its later value and is recorded on the undo as a `kept` conflict, shown on the status line and in a toast; the rest is taken back. A redo re-applies only what the undo took back. `u` and `ctrl+r` follow the setting, so `u` no longer refuses by default (`refuse` restores the old "cannot undo on this page").
+- `change` is a noun (planned as `history.entry`): every change set, read-only, from the `change` record source (`g n` → Changes; state active, undone, partly undone, redone). Verbs `change.pick`, `change.list`, `change.show`, `change.open`, `change.undo`, `change.undo_to`, `change.redo`, `change.yank` (`number`, `onLater` params).
+- Undo picker `g -`: every change set, this page's own first; `enter` undoes the change alone, `T` undoes back to it, `r` redoes, `o` shows. Setting `undo.pickerStaysOpen` (default on) keeps it open for several undos in a row.
+- CLI `mtm undo --change N [--to] [--on-later keep|overwrite|refuse]`, `mtm redo --change N`, `mtm change list|show N`. MCP `data.undo {changeSet, to, onLater}` and `data.redo {changeSet, onLater}`.
+
+## v1.64.0
+
+- ochazuke v1.27.0. Key aliases: the default keymap ends with `config.DefaultAliases()`: `ctrl+[` = esc, the arrows = h/j/k/l, `ctrl+h` = backspace, `ctrl+i` = tab, `ctrl+m` = enter. An alias row is `{"keys":["K"],"as":"T"}` (optional `widget`) in `bindings.json`; an explicit row for K wins; an `unbind` row on the alias key removes the alias. `mtm binding list` shows alias rows as `= T`, `mtm inspect actions` lists alias keys on the actions their target reaches, and the binding noun has the fields `as` and `widget`. The 53 arrow rows that an alias now resolves identically (same mode, scope, when, command and args as their h/j/k/l row) are dropped; arrow rows that differ (text inputs, history, path picker, search) stay.
+- Outline rows render inline Markdown (bold, italics, code, links; markers hidden); the row being edited shows raw text. Setting `outline.markdown`: `rendered` (default), `raw-on-cursor` (the selected row shows raw text) or `off` (raw everywhere). Italic text is now real italic as well as coloured, and bold text in a dimmed (done) row stays dim (ochazuke v1.27.0 theme).
+
+## v1.63.0
+
+- Record sources: a noun file can name `recordSource`, and the noun's records are read from that registered source (an I/O adapter) instead of the store, through the read cache mounted extensions already used; star, archive, notes, Show and `g n` counts work through the store's shadow records. A mounted extension is the source `ext:BINARY`. `g n` counts sourced nouns from their source (mounted extension nouns showed the store's shadow count before).
+- harness is a noun: `g n` → Harnesses lists every harness of `harness/defaults.json` and `harnesses.json` (disabled and not-installed ones dimmed, the default badged). Verbs `harness.test_launch`, `harness.edit {field, value}`, `harness.set_default`, `harness.duplicate {newId}`, `harness.disable`, `harness.enable`, `harness.launch {project, task, lane}` and `pane.launch {harness}`, declared in `defaults/catalogs/harness.json` and run as mtm CLI commands; each writer keeps `harnesses.json.bak-YYYY-MM-DD` (the first copy of the day). CLI: `mtm harness show ID`, `test-launch ID [--prompt] [--mcp-url]`, `edit ID FIELD [VALUE]`, `set-default ID`, `duplicate ID [NEW]`, `disable ID`, `enable ID`. Record actions expand their declared parameters and `{{configDir}}` in exec templates.
+- The built-in harnesses are data: `harness/defaults.json` (the shape of `harnesses.json`, read by the same parser) replaces the Go literal. `aliasOf` names a second name of another harness (`antigravity` is `aliasOf: "agy"`) in place of the name check.
+
 ## v1.62.0
 
 - `mtm setup` writes the HTTP MCP entry of each harness with the caller's pane: Claude Code `headers` `X-MTM-Pane-ID: ${MTM_PANE_ID:-}` (empty outside a pane), Gemini CLI `headers` `${MTM_PANE_ID}`, Codex `env_http_headers`. Antigravity's `mcp_config.json` has no documented expansion and is unchanged. The daemon reads an empty or unexpanded `X-MTM-Pane-ID` as no pane. Sync adds the header to an existing entry of the shape setup wrote (HTTP, a local daemon `/mcp` URL, nothing else); any other existing entry is replaced only with `--force`.

@@ -187,7 +187,7 @@ func focusBanner(spec FocusCenterSpec) ui.ViewNode {
 	if spec.PriorityCount > 0 {
 		line.write(fmt.Sprintf("   %s %d priority today", FocusPriorityMark, spec.PriorityCount), "accent")
 		if spec.HideNonPriority {
-			line.write(" · other projects hidden in the outline", "muted")
+			line.write(" · other projects hidden", "muted")
 		}
 	}
 	return fixed(ui.ViewNode{

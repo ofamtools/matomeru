@@ -244,8 +244,6 @@ func filesBindings() []core.Binding {
 		bind(n, scope, "y", cmdFilesYank, "yank path"),
 		with(bind(n, scope, "j", cmdFilesRowsMove, "next path"), map[string]any{"direction": "down"}),
 		with(bind(n, scope, "k", cmdFilesRowsMove, "previous path"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "down", cmdFilesRowsMove, "next path"), map[string]any{"direction": "down"})),
-		hidden(with(bind(n, scope, "up", cmdFilesRowsMove, "previous path"), map[string]any{"direction": "up"})),
 		when(with(bind(n, scope, "n", cmdFilesRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
 		when(with(bind(n, scope, "N", cmdFilesRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
 		bind(ModePicker, frecencyPickerID, "s", cmdFrecencySortCycle, "cycle path sort"),

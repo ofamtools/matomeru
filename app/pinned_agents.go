@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
@@ -29,7 +28,7 @@ func (a *App) pinnedAgentChromeEnabled() bool {
 }
 
 func pinnedAgentsCommandSpecs() []core.CommandSpec {
-	paneParam := []core.ParamSpec{{Name: "pane", Type: core.ParamString, Description: "optional pane ID (defaults to focused or active pane)"}}
+	paneParam := []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional pane (defaults to focused or active pane)"}}
 	return []core.CommandSpec{
 		{
 			ID:          CmdPanePin,
@@ -122,7 +121,7 @@ func (a *App) resolvePinTargetPane(s core.State, c core.Command) (*data.Record, 
 	if a.Store == nil {
 		return nil, false
 	}
-	if id := strings.TrimSpace(c.Arg("pane")); id != "" {
+	if id := refArgID(c, "pane", data.KindPane); id != "" {
 		rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id})
 		return rec, err == nil && rec != nil
 	}

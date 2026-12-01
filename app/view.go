@@ -50,6 +50,7 @@ func (a *App) View(s core.State) ui.ViewNode {
 	}
 	prevStatus, prevGen, prevOverlayGen := a.status, a.viewMemo.gen, a.viewMemo.overlayGen
 	root := a.build(s)
+	a.scheduleLiveExports()
 	if a.status == prevStatus && a.viewMemo.gen == prevGen && a.viewMemo.overlayGen == prevOverlayGen {
 		// Save under the post-build key so harmless projection sync (such as
 		// renderProjectWorkspace updating pc.activeSection for the new focus)
@@ -843,7 +844,7 @@ func (a *App) workSpace(s core.State) ui.ViewNode {
 		if id, kind, ok := a.indexTree(s); ok {
 			return a.indexTreeView(id, kind, SpaceWork)
 		}
-		return views.IndexView(a.schema(kind), a.records(workTable, kind), SpaceWork)
+		return a.indexView(a.schema(kind), a.records(workTable, kind), SpaceWork, workTable)
 	}
 	crumbs := []string{a.schema(kind).Plural}
 	for _, h := range a.nav.history[:a.nav.histPos+1] {
@@ -888,7 +889,7 @@ func (a *App) showPage(ref core.Ref, focusID string) ui.ViewNode {
 func (a *App) listSpace(sp spaceDef) ui.ViewNode {
 	schema := a.schema(sp.kind)
 	tbl := a.records(sp.table, sp.kind)
-	index := views.IndexView(schema, tbl, sp.id)
+	index := a.indexView(schema, tbl, sp.id, sp.table)
 	detail := ui.ViewNode{ID: sp.id + ".detail", Kind: ui.KindPanel, Border: true, Title: "No " + strings.ToLower(schema.Title),
 		Children: []ui.ViewNode{text("", "Nothing is selected.", "muted")}}
 	if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {

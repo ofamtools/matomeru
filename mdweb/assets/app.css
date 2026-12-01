@@ -181,6 +181,15 @@ code, pre { font-family: var(--mono); }
 .doc-body blockquote.alert-caution { border-left-color: var(--error); background: var(--error-soft); }
 .alert-title { font: 700 11px/1.2 var(--mono); letter-spacing: .06em; margin-bottom: 6px; }
 
+/* Details disclosures */
+.doc-body details.md-details {
+  margin: 6px 0; padding: 4px 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.doc-body details.md-details > summary { cursor: pointer; padding: 4px 0; }
+.doc-body details.md-details[open] > summary { margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.doc-body details.md-details > :last-child { margin-bottom: 6px; }
+
 /* Tables */
 .table-wrap {
   margin: 16px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px;

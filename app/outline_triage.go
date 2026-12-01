@@ -145,22 +145,23 @@ func findTreeSubtreeWithAncestors(nodes []data.TreeNode, targetID string) (node 
 	return walk(nodes, nil)
 }
 
+// isLiveAgentPane reports whether rec is an agent pane with a running
+// process: by its record and telemetry, and by the attached daemon's sessions.
 func (a *App) isLiveAgentPane(rec data.Record) bool {
+	return a.isAgentPaneRecord(rec) && !a.paneSessionGone(rec.ID)
+}
+
+// isAgentPaneRecord reports whether rec is an active agent pane that its
+// record and telemetry do not say has ended. It asks the daemon nothing.
+func (a *App) isAgentPaneRecord(rec data.Record) bool {
 	if rec.Kind != data.KindPane || rec.ID == "" || rec.IsArchived() {
 		return false
 	}
 	if role := strings.TrimSpace(rec.Text("role")); role != "" && role != data.RoleNormal {
 		return false
 	}
-	status := strings.ToLower(strings.TrimSpace(rec.Text("runStatus")))
-	if status == "dead" || status == "exited" {
+	if a.paneProcessGone(rec) {
 		return false
-	}
-	if pt := a.paneTelemetry(rec.ID); pt != nil {
-		st := strings.ToLower(strings.TrimSpace(pt.State))
-		if st == "dead" || st == "exited" {
-			return false
-		}
 	}
 	hName := strings.ToLower(strings.TrimSpace(rec.Text("harness")))
 	if hName != "" {
@@ -192,9 +193,11 @@ func (a *App) liveAgentPanes() []data.Record {
 	if err != nil {
 		return nil
 	}
+	// One List answers which sessions the daemon holds for every pane.
+	sessions, attached := a.daemonLiveSessions()
 	var out []data.Record
 	for _, p := range res.Items {
-		if a.isLiveAgentPane(p) {
+		if a.isAgentPaneRecord(p) && (!attached || sessions[p.ID]) {
 			out = append(out, p)
 		}
 	}
@@ -315,7 +318,7 @@ func (a *App) outlineTriage(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 
-	target, candidates, errMsg := a.resolveOutlineTriagePane(kind, ancestors, c.Arg("pane"))
+	target, candidates, errMsg := a.resolveOutlineTriagePane(kind, ancestors, refArgID(c, "pane"))
 	if errMsg != "" {
 		a.say("%s", errMsg)
 		a.pushToast(errMsg, toast.Warn)

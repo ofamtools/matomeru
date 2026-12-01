@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"os/exec"
@@ -28,12 +29,17 @@ import (
 // RuntimeController owns live execution runtime state: command runner, daemon
 // client, watcher/live frames, harness discovery, toasts, and reload flag.
 type RuntimeController struct {
-	Runner            *runs.Runner
-	Daemon            *daemon.Client
-	live              liveState
-	harnessMu         sync.RWMutex
-	harnessCfg        harness.FileConfig
-	harnessEntries    []harness.Entry
+	Runner         *runs.Runner
+	Daemon         *daemon.Client
+	live           liveState
+	harnessMu      sync.RWMutex
+	harnessCfg     harness.FileConfig
+	harnessEntries []harness.Entry
+	// harnessInstalled is the installed inventory the entries were merged
+	// from (the built-ins until o-ai discovery answers); harnessGen counts
+	// its changes, for the harness record source's revision.
+	harnessInstalled  []harness.InstalledHarness
+	harnessGen        int64
 	toasts            *toast.Model
 	wantReload        bool
 	uxNoteSessionPath string
@@ -448,6 +454,33 @@ func (a *App) effectiveHookState(paneID string) (string, *daemon.PaneTelemetry, 
 		state = daemon.StateNeedsYou
 	}
 	return state, pt, pending
+}
+
+// effectivePaneRecord is pane p as the owner should see it now: a shallow copy
+// whose runStatus is the live agent state (needs_you while an approval is
+// pending) when the daemon reports one, else p itself.
+func (a *App) effectivePaneRecord(p data.Record) data.Record {
+	state, _, _ := a.effectiveHookState(p.ID)
+	if state == "" || state == p.Text("runStatus") {
+		return p
+	}
+	eff := p
+	eff.Fields = maps.Clone(p.Fields)
+	if eff.Fields == nil {
+		eff.Fields = map[string]any{}
+	}
+	eff.Fields["runStatus"] = state
+	return eff
+}
+
+// paneBusy reports whether a pane's agent is in the middle of something
+// (working or waiting on a person), so a pane at rest sorts ahead of it.
+func paneBusy(p data.Record) bool {
+	switch p.Text("runStatus") {
+	case daemon.StateRunning, daemon.StateNeedsYou, "waiting":
+		return true
+	}
+	return false
 }
 
 func (a *App) decorateRailRow(row *table.Row, pane data.Record) {

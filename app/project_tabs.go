@@ -101,10 +101,32 @@ func (a *App) projectChildPaneViewEnabled() bool {
 func (a *App) topTabsCacheKey() string {
 	rev := a.storeRev()
 	pc := a.projectCtrl()
-	return fmt.Sprintf("%d|%t|%t|%t|%t|%t|%t|%d|%s|%s",
-		rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
+	return fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%t|%d|%s|%s",
+		a.spaceTabSettingsKey(), rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
 		a.featuresPageActive(), a.remindersTopNavTabEnabled(), a.remindersPendingCount(), strings.Join(pc.openTabs, ","), a.viewTabsCacheKey(),
 	)
+}
+
+// spaceInTabStrip reports whether a space has a top tab: a legacy space only
+// with ui.showLegacyPanesWorkPages, any space only while its tab setting is on.
+func (a *App) spaceInTabStrip(sp spaceDef, showLegacy bool) bool {
+	return (!sp.legacy || showLegacy) && a.spaceTabShown(sp)
+}
+
+// spaceTabShown reports whether a space's tab setting (when it names one)
+// leaves its tab in the strip.
+func (a *App) spaceTabShown(sp spaceDef) bool {
+	return sp.tabSetting == "" || a.cfg.Settings.Bool(sp.tabSetting, true)
+}
+
+func (a *App) spaceTabSettingsKey() string {
+	var b strings.Builder
+	for _, sp := range a.spaceDefs() {
+		if sp.tabSetting != "" {
+			fmt.Fprintf(&b, "%s=%t,", sp.tabSetting, a.spaceTabShown(sp))
+		}
+	}
+	return b.String()
 }
 
 func (a *App) buildDynamicProjectTabs(pc *ProjectController) []topTabDef {
@@ -160,7 +182,7 @@ func (a *App) topTabs() []topTabDef {
 		out = append(out, topTabDef{id: SpaceProjects, title: "Projects"})
 	}
 	for _, sp := range a.spaceDefs() {
-		if sp.legacy && !showLegacy {
+		if !a.spaceInTabStrip(sp, showLegacy) {
 			continue
 		}
 		out = append(out, topTabDef{id: sp.id, title: sp.title})
@@ -261,19 +283,19 @@ func projectTabsSpecs() []core.CommandSpec {
 		{
 			ID:          CmdProjectTabOpen,
 			Description: "Open or focus the selected project as a dynamic top-bar Project Tab",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 		{
 			ID:          CmdProjectTabClose,
 			Description: "Close the active dynamic Project Tab and return to 5 Projects",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 		spec(CmdProjectChildPaneClose, "Close the inline child pane view and return to the Project Tab's Panes list"),
 		{
 			ID:          CmdProjectAddNote,
 			Description: "Compose and attach a quick note directly onto the active project",
 			Tags:        []string{"editing"},
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 	}
 }
@@ -451,6 +473,9 @@ func (a *App) sortedProjectsDirEntries() []projectDirEntry {
 
 func (a *App) buildProjectsDirTable() *table.Model {
 	entries := a.sortedProjectsDirEntries()
+	if a.focusHidesProjects() {
+		entries = data.FilterFocusProjects(entries, a.focus.cfg, a.now(), func(e projectDirEntry) string { return e.rec.ID })
+	}
 	recs := make([]data.Record, len(entries))
 	for i, e := range entries {
 		recs[i] = e.rec
@@ -521,6 +546,7 @@ func (a *App) projectsSpace(_ core.State) ui.ViewNode {
 	if tbl.Query != "" {
 		badges = append(badges, ui.Badge{Text: "/" + tbl.Query, Tone: "accent"})
 	}
+	badges = append(badges, a.focusProjectsBadges()...)
 	listNode := ui.ViewNode{
 		ID:       "projects.dir",
 		Kind:     ui.KindPanel,
@@ -656,7 +682,7 @@ func (a *App) projectTabOpen(s core.State, c core.Command) core.StepResult {
 }
 
 func (a *App) projectTabClose(s core.State, c core.Command) core.StepResult {
-	pid := strings.TrimSpace(c.Arg("project"))
+	pid := refArgID(c, "project", data.KindTask)
 	if pid == "" {
 		pid = strings.TrimSpace(c.Arg("id"))
 	}

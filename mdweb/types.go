@@ -73,12 +73,13 @@ type ListItemNode struct {
 
 // BlockNode is a parsed block-level Markdown element.
 type BlockNode struct {
-	Type       string           `json:"type"` // heading, paragraph, hr, blockquote, list, table, code, mermaid, field
+	Type       string           `json:"type"` // heading, paragraph, hr, details, blockquote, list, table, code, mermaid, field
 	Level      int              `json:"level,omitempty"`
 	ID         string           `json:"id,omitempty"`
 	Text       string           `json:"text,omitempty"`
 	Inlines    []InlineNode     `json:"inlines,omitempty"`
 	Alert      string           `json:"alert,omitempty"` // note, tip, important, warning, caution
+	Open       bool             `json:"open,omitempty"`  // details: shown expanded
 	Children   []BlockNode      `json:"children,omitempty"`
 	Ordered    bool             `json:"ordered,omitempty"`
 	Start      int              `json:"start,omitempty"`

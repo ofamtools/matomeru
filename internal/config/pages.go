@@ -32,17 +32,20 @@ const (
 // PageDefinition is the ui.create_page payload shared by every page source.
 // The existing slug is the route of an app page.
 type PageDefinition struct {
-	Pane     string      `json:"pane,omitempty"`
-	Task     string      `json:"task,omitempty"`
-	ID       string      `json:"id,omitempty"`
-	Title    string      `json:"title"`
-	Slug     string      `json:"slug,omitempty"`
-	PageKind string      `json:"pageKind,omitempty"`
-	Pinned   bool        `json:"pinned,omitempty"`
-	BaseDir  string      `json:"baseDir,omitempty"`
-	Cwd      string      `json:"cwd,omitempty"`
-	Routes   []PageRoute `json:"routes,omitempty"`
-	Root     ui.ViewNode `json:"root"`
+	Pane     string `json:"pane,omitempty"`
+	Task     string `json:"task,omitempty"`
+	ID       string `json:"id,omitempty"`
+	Title    string `json:"title"`
+	Slug     string `json:"slug,omitempty"`
+	PageKind string `json:"pageKind,omitempty"`
+	Pinned   bool   `json:"pinned,omitempty"`
+	BaseDir  string `json:"baseDir,omitempty"`
+	Cwd      string `json:"cwd,omitempty"`
+	// TabSetting names a boolean setting; when it is off the page is left
+	// out of the top tab strip (it still opens by verb, key and palette).
+	TabSetting string      `json:"tabSetting,omitempty"`
+	Routes     []PageRoute `json:"routes,omitempty"`
+	Root       ui.ViewNode `json:"root"`
 }
 
 // PageRoute is one route of a template page: a pattern whose {name}
@@ -75,6 +78,7 @@ func PageFromRecord(record data.Record) (PageDefinition, error) {
 	page := PageDefinition{
 		ID: record.ID, Title: record.Text("title"), Slug: record.Text("slug"),
 		PageKind: record.Text("pageKind"), Pinned: record.Bool("pinned"), BaseDir: record.Text("baseDir"),
+		TabSetting: record.Text("tabSetting"),
 	}
 	if ref, ok := record.RefField("pane"); ok {
 		page.Pane = ref.ID
@@ -294,6 +298,9 @@ func ValidatePageNode(root ui.ViewNode) error {
 		} else if bound {
 			tables[n.ID] = true
 		}
+		if _, _, err := BoundPageTree(n); err != nil {
+			return fmt.Errorf("%s.props: %w", path, err)
+		}
 		panel, err := BoundPagePanel(n)
 		if err != nil {
 			return fmt.Errorf("%s.props: %w", path, err)
@@ -332,6 +339,8 @@ func (p PageDefinition) PropWarnings() []string {
 		case n.Kind == ui.KindTable && n.Props["noun"] != nil:
 			keys = []string{"noun", "columns", "query", "layout", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
+		case n.Kind == ui.KindTree && n.Props["noun"] != nil:
+			keys = slices.Clone(PageTreePropKeys)
 		case n.Kind == ui.KindPanel && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
 			keys = []string{"summaryOf", "selectionOf"}
 		}

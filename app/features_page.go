@@ -227,7 +227,7 @@ func (a *App) featuresNounNavItem(kind string, liveByKind map[string]data.Schema
 	case status == NounStatusPlanned:
 		badge, tone = "planned", "warning"
 	case a.isExternalKind(kind):
-		badge, tone = "ext", "info"
+		badge, tone = a.recordSourceLabel(kind), "info"
 	}
 	itemKey := featureNounKey(kind).String()
 	return views.FeaturesNavItem{
@@ -420,8 +420,8 @@ func (a *App) featuresNounDetailBadges(kind string, isLive bool, implCount, plan
 		badges = append(badges, ui.Badge{Text: "planned", Tone: "warning"})
 	default:
 		badges = append(badges, ui.Badge{Text: "live schema", Tone: "success"})
-		if a.isExternalKind(kind) {
-			badges = append(badges, ui.Badge{Text: "extension", Tone: "info"})
+		if label := a.recordSourceLabel(kind); label != "" {
+			badges = append(badges, ui.Badge{Text: label, Tone: "info"})
 		}
 		badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d records", a.schemaCount(kind)), Tone: "muted"})
 	}

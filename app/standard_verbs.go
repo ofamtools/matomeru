@@ -73,8 +73,11 @@ func standardVerbSpecs() []core.CommandSpec {
 		},
 		{
 			ID:          CmdStandardToggle,
-			Description: "Toggle the targeted or focused view layout or panel option",
-			Params:      []core.ParamSpec{targetParam},
+			Description: "Toggle the targeted or focused view layout or panel option, or the boolean setting a row names",
+			Params: []core.ParamSpec{
+				targetParam,
+				{Name: standardArgSetting, Type: core.ParamString, Enum: booleanSettingNames(), Description: "Optional boolean setting to flip and save instead of a view option"},
+			},
 		},
 	}
 }
@@ -415,6 +418,9 @@ func (a *App) foldExplicitDynamicTarget(ctx standardVerbContext) (core.StepResul
 }
 
 func (a *App) standardToggle(s core.State, c core.Command) core.StepResult {
+	if name := c.Arg(standardArgSetting); name != "" {
+		return a.toggleNamedSetting(s, name)
+	}
 	ctx := a.buildStandardVerbContext(s, c)
 	if res, ok := a.dispatchStandardVerb(standardVerbs.toggle, ctx); ok {
 		return res

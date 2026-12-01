@@ -38,12 +38,8 @@ func pageModeBindings() []core.Binding {
 		// Pane-locked canvas interaction & scrolling (zero g-prefixed keys).
 		bind(ModePage, all, "j", "motion.down", "next row / scroll down"),
 		bind(ModePage, all, "k", "motion.up", "prev row / scroll up"),
-		hidden(bind(ModePage, all, "down", "motion.down", "next row / scroll down")),
-		hidden(bind(ModePage, all, "up", "motion.up", "prev row / scroll up")),
 		when(bind(ModePage, all, "l", CmdCanvasLinkNext, "next link"), "facts.hasLinks"),
 		when(bind(ModePage, all, "h", CmdCanvasLinkPrev, "prev link"), "facts.hasLinks"),
-		hidden(when(bind(ModePage, all, "right", CmdCanvasLinkNext, "next link"), "facts.hasLinks")),
-		hidden(when(bind(ModePage, all, "left", CmdCanvasLinkPrev, "prev link"), "facts.hasLinks")),
 		bind(ModePage, all, "]", CmdCanvasHeadingNext, "next heading"),
 		bind(ModePage, all, "[", CmdCanvasHeadingPrev, "prev heading"),
 		bind(ModePage, all, "H", CmdCanvasHeadingPick, "headings"),

@@ -139,6 +139,13 @@
       "row":    {"titleFields": ["title", "content"], "metaFields": ["clipKind", "authorKind", "fromPane"]},
       "card":   {"titleFields": ["title", "content"], "subtitleFields": ["content"], "metaFields": ["clipKind", "authorKind", "fromPane", "project"]},
       "detail": {"titleFields": ["title", "content"], "subtitleFields": ["content"], "metaFields": ["clipKind", "authorKind", "fromPane", "project", "copiedAt"]}
+    }},
+    {"kind": "tag", "forms": {
+      "chip":   {"icon": "#", "titleFields": ["name"], "toneField": "tone", "maxLen": 24},
+      "inline": {"icon": "#", "titleFields": ["name"], "toneField": "tone", "maxLen": 32},
+      "row":    {"titleFields": ["name"], "subtitleFields": ["description"]},
+      "card":   {"titleFields": ["name"], "subtitleFields": ["description"]},
+      "detail": {"titleFields": ["name"], "subtitleFields": ["description"], "metaFields": ["tone"]}
     }}
   ]
 }

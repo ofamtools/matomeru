@@ -58,6 +58,7 @@ func CommandSpecs() []core.CommandSpec {
 	base = append(base, remindersCommandSpecs()...)
 	base = append(base, outlineScopeCommandSpecs()...)
 	base = append(base, customActionsSpecs()...)
+	base = append(base, tagSpecs()...)
 	base = append(base, scopeModeCommandSpecs()...)
 	base = append(base, jobsSpecs()...)
 	base = append(base, taskLineageSpecs()...)
@@ -88,6 +89,7 @@ func CommandSpecs() []core.CommandSpec {
 	base = append(base, clipboardExchangeSpecs()...)
 	base = append(base, repoSyncSpecs()...)
 	base = append(base, zeroFieldSpecs()...)
+	base = append(base, tableColumnsSpecs()...)
 	base = append(base, pickerPickerSpecs()...)
 	base = append(base, projectCycleSpecs()...)
 	base = append(base, contentHintsSpecs()...)
@@ -170,7 +172,7 @@ func CommandSpecs() []core.CommandSpec {
 		{
 			ID:          CmdOutlineTriage,
 			Description: "Send the focused outline subtree to an agent pane for read-only triage into a ui.page proposal",
-			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamString, Description: "Optional target agent pane ID or title"}},
+			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "Optional target agent pane (record, ID or title)"}},
 			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask, data.KindLane}},
 		},
 		spec(CmdRecentsPick, "Pick from recently updated records across all nouns"),
@@ -198,12 +200,13 @@ func CommandSpecs() []core.CommandSpec {
 		spec(CmdArchivedToggle, "Show or hide archived records"),
 		spec(CmdNewHere, "Create a record for the current space or section", "editing"),
 		recordSpec(CmdAssign, "Move the focused record to a task (a task: under another task, or to the root)", nil, "", "editing"),
-		spec(CmdNounsPick, "Browse any noun: pick one and its index page opens (route.open with pick=kinds)"),
-		{ID: CmdRouteOpen, Description: "Open a record at a route: its kind's default route, a named route, or a jump-to picker of every route", Params: []core.ParamSpec{
+		{ID: CmdNounsPick, Description: "Browse any noun: pick one and its index page opens (route.open with pick=kinds), or name its kind to open it directly",
+			Params: nounsPickParams()},
+		{ID: CmdRouteOpen, Description: "Open a record at a route: its kind's default route, a named route, or a jump-to picker of every route", Params: append([]core.ParamSpec{
 			{Name: "ref", Type: core.ParamString, Description: "record as kind:id or mtm://kind/id (defaults to the focused record)"},
 			{Name: "route", Type: core.ParamString, Description: "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show)"},
 			{Name: "pick", Type: core.ParamString, Enum: []string{routePickRoutes, routePickKinds}, Description: "routes: pick any route for the record; kinds: pick a noun to browse"},
-		}},
+		}, nounsPickParams()...)},
 		{ID: CmdFilterFieldPick, Description: "Pick the field the filter matches, from every field of the rows",
 			Params: []core.ParamSpec{{Name: "table", Type: core.ParamString, Description: "target table ID (defaults to focused or active page list)"}}},
 		{ID: CmdSortFieldPick, Description: "Pick the field to sort by, from every field of the rows",
@@ -407,7 +410,7 @@ func CommandSpecs() []core.CommandSpec {
 		{
 			ID:          CmdTaskQueueDispatch,
 			Description: "Dispatch queued agent tasks for the focused project/subtree (or all queued tasks) to an agent pane",
-			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamString, Description: "Optional target agent pane ID or title"}},
+			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "Optional target agent pane (record, ID or title)"}},
 			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask}},
 		},
 		spec(tree.CmdFoldToggle, "Fold or unfold the focused tree subtree"),
@@ -425,7 +428,7 @@ func CommandSpecs() []core.CommandSpec {
 		spec(tree.CmdHoistOut, "Zoom out one level from the hoisted subtree"),
 		spec(tree.CmdHoistClear, "Clear all hoisting and return to the full tree"),
 		spec(CmdWorkLayoutToggle, "Toggle a noun index (2 Work, index:<kind>) between tree and table layout for hierarchical nouns"),
-	}...), append(append(append(append(append(append(append(append(append(append(append(append(sessionRecorderSpecs(), uxNotesSpecs()...), pageModeSpecs()...), fdSearchSpecs()...), paneSearchSpecs()...), projectHomeSpecs()...), projectTabsSpecs()...), featuresPageSpecs()...), composerContextSpecs()...), insertPickerSpecs()...), clipboardAttachSpecs()...), projectPortalSpecs()...), append(append(append(append(noteDeckSpecs(), laneBarSpecs()...), bindingsKeyboardSpecs()...), outlineSuggestSpecs()...), outlineViewCommandSpecs()...)...)...)
+	}...), append(append(append(append(append(append(append(append(append(append(append(append(sessionRecorderSpecs(), uxNotesSpecs()...), pageModeSpecs()...), fdSearchSpecs()...), paneSearchSpecs()...), projectHomeSpecs()...), projectTabsSpecs()...), featuresPageSpecs()...), composerContextSpecs()...), insertPickerSpecs()...), clipboardAttachSpecs()...), projectPortalSpecs()...), append(append(append(append(append(noteDeckSpecs(), changeSpecs()...), laneBarSpecs()...), bindingsKeyboardSpecs()...), outlineSuggestSpecs()...), outlineViewCommandSpecs()...)...)...)
 }
 
 // readerSpecs are the Markdown widget's own commands. They only make sense

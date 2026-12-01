@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -74,6 +75,17 @@ func TestNounCLILifecycle(t *testing.T) {
 	}
 	c.ok("note", "relate", note.ID, "about", "task:"+t1.ID)
 	c.ok("note", "unrelate", note.ID, "about", "task:"+t1.ID)
+
+	// Any noun takes tags: several at once, as slugs; untag removes them.
+	type tagged struct {
+		Tags []string `json:"tags"`
+	}
+	if got := decode[tagged](t, c.ok("note", "tag", note.ID, "UX, p0", "#Needs Review")); !slices.Equal(got.Tags, []string{"ux", "p0", "needs-review"}) {
+		t.Fatalf("note tag = %v", got.Tags)
+	}
+	if got := decode[tagged](t, c.ok("note", "untag", note.ID, "p0", "needs-review")); !slices.Equal(got.Tags, []string{"ux"}) {
+		t.Fatalf("note untag = %v", got.Tags)
+	}
 
 	// Document with body and no path defaults to managed file.
 	docCLI := cli{t: t, db: db, stdin: "# Architecture\n"}

@@ -1,6 +1,7 @@
 package mcpui
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -86,7 +87,12 @@ func (b *Toolbox) callRefiner(ctx context.Context, actor core.Actor, name string
 		if err := decodeArgs(raw, &req); err != nil {
 			return nil, err
 		}
-		return data.ProposeRefinement(store, req.Input(), settings.AutoAccept, actor, settings.FoldOriginals)
+		lineage, err := agentcfg.LoadLineageSettings(dir)
+		if err != nil {
+			return nil, fmt.Errorf("lineage settings: %w", err)
+		}
+		pane := cmp.Or(strings.TrimSpace(req.Pane), getenv(EnvPaneID))
+		return data.ProposeRefinementWith(store, req.Input(), settings.AutoAccept, actor, lineage.Options(settings.FoldOriginals, pane))
 	}
 	var args refinerTaskArgs
 	if err := decodeArgs(raw, &args); err != nil {

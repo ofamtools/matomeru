@@ -137,6 +137,8 @@ const (
 	SetConfirmQuit                     = "confirm.quit"
 	SetConfirmDaemonReset              = "confirm.daemonReset"
 	SetTablePresets                    = "table.presets"
+	SetTableColumns                    = "table.columns"
+	SetNounIndexRichHeader             = "ui.nounIndexRichHeader"
 	SetWorkTasksLayout                 = "work.tasksLayout"
 	SetWorkHierarchyLayout             = "work.hierarchyLayout"
 	SetRowSemanticStyling              = "ui.rowSemanticStyling"
@@ -170,6 +172,7 @@ const (
 	SetWrapOutline                     = "ui.wrapOutline"
 	SetOutlineEnterNewline             = "outline.enterNewline"
 	SetOutlineStartCollapsed           = "outline.startCollapsed"
+	SetOutlineMarkdown                 = "outline.markdown"
 	SetCardBorderStyle                 = "ui.cardBorderStyle"
 	SetRailEnterMode                   = "panes.railEnterMode"
 	SetSideTermSplit                   = "panes.sideTermSplit"
@@ -234,6 +237,10 @@ const (
 	DetachFocusRail                    = "rail"
 	DetachFocusStay                    = "stay"
 	SetActionLogEnabled                = "ui.actionLogEnabled"
+	SetActionLogDispatchFields         = "actionLog.dispatchFields"
+	SetActionLogPage                   = "ui.actionLogPage"
+	SetPageExportLive                  = "page.exportLive"
+	SetPageExportDebounceMs            = "page.exportDebounceMs"
 	SetProjectPortalOnP                = "project.portalOnP"
 	SetPagedNoteComposer               = "ui.pagedNoteComposer"
 	SetLivePointerChips                = "ui.livePointerChips"
@@ -263,6 +270,8 @@ const (
 	SetBuiltinCustomActions            = "ui.builtinCustomActions"
 	SetRepoAutoHarvestPanes            = "repo.autoHarvestPanes"
 	SetRichAddToQueue                  = "ui.richAddToQueue"
+	SetPaletteRunRow                   = "ui.palette.runRow"
+	SetRefPickerFromHere               = "ui.refPicker.fromHere"
 	SetTOCStyle                        = "panes.tocStyle"
 	SetSearchHighlight                 = "ui.searchHighlight"
 	SetOutlineAutoSuggest              = "outline.autoSuggest"
@@ -286,6 +295,8 @@ const (
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
 	SetContextualUndo                  = "ui.contextualUndo"
+	SetUndoOnLater                     = "undo.onLater"
+	SetUndoPickerStaysOpen             = "undo.pickerStaysOpen"
 	SetScopeModeChrome                 = "ui.scopeModeChrome"
 	SetScopeModeDefault                = "ui.scopeModeDefault"
 	HintsActionCopy                    = "copy"
@@ -395,6 +406,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetWrapInputs, true, "wrap long text in form inputs so overflow stays visible"),
 		flag(SetWrapOutline, true, "wrap long titles and multiline items in trees and outline"),
 		flag(SetOutlineEnterNewline, true, "pressing enter in inline outline edit commits the row and starts a new sibling below"),
+		enum(SetOutlineMarkdown, OutlineMarkdownRendered, "how outline rows show inline Markdown (rendered, raw-on-cursor, off); the row being edited is always raw", OutlineMarkdownRendered, OutlineMarkdownRawOnCursor, OutlineMarkdownOff),
 		flag(SetOutlineStartCollapsed, true, "Start outlines and hierarchical trees collapsed to reduce visual noise"),
 		enum(SetCardBorderStyle, ui.CardBorderSubtle, "how cards are framed (subtle, rounded, minimal, none)", ui.CardBorderSubtle, ui.CardBorderRounded, ui.CardBorderMinimal, ui.CardBorderNone),
 		enum(SetRailEnterMode, RailEnterModeLive, "what enter on a pane in the left rail does (live enters terminal, toc focuses pages)", RailEnterModeLive, RailEnterModeTOC),
@@ -451,10 +463,15 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetTopChromeRedesign, true, "clean top chrome: unnumbered page tabs, system stats + context/mode separator bar, hints above bottom-left bar"),
 		flag(SetHintsNounFirst, true, "sort footer key hints with focused noun/component actions first and shared global actions last"),
 		enum(SetDetachFocusTarget, DetachFocusLeft, "where focus moves on terminal detach (ctrl+a d): one component left (TOC), pane rail, or stay", DetachFocusLeft, DetachFocusRail, DetachFocusStay),
+		flag(SetNounIndexRichHeader, true, "Index headers show a badge for every active view control (filter, sort, group, columns, preset) and a hint for each of their keys"),
 		flag(SetFlagsOnLeft, true, "place unread/star/snooze/archive flag marks on the left edge of tables beside focus"),
 		enum(SetColorByRecency, views.RecencyCell, "color records by recency bucket (today/this week/last week/older): cell, row, or off", views.RecencyCell, views.RecencyRow, views.RecencyOff),
 		flag(SetStickyTreeBreadcrumbs, true, "pin scrolled-off ancestor breadcrumb lines at the top of deep tree views"),
 		flag(SetActionLogEnabled, true, "record executed actions, target, and context in the generic action log"),
+		flag(SetPageExportLive, true, "rewrite a page's Markdown file for mtm web as the page changes, once web.open has exported it (off: only when web.open runs)"),
+		{Name: SetPageExportDebounceMs, Type: core.ParamInt, Default: 500, Description: "milliseconds a live page export waits after a change before rewriting the file"},
+		flag(SetActionLogPage, false, "show the Action Log page (one folded entry per action that ran) as a top tab; off by default so the number keys keep their tabs (g ; opens it either way)"),
+		flag(SetActionLogDispatchFields, true, "action log entries also keep the mode, modal, arguments, count, targets, actor, change sets and context chain the dispatch already held (off: key, verb, page, target and outcome only)"),
 		flag(SetFeaturesItemization, true, "show itemized schema props and page views and enable suggestions for them in Features"),
 		flag(SetFeaturesCaptureDocked, false, "restore the legacy docked bottom Quick Capture outline on the Features page instead of the inline Raw Captured Thoughts note box"),
 		flag(SetProjectPortalOnP, true, "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"),
@@ -473,7 +490,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetProjectNavShowNewItems, true, "the Project left nav auto-expands and lists new (unread) items; off keeps only the unread count badges"),
 		flag(SetShowTitleAttachmentChips, true, "Show page headers lift @/path attachments out of a long title onto their own chip line"),
 		flag(SetPanesKeepCompletedLaneBars, true, "keep the bars of a pane's finished lanes stacked above its site until dismissed (needs panes.laneProgressBar)"),
-		flag(SetFocusHideNonPriority, true, "while today has priority projects (g Z), the task outline hides every other top-level project; the capture bucket stays"),
+		flag(SetFocusHideNonPriority, true, "while today has priority projects (g Z), every project list (Tasks outline, Projects page, Panes rail, cross-project tables, Queue) hides the other projects; the capture bucket and records with no project stay (g * toggles)"),
 		flag(SetFocusEnforceLocks, true, "refuse to open a project locked by a Pomodoro, a scheduled focus window or a time-budget cooldown (off: locks are shown but not enforced)"),
 		flag(SetFocusChromeCountdown, true, "show a short Pomodoro countdown chip in the chrome while a Pomodoro runs"),
 		flag(SetDeclarativePresentations, true, "draw references from each noun's declared presentation forms (chip, inline, row, card, detail; presentations.json) instead of raw kind:id text"),
@@ -485,6 +502,8 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetProjectNavCompact, true, "use a less dense Project Portal left nav: hide zero-count badges, cap auto-expanded unread previews, and add group spacing"),
 		flag(SetRepoAutoHarvestPanes, true, "automatically register git repositories discovered from pane working directories"),
 		flag(SetRichAddToQueue, true, "open the named-queue picker (Add / Add & Start / Add with Preset) when adding a task to the queue (off: instant enqueue to default queue)"),
+		flag(SetPaletteRunRow, true, "show a Run row under the command palette's arguments: enter on a field picks or edits it, enter on Run runs the command (off: no Run row; ctrl+s or ctrl+enter runs)"),
+		flag(SetRefPickerFromHere, true, "list the focused record, the selection and the focused record's refs first in record pickers, badged \"from here\" (off: one flat list)"),
 		enum(SetTOCStyle, views.TOCStyleAuto, "pane Pages TOC style: auto (follows panes.compactTOC), compact (1-line rows), tight (compact bordered cards), or spacious (full bordered cards)", views.TOCStyleAuto, views.TOCStyleCompact, views.TOCStyleTight, views.TOCStyleSpacious),
 		flag(SetSearchHighlight, true, "highlight matching spans inline during non-destructive in-page search (\\)"),
 		flag(SetOutlineAutoSuggest, true, "suggest existing outline items while typing new items (re-anchors clean-slate top-level items to existing projects)"),
@@ -509,6 +528,8 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetFinalViewDimAncestors, true, "dim non-matching ancestor rows kept as hierarchy scaffolding in hide-final and only-final views"),
 		flag(SetOpenShowInTab, true, "open full-page Show views in a new closable top-chrome tab (q closes back to previous page; off reuses 2 Work)"),
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
+		enum(SetUndoOnLater, data.UndoOnLaterKeep, "what undo (u, the g - picker, mtm undo --change, data.undo) does with a field a later change also wrote: keep the later value and report it, overwrite it, or refuse the undo", data.UndoOnLaterValues()...),
+		flag(SetUndoPickerStaysOpen, true, "keep the undo picker (g -) open after an undo or redo so several changes can be taken back in a row (off: close it after one)"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
 		queueAgentChipSetting(),

@@ -114,6 +114,10 @@ type telemetryStore struct {
 	// onDone receives edge-triggered agent.done and agent.needs_input events;
 	// called without ts.mu held.
 	onDone func(AgentDoneEvent)
+	// onState receives the id of a pane whose effective state (hook state, or
+	// needs_you while an approval is pending) may have moved; called without
+	// ts.mu held.
+	onState func(paneID string)
 	// transcripts remembers the mtime+size of each pane's transcript at its
 	// last checklist read, so an unchanged file is never read again.
 	transcripts map[string]transcriptStamp
@@ -158,6 +162,7 @@ func (ts *telemetryStore) recordEvent(ev HookEvent, now time.Time) {
 	ts.mu.Unlock()
 	ts.refreshTranscriptChecklist(ev.PaneID)
 	ts.refreshTranscriptUsage(ev.PaneID, now)
+	ts.stateChanged(ev.PaneID)
 	if done != nil && onDone != nil {
 		onDone(*done)
 	}
@@ -271,6 +276,7 @@ func (ts *telemetryStore) waitApproval(ctx context.Context, ev HookEvent, timeou
 	edge := ts.markApprovalPaneLocked(ev, now)
 	onDone := ts.onDone
 	ts.mu.Unlock()
+	ts.stateChanged(ev.PaneID)
 	if edge != nil && onDone != nil {
 		onDone(*edge)
 	}
@@ -319,9 +325,10 @@ func (ts *telemetryStore) markApprovalPaneLocked(ev HookEvent, now time.Time) *A
 
 func (ts *telemetryStore) removePending(reqID, paneID string) {
 	ts.mu.Lock()
-	defer ts.mu.Unlock()
 	delete(ts.pending, reqID)
 	ts.refreshPaneAfterApprovalLocked(paneID, "")
+	ts.mu.Unlock()
+	ts.stateChanged(paneID)
 }
 
 func (ts *telemetryStore) hasPendingForPaneLocked(paneID string) bool {
@@ -372,6 +379,7 @@ func (ts *telemetryStore) resolveApproval(requestID, decision, reason string) er
 	delete(ts.pending, requestID)
 	ts.refreshPaneAfterApprovalLocked(entry.info.PaneID, decision)
 	ts.mu.Unlock()
+	ts.stateChanged(entry.info.PaneID)
 
 	select {
 	case entry.ch <- approvalResult{Decision: decision, Reason: reason}:

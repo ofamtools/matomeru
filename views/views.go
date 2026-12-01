@@ -279,6 +279,30 @@ func TableFromRecords(schema data.Schema, recs []data.Record) *table.Model {
 // sorts and groups on any of them. The AnyField cell holds the text of every
 // field, for a filter over all of them.
 func TableFromRecordsWith(schema data.Schema, recs []data.Record, opts StyleOptions) *table.Model {
+	return TableFromRecordsColumns(schema, recs, nil, opts)
+}
+
+// FieldTitle is the column title of a field of schema: the status column's
+// own title, else the label of the field name.
+func FieldTitle(schema data.Schema, name string) string { return fieldTitle(schema, name) }
+
+// ColumnFor is the table column of one key of schema: its title, and
+// right-aligned when the field is a number.
+func ColumnFor(schema data.Schema, name string) table.Column {
+	col := table.Column{Key: name, Title: fieldTitle(schema, name)}
+	if f, ok := schema.Field(name); ok && (f.Type == core.ParamInt || f.Type == core.ParamFloat) {
+		col.Align = "right"
+	}
+	if name == FlagsField {
+		col.Width = 5
+	}
+	return col
+}
+
+// DefaultColumns are the columns a table of schema shows when nothing names
+// them: the schema's defaultColumns, else every field, else the ID; and the
+// flags column at the right end when flags are not drawn on the left.
+func DefaultColumns(schema data.Schema, opts StyleOptions) []table.Column {
 	names := schema.DefaultColumns
 	if len(names) == 0 {
 		for _, f := range schema.Fields {
@@ -290,71 +314,37 @@ func TableFromRecordsWith(schema data.Schema, recs []data.Record, opts StyleOpti
 	}
 	cols := make([]table.Column, len(names))
 	for i, name := range names {
-		cols[i] = table.Column{Key: name, Title: fieldTitle(schema, name)}
-		if f, ok := schema.Field(name); ok && (f.Type == core.ParamInt || f.Type == core.ParamFloat) {
-			cols[i].Align = "right"
-		}
+		cols[i] = ColumnFor(schema, name)
 	}
 	if !opts.FlagsOnLeft {
 		// Legacy opt-out: flags column at the right end.
-		cols = append(cols, table.Column{Key: FlagsField, Title: "Flags", Width: 5})
+		cols = append(cols, ColumnFor(schema, FlagsField))
+	}
+	return cols
+}
+
+// TableFromRecordsColumns is TableFromRecordsWith showing the named columns
+// in the given order (any key a row carries: a field, a universal column, a
+// timestamp, id, kind, flags). No names means DefaultColumns.
+func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []string, opts StyleOptions) *table.Model {
+	cols := DefaultColumns(schema, opts)
+	if len(names) > 0 {
+		cols = make([]table.Column, len(names))
+		for i, name := range names {
+			cols[i] = ColumnFor(schema, name)
+		}
 	}
 	now := time.Now()
 	rows := make([]table.Row, len(recs))
 	for i, rec := range recs {
 		ref := rec.Ref()
-		cells := map[string]any{
-			"id": rec.ID, "kind": rec.Kind,
-			"createdAt": rec.CreatedAt.Format(timeLayout), "updatedAt": rec.UpdatedAt.Format(timeLayout),
-			data.ColArchiveStatus: rec.ArchiveStatus, data.ColStarStatus: rec.StarStatus,
-			data.ColSnoozedUntil: "",
-		}
-		if rec.SnoozedUntil != nil {
-			cells[data.ColSnoozedUntil] = rec.SnoozedUntil.Local().Format(timeLayout)
-		}
-		all := []string{rec.ID}
-		merged := rec.MergedFields()
-		for _, name := range slices.Sorted(maps.Keys(merged)) {
-			cells[name] = cell(merged[name])
-			all = append(all, data.Text(merged[name]))
-		}
-		cells[AnyField] = strings.Join(all, "\n")
+		cells := recordCells(rec)
 		st := ResolveRecordStyle(schema, rec, opts)
-		var flags []string
-		for _, f := range []struct {
-			on   bool
-			mark string
-		}{{st.Unread, "●"}, {st.Starred, "★"}, {rec.IsSnoozed(now), "z"}, {st.Archived, "▣"}} {
-			if f.on {
-				flags = append(flags, f.mark)
-			}
-		}
-		flagText := strings.Join(flags, "")
+		flagText := flagMarks(st, rec, now)
 		cells[FlagsField] = flagText
-		cellIcons := st.CellIcons
-		iconTones := st.IconTones
-		if opts.FlagsOnLeft && flagText != "" && len(cols) > 0 {
-			firstKey := cols[0].Key
-			cellIcons = maps.Clone(cellIcons)
-			if cellIcons == nil {
-				cellIcons = map[string]string{}
-			}
-			iconTones = maps.Clone(iconTones)
-			if iconTones == nil {
-				iconTones = map[string]string{}
-			}
-			if cur := cellIcons[firstKey]; cur != "" {
-				cellIcons[firstKey] = flagText + " " + cur
-			} else {
-				cellIcons[firstKey] = flagText
-			}
-			if iconTones[firstKey] == "" {
-				if st.Unread || st.Starred {
-					iconTones[firstKey] = "warning"
-				} else {
-					iconTones[firstKey] = "muted"
-				}
-			}
+		cellIcons, iconTones := st.CellIcons, st.IconTones
+		if opts.FlagsOnLeft && flagText != "" {
+			cellIcons, iconTones = leftFlagIcons(st, cols[0].Key, flagText)
 		}
 		rows[i] = table.Row{
 			ID: data.RefText(ref), Ref: &ref, Scope: rec.Kind, Cells: cells,
@@ -369,65 +359,65 @@ func TableFromRecordsWith(schema data.Schema, recs []data.Record, opts StyleOpti
 	return table.New(cols, rows)
 }
 
-// IndexView renders the Index page of a schema around its table. The table
-// node is id+".table"; when focused, the context chain is the focused row's
-// record (its kind and Ref), then the index, then the app.
-func IndexView(schema data.Schema, tbl *table.Model, id string) ui.ViewNode {
-	node := tbl.View(id + ".table")
-	if node.Facts == nil {
-		node.Facts = map[string]any{}
+// recordCells are the cells of a record's row: every field, the universal
+// columns and timestamps, id and kind, and the AnyField text of all of them.
+func recordCells(rec data.Record) map[string]any {
+	cells := map[string]any{
+		"id": rec.ID, "kind": rec.Kind,
+		"createdAt": rec.CreatedAt.Format(timeLayout), "updatedAt": rec.UpdatedAt.Format(timeLayout),
+		data.ColArchiveStatus: rec.ArchiveStatus, data.ColStarStatus: rec.StarStatus,
+		data.ColSnoozedUntil: "",
 	}
-	node.Facts["hasFilter"] = tbl.Query != ""
-	if node.Scope == "" {
-		// No row is focused (an empty list): the context is the type alone.
-		node.Scope, node.Ref = schema.Kind, &core.Ref{Kind: schema.Kind}
+	if rec.SnoozedUntil != nil {
+		cells[data.ColSnoozedUntil] = rec.SnoozedUntil.Local().Format(timeLayout)
 	}
-	shown := len(tbl.Filtered())
-	count := fmt.Sprintf("%d", shown)
-	if shown != len(tbl.Rows) {
-		count = fmt.Sprintf("%d of %d", shown, len(tbl.Rows))
+	all := []string{rec.ID}
+	merged := rec.MergedFields()
+	for _, name := range slices.Sorted(maps.Keys(merged)) {
+		cells[name] = cell(merged[name])
+		all = append(all, data.Text(merged[name]))
 	}
-	badges := []ui.Badge{{Text: count}}
-	if tbl.Query != "" {
-		mode := tbl.MatchMode
-		if mode == "" {
-			mode = table.MatchSubstring
+	cells[AnyField] = strings.Join(all, "\n")
+	return cells
+}
+
+// flagMarks is the text of a record's flags cell: unread, star, snooze, archive.
+func flagMarks(st RecordStyle, rec data.Record, now time.Time) string {
+	var flags []string
+	for _, f := range []struct {
+		on   bool
+		mark string
+	}{{st.Unread, "●"}, {st.Starred, "★"}, {rec.IsSnoozed(now), "z"}, {st.Archived, "▣"}} {
+		if f.on {
+			flags = append(flags, f.mark)
 		}
-		filter := "/" + tbl.Query
-		if tbl.FilterField != "" && tbl.FilterField != AnyField {
-			filter = tbl.FilterField + " " + filter
+	}
+	return strings.Join(flags, "")
+}
+
+// leftFlagIcons are a row's cell icons and tones with its flag marks put in
+// front of the first column's icon.
+func leftFlagIcons(st RecordStyle, firstKey, flagText string) (map[string]string, map[string]string) {
+	cellIcons := maps.Clone(st.CellIcons)
+	if cellIcons == nil {
+		cellIcons = map[string]string{}
+	}
+	iconTones := maps.Clone(st.IconTones)
+	if iconTones == nil {
+		iconTones = map[string]string{}
+	}
+	if cur := cellIcons[firstKey]; cur != "" {
+		cellIcons[firstKey] = flagText + " " + cur
+	} else {
+		cellIcons[firstKey] = flagText
+	}
+	if iconTones[firstKey] == "" {
+		iconTones[firstKey] = "muted"
+		if st.Unread || st.Starred {
+			iconTones[firstKey] = "warning"
 		}
-		badges = append(badges, ui.Badge{Text: filter + " (" + string(mode) + ")", Tone: "accent"})
 	}
-	if tbl.FilterErr != "" {
-		badges = append(badges, ui.Badge{Text: "invalid regex, matching as text", Tone: "error"})
-	}
-	if tbl.GroupField != "" {
-		badges = append(badges, ui.Badge{Text: "by " + fieldTitle(schema, tbl.GroupField)})
-	}
-	if tbl.VisualActive {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("VISUAL · %d", len(tbl.VisualRows())), Tone: "accent"})
-	}
-	if n := len(tbl.Marked); n > 0 {
-		badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d marked", n), Tone: "warning"})
-	}
-	title := schema.Plural
-	if title == "" {
-		title = schema.Kind
-	}
-	return ui.ViewNode{
-		ID: id, Kind: ui.KindPanel, Scope: ScopeIndex, Filter: &ui.FilterSpec{ID: node.ID}, Title: title, Border: true, Badges: badges,
-		Facts: map[string]any{"kind": schema.Kind, "rowCount": shown, "hasFilter": tbl.Query != ""},
-		Actions: []ui.ActionHint{
-			{Key: "enter", Label: "open", Command: CmdOpen},
-			{Key: "n", Label: "new", Command: CmdNew, Args: map[string]any{"kind": schema.Kind}},
-			{Key: "e", Label: "edit", Command: CmdEdit},
-			{Key: "s", Label: "star", Command: CmdStar},
-			{Key: "a", Label: "archive", Command: CmdArchive},
-			{Key: "Z", Label: "snooze", Command: CmdSnooze},
-		},
-		Children: []ui.ViewNode{node},
-	}
+	return cellIcons, iconTones
 }
 
 // --- Edit -----------------------------------------------------------------------

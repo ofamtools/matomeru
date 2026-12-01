@@ -407,7 +407,7 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 				"by":         by,
 			}),
 		},
-	}, append(dataRelateToolSpecs(by), dataInheritToolSpec(by))...)
+	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by)), undoToolSpecs(by)...)...)
 }
 
 // --- dispatch -------------------------------------------------------------------
@@ -532,6 +532,8 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.InheritFrom(agentActor(actor, args.By), args)
 		}
+	case ToolUndo, ToolRedo:
+		out, err = d.callUndoTool(actor, toolName, rawArgs)
 	default:
 		return nil, fmt.Errorf("mcpui: unknown tool %q", toolName)
 	}

@@ -34,7 +34,9 @@ func (a *App) activeSelectionTree(s core.State) (tm *tree.Model, kind, treeID st
 	}
 	if tm, ok := a.projectSectionTree(focus); ok {
 		k := data.KindPane
-		if focus == projectLanesTree {
+		if pt, bound := a.pageTreeFor(focus); bound {
+			k = pt.kind
+		} else if focus == projectLanesTree {
 			k = data.KindLane
 		}
 		return tm, k, focus, false, false, true

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"strings"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
@@ -66,10 +68,66 @@ func (a *App) reconcileEndedPane(rec data.Record, exitCode int, closeHost bool) 
 }
 
 // paneStaleInDaemon reports whether a pane record absent from the daemon still
-// claims a live process, or already ended while staying active, so reconcile
-// must run the exit handling for it. noLivePanes is true when the daemon holds
-// no pane at all.
+// claims a live process (any state only a live process can be in), or already
+// ended while staying active, so reconcile must run the exit handling for it.
+// noLivePanes is true when the daemon holds no pane at all.
 func paneStaleInDaemon(rec data.Record, noLivePanes bool) bool {
-	st := rec.Text("runStatus")
-	return noLivePanes || st == "running" || st == "waiting" || rec.Text("pid") != "" || paneEnded(rec)
+	if noLivePanes || rec.Text("pid") != "" || paneEnded(rec) {
+		return true
+	}
+	switch rec.Text("runStatus") {
+	case "running", "waiting", "idle", "done", "needs_you":
+		return true
+	}
+	return false
+}
+
+// paneProcessGone reports whether pane rec has no running process by its
+// record or the daemon's telemetry.
+func (a *App) paneProcessGone(rec data.Record) bool {
+	if st := strings.ToLower(strings.TrimSpace(rec.Text("runStatus"))); st == "dead" || st == "exited" {
+		return true
+	}
+	if pt := a.paneTelemetry(rec.ID); pt != nil {
+		if st := strings.ToLower(strings.TrimSpace(pt.State)); st == "dead" || st == "exited" {
+			return true
+		}
+	}
+	return false
+}
+
+// daemonLiveSessions lists, in one call, the panes the attached daemon holds
+// a running process for. attached is false without a daemon, or when it does
+// not answer: then the records are all there is to go by.
+func (a *App) daemonLiveSessions() (sessions map[string]bool, attached bool) {
+	client := a.daemonClient()
+	if client == nil || a.panes == nil || a.panes.Host == nil {
+		return nil, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), daemonRPCTimeout)
+	defer cancel()
+	infos, err := client.List(ctx)
+	if err != nil {
+		return nil, false
+	}
+	sessions = make(map[string]bool, len(infos))
+	for _, info := range infos {
+		sessions[info.ID] = !info.Exited
+	}
+	return sessions, true
+}
+
+// paneSessionGone reports whether the attached daemon holds no live process
+// for paneID: no session, or one that exited. It is false without a daemon,
+// where the record is all there is to go by.
+func (a *App) paneSessionGone(paneID string) bool {
+	if a.panes == nil || a.panes.Host == nil || a.daemonClient() == nil {
+		return false
+	}
+	if prober, ok := a.panes.Host.(paneExitProber); ok {
+		exited, _, held := prober.ExitStatus(paneID)
+		return !held || exited
+	}
+	f, held := a.panes.Host.Snapshot(paneID)
+	return !held || f.Exited
 }

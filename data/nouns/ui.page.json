@@ -44,6 +44,11 @@
       "description": "kept at the top of the table of contents"
     },
     {
+      "name": "tabSetting",
+      "type": "string",
+      "description": "boolean setting that, when off, leaves an app page out of the top tab strip (it still opens by verb and key)"
+    },
+    {
       "name": "root",
       "type": "object",
       "description": "the page's ViewNode tree",

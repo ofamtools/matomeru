@@ -35,6 +35,8 @@ type NavController struct {
 	tables                map[string]*table.Model
 	tableRecs             map[string][]data.Record
 	recCacheKeys          map[string]string
+	customColumns         map[string][]string // noun kind -> the user's ordered column keys
+	baseColumns           map[string][]string // table ID -> its column keys before the user's choice
 	presets               *table.PresetStore
 	activePreset          map[string]string
 	showCompact           bool
@@ -77,6 +79,8 @@ func newNavController() *NavController {
 		tables:           map[string]*table.Model{},
 		tableRecs:        map[string][]data.Record{},
 		recCacheKeys:     map[string]string{},
+		customColumns:    map[string][]string{},
+		baseColumns:      map[string][]string{},
 		activePreset:     map[string]string{},
 		lastFocus:        map[string]string{},
 		splitRatios:      map[string]float64{},

@@ -779,9 +779,9 @@ func (a *App) taskQueueDispatch(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 
-	target, candidates, errMsg := a.resolveOutlineTriagePane(data.KindTask, ancestors, c.Arg("pane"))
+	target, candidates, errMsg := a.resolveOutlineTriagePane(data.KindTask, ancestors, refArgID(c, "pane"))
 	if errMsg != "" {
-		return core.Next(a.handleTaskQueueNoTarget(s, c.Arg("pane"), rootProjectID, focusedTaskID, items, errMsg))
+		return core.Next(a.handleTaskQueueNoTarget(s, refArgID(c, "pane"), rootProjectID, focusedTaskID, items, errMsg))
 	}
 	if target != nil {
 		a.sendTaskQueueDispatch(items, *target)

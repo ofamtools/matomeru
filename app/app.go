@@ -49,16 +49,6 @@ const (
 	SpaceExtensions = "extensions"
 )
 
-// spaceDef is one space: its table and noun (layout hierarchy: a noun index,
-// tree or table), and the columns the table shows (nil = the schema's
-// default columns). A space with a detail panel shows fewer columns.
-type spaceDef struct {
-	id, title, table, kind, layout string
-	focus                          string
-	columns                        []table.Column
-	legacy                         bool
-}
-
 var legacySpaces = []spaceDef{
 	{id: SpacePanes, title: "Panes", table: railTable, kind: data.KindPane, legacy: true},
 	{id: SpaceWork, title: "Work", table: workTable, kind: data.KindTask, legacy: true, layout: mtmconfig.TableLayoutHierarchy},
@@ -206,6 +196,7 @@ type App struct {
 	trees             *treeController
 	viewMemo          viewMemoState
 	pageData          *pageData
+	exports           pageExports
 	cfg               *ConfigController
 	bind              *BindingsController
 	nav               *NavController
@@ -228,6 +219,10 @@ type App struct {
 	zeroFieldSpecs    map[string]data.QuerySpec
 	lastFieldPickWhat string
 	navUnreadCutoff   time.Time
+
+	// modalOrigin is the state the bottom overlay opened over: pickers read
+	// the focus, selection and subject the owner had before any overlay.
+	modalOrigin *core.State
 }
 
 // WantReload reports whether the user triggered app.reload so the binary
@@ -261,6 +256,10 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.bind.specs = CommandSpecs()
 	a.bind.bindings = a.baseBindings()
 	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
+	a.registerHarnessSource()
+	a.registerChangeSource()
+	a.registerActionSource()
+	a.mountBuiltinCatalogs()
 
 	if dir := opts.ConfigDir; dir != "" {
 		a.loadSchemas(dir)
@@ -279,6 +278,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.initReminders()
 	a.initIdeas()
 	a.loadPresets()
+	a.loadCustomColumns()
 	a.initToasts()
 	a.loadHandlers(opts.ConfigDir)
 	a.loadHarnesses(opts.ConfigDir)
@@ -544,13 +544,6 @@ func (a *App) canFinishSilentHandle(s core.State, out core.StepResult, prevStatu
 // handle registers fn as the handler of id. Every handler bumps the view
 // generation after running and is followed by settle, so the view never shows
 // stale data and the focus never points at a node that is gone.
-// registerRouteOpen registers route.open and its aliases (routeOpenIDs).
-func (a *App) registerRouteOpen() {
-	for _, id := range a.routeOpenIDs() {
-		a.handle(id, a.routeOpen)
-	}
-}
-
 func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResult) {
 	a.Engine.Handle(id, func(s core.State, c core.Command) core.StepResult {
 		a.viewMemo.skipNextGen = false
@@ -563,8 +556,9 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		a.syncEscapeGuardModal(prevModal)
 		unreadNavTarget, hasUnreadNav := a.unreadNavTargetAt(s)
 		out, intercepted := a.interceptMissingRequiredArgs(s, c)
+		var logEntry *data.ActionLogEntry
 		if !intercepted {
-			out = a.executeAction(s, c, fn)
+			out, logEntry = a.executeAction(s, c, fn, actionDispatch{mode: prevMode, modal: prevModal})
 		}
 		focusChanged := a.focusTick(out.State, c)
 		acked := false
@@ -579,6 +573,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		skipGen := a.viewMemo.skipNextGen && !acked && !focusChanged && a.status == prevStatus
 		a.viewMemo.skipPostHandle = false
 		a.viewMemo.skipNextGen = false
+		logID := a.recordActionLog(logEntry, beforeRev)
 		if skipPost {
 			return out
 		}
@@ -589,6 +584,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		}
 		out.State = a.settle(out.State)
 		a.recordCommandUndoOrigins(beforeRev, out.State)
+		a.amendActionLogContext(logID, logEntry)
 		a.syncPath(out.State)
 		if len(a.effects) > 0 {
 			out.Effects = append(out.Effects, a.effects...)
@@ -597,6 +593,13 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		a.markDrawn()
 		return out
 	})
+}
+
+// registerRouteOpen registers route.open and its aliases (routeOpenIDs).
+func (a *App) registerRouteOpen() {
+	for _, id := range a.routeOpenIDs() {
+		a.handle(id, a.routeOpen)
+	}
 }
 
 func (a *App) register() {
@@ -663,6 +666,7 @@ func (a *App) register() {
 	a.handle(CmdUndo, a.undo(false))
 	a.handle(CmdRedo, a.undo(true))
 	a.registerContextualUndoHandlers()
+	a.registerChangeVerbs()
 	a.handle(CmdRunRerun, a.rerun)
 	a.handle(CmdRunCancel, a.runCancel)
 	a.handle(CmdRunNew, a.runNew)
@@ -800,7 +804,8 @@ func (a *App) register() {
 	a.handle(CmdPathOpen, a.pathOpen)
 	a.handle(CmdModalCancel, a.modalCancel)
 
-	for _, id := range []string{CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
+	for _, id := range []string{CmdColumnsPickerMoveUp, CmdColumnsPickerMoveDown, CmdColumnsPickerReset,
+		CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
 		picker.CmdFilterStart, picker.CmdFilterStop, picker.CmdFilterClear} {
 		a.handle(id, a.handleModal)
 	}
@@ -821,7 +826,8 @@ func (a *App) register() {
 	for _, id := range input.ReadlineCommandIDs() {
 		a.handle(id, a.readlineCommand)
 	}
-	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle} {
+	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle,
+		CmdTableColumnsPick, CmdTableColumnsSet, CmdTableColumnsToggle, CmdTableColumnsReset} {
 		a.handle(id, a.tableCommand)
 	}
 	for _, id := range []string{
@@ -973,6 +979,7 @@ func (a *App) register() {
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
 	a.registerCustomActions()
+	a.registerTagVerbs()
 	a.handle(CmdFDSearch, a.fdSearch)
 	a.handle(CmdFDSearchAgain, a.fdSearchAgain)
 	for _, id := range []string{CmdFDResultYank, CmdFDResultOpenWith, CmdFDResultAttach, CmdFDResultRefine} {

@@ -27,6 +27,24 @@ func (a *App) reapArchivedSessions() bool {
 	return reaped
 }
 
+// endArchivedSession stops the session of the archived pane with this id, at
+// once and whether or not this client ever showed it: the session is closed
+// and the pane marked dead. Without a host only the record is marked. An id
+// that is not an archived pane's is left alone.
+func (a *App) endArchivedSession(id string) {
+	if a.Store == nil {
+		return
+	}
+	if rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id}); err != nil || !rec.IsArchived() {
+		return
+	}
+	if a.panes != nil && a.panes.Host != nil {
+		a.dropSession(id)
+		return
+	}
+	a.markPaneDead(id, paneExitUnknown)
+}
+
 // storeRevMoved notes a new store revision n: it reports whether n differs
 // from the one drawn; needGen is returned set when archived sessions were
 // stopped by it.
@@ -42,7 +60,8 @@ func (a *App) storeRevMoved(n int64, needGen bool) (moved, regen bool) {
 	return true, needGen
 }
 
-// dropSession closes one pane's session and forgets every cached trace of it.
+// dropSession closes one pane's session and forgets every cached trace of it,
+// and records the end: the pane's runStatus becomes dead at once.
 func (a *App) dropSession(id string) {
 	delete(a.rt.live.frames, id)
 	if a.rt.live.shown == id {
@@ -55,6 +74,7 @@ func (a *App) dropSession(id string) {
 		a.panes.Term.Forget(id)
 	}
 	_ = a.panes.Host.Close(id)
+	a.markPaneDead(id, paneExitUnknown)
 	if a.proj == nil {
 		return
 	}

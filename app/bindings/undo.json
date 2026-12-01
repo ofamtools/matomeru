@@ -1,0 +1,6 @@
+[
+  {"mode": "normal", "keys": ["g", "-"], "command": "change.pick", "hint": "undo a change"},
+  {"mode": "picker", "scope": "change.pick", "keys": ["T"], "command": "change.undo_to", "hint": "undo back to here"},
+  {"mode": "picker", "scope": "change.pick", "keys": ["r"], "command": "change.redo", "hint": "redo"},
+  {"mode": "picker", "scope": "change.pick", "keys": ["o"], "command": "change.show", "hint": "show"}
+]
