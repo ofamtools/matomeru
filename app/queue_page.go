@@ -596,7 +596,7 @@ func (a *App) queueWatchConfigure(s core.State, _ core.Command) core.StepResult 
 		}
 		items = append(items, picker.Item{
 			ID: p.ID, Title: title, Subtitle: sub, Ref: &ref, Scope: data.KindPane,
-			Badges: views.StatusBadges(paneSchema, p), Keywords: []string{title, p.ID, p.Text("harness")}, Data: p,
+			Badges: views.StatusBadges(paneSchema, a.effectivePaneRecord(p)), Keywords: []string{title, p.ID, p.Text("harness")}, Data: p,
 		})
 	}
 	if len(items) == 0 {

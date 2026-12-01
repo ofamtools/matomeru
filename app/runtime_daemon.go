@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"os/exec"
@@ -453,6 +454,33 @@ func (a *App) effectiveHookState(paneID string) (string, *daemon.PaneTelemetry, 
 		state = daemon.StateNeedsYou
 	}
 	return state, pt, pending
+}
+
+// effectivePaneRecord is pane p as the owner should see it now: a shallow copy
+// whose runStatus is the live agent state (needs_you while an approval is
+// pending) when the daemon reports one, else p itself.
+func (a *App) effectivePaneRecord(p data.Record) data.Record {
+	state, _, _ := a.effectiveHookState(p.ID)
+	if state == "" || state == p.Text("runStatus") {
+		return p
+	}
+	eff := p
+	eff.Fields = maps.Clone(p.Fields)
+	if eff.Fields == nil {
+		eff.Fields = map[string]any{}
+	}
+	eff.Fields["runStatus"] = state
+	return eff
+}
+
+// paneBusy reports whether a pane's agent is in the middle of something
+// (working or waiting on a person), so a pane at rest sorts ahead of it.
+func paneBusy(p data.Record) bool {
+	switch p.Text("runStatus") {
+	case daemon.StateRunning, daemon.StateNeedsYou, "waiting":
+		return true
+	}
+	return false
 }
 
 func (a *App) decorateRailRow(row *table.Row, pane data.Record) {

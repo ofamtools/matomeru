@@ -70,8 +70,8 @@ func TestTelemetryStickyTranscriptAndRecentTurnsRing(t *testing.T) {
 		t.Fatalf("hook_event 2 failed: %+v", resp)
 	}
 
-	// Same transcriptPath/sessionId again must NOT create a redundant SQLite write.
-	resp, _ = srv.handleRequest(Request{
+	// The turn ends: the new state (done) is the one write this event makes.
+	doneEvent := Request{
 		Op:       OpHookEvent,
 		PaneID:   pane.ID,
 		Harness:  "claude",
@@ -82,9 +82,20 @@ func TestTelemetryStickyTranscriptAndRecentTurnsRing(t *testing.T) {
 			"transcript_path": "/tmp/claude-session-1.jsonl",
 			"session_id":      "sess-001",
 		},
-	})
+	}
+	resp, _ = srv.handleRequest(doneEvent)
 	if !resp.OK {
 		t.Fatalf("hook_event 3 failed: %+v", resp)
+	}
+	afterDone, _ := store.Get(pane.Ref())
+	if afterDone.Text("runStatus") != StateDone {
+		t.Fatalf("pane runStatus = %q, want done", afterDone.Text("runStatus"))
+	}
+	revAfterFirst = afterDone.ChangeSetNumber
+
+	// Same transcriptPath/sessionId and state again must NOT create a redundant SQLite write.
+	if resp, _ = srv.handleRequest(doneEvent); !resp.OK {
+		t.Fatalf("hook_event 4 failed: %+v", resp)
 	}
 	afterSame, _ := store.Get(pane.Ref())
 	if afterSame.ChangeSetNumber != revAfterFirst {
