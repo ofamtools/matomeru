@@ -9,6 +9,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
@@ -63,22 +64,50 @@ func countVisibleNavNodes(nodes []views.ProjectNavNode) int {
 	return total
 }
 
-func trimNavNodesToBudget(nodes []views.ProjectNavNode, budget *int) []views.ProjectNavNode {
-	if *budget <= 0 || len(nodes) == 0 {
-		return nil
-	}
-	out := make([]views.ProjectNavNode, 0, min(len(nodes), *budget))
+// windowNavNodes keeps the nodes whose depth-first row index (counted from
+// *row) falls in [from, to), plus the ancestors of kept nodes so a kept child
+// is drawn under its parent.
+func windowNavNodes(nodes []views.ProjectNavNode, row *int, from, to int) []views.ProjectNavNode {
+	var out []views.ProjectNavNode
 	for _, n := range nodes {
-		if *budget <= 0 {
-			break
+		i := *row
+		*row++
+		kids := windowNavNodes(n.Children, row, from, to)
+		if (i >= from && i < to) || len(kids) > 0 {
+			n.Children = kids
+			out = append(out, n)
 		}
-		*budget--
-		if len(n.Children) > 0 {
-			n.Children = trimNavNodesToBudget(n.Children, budget)
-		}
-		out = append(out, n)
 	}
 	return out
+}
+
+// lastActiveNavRow is the depth-first row index of the last active node (the
+// focused row or the one the content panel shows), or -1.
+func lastActiveNavRow(nodes []views.ProjectNavNode, row *int) int {
+	found := -1
+	for _, n := range nodes {
+		if n.Active {
+			found = *row
+		}
+		*row++
+		if i := lastActiveNavRow(n.Children, row); i >= 0 {
+			found = i
+		}
+	}
+	return found
+}
+
+// peekWindowStart is the first row of a peek list of total rows shown limit
+// at a time: 0, moved the least it takes to keep the active row inside, so
+// rows arriving above it never push it into the "+N more" overflow.
+func peekWindowStart(children []views.ProjectNavNode, total, limit int) int {
+	row := 0
+	active := lastActiveNavRow(children, &row)
+	if active < 0 {
+		return 0
+	}
+	cfg := traits.ViewportConfig{Mode: traits.ViewportModeOffset}
+	return traits.ViewportReveal(traits.ViewportState{Cursor: active, Total: total, Height: limit}, cfg, active).Offset
 }
 
 func capPeekedNavChildren(pc *ProjectController, projKey, secKey string, children []views.ProjectNavNode, limit int) []views.ProjectNavNode {
@@ -86,8 +115,8 @@ func capPeekedNavChildren(pc *ProjectController, projKey, secKey string, childre
 	if limit <= 0 || total <= limit {
 		return children
 	}
-	budget := limit
-	trimmed := trimNavNodesToBudget(children, &budget)
+	start, row := peekWindowStart(children, total, limit), 0
+	trimmed := windowNavNodes(children, &row, start, start+limit)
 	hidden := total - countVisibleNavNodes(trimmed)
 	if hidden <= 0 {
 		return trimmed
