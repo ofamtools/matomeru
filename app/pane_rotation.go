@@ -57,6 +57,7 @@ func (a *App) paneLifecycleTools() *mcpui.PaneTools {
 	tools := mcpui.NewPaneTools(a.Store)
 	tools.Runtime = a.hostPaneRuntime()
 	tools.MCPURL = a.paneMCPURL
+	tools.Deliver = daemon.PromptDelivery(a.opts.ConfigDir)
 	tools.ResolveLaunchWithPrompt = func(harnessID, mcpURL, paneID, customCmd, prompt string) (mcpui.PaneLaunchSpec, error) {
 		cmd, env, delivered, err := daemon.ResolveHarnessLaunchWithPrompt(a.opts.ConfigDir, harnessID, mcpURL, paneID, customCmd, prompt)
 		return mcpui.PaneLaunchSpec{Cmd: cmd, Env: env, PromptDeliveredInCmd: delivered}, err

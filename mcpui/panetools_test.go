@@ -253,3 +253,24 @@ func TestPaneSpawnPromptDeliveryViaResolveLaunchWithPrompt(t *testing.T) {
 		}
 	}
 }
+
+// pane.send hands the pane's harness and the caller's ctx to Deliver; with
+// enter=false it stays a raw write that never reaches Deliver.
+func TestPaneSendUsesDeliverWithPaneHarness(t *testing.T) {
+	f := newHandoffFixture(t)
+	var gotHarness, gotText string
+	f.box.Panes.Deliver = func(ctx context.Context, harnessID, text string, write func([]byte) error) error {
+		gotHarness, gotText = harnessID, text
+		return write([]byte("<" + text + ">"))
+	}
+	var out PaneSendResult
+	f.call(t, ToolPaneSend, map[string]any{"pane": f.pane.ID, "text": "hi"}, &out)
+	if gotText != "hi" || gotHarness != f.pane.Text("harness") || string(f.rt.written[f.pane.ID]) != "<hi>" {
+		t.Fatalf("deliver got harness %q text %q, wrote %q", gotHarness, gotText, f.rt.written[f.pane.ID])
+	}
+	f.rt.written[f.pane.ID] = nil
+	f.call(t, ToolPaneSend, map[string]any{"pane": f.pane.ID, "text": "raw", "enter": false}, &out)
+	if string(f.rt.written[f.pane.ID]) != "raw" {
+		t.Fatalf("enter=false wrote %q, want raw", f.rt.written[f.pane.ID])
+	}
+}

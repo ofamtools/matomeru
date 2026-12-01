@@ -60,6 +60,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 		box.Panes.ResolveLaunch = func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error) {
 			return ResolveHarnessLaunch(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd)
 		}
+		box.Panes.Deliver = PromptDelivery(DefaultConfigDir())
 		box.Panes.ResolveLaunchWithPrompt = func(harnessID, mcpURL, paneID, customCmd, prompt string) (mcpui.PaneLaunchSpec, error) {
 			cmd, env, delivered, err := ResolveHarnessLaunchWithPrompt(DefaultConfigDir(), harnessID, mcpURL, paneID, customCmd, prompt)
 			return mcpui.PaneLaunchSpec{Cmd: cmd, Env: env, PromptDeliveredInCmd: delivered}, err

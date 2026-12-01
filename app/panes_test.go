@@ -607,6 +607,7 @@ fi
 	if a.Modal() != "" {
 		t.Fatalf("ctrl+s did not close composer: modal=%q", a.Modal())
 	}
+	a.WaitBackground()
 	sent := host.joinedWrites(pane.ID)
 	if !strings.Contains(sent, "\x1b[200~") || !strings.Contains(sent, "@pkg/router.go") || !strings.Contains(sent, "\x1b[201~\r") {
 		t.Fatalf("send mode did not bracketed-paste + Enter: %q", sent)
@@ -638,6 +639,7 @@ fi
 	}
 	a.WatchCheck()
 	wake(d)
+	a.WaitBackground()
 	if a.queuedPromptCount(pane.ID) != 0 {
 		t.Fatalf("queued prompt was not flushed on idle: count=%d", a.queuedPromptCount(pane.ID))
 	}
@@ -657,7 +659,7 @@ fi
 	wake(d)
 
 	newWrites := host.allWrites(pane.ID)[writesBefore:]
-	if len(newWrites) < 2 || !bytes.Equal(newWrites[0], []byte{0x1b}) || !strings.Contains(string(newWrites[1]), "\x1b[200~urgent-interrupt-prompt\x1b[201~\r") {
+	if len(newWrites) < 3 || !bytes.Equal(newWrites[0], []byte{0x1b}) || string(newWrites[1]) != "\x1b[200~urgent-interrupt-prompt\x1b[201~" || string(newWrites[2]) != "\r" {
 		t.Fatalf("interrupt mode writes = %q, want Esc followed by bracketed paste", newWrites)
 	}
 }

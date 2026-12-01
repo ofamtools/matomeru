@@ -106,6 +106,10 @@ type PaneTools struct {
 	ResolveLaunch           func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error)
 	ResolveLaunchWithPrompt func(harnessID, mcpURL, paneID, customCmd, prompt string) (PaneLaunchSpec, error)
 	MCPURL                  func(paneID string) string
+	// Deliver submits text to a pane's harness through write (the daemon
+	// wires harness.DeliverPrompt with that harness's delivery data, see
+	// daemon.PromptDelivery). Nil falls back to one raw text+"\r" write.
+	Deliver func(ctx context.Context, harnessID, text string, write func([]byte) error) error
 	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
 	// CLI give it a summarizer runner.
 	Handoffs *HandoffManager
@@ -580,8 +584,23 @@ func (p *PaneTools) deliverInitialStdinPrompt(ctx context.Context, paneID, promp
 			return ctx.Err()
 		}
 	}
-	_ = p.Runtime.Write(ctx, paneID, []byte(prompt+"\r"))
-	return nil
+	return p.deliverPrompt(ctx, paneID, prompt)
+}
+
+// deliverPrompt submits text to a live pane through p.Deliver, with the
+// pane's harness.
+func (p *PaneTools) deliverPrompt(ctx context.Context, paneID, text string) error {
+	write := func(b []byte) error { return p.Runtime.Write(ctx, paneID, b) }
+	if p.Deliver == nil {
+		return write([]byte(text + "\r"))
+	}
+	hid := ""
+	if p.store != nil {
+		if rec, err := p.store.Get(core.Ref{Kind: data.KindPane, ID: paneID}); err == nil && rec != nil {
+			hid = rec.Text("harness")
+		}
+	}
+	return p.Deliver(ctx, hid, text, write)
 }
 
 func hasNonBlankLine(lines []string) bool {
@@ -660,7 +679,10 @@ func (p *PaneTools) Send(ctx context.Context, args PaneSendArgs) (PaneSendResult
 	payload := args.Text
 	addEnter := args.Enter == nil || *args.Enter
 	if addEnter {
-		payload += "\r"
+		if err := p.deliverPrompt(ctx, id, args.Text); err != nil {
+			return PaneSendResult{}, err
+		}
+		return PaneSendResult{PaneID: id, Sent: len(args.Text) + 1, Notice: p.deprecatedNotice(id)}, nil
 	}
 	if err := p.Runtime.Write(ctx, id, []byte(payload)); err != nil {
 		return PaneSendResult{}, err

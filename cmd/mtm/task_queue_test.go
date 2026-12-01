@@ -109,7 +109,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	}
 	defer ln.Close()
 
-	writtenCh := make(chan daemon.Request, 1)
+	writtenCh := make(chan daemon.Request, 4)
 	go func() {
 		for {
 			conn, err := ln.Accept()
@@ -151,7 +151,10 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 		t.Fatalf("write pane = %q, want pane-solo", writeReq.ID)
 	}
 	gotPayload := string(writeReq.Data)
-	if !strings.HasPrefix(gotPayload, "\x1b[200~") || !strings.HasSuffix(gotPayload, "\x1b[201~\r") || !strings.Contains(gotPayload, "Wire MCP task tools") {
+	if enter := <-writtenCh; string(enter.Data) != "\r" {
+		t.Fatalf("Enter must be its own write after the paste, got %q", enter.Data)
+	}
+	if !strings.HasPrefix(gotPayload, "\x1b[200~") || !strings.HasSuffix(gotPayload, "\x1b[201~") || !strings.Contains(gotPayload, "Wire MCP task tools") {
 		t.Fatalf("unexpected bracketed paste payload: %q", gotPayload)
 	}
 	afterLive := decode[record](t, c.ok("task", "get", t1.ID, "--json"))

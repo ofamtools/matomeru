@@ -15,6 +15,7 @@ import (
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/harness"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 )
@@ -23,8 +24,42 @@ func composerDraftKey(paneID string) string {
 	return "composer:" + paneID
 }
 
-func bracketedPasteBytes(text string) []byte {
-	return []byte("\x1b[200~" + text + "\x1b[201~\r")
+// submitDelay is the paste-to-Enter pause of pane's harness (harnesses.json
+// submitDelayMs and shell flag, default harness.DefaultSubmitDelay).
+func (a *App) delivery(pane data.Record) harness.Delivery {
+	if entry, ok := a.resolveHarnessForLaunch(pane.Text("harness")); ok {
+		return harness.DeliveryFor(entry)
+	}
+	return harness.Delivery{Delay: harness.DefaultSubmitDelay}
+}
+
+// sendPrompt is the one way the app hands a prompt to a live agent pane: a
+// bracketed paste now, then Enter as a separate write after the harness's
+// submit delay (see harness.DeliverPrompt).
+func (a *App) sendPrompt(pane data.Record, text string) error {
+	host, id, d := a.panes.Host, pane.ID, a.delivery(pane)
+	first, enter := d.PromptWrites(text)
+	if err := host.Write(id, first); err != nil {
+		return err
+	}
+	if enter == nil {
+		return nil
+	}
+	a.background(func(ctx context.Context) func(core.State) core.State {
+		timer := time.NewTimer(d.Delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-timer.C:
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		_ = host.Write(id, enter)
+		return nil
+	})
+	return nil
 }
 
 func (a *App) queuedPromptCount(paneID string) int {
@@ -141,7 +176,7 @@ func (a *App) deliverComposerPrompt(pane data.Record, text, mode string) {
 
 func (a *App) deliverPromptNow(pane data.Record, text, verb string) {
 	if a.panes.Host != nil && a.hasSession(pane.ID) {
-		if err := a.panes.Host.Write(pane.ID, bracketedPasteBytes(text)); err != nil {
+		if err := a.sendPrompt(pane, text); err != nil {
 			a.fail("send prompt", err)
 			return
 		}
@@ -245,7 +280,9 @@ func (a *App) deliverPromptInterrupt(pane data.Record, text string) {
 				return nil
 			case <-timer.C:
 			}
-			_ = a.panes.Host.Write(pane.ID, bracketedPasteBytes(text))
+			d := a.delivery(pane)
+			d.Check = ctx.Err
+			_ = harness.DeliverPrompt(func(b []byte) error { return a.panes.Host.Write(pane.ID, b) }, time.Sleep, text, d)
 			return func(s core.State) core.State {
 				if _, _, err := a.Store.RecordPaneInput(pane.Ref(), prompter); err != nil {
 					a.fail("record prompt", err)

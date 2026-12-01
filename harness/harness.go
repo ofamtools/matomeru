@@ -45,6 +45,10 @@ type HarnessConfig struct {
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
 	ModelFlag  string            `json:"modelFlag,omitempty"`
+	// SubmitDelayMs is the pause between pasting a prompt into the running
+	// harness and sending Enter (default 150): TUIs that read the Enter as
+	// part of the paste need a longer one.
+	SubmitDelayMs int `json:"submitDelayMs,omitempty"`
 	// Headless is appended to Command to run the harness once without a
 	// terminal: the prompt arrives on stdin and the answer leaves on stdout.
 	Headless []string `json:"headless,omitempty"`
@@ -84,7 +88,9 @@ type Entry struct {
 	PromptMode string            `json:"promptMode,omitempty"`
 	PromptFlag string            `json:"promptFlag,omitempty"`
 	ModelFlag  string            `json:"modelFlag,omitempty"`
-	Headless   []string          `json:"headless,omitempty"`
+	// SubmitDelayMs: see HarnessConfig.
+	SubmitDelayMs int      `json:"submitDelayMs,omitempty"`
+	Headless      []string `json:"headless,omitempty"`
 	// HeadlessStrip: see HarnessConfig.
 	HeadlessStrip []string `json:"headlessStrip,omitempty"`
 	Executable    string   `json:"executable,omitempty"`
@@ -795,6 +801,7 @@ func overlayConfig(base, override HarnessConfig, id string) HarnessConfig {
 		PromptMode:    base.PromptMode,
 		PromptFlag:    base.PromptFlag,
 		ModelFlag:     cmp.Or(override.ModelFlag, base.ModelFlag),
+		SubmitDelayMs: cmp.Or(override.SubmitDelayMs, base.SubmitDelayMs),
 		Headless:      slices.Clone(base.Headless),
 		Shell:         base.Shell,
 		HeadlessStrip: slices.Clone(base.HeadlessStrip),
@@ -864,6 +871,7 @@ func entryFromConfig(c HarnessConfig, inv InstalledHarness, custom bool, source 
 		PromptMode:    c.PromptMode,
 		PromptFlag:    c.PromptFlag,
 		ModelFlag:     c.ModelFlag,
+		SubmitDelayMs: c.SubmitDelayMs,
 		Headless:      slices.Clone(c.Headless),
 		HeadlessStrip: slices.Clone(c.HeadlessStrip),
 		Executable:    inv.Executable,

@@ -169,6 +169,9 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	f.driver.Keys("g", "i")
 	f.driver.Type("Ship the pinned prompt")
 	f.driver.Keys("ctrl+s")
+	// The Enter that submits the paste is a second, delayed write; let it land
+	// before counting writes so it is not mistaken for a later send.
+	f.app.WaitBackground()
 
 	if got := strings.Join(f.host.writes[f.paneA.ID], ""); !strings.Contains(got, "Ship the pinned prompt") {
 		t.Fatalf("expected pinned paneA to receive prompt, got %q", got)
@@ -209,6 +212,7 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	}
 	// paneA is pinned so it is first; j selects paneB, enter confirms.
 	f.driver.Keys("j", "enter")
+	f.app.WaitBackground()
 	if got := strings.Join(f.host.writes[f.paneB.ID], ""); !strings.Contains(got, "Send to picked beta") {
 		t.Fatalf("expected picked paneB to receive prompt, got %q", got)
 	}
