@@ -57,6 +57,7 @@ type spaceDef struct {
 	focus                  string
 	columns                []table.Column
 	legacy                 bool
+	standalone             bool // no numbered top tab: opened by key or picker
 }
 
 var legacySpaces = []spaceDef{
@@ -81,7 +82,6 @@ var standalonePages = map[string]standalonePageDef{
 	SpaceThreads:   {title: "Threads", focus: views.ThreadsListID, render: (*App).threadsSpace},
 	SpaceSessions:  {title: "AI Sessions", focus: views.SessionsDeskTableID, render: (*App).sessionsSpace},
 	SpaceFocus:     {title: "Focus & Pomodoro", focus: views.FocusProjectsID, render: (*App).focusSpace},
-	SpaceCaptures:  {title: "Captures", focus: views.CapturesListID, render: (*App).capturesSpace},
 	SpaceReminders: {title: "Reminders", focus: views.RemindersListID, render: (*App).remindersSpace},
 	SpaceIdeas:     {title: "Ideas", focus: views.IdeasListID, render: (*App).ideasSpace},
 }
@@ -217,7 +217,6 @@ type App struct {
 	threads           *threadsController
 	sessions          *sessionsController
 	focus             *focusController
-	captures          *capturesController
 	reminders         *remindersController
 	ideas             *ideasController
 	rt                *RuntimeController
@@ -275,7 +274,6 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.initThreads()
 	a.initSessions()
 	a.initFocus()
-	a.initCaptures()
 	a.initReminders()
 	a.initIdeas()
 	a.loadPresets()

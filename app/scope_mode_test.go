@@ -318,8 +318,8 @@ func TestScopeModeCapturesQueueAndPagesPicker(t *testing.T) {
 	a, d := f.app, f.driver
 
 	// Seed captures for Apollo and Borealis.
-	capA := f.mk(data.KindCapture, map[string]any{"title": "Apollo capture", "body": "Apollo note", "project": f.apollo.Ref(), "captureStatus": data.CaptureStatusCaptured})
-	capB := f.mk(data.KindCapture, map[string]any{"title": "Borealis capture", "body": "Borealis note", "project": f.borealis.Ref(), "captureStatus": data.CaptureStatusCaptured})
+	capA := f.mk(data.KindPrompt, map[string]any{"title": "Apollo prompt", "body": "Apollo note", "task": f.apollo.Ref()})
+	capB := f.mk(data.KindPrompt, map[string]any{"title": "Borealis prompt", "body": "Borealis note", "task": f.borealis.Ref()})
 
 	// Seed queued tasks for Apollo and Borealis.
 	_, _, err := f.store.Patch(data.PatchInput{Ref: f.subA.Ref(), Fields: map[string]any{"forAgent": true, "agentStatus": data.AgentStatusWorking}}, User)
@@ -339,14 +339,10 @@ func TestScopeModeCapturesQueueAndPagesPicker(t *testing.T) {
 	d.Send(core.CommandEvent{Command: core.Command{ID: CmdProjectPin, Args: map[string]any{"project": f.apollo.ID}, Actor: User}})
 	d.Send(core.CommandEvent{Command: core.Command{ID: CmdScopeSet, Args: map[string]any{"mode": ScopeModeProject}, Actor: User}})
 
-	// 1. Captures Review page filters to Apollo capture only.
+	// 1. Prompts page filters to Apollo's prompt only.
 	d.Keys("g", "L")
-	a.syncCaptures()
-	if len(a.captures.visible) != 1 || a.captures.visible[0].ID != capA.ID {
-		t.Fatalf("captures in project mode = %+v, want only %s (not %s)", a.captures.visible, capA.ID, capB.ID)
-	}
-	if frame := d.Frame(); !strings.Contains(frame, "⌖ Project: Apollo") {
-		t.Fatalf("expected scope label in Captures banner:\n%s", frame)
+	if rows := a.records("prompts.table", data.KindPrompt).Rows; len(rows) != 1 || rows[0].Ref == nil || rows[0].Ref.ID != capA.ID {
+		t.Fatalf("prompts in project mode = %+v, want only %s (not %s)", rows, capA.ID, capB.ID)
 	}
 
 	// 2. Standalone Queue page filters to Apollo's queued tasks only.

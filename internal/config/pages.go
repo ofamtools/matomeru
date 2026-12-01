@@ -24,6 +24,13 @@ const (
 	RefCardKind    = "ref.card"
 )
 
+// Where an app page sits in the navigation: in a numbered top tab (the
+// default), or standalone, opened by its key or the pages picker.
+const (
+	PageNavTab        = "tab"
+	PageNavStandalone = "standalone"
+)
+
 // PageDefinition is the ui.create_page payload shared by every page source.
 // The existing slug is the route of an app page.
 type PageDefinition struct {
@@ -34,6 +41,7 @@ type PageDefinition struct {
 	Slug     string      `json:"slug,omitempty"`
 	PageKind string      `json:"pageKind,omitempty"`
 	Pinned   bool        `json:"pinned,omitempty"`
+	Nav      string      `json:"nav,omitempty"`
 	BaseDir  string      `json:"baseDir,omitempty"`
 	Cwd      string      `json:"cwd,omitempty"`
 	Root     ui.ViewNode `json:"root"`
@@ -61,6 +69,7 @@ func PageFromRecord(record data.Record) (PageDefinition, error) {
 	page := PageDefinition{
 		ID: record.ID, Title: record.Text("title"), Slug: record.Text("slug"),
 		PageKind: record.Text("pageKind"), Pinned: record.Bool("pinned"), BaseDir: record.Text("baseDir"),
+		Nav: record.Text("nav"),
 	}
 	if ref, ok := record.RefField("pane"); ok {
 		page.Pane = ref.ID
@@ -118,6 +127,9 @@ func (p PageDefinition) Validate() error {
 	}
 	if p.PageKind != "" && !slices.Contains(pageKinds, p.PageKind) {
 		return fmt.Errorf("pageKind %q is not one of %s", p.PageKind, strings.Join(pageKinds, ", "))
+	}
+	if p.Nav != "" && p.Nav != PageNavTab && p.Nav != PageNavStandalone {
+		return fmt.Errorf("nav %q is not one of %s, %s", p.Nav, PageNavTab, PageNavStandalone)
 	}
 	return nil
 }

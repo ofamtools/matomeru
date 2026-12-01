@@ -1,0 +1,15 @@
+[
+  {"mode": "normal", "keys": ["g", "\""], "command": "page.open", "args": {"id": "prompts"}, "hint": "prompts"},
+  {"mode": "normal", "keys": ["g", "L"], "command": "page.open", "args": {"id": "prompts"}, "hint": "prompts"},
+  {"mode": "normal", "keys": ["g", "i"], "command": "capture.compose", "hint": "dictation / prompt"},
+  {"mode": "global", "keys": ["alt+c"], "command": "capture.compose", "hint": "dictation / prompt"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+s"], "command": "capture.save", "hint": "save prompt"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+g"], "command": "capture.send.pinned", "hint": "send to pinned agent"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+a"], "command": "capture.send.pick", "hint": "pick agent & send"},
+  {"mode": "normal", "scope": "prompt", "keys": ["enter"], "command": "capture.compose", "args": {"captureId": "$subject.id"}, "when": "subject.id != \"\"", "hint": "edit / send prompt"},
+  {"mode": "normal", "scope": "prompt", "keys": ["o"], "command": "capture.compose", "args": {"captureId": "$subject.id"}, "when": "subject.id != \"\"", "hint": "edit / send prompt"},
+  {"mode": "normal", "scope": "prompt", "keys": ["n"], "command": "capture.compose", "when": "!facts.hasFilter", "hint": "new prompt"},
+  {"mode": "normal", "scope": "prompt", "keys": ["c"], "command": "capture.compose"},
+  {"mode": "normal", "scope": "prompt", "keys": ["d"], "command": "record.archive", "when": "facts.archiveStatus != \"archived\"", "hint": "archive"},
+  {"mode": "normal", "scope": "prompt", "keys": ["d"], "command": "record.restore", "when": "facts.archiveStatus == \"archived\"", "hint": "restore"}
+]

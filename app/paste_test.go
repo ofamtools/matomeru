@@ -303,8 +303,8 @@ func TestPasteShowRelatesYankedRefs(t *testing.T) {
 func TestPasteQueueEnqueuesTaskCaptureAndText(t *testing.T) {
 	a, d, store := newPasteTestApp(t)
 	task, _, _ := store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "Queued Task"}}, User)
-	capRec, _, _ := store.Create(data.CreateInput{Kind: data.KindCapture, Fields: map[string]any{
-		"title": "Capture Idea", "body": "Capture Idea\nDetailed prompt body", "captureStatus": data.CaptureStatusCaptured,
+	capRec, _, _ := store.Create(data.CreateInput{Kind: data.KindPrompt, Fields: map[string]any{
+		"title": "Capture Idea", "body": "Capture Idea\nDetailed prompt body",
 	}}, User)
 
 	d.Keys("g", "q")

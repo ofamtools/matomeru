@@ -785,7 +785,7 @@ func (a *App) queueTaskIDForPasteRef(ref core.Ref, projectID string) (string, bo
 	if data.IsTaskRef(ref) {
 		return ref.ID, true
 	}
-	if !data.IsCaptureRef(ref) {
+	if !data.IsPromptRef(ref) {
 		return "", false
 	}
 	rec, err := a.Store.Get(ref)
@@ -795,7 +795,7 @@ func (a *App) queueTaskIDForPasteRef(ref core.Ref, projectID string) (string, bo
 	body := strings.TrimSpace(rec.Text("body"))
 	title := strings.TrimSpace(rec.Text("title"))
 	if title == "" {
-		title = data.CaptureTitleFromBody(body)
+		title = data.PromptTitleFromBody(body)
 	}
 	if title == "" {
 		return "", false
@@ -822,7 +822,7 @@ func (a *App) pasteTextIntoQueue(s core.State, projectID, queueName, text string
 		a.say("register is empty")
 		return core.Next(s)
 	}
-	title := data.CaptureTitleFromBody(body)
+	title := data.PromptTitleFromBody(body)
 	fields := map[string]any{"title": title}
 	if body != title {
 		fields["description"] = body

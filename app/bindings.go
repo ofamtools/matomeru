@@ -931,7 +931,6 @@ func DefaultBindings() []core.Binding {
 	out = append(out, screenSearchBindings()...)
 	out = append(out, outlineSuggestBindings()...)
 	out = append(out, codeViewerBindings()...)
-	out = append(out, captureBindings()...)
 	out = append(out, pinnedAgentsBindings()...)
 	out = append(out, pasteBindings()...)
 	out = append(out, remindersBindings()...)

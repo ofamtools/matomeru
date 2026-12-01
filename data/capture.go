@@ -3,52 +3,50 @@ package data
 import (
 	"slices"
 	"strings"
-	"time"
 
 	"ofam.dev/ochazuke/core"
 )
 
-// Capture status and source values for KindCapture records.
+// Prompt status and source values for KindPrompt records.
 const (
-	CaptureStatusCaptured = "captured"
-	CaptureStatusSent     = "sent"
-	CaptureStatusDraft    = "draft"
-	CaptureStatusFailed   = "failed"
-	CaptureStatusArchived = "archived"
+	PromptStatusDraft = "draft"
+	PromptStatusReady = "ready"
 
-	CaptureSourceCompose   = "compose"
-	CaptureSourceDictation = "dictation"
+	PromptSourceCompose    = "compose"
+	PromptSourceDictation  = "dictation"
+	PromptSourceDerive     = "derive"
+	PromptSourceGenerated  = "generated"
+	PromptSourceSchedule   = "schedule"
+	PromptSourceHook       = "hook"
+	PromptSourceTranscript = "transcript"
 
-	captureTitleMaxRunes = 72
+	promptTitleMaxRunes = 72
 )
 
-// CaptureSources lists valid capture origins.
-var CaptureSources = []string{CaptureSourceCompose, CaptureSourceDictation}
+// PromptSources lists the valid prompt origins.
+var PromptSources = []string{PromptSourceCompose, PromptSourceDictation, PromptSourceDerive, PromptSourceGenerated,
+	PromptSourceSchedule, PromptSourceHook, PromptSourceTranscript}
 
-// CaptureRow is the pure view-model row projected for the Captures Review page.
-type CaptureRow struct {
-	ID           string
-	Title        string
-	Body         string
-	Preview      string
-	Status       string
-	StatusLabel  string
-	StatusIcon   string
-	StatusTone   string
-	Source       string
-	PaneID       string
-	PaneTitle    string
-	ProjectID    string
-	ProjectTitle string
-	Timestamp    time.Time
-	SentAt       time.Time
-	Error        string
-	Archived     bool
-	Ref          core.Ref
-}
+// Delivery status and mode values for KindDelivery records.
+const (
+	DeliveryStatusQueued     = "queued"
+	DeliveryStatusDispatched = "dispatched"
+	DeliveryStatusDelivered  = "delivered"
+	DeliveryStatusFailed     = "failed"
+	DeliveryStatusCancelled  = "cancelled"
 
-// CaptureTitleFromBody derives a concise single-line title from captured body text.
-func CaptureTitleFromBody(body string) string {
+	DeliveryModeImmediate = "immediate"
+	DeliveryModeQueued    = "queued"
+	DeliveryModeSpawn     = "spawn"
+	DeliveryModeInterrupt = "interrupt"
+	DeliveryModeTyped     = "typed"
+)
+
+// CaptureTitleFromBody is the old name of PromptTitleFromBody, kept for one release.
+func CaptureTitleFromBody(body string) string { return PromptTitleFromBody(body) }
+
+// PromptTitleFromBody derives a concise single-line title from a prompt's body.
+func PromptTitleFromBody(body string) string {
 	for _, raw := range strings.Split(body, "\n") {
 		line := strings.TrimSpace(raw)
 		line = strings.TrimLeft(line, "#*- ")
@@ -57,43 +55,12 @@ func CaptureTitleFromBody(body string) string {
 			continue
 		}
 		rs := []rune(line)
-		if len(rs) > captureTitleMaxRunes {
-			return strings.TrimSpace(string(rs[:captureTitleMaxRunes-1])) + "…"
+		if len(rs) > promptTitleMaxRunes {
+			return strings.TrimSpace(string(rs[:promptTitleMaxRunes-1])) + "…"
 		}
 		return line
 	}
-	return "Untitled capture"
-}
-
-// CapturePreview returns a single-line snippet of body for the review table.
-func CapturePreview(body string, maxRunes int) string {
-	flat := strings.Join(strings.Fields(body), " ")
-	if maxRunes <= 0 {
-		return flat
-	}
-	rs := []rune(flat)
-	if len(rs) <= maxRunes {
-		return flat
-	}
-	return strings.TrimSpace(string(rs[:maxRunes-1])) + "…"
-}
-
-// SortCapturesNewestFirst orders captures newest-first by UpdatedAt (falling back to CreatedAt).
-func SortCapturesNewestFirst(records []Record) {
-	slices.SortStableFunc(records, func(a, b Record) int {
-		at, bt := captureSortTime(a), captureSortTime(b)
-		if cmp := bt.Compare(at); cmp != 0 {
-			return cmp
-		}
-		return strings.Compare(a.ID, b.ID)
-	})
-}
-
-func captureSortTime(rec Record) time.Time {
-	if !rec.UpdatedAt.IsZero() {
-		return rec.UpdatedAt
-	}
-	return rec.CreatedAt
+	return "Untitled prompt"
 }
 
 // SortPinnedPanes filters to pinned panes and sorts them deterministically:
@@ -126,5 +93,5 @@ func IsPaneRef(ref core.Ref) bool { return ref.Kind == KindPane && ref.ID != "" 
 // IsTaskRef reports whether ref addresses a task record.
 func IsTaskRef(ref core.Ref) bool { return ref.Kind == KindTask && ref.ID != "" }
 
-// IsCaptureRef reports whether ref addresses a capture record.
-func IsCaptureRef(ref core.Ref) bool { return ref.Kind == KindCapture && ref.ID != "" }
+// IsPromptRef reports whether ref addresses a prompt record.
+func IsPromptRef(ref core.Ref) bool { return ref.Kind == KindPrompt && ref.ID != "" }

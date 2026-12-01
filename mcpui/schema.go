@@ -1,6 +1,9 @@
 package mcpui
 
-import "ofam.dev/ochazuke/core"
+import (
+	"ofam.dev/matomeru/internal/config"
+	"ofam.dev/ochazuke/core"
+)
 
 type props = map[string]any
 
@@ -85,6 +88,7 @@ func (r *Router) ToolSpecs() []ToolSpec {
 				"slug":     text("stable name within the pane, or the route of an app page; derived from the title when omitted"),
 				"pageKind": oneOf("what the page is for; default custom", pageKinds),
 				"pinned":   flag("keep at the top of the table of contents"),
+				"nav":      oneOf("where an app page sits: a numbered top tab (default) or standalone, opened by its key or the pages picker", []string{config.PageNavTab, config.PageNavStandalone}),
 				"baseDir":  text("base directory for relative Markdown links; defaults to the pane directory"),
 				"cwd":      text("alias for baseDir"),
 				"root":     nodeSchema("the page's ViewNode tree"),

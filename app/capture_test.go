@@ -99,6 +99,22 @@ func (f *captureFixture) mk(kind string, fields map[string]any) data.Record {
 	return *rec
 }
 
+// deliveriesOf are the delivery records of a prompt.
+func (f *captureFixture) deliveriesOf(prompt data.Record) []data.Record {
+	f.t.Helper()
+	res, err := f.app.Store.Query(data.Query{Kind: data.KindDelivery})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var out []data.Record
+	for _, rec := range res.Items {
+		if ref, ok := rec.RefField("prompt"); ok && ref.ID == prompt.ID {
+			out = append(out, rec)
+		}
+	}
+	return out
+}
+
 func (f *captureFixture) setting(name string, value any) {
 	f.app.cfg.userSettings[name] = value
 	f.app.reloadSettings()
@@ -134,13 +150,16 @@ func TestCaptureComposeSaveToLogFromAnywhereAndLeaderInTerminal(t *testing.T) {
 		t.Fatalf("expected modal closed after ctrl+s, still %q", f.app.Modal())
 	}
 
-	res, err := f.app.Store.Query(data.Query{Kind: data.KindCapture})
+	res, err := f.app.Store.Query(data.Query{Kind: data.KindPrompt})
 	if err != nil || len(res.Items) != 1 {
 		t.Fatalf("captures = %d (err=%v), want 1", len(res.Items), err)
 	}
 	cap1 := res.Items[0]
-	if cap1.Text("captureStatus") != data.CaptureStatusCaptured {
-		t.Fatalf("captureStatus = %q, want captured", cap1.Text("captureStatus"))
+	if cap1.Text("promptStatus") != data.PromptStatusDraft {
+		t.Fatalf("promptStatus = %q, want draft", cap1.Text("promptStatus"))
+	}
+	if ref, ok := cap1.RefField("task"); !ok || ref.ID == "" {
+		t.Logf("prompt saved without a task anchor (no project in view)")
 	}
 	if cap1.Text("title") != "First dictated line" || !strings.Contains(cap1.Text("body"), "Second line with details") {
 		t.Fatalf("unexpected capture title/body: title=%q body=%q", cap1.Text("title"), cap1.Text("body"))
@@ -176,19 +195,25 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	if got := strings.Join(f.host.writes[f.paneA.ID], ""); !strings.Contains(got, "Ship the pinned prompt") {
 		t.Fatalf("expected pinned paneA to receive prompt, got %q", got)
 	}
-	res, err := f.app.Store.Query(data.Query{Kind: data.KindCapture})
+	res, err := f.app.Store.Query(data.Query{Kind: data.KindPrompt})
 	if err != nil || len(res.Items) != 1 {
 		t.Fatalf("captures = %d (err=%v), want 1", len(res.Items), err)
 	}
 	sent := res.Items[0]
-	if sent.Text("captureStatus") != data.CaptureStatusSent {
-		t.Fatalf("status = %q, want sent", sent.Text("captureStatus"))
+	if sent.Text("promptStatus") != data.PromptStatusReady {
+		t.Fatalf("promptStatus = %q, want ready", sent.Text("promptStatus"))
 	}
-	if pRef, ok := sent.RefField("pane"); !ok || pRef.ID != f.paneA.ID {
-		t.Fatalf("pane ref = %+v (ok=%v), want %s", pRef, ok, f.paneA.ID)
+	deliveries := f.deliveriesOf(sent)
+	if len(deliveries) != 1 {
+		t.Fatalf("deliveries = %d, want 1", len(deliveries))
 	}
-	if sent.Time("sentAt").IsZero() {
-		t.Fatal("expected sentAt to be recorded")
+	got := deliveries[0]
+	if pRef, ok := got.RefField("pane"); !ok || pRef.ID != f.paneA.ID {
+		t.Fatalf("delivery pane = %+v (ok=%v), want %s", pRef, ok, f.paneA.ID)
+	}
+	if got.Text("deliveryStatus") != data.DeliveryStatusDispatched || got.Text("mode") != data.DeliveryModeImmediate ||
+		!strings.Contains(got.Text("text"), "Ship the pinned prompt") || got.Time("dispatchedAt").IsZero() {
+		t.Fatalf("delivery = %+v", got.Fields)
 	}
 
 	// 2) alt+s saves to log even when an agent is pinned (without sending).
@@ -224,101 +249,20 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	f.driver.Keys("alt+g")
 	f.host.writeErr = nil
 
-	res, _ = f.app.Store.Query(data.Query{Kind: data.KindCapture})
+	res, _ = f.app.Store.Query(data.Query{Kind: data.KindPrompt})
 	foundFailed := false
 	for _, rec := range res.Items {
 		if rec.Text("title") == "Will fail cleanly" {
 			foundFailed = true
-			if rec.Text("captureStatus") != data.CaptureStatusFailed || !strings.Contains(rec.Text("error"), "pty broken pipe") {
-				t.Fatalf("expected failed capture with error, got status=%q err=%q", rec.Text("captureStatus"), rec.Text("error"))
+			deliveries := f.deliveriesOf(rec)
+			if len(deliveries) != 1 || deliveries[0].Text("deliveryStatus") != data.DeliveryStatusFailed ||
+				!strings.Contains(deliveries[0].Text("error"), "pty broken pipe") || deliveries[0].Text("dispatchedAt") != "" {
+				t.Fatalf("expected one failed delivery with the error, got %+v", deliveries)
 			}
 		}
 	}
 	if !foundFailed {
 		t.Fatal("failed capture record was not saved")
-	}
-}
-
-func TestCapturesReviewPageNavigationFilterEditResendYankArchive(t *testing.T) {
-	f := setupCaptureFixture(t)
-
-	// Create two captures at distinct timestamps.
-	f.now = time.Date(2026, 11, 27, 15, 1, 0, 0, time.UTC)
-	_, err := f.app.saveCaptureRecord("", "Older idea", data.CaptureStatusCaptured, data.CaptureSourceCompose, nil, f.proj.ID, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.now = time.Date(2026, 11, 27, 15, 5, 0, 0, time.UTC)
-	_, err = f.app.saveCaptureRecord("", "Newer dictation\nLine two", data.CaptureStatusCaptured, data.CaptureSourceDictation, nil, f.proj.ID, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Open Captures Review page via g L.
-	f.driver.Keys("g", "L")
-	if f.app.Space() != SpaceCaptures {
-		t.Fatalf("g L space = %q, want %q", f.app.Space(), SpaceCaptures)
-	}
-	// Newest-first: first row must be Newer dictation.
-	row, ok := f.app.selectedCaptureRow()
-	if !ok || row.Title != "Newer dictation" {
-		t.Fatalf("first capture = %+v, want Newer dictation", row)
-	}
-
-	// j moves to Older idea, k moves back.
-	f.driver.Keys("j")
-	row, _ = f.app.selectedCaptureRow()
-	if row.Title != "Older idea" {
-		t.Fatalf("after j selected %q, want Older idea", row.Title)
-	}
-	f.driver.Keys("k")
-
-	// y yanks full body to clipboard.
-	f.driver.Keys("y")
-	if !strings.Contains(f.app.Status(), "yanked") {
-		t.Fatalf("expected yank confirmation, got status %q", f.app.Status())
-	}
-
-	// enter opens edit modal pre-filled, editing updates the existing capture.
-	f.driver.Keys("enter")
-	if f.app.Modal() != captureComposeModalID {
-		t.Fatalf("enter on capture modal = %q, want %q", f.app.Modal(), captureComposeModalID)
-	}
-	f.driver.Type(" + edited")
-	f.driver.Keys("alt+s")
-	row, _ = f.app.selectedCaptureRow()
-	if !strings.Contains(row.Body, "+ edited") {
-		t.Fatalf("expected edited capture body, got %q", row.Body)
-	}
-
-	// s with a pinned agent sends/re-sends immediately.
-	f.driver.Send(core.CommandEvent{Command: core.Command{ID: CmdPanePin, Args: map[string]any{"pane": f.paneA.ID}, Actor: User}})
-	f.driver.Keys("s")
-	if got := strings.Join(f.host.writes[f.paneA.ID], ""); !strings.Contains(got, "Newer dictation") {
-		t.Fatalf("expected s on review page to send to pinned paneA, got %q", got)
-	}
-
-	// S opens pick-agent modal.
-	f.driver.Keys("S")
-	if f.app.Modal() != captureAgentPickerID {
-		t.Fatalf("S on review page modal = %q, want %q", f.app.Modal(), captureAgentPickerID)
-	}
-	f.driver.Keys("esc", "esc")
-
-	// / filters the Captures table universally.
-	f.driver.Keys("/")
-	f.driver.Type("Older")
-	f.driver.Keys("enter")
-	f.app.syncCaptures()
-	if len(f.app.captures.visible) != 1 || f.app.captures.visible[0].Title != "Older idea" {
-		t.Fatalf("filtered captures = %+v, want only Older idea", f.app.captures.visible)
-	}
-
-	// d archives the selected capture.
-	f.driver.Keys("d")
-	f.app.syncCaptures()
-	if len(f.app.captures.visible) != 0 {
-		t.Fatalf("expected archived capture hidden from active filtered list, got %d", len(f.app.captures.visible))
 	}
 }
 

@@ -1,0 +1,69 @@
+{
+  "id": "prompts",
+  "slug": "prompts",
+  "title": "Prompts",
+  "pageKind": "app",
+  "nav": "standalone",
+  "root": {
+    "id": "prompts",
+    "kind": "panel",
+    "scope": "index",
+    "title": "Prompts",
+    "border": true,
+    "props": {
+      "summaryOf": "prompts.table"
+    },
+    "children": [
+      {
+        "id": "prompts.table",
+        "kind": "table",
+        "focusable": true,
+        "traits": [
+          "nav",
+          "scroll",
+          "filter",
+          "select"
+        ],
+        "props": {
+          "noun": "prompt",
+          "columns": [
+            {
+              "key": "title",
+              "title": "Prompt"
+            },
+            {
+              "key": "promptStatus",
+              "title": "Status",
+              "width": 8
+            },
+            {
+              "key": "source",
+              "title": "Source",
+              "width": 10
+            },
+            {
+              "key": "task",
+              "title": "Task",
+              "width": 24
+            },
+            {
+              "key": "envelope",
+              "title": "Envelope",
+              "width": 8
+            },
+            {
+              "key": "updatedAt",
+              "title": "Updated",
+              "width": 16
+            },
+            {
+              "key": "flags",
+              "title": "Flags",
+              "width": 5
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

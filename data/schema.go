@@ -30,10 +30,12 @@ const (
 
 // Relation kinds any record can be on the end of.
 const (
-	RelPinned    = "pinned"
-	RelMarked    = "marked"
-	RelTag       = "tag"
-	RelAbout     = "about"
+	RelPinned = "pinned"
+	RelMarked = "marked"
+	RelTag    = "tag"
+	RelAbout  = "about"
+	// RelAttach links a prompt to a stored record the agent should read.
+	RelAttach    = "attach"
 	RelRelated   = "related"
 	RelDirectory = "directory"
 	RelContext   = "context"
@@ -83,8 +85,12 @@ const (
 	KindQueue = "queue"
 	// KindRepo is a tracked git repository linked to tasks and lanes via RelRepo.
 	KindRepo = "repo"
-	// KindCapture is a persistent dictation or composed prompt capture record.
-	KindCapture = "capture"
+	// KindPrompt is an instruction for an agent, in the owner's own words.
+	KindPrompt = "prompt"
+	// KindDelivery is one attempt to hand a prompt to an agent pane or queue.
+	KindDelivery = "delivery"
+	// KindCapture is the old name of KindPrompt, kept for one release.
+	KindCapture = KindPrompt
 )
 
 // Pane roles. A pane with no role is a normal one.

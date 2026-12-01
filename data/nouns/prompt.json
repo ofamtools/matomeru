@@ -1,0 +1,197 @@
+{
+  "kind": "prompt",
+  "title": "Prompt",
+  "plural": "Prompts",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "short title derived from the prompt body"
+    },
+    {
+      "name": "body",
+      "type": "string",
+      "description": "the instruction in the owner's own words",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "promptStatus",
+      "type": "string",
+      "default": "draft",
+      "enum": [
+        "draft",
+        "ready"
+      ],
+      "description": "whether the prompt is still being written (draft) or ready to deliver (ready); archiving is archiveStatus and send state is on its deliveries"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "default": "compose",
+      "enum": [
+        "compose",
+        "dictation",
+        "derive",
+        "generated",
+        "schedule",
+        "hook",
+        "transcript"
+      ],
+      "description": "how the prompt was entered (compose, dictation, derive, generated, schedule, hook or transcript)"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "optional anchor task; project, directory, repo, harness and default context are inherited from its ancestors"
+    },
+    {
+      "name": "segment",
+      "type": "string",
+      "description": "optional prompt_segments.json segment id (development, review, question); empty uses the queue's segment or the default"
+    },
+    {
+      "name": "envelope",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "refs",
+        "inline"
+      ],
+      "description": "how the prompt is rendered for delivery (auto, refs or inline)"
+    },
+    {
+      "name": "attachments",
+      "type": "list",
+      "description": "attached file paths, clipboard images and URLs (stored records use the attach or derived_from relations)",
+      "showFormat": "list"
+    },
+    {
+      "name": "skills",
+      "type": "list",
+      "description": "$skill names picked in the composer",
+      "showFormat": "list"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "promptStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "draft",
+          "label": "Draft",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "○",
+          "iconTone": "muted",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "ready",
+          "label": "Ready",
+          "tone": "accent",
+          "rowTone": "row.active",
+          "icon": "●",
+          "iconTone": "accent",
+          "position": 1,
+          "open": true
+        }
+      ],
+      "default": "draft",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "promptStatus",
+    "source",
+    "task",
+    "envelope"
+  ],
+  "relations": [
+    {
+      "kind": "derived_from",
+      "title": "Derived from",
+      "direction": "outgoing",
+      "inForm": true,
+      "formField": "derivedFrom",
+      "formAddLabel": "source",
+      "formDescription": "records this prompt was adapted from"
+    },
+    {
+      "kind": "attach",
+      "title": "Attached",
+      "direction": "outgoing",
+      "inForm": true,
+      "formField": "attached",
+      "formAddLabel": "record",
+      "formDescription": "stored records the agent should read"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 190,
+  "factFields": [
+    "promptStatus",
+    "source",
+    "envelope"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.source == \"dictation\"",
+      "text": "dictation",
+      "tone": "info"
+    },
+    {
+      "when": "fields.source == \"hook\"",
+      "text": "typed",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.source == \"derive\"",
+      "text": "derived",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.source == \"generated\"",
+      "text": "generated",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.source == \"schedule\"",
+      "text": "scheduled",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.source == \"transcript\"",
+      "text": "transcript",
+      "tone": "muted"
+    }
+  ]
+}

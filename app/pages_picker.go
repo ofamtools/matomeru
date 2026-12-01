@@ -30,7 +30,7 @@ var coreNounOrder = []string{
 	data.KindRepo,
 	data.KindDocument,
 	data.KindNote,
-	data.KindCapture,
+	data.KindPrompt,
 	data.KindQuestion,
 	data.KindCommand,
 	data.KindContext,
@@ -68,12 +68,19 @@ var appSpacePickMeta = map[string]appPageEntry{
 
 var appOverlayPickEntries = []appPageEntry{
 	{id: pagePickAppPrefix + "space:" + SpaceReminders, title: "Reminders", subtitle: "Daily check-offs, scheduled notifications, and history log", key: "g M", keywords: []string{"app", "space", "reminders", "daily", "notifications", "alerts", "schedule"}},
-	{id: pagePickAppPrefix + "space:" + SpaceCaptures, title: "Captures", subtitle: "Persistent dictation & composed prompt capture log", key: "g L", keywords: []string{"app", "space", "captures", "dictation", "compose", "log"}},
 	{id: pagePickAppPrefix + "about", title: "About", subtitle: "Build versions, daemon PIDs, storage paths, and harnesses", key: "g A", keywords: []string{"app", "about", "diagnostics", "version"}},
 	{id: pagePickAppPrefix + "settings", title: "Settings", subtitle: "Theme, layout, confirmations, and preferences", key: "S", keywords: []string{"app", "settings", "config"}},
 	{id: pagePickAppPrefix + "bindings", title: "Bindings", subtitle: "Browse, filter, rebind, and reset key bindings", key: "B", keywords: []string{"app", "bindings", "keys", "keymap"}},
 	{id: pagePickAppPrefix + "outline", title: "Outline", subtitle: "Full task hierarchy outline overlay", key: "T", keywords: []string{"app", "outline", "tree"}},
 	{id: pagePickAppPrefix + "inspector", title: "Inspector", subtitle: "Inspect registered actions, parameters, and modes", key: ": inspect", keywords: []string{"app", "inspector", "actions", "modes"}},
+}
+
+// pickBadge labels a space that has no numbered tab in the pages picker.
+func (sp spaceDef) pickBadge() string {
+	if sp.standalone {
+		return "page"
+	}
+	return "legacy"
 }
 
 func (a *App) pagesPickAppItems() []picker.Item {
@@ -106,7 +113,7 @@ func (a *App) pagesPickAppItems() []picker.Item {
 			continue
 		}
 		meta := appSpacePickMeta[sp.id]
-		appendEntry(pagePickAppPrefix+"space:"+sp.id, firstNonEmpty(meta.title, sp.title), meta.subtitle, "legacy", "muted", meta.keywords)
+		appendEntry(pagePickAppPrefix+"space:"+sp.id, firstNonEmpty(meta.title, sp.title), meta.subtitle, sp.pickBadge(), "muted", meta.keywords)
 	}
 	for i, tb := range tabs {
 		if !tb.dynamic {

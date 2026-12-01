@@ -446,7 +446,6 @@ var handRolledListCeilings = map[string]int{
 // traitComplianceCeilings are the list/tree/table nodes each registered page
 // still renders without the filter trait. Keys are page registry ids.
 var traitComplianceCeilings = map[string]int{
-	"captures":   1,
 	"extensions": 1,
 	"focus":      1,
 	"ideas":      1,
@@ -461,9 +460,9 @@ var traitComplianceCeilings = map[string]int{
 var codeDefinedInstanceCeilings = map[string]int{
 	instSchemaLiteral:  10,
 	instSpaceEntry:     4,
-	instStandalonePage: 8,
-	instViewsPageSpec:  5,
-	instBindingRow:     1111,
+	instStandalonePage: 7,
+	instViewsPageSpec:  4,
+	instBindingRow:     1093,
 }
 
 // actionHandlerCeilings are the Go command handler registrations each app/
@@ -472,7 +471,6 @@ var actionHandlerCeilings = map[string]int{
 	"app/app.go":                    201,
 	"app/bindings_keyboard.go":      1,
 	"app/capture.go":                4,
-	"app/capture_page.go":           7,
 	"app/chips.go":                  2,
 	"app/clipboard_attach.go":       1,
 	"app/clipboard_exchange.go":     2,

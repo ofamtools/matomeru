@@ -336,6 +336,9 @@ func (r *Router) CreatePage(actor core.Actor, args CreatePageArgs) (*PageResult,
 		return nil, err
 	}
 	fields := map[string]any{"title": args.Title, "slug": slug, "pageKind": args.PageKind, "pinned": args.Pinned, "root": root}
+	if args.Nav != "" {
+		fields["nav"] = args.Nav
+	}
 	setContentBaseDir(fields, args.BaseDir, args.Cwd, "", pane)
 	if args.Pane != "" {
 		fields["pane"] = paneRef(args.Pane)

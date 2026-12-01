@@ -569,11 +569,7 @@ func (a *App) todaysPriorityProjectIDs() []string {
 	return data.TodaysPriorityProjects(a.focus.cfg, a.now())
 }
 
-// --- Captures scoping & defaults -----------------------------------------------
-
-func (a *App) scopeCaptureRecords(records []data.Record) []data.Record {
-	return data.FilterCapturesByScope(records, a.activeScopeMode(), a.pinnedProjectID(), a.todaysPriorityProjectIDs(), a.now())
-}
+// --- Prompt defaults -----------------------------------------------
 
 // defaultCaptureProjectID is the project a new capture starts in: the open
 // project tab, then the pinned project while Project scope is on, then the

@@ -375,7 +375,7 @@ func TestFeaturesPageByNounExistingAndPlannedStatuses(t *testing.T) {
 			t.Fatalf("planned noun %q nav item = %+v", kind, it)
 		}
 	}
-	for _, kind := range []string{"concept", "queue", "repo", "capture"} {
+	for _, kind := range []string{"concept", "queue", "repo", "prompt"} {
 		if it := byKey["noun:"+kind]; it.Status != NounStatusLive || it.Planned || it.Badge != "" {
 			t.Fatalf("live noun %q nav item = %+v", kind, it)
 		}

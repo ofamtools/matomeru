@@ -277,14 +277,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("tokens", "int", "Tokens the conversation used"),
 		nprop("pane", "ref", "Pane the conversation ran in"),
 	},
-	"prompt": {
-		nprop("title", "string", "Name of the prompt"),
-		nprop("type", "enum", "report, question, research, development or tooling"),
-		nprop("body", "markdown", "Prompt text"),
-		nprop("tags", "list", "Tags for finding the prompt"),
-		nprop("model", "string", "Model the prompt is meant for"),
-		nprop("harness", "string", "Harness the prompt is meant for"),
-	},
 	"issue": {
 		nprop("tracker", "enum", "github or linear"),
 		nprop("key", "string", "Issue number or key"),

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The `capture` noun is now `prompt`, and each send is its own `delivery` record. A prompt keeps the text, `promptStatus` (`draft`, `ready`), source, task anchor, segment and envelope; a delivery keeps the pane, mode, status (`queued`, `dispatched`, `delivered`, `failed`, `cancelled`), the exact text written, timestamps and any error. Sending from the compose modal (`g i`, `alt+c`) saves the prompt as `ready` and records a delivery; saving without sending leaves a draft. `mtm prompt` and `mtm delivery` are the CLI nouns; `mtm capture` stays as an alias for one release.
+
+- The Prompts page replaces the Captures page and is defined in data (`defaults/pages/prompts.json`, keys in `app/bindings/prompts.json`). `g "` opens it; `g L` stays as an alias for one release. On it: `enter` or `o` opens the prompt in the composer to edit or send, `n` starts a new one, `d` archives or restores, and `/` filters. The page-only `captures.*` commands are removed.
+
+- An app page can set `nav: "standalone"` (page files, `ui.create_page`, the `ui.page` record) to stay out of the numbered top tabs; it opens by its key or the pages picker. The default, `tab`, is unchanged.
+
 ## v1.62.0
 
 - `mtm setup` writes the HTTP MCP entry of each harness with the caller's pane: Claude Code `headers` `X-MTM-Pane-ID: ${MTM_PANE_ID:-}` (empty outside a pane), Gemini CLI `headers` `${MTM_PANE_ID}`, Codex `env_http_headers`. Antigravity's `mcp_config.json` has no documented expansion and is unchanged. The daemon reads an empty or unexpanded `X-MTM-Pane-ID` as no pane. Sync adds the header to an existing entry of the shape setup wrote (HTTP, a local daemon `/mcp` URL, nothing else); any other existing entry is replaced only with `--force`.

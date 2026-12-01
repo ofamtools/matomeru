@@ -38,6 +38,15 @@
       "description": "kept at the top of the table of contents"
     },
     {
+      "name": "nav",
+      "type": "string",
+      "enum": [
+        "tab",
+        "standalone"
+      ],
+      "description": "where an app page sits: a numbered top tab (default) or standalone, opened by its key or the pages picker"
+    },
+    {
       "name": "root",
       "type": "object",
       "description": "the page's ViewNode tree",

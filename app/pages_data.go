@@ -110,7 +110,7 @@ func walkPageNodes(root ui.ViewNode, visit func(ui.ViewNode)) {
 }
 
 func configuredSpace(page mtmconfig.PageDefinition) spaceDef {
-	sp := spaceDef{id: page.Slug, title: page.Title}
+	sp := spaceDef{id: page.Slug, title: page.Title, standalone: page.Nav == mtmconfig.PageNavStandalone}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if sp.focus == "" && n.Focusable {
 			sp.focus = n.ID

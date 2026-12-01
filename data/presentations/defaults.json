@@ -119,12 +119,19 @@
       "card":   {"titleFields": ["name", "path"], "subtitleFields": ["path", "remoteUrl"], "metaFields": ["defaultBranch", "source"]},
       "detail": {"titleFields": ["name", "path"], "subtitleFields": ["path", "remoteUrl"], "metaFields": ["defaultBranch", "source"]}
     }},
-    {"kind": "capture", "forms": {
-      "chip":   {"icon": "✦", "titleFields": ["title", "body"], "toneField": "captureStatus", "maxLen": 32},
-      "inline": {"icon": "✦", "titleFields": ["title", "body"], "maxLen": 48},
-      "row":    {"titleFields": ["title", "body"], "metaFields": ["source"], "badgeFields": ["captureStatus"]},
-      "card":   {"titleFields": ["title", "body"], "subtitleFields": ["body"], "metaFields": ["source", "sentAt"], "badgeFields": ["captureStatus"]},
-      "detail": {"titleFields": ["title", "body"], "subtitleFields": ["body"], "metaFields": ["source", "sentAt", "error"], "badgeFields": ["captureStatus"]}
+    {"kind": "prompt", "forms": {
+      "chip":   {"icon": "❯", "titleFields": ["title", "body"], "toneField": "promptStatus", "maxLen": 32},
+      "inline": {"icon": "❯", "titleFields": ["title", "body"], "maxLen": 48},
+      "row":    {"titleFields": ["title", "body"], "metaFields": ["source", "task"], "badgeFields": ["promptStatus"]},
+      "card":   {"titleFields": ["title", "body"], "subtitleFields": ["body"], "metaFields": ["source", "task"], "badgeFields": ["promptStatus"]},
+      "detail": {"titleFields": ["title", "body"], "subtitleFields": ["body"], "metaFields": ["source", "task", "segment", "envelope"], "badgeFields": ["promptStatus"]}
+    }},
+    {"kind": "delivery", "forms": {
+      "chip":   {"icon": "↗", "titleFields": ["title", "text"], "toneField": "deliveryStatus", "maxLen": 32},
+      "inline": {"icon": "↗", "titleFields": ["title", "text"], "maxLen": 48},
+      "row":    {"titleFields": ["title", "text"], "metaFields": ["mode", "pane"], "badgeFields": ["deliveryStatus"]},
+      "card":   {"titleFields": ["title", "text"], "subtitleFields": ["text"], "metaFields": ["mode", "pane", "dispatchedAt"], "badgeFields": ["deliveryStatus"]},
+      "detail": {"titleFields": ["title", "text"], "subtitleFields": ["text"], "metaFields": ["mode", "pane", "queue", "dispatchedAt", "deliveredAt", "error"], "badgeFields": ["deliveryStatus"]}
     }},
     {"kind": "message", "forms": {
       "chip":   {"icon": "✉", "titleFields": ["subject", "body"], "maxLen": 32},

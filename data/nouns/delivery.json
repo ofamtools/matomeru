@@ -1,0 +1,212 @@
+{
+  "kind": "delivery",
+  "title": "Delivery",
+  "plural": "Deliveries",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "short label: the prompt's title and its target"
+    },
+    {
+      "name": "prompt",
+      "type": "ref",
+      "required": true,
+      "refKinds": [
+        "prompt"
+      ],
+      "description": "the prompt being delivered"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "target agent pane; empty while waiting in a shared queue"
+    },
+    {
+      "name": "queue",
+      "type": "ref",
+      "refKinds": [
+        "queue"
+      ],
+      "description": "named queue this delivery waits in; empty for a direct send"
+    },
+    {
+      "name": "deliveryStatus",
+      "type": "string",
+      "default": "queued",
+      "enum": [
+        "queued",
+        "dispatched",
+        "delivered",
+        "failed",
+        "cancelled"
+      ],
+      "description": "lifecycle of this attempt (queued, dispatched, delivered, failed, cancelled)"
+    },
+    {
+      "name": "mode",
+      "type": "string",
+      "default": "immediate",
+      "enum": [
+        "immediate",
+        "queued",
+        "spawn",
+        "interrupt",
+        "typed"
+      ],
+      "description": "how the prompt reaches the agent (immediate, queued, spawn, interrupt or typed)"
+    },
+    {
+      "name": "position",
+      "type": "int",
+      "description": "order inside its queue or pane wait-line"
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "description": "exact text written to the agent, frozen at dispatch time",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "queuedAt",
+      "type": "string",
+      "description": "when the delivery was queued (RFC 3339)"
+    },
+    {
+      "name": "dispatchedAt",
+      "type": "string",
+      "description": "when the text was written to the agent (RFC 3339)"
+    },
+    {
+      "name": "deliveredAt",
+      "type": "string",
+      "description": "when the agent confirmed receipt (RFC 3339)"
+    },
+    {
+      "name": "error",
+      "type": "string",
+      "description": "failure detail when deliveryStatus is failed"
+    },
+    {
+      "name": "retryOf",
+      "type": "ref",
+      "refKinds": [
+        "delivery"
+      ],
+      "description": "the earlier attempt this one retries"
+    },
+    {
+      "name": "actor",
+      "type": "string",
+      "description": "who started the delivery (owner, pane:<id>, scheduler, hook)"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "deliveryStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "queued",
+          "label": "Queued",
+          "tone": "accent",
+          "rowTone": "row.active",
+          "icon": "●",
+          "iconTone": "accent",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "dispatched",
+          "label": "Dispatched",
+          "tone": "info",
+          "rowTone": "row.active",
+          "icon": "↗",
+          "iconTone": "info",
+          "position": 1,
+          "open": true
+        },
+        {
+          "name": "delivered",
+          "label": "Delivered",
+          "tone": "state.done",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "failed",
+          "label": "Failed",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "✕",
+          "iconTone": "state.errored",
+          "position": 3,
+          "open": true
+        },
+        {
+          "name": "cancelled",
+          "label": "Cancelled",
+          "tone": "muted",
+          "rowTone": "row.dim",
+          "icon": "·",
+          "iconTone": "muted",
+          "position": 4,
+          "ends": true
+        }
+      ],
+      "default": "queued",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "deliveryStatus",
+    "mode",
+    "pane",
+    "queue",
+    "dispatchedAt"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 191,
+  "factFields": [
+    "deliveryStatus",
+    "mode"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.deliveryStatus == \"failed\"",
+      "text": "failed",
+      "tone": "error"
+    }
+  ]
+}

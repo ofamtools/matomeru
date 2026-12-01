@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,39 +31,28 @@ func (a *App) captureComposeEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetCaptureComposeEnabled, true)
 }
 
-func captureModalCommandSpecs() []core.CommandSpec {
+func captureCommandSpecs() []core.CommandSpec {
 	return []core.CommandSpec{
 		{
 			ID:          CmdCaptureCompose,
 			Description: "Open the global Dictation / Compose Capture modal from anywhere",
 			Params: []core.ParamSpec{
 				{Name: "pane", Type: core.ParamString, Description: "optional target agent pane ID (defaults to active pinned agent)"},
-				{Name: "captureId", Type: core.ParamString, Description: "optional existing capture ID to view or edit"},
-				{Name: "source", Type: core.ParamString, Enum: data.CaptureSources, Default: data.CaptureSourceCompose, Description: "capture source (compose or dictation)"},
+				{Name: "captureId", Type: core.ParamString, Description: "optional existing prompt ID to view or edit"},
+				{Name: "source", Type: core.ParamString, Enum: data.PromptSources, Default: data.PromptSourceCompose, Description: "how the prompt was entered"},
 				{Name: "initialText", Type: core.ParamString, Description: "optional initial text to pre-fill"},
 			},
 		},
-		{ID: CmdCaptureSave, Description: "Save capture to the persistent Captures log", Meta: map[string]any{"internal": true}},
-		{ID: CmdCaptureSendPinned, Description: "Send capture to the active pinned agent and log it", Meta: map[string]any{"internal": true}},
-		{ID: CmdCapturePickSend, Description: "Pick an agent pane, send capture, and log it", Meta: map[string]any{"internal": true}},
+		{ID: CmdCaptureSave, Description: "Save the composed text as a prompt record without sending it", Meta: map[string]any{"internal": true}},
+		{ID: CmdCaptureSendPinned, Description: "Send the prompt to the active pinned agent and record the delivery", Meta: map[string]any{"internal": true}},
+		{ID: CmdCapturePickSend, Description: "Pick an agent pane, send the prompt, and record the delivery", Meta: map[string]any{"internal": true}},
 	}
 }
 
-func captureModalBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		// Global anywhere triggers (g i automatically mirrors via ctrl+a g i in live terminal/editor).
-		bind(n, all, "g i", CmdCaptureCompose, "dictation / capture"),
-		bind(ModeGlobal, all, "alt+c", CmdCaptureCompose, "dictation / capture"),
+// The keys of the compose modal and its global triggers are data:
+// app/bindings/prompts.json.
 
-		// Scoped actions inside the Capture Compose modal (reusing ModeComposer).
-		bind(ModeComposer, ScopeCaptureCompose, "alt+s", CmdCaptureSave, "save to log"),
-		bind(ModeComposer, ScopeCaptureCompose, "alt+g", CmdCaptureSendPinned, "send to pinned agent"),
-		bind(ModeComposer, ScopeCaptureCompose, "alt+a", CmdCapturePickSend, "pick agent & send"),
-	}
-}
-
-func (a *App) registerCaptureModal() {
+func (a *App) registerCaptures() {
 	a.handle(CmdCaptureCompose, a.openCaptureCompose)
 	a.handle(CmdCaptureSave, a.handleModal)
 	a.handle(CmdCaptureSendPinned, a.handleModal)
@@ -130,7 +120,10 @@ func (m *captureComposeModal) submitSaveOnly() modal.Result {
 	m.clearDraftIfLoaded()
 	captureID, projectID, source := m.captureID, m.projectID, m.source
 	m.a.afterModal(func(st core.State) core.State {
-		m.a.saveCaptureRecord(captureID, payload, data.CaptureStatusCaptured, source, nil, projectID, "")
+		if rec, err := m.a.savePromptRecord(captureID, payload, "", source, projectID); err == nil {
+			m.a.say("saved prompt: %s", rec.Text("title"))
+			m.a.pushToast("prompt saved", toast.Ok)
+		}
 		return st
 	})
 	return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
@@ -194,22 +187,13 @@ func (a *App) openCaptureCompose(s core.State, c core.Command) core.StepResult {
 	targetPaneID := strings.TrimSpace(c.Arg("pane"))
 	projectID := a.defaultCaptureProjectID(s)
 
-	if captureID != "" && a.Store != nil {
-		if rec, err := a.Store.Get(core.Ref{Kind: data.KindCapture, ID: captureID}); err == nil && rec != nil {
-			if initialText == "" {
-				initialText = rec.Text("body")
-			}
-			source = normalizeCaptureSource(rec.Text("source"))
-			if targetPaneID == "" {
-				if pRef, ok := rec.RefField("pane"); ok {
-					targetPaneID = pRef.ID
-				}
-			}
-			if projectID == "" {
-				if projRef, ok := rec.RefField("project"); ok {
-					projectID = projRef.ID
-				}
-			}
+	if rec := a.promptRecord(captureID); rec != nil {
+		if initialText == "" {
+			initialText = rec.Text("body")
+		}
+		source = normalizeCaptureSource(rec.Text("source"))
+		if ref, ok := rec.RefField("task"); ok && projectID == "" {
+			projectID = ref.ID
 		}
 	}
 
@@ -226,11 +210,23 @@ func (a *App) openCaptureCompose(s core.State, c core.Command) core.StepResult {
 	return core.Next(a.pushModal(s, cm))
 }
 
-func normalizeCaptureSource(raw string) string {
-	if strings.EqualFold(strings.TrimSpace(raw), data.CaptureSourceDictation) {
-		return data.CaptureSourceDictation
+// promptRecord is the stored prompt with this ID, or nil.
+func (a *App) promptRecord(id string) *data.Record {
+	if id == "" || a.Store == nil {
+		return nil
 	}
-	return data.CaptureSourceCompose
+	rec, err := a.Store.Get(core.Ref{Kind: data.KindPrompt, ID: id})
+	if err != nil {
+		return nil
+	}
+	return rec
+}
+
+func normalizeCaptureSource(raw string) string {
+	if source := strings.ToLower(strings.TrimSpace(raw)); slices.Contains(data.PromptSources, source) {
+		return source
+	}
+	return data.PromptSourceCompose
 }
 
 func (a *App) resolveCaptureInitialPane(paneID string) *data.Record {
@@ -284,68 +280,83 @@ func captureModalStatusHint(target *data.Record, paneSchema data.Schema) string 
 	return "capture · ctrl+s save log · alt+a pick agent & send · esc draft"
 }
 
-// --- Persistent Capture Log & Declarative Prompt Delivery ----------------------
+// --- Prompt and delivery records ---------------------------------------------
 
-func (a *App) saveCaptureRecord(captureID, body, status, source string, paneRef *core.Ref, projectID, errText string) (*data.Record, error) {
+// savePromptRecord writes the composed text as a prompt record: a new one, or
+// promptID's. An empty status leaves the status as it is (draft on a new one).
+func (a *App) savePromptRecord(promptID, body, status, source, projectID string) (*data.Record, error) {
 	if a.Store == nil {
 		return nil, fmt.Errorf("store unavailable")
 	}
 	fields := map[string]any{
-		"title":         data.CaptureTitleFromBody(body),
-		"body":          body,
-		"captureStatus": status,
-		"source":        normalizeCaptureSource(source),
-		"error":         strings.TrimSpace(errText),
+		"title":  data.PromptTitleFromBody(body),
+		"body":   body,
+		"source": normalizeCaptureSource(source),
 	}
-	if paneRef != nil && paneRef.ID != "" {
-		fields["pane"] = *paneRef
+	if status != "" {
+		fields["promptStatus"] = status
 	}
 	if strings.TrimSpace(projectID) != "" {
-		fields["project"] = core.Ref{Kind: data.KindTask, ID: projectID}
-	}
-	if status == data.CaptureStatusSent {
-		fields["sentAt"] = a.now().UTC().Format(time.RFC3339)
+		fields["task"] = core.Ref{Kind: data.KindTask, ID: projectID}
 	}
 	var (
 		rec *data.Record
 		err error
 	)
-	if captureID != "" {
-		rec, _, err = a.Store.Patch(data.PatchInput{Ref: core.Ref{Kind: data.KindCapture, ID: captureID}, Fields: fields}, User)
+	if promptID != "" {
+		rec, _, err = a.Store.Patch(data.PatchInput{Ref: core.Ref{Kind: data.KindPrompt, ID: promptID}, Fields: fields}, User)
 	} else {
-		rec, _, err = a.Store.Create(data.CreateInput{Kind: data.KindCapture, Fields: fields}, User)
+		rec, _, err = a.Store.Create(data.CreateInput{Kind: data.KindPrompt, Fields: fields}, User)
 	}
 	if err != nil {
-		a.fail("save capture", err)
+		a.fail("save prompt", err)
 		return nil, err
 	}
 	a.viewMemo.gen++
-	if status == data.CaptureStatusCaptured {
-		a.say("saved capture: %s", rec.Text("title"))
-		a.pushToast("capture saved to log", toast.Ok)
-	}
 	return rec, nil
 }
 
-// sendAndLogCapture delivers payload to pane via Matomeru's declarative prompt
-// delivery path (reusing S4's attachWithPrompt / deliverPromptNow) and persists
-// the capture record with status sent (or failed with error detail).
-func (a *App) sendAndLogCapture(captureID, payload, source string, pane data.Record, projectID string) {
-	paneRef := pane.Ref()
-	if err := a.deliverCaptureToPane(pane, payload); err != nil {
-		_, _ = a.saveCaptureRecord(captureID, payload, data.CaptureStatusFailed, source, &paneRef, projectID, err.Error())
-		a.fail("send capture", err)
+// saveDeliveryRecord records one attempt to hand prompt to pane: the exact
+// text written, and dispatched, or failed with the error.
+func (a *App) saveDeliveryRecord(prompt, pane data.Record, text string, sendErr error) {
+	fields := map[string]any{
+		"title":          prompt.Text("title") + " → " + views.Title(a.schema(data.KindPane), pane),
+		"prompt":         prompt.Ref(),
+		"pane":           pane.Ref(),
+		"mode":           data.DeliveryModeImmediate,
+		"deliveryStatus": data.DeliveryStatusDispatched,
+		"text":           text,
+		"actor":          User.ID,
+	}
+	if sendErr != nil {
+		fields["deliveryStatus"], fields["error"] = data.DeliveryStatusFailed, sendErr.Error()
+	} else {
+		fields["dispatchedAt"] = a.now().UTC().Format(time.RFC3339)
+	}
+	if _, _, err := a.Store.Create(data.CreateInput{Kind: data.KindDelivery, Fields: fields}, User); err != nil {
+		a.fail("save delivery", err)
+	}
+}
+
+// sendAndLogCapture hands payload to pane, keeps it as a ready prompt record,
+// and records the attempt as a delivery (dispatched, or failed with the error).
+func (a *App) sendAndLogCapture(promptID, payload, source string, pane data.Record, projectID string) {
+	sendErr := a.deliverCaptureToPane(pane, payload)
+	if rec, err := a.savePromptRecord(promptID, payload, data.PromptStatusReady, source, projectID); err == nil {
+		a.saveDeliveryRecord(*rec, pane, payload, sendErr)
+	}
+	if sendErr != nil {
+		a.fail("send prompt", sendErr)
 		return
 	}
-	_, _ = a.saveCaptureRecord(captureID, payload, data.CaptureStatusSent, source, &paneRef, projectID, "")
 	paneTitle := views.Title(a.schema(data.KindPane), pane)
-	a.say("sent capture to %s", paneTitle)
+	a.say("sent prompt to %s", paneTitle)
 	a.pushToast("sent to "+paneTitle, toast.Ok)
 }
 
 func (a *App) deliverCaptureToPane(pane data.Record, payload string) error {
 	if strings.TrimSpace(payload) == "" {
-		return fmt.Errorf("empty capture payload")
+		return fmt.Errorf("empty prompt")
 	}
 	if a.panes.Host != nil && !a.hasSession(pane.ID) {
 		delivered, err := a.attachWithPrompt(pane, payload)
@@ -372,8 +383,8 @@ func (a *App) deliverCaptureToPane(pane data.Record, payload string) error {
 func (a *App) openCaptureAgentPicker(s core.State, captureID, payload, source, projectID string) core.State {
 	panes := a.capturePickerPanes()
 	if len(panes) == 0 {
-		_, _ = a.saveCaptureRecord(captureID, payload, data.CaptureStatusCaptured, source, nil, projectID, "")
-		a.say("no agent panes found · capture saved to log")
+		_, _ = a.savePromptRecord(captureID, payload, "", source, projectID)
+		a.say("no agent panes found · prompt saved")
 		return s
 	}
 	items := a.captureAgentPickerItems(panes)
@@ -459,4 +470,12 @@ func (a *App) captureAgentPickerItems(panes []data.Record) []picker.Item {
 		})
 	}
 	return items
+}
+
+func (a *App) resolveRefTitle(rec data.Record, field string) (string, string) {
+	ref, ok := rec.RefField(field)
+	if !ok || ref.ID == "" {
+		return "", ""
+	}
+	return ref.ID, a.title(ref)
 }

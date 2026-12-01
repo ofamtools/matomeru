@@ -70,9 +70,8 @@ func NextScopeMode(current string, hasPinned bool) string {
 }
 
 // Kind predicates for pure domain checks without identity conditionals in UI layers.
-func IsTaskKind(kind string) bool    { return kind == KindTask }
-func IsNoteKind(kind string) bool    { return kind == KindNote }
-func IsCaptureKind(kind string) bool { return kind == KindCapture }
+func IsTaskKind(kind string) bool { return kind == KindTask }
+func IsNoteKind(kind string) bool { return kind == KindNote }
 
 // SchemaHasProjectScope reports whether schema carries a project or task reference field.
 func SchemaHasProjectScope(schema Schema) bool {
@@ -140,43 +139,4 @@ func FilterTreeNodesToday(nodes []TreeNode, cfg FocusConfig, now time.Time) []Tr
 		}
 	}
 	return out
-}
-
-// FilterCapturesByScope filters capture records according to mode, pinnedProjectID,
-// and today's priority projects.
-func FilterCapturesByScope(records []Record, mode, pinnedProjectID string, priorityProjectIDs []string, now time.Time) []Record {
-	switch NormalizeScopeMode(mode) {
-	case ScopeModeProject:
-		if strings.TrimSpace(pinnedProjectID) == "" {
-			return records
-		}
-		out := make([]Record, 0, len(records))
-		for _, rec := range records {
-			if projRef, ok := rec.RefField("project"); ok && projRef.ID == pinnedProjectID {
-				out = append(out, rec)
-			}
-		}
-		return out
-	case ScopeModeToday:
-		out := make([]Record, 0, len(records))
-		for _, rec := range records {
-			if isCaptureInTodayScope(rec, priorityProjectIDs, now) {
-				out = append(out, rec)
-			}
-		}
-		return out
-	default:
-		return records
-	}
-}
-
-func isCaptureInTodayScope(rec Record, priorityProjectIDs []string, now time.Time) bool {
-	if IsTodayTime(captureSortTime(rec), now) {
-		return true
-	}
-	if len(priorityProjectIDs) == 0 {
-		return false
-	}
-	projRef, ok := rec.RefField("project")
-	return ok && slices.Contains(priorityProjectIDs, projRef.ID)
 }

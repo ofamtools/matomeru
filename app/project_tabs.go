@@ -139,10 +139,9 @@ func (a *App) topTabs() []topTabDef {
 		out = append(out, topTabDef{id: SpaceProjects, title: "Projects"})
 	}
 	for _, sp := range a.spaceDefs() {
-		if sp.legacy && !showLegacy {
-			continue
+		if sp.tabbed(showLegacy) {
+			out = append(out, topTabDef{id: sp.id, title: sp.title})
 		}
-		out = append(out, topTabDef{id: sp.id, title: sp.title})
 	}
 	if showLegacy && a.projectsTopNavTabEnabled() {
 		out = append(out, topTabDef{id: SpaceProjects, title: "Projects"})
@@ -157,6 +156,11 @@ func (a *App) topTabs() []topTabDef {
 	out = append(out, a.buildDynamicViewTabs()...)
 	pc.topTabsCache, pc.topTabsCacheKey = out, a.topTabsCacheKey()
 	return slices.Clone(out)
+}
+
+// tabbed reports whether the space holds a numbered top tab.
+func (sp spaceDef) tabbed(showLegacy bool) bool {
+	return !sp.standalone && (showLegacy || !sp.legacy)
 }
 
 func (a *App) defaultStartSpace() string {
