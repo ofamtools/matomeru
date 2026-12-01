@@ -259,19 +259,19 @@ func projectTabsSpecs() []core.CommandSpec {
 		{
 			ID:          CmdProjectTabOpen,
 			Description: "Open or focus the selected project as a dynamic top-bar Project Tab",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 		{
 			ID:          CmdProjectTabClose,
 			Description: "Close the active dynamic Project Tab and return to 5 Projects",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 		spec(CmdProjectChildPaneClose, "Close the inline child pane view and return to the Project Tab's Panes list"),
 		{
 			ID:          CmdProjectAddNote,
 			Description: "Compose and attach a quick note directly onto the active project",
 			Tags:        []string{"editing"},
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamString, Description: "optional project task ID"}},
+			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
 		},
 	}
 }
@@ -658,7 +658,7 @@ func (a *App) projectTabOpen(s core.State, c core.Command) core.StepResult {
 }
 
 func (a *App) projectTabClose(s core.State, c core.Command) core.StepResult {
-	pid := strings.TrimSpace(c.Arg("project"))
+	pid := refArgID(c, "project", data.KindTask)
 	if pid == "" {
 		pid = strings.TrimSpace(c.Arg("id"))
 	}

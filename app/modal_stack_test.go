@@ -344,9 +344,9 @@ func TestModalStackScopeBindings(t *testing.T) {
 	if a.Modal() != "palette" || a.Mode() != ModePickerFilter {
 		t.Fatalf("esc in palette form scope did not return to picker: modal=%q mode=%q", a.Modal(), a.Mode())
 	}
-	d.Keys("tab", "enter")
+	d.Keys("tab", "G", "enter")
 	if a.Modal() != "form" {
-		t.Fatalf("enter in palette form scope did not execute record.new: modal=%q status=%q", a.Modal(), a.Status())
+		t.Fatalf("enter on the palette Run row did not execute record.new: modal=%q status=%q", a.Modal(), a.Status())
 	}
 	d.Keys("esc", "esc")
 

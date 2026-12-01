@@ -99,7 +99,11 @@ func (a *App) newRefPickerModal(req form.RefRequest, onPick func(core.Ref)) *mod
 	return a.newRefPickerModalWith(req, nil, onPick, nil)
 }
 
-func (a *App) queryRefPickerRecords(kinds []string) ([]string, []data.Record) {
+// queryRefPickerRecords lists every record of kinds (every registered noun
+// when empty): stored ones from the store, an extension's from its read
+// cache. sourceQuery, when set, keeps the records the expression holds for
+// (the BadgeRules expression language over id, kind, fields, facts...).
+func (a *App) queryRefPickerRecords(kinds []string, sourceQuery string) ([]string, []data.Record) {
 	if len(kinds) == 0 {
 		for _, sc := range a.Store.Registry().List() {
 			kinds = append(kinds, sc.Kind)
@@ -107,14 +111,40 @@ func (a *App) queryRefPickerRecords(kinds []string) ([]string, []data.Record) {
 	}
 	var recs []data.Record
 	for _, kind := range kinds {
-		res, err := a.Store.Query(data.Query{Kind: kind})
-		if err != nil {
-			a.fail("read "+kind, err)
-			continue
-		}
-		recs = append(recs, res.Items...)
+		recs = append(recs, a.refPickerKindRecords(kind)...)
 	}
-	return kinds, recs
+	return kinds, a.filterBySourceQuery(recs, sourceQuery)
+}
+
+func (a *App) refPickerKindRecords(kind string) []data.Record {
+	if ext, ok := a.externalRecords(kind); ok {
+		return ext
+	}
+	res, err := a.Store.Query(data.Query{Kind: kind})
+	if err != nil {
+		a.fail("read "+kind, err)
+	}
+	return res.Items
+}
+
+// filterBySourceQuery keeps the records q holds for. An expression that does
+// not parse filters nothing, so the picker still offers every record.
+func (a *App) filterBySourceQuery(recs []data.Record, q string) []data.Record {
+	if strings.TrimSpace(q) == "" {
+		return recs
+	}
+	now := a.now()
+	out := make([]data.Record, 0, len(recs))
+	for _, rec := range recs {
+		ok, err := views.EvalExpr(q, views.RecordExprEnv(a.schema(rec.Kind), rec, now))
+		if err != nil {
+			return recs
+		}
+		if ok {
+			out = append(out, rec)
+		}
+	}
+	return out
 }
 
 func markedPickerRefs(pm *picker.Model, fallback *core.Ref) []core.Ref {
@@ -161,8 +191,8 @@ func (a *App) refPickerCreateHook(kinds []string, repeatable bool, pm *picker.Mo
 }
 
 func (a *App) newRefPickerModalWith(req form.RefRequest, selected []core.Ref, onPick func(core.Ref), onPickMany func([]core.Ref)) *modal.PickerModal {
-	kinds, recs := a.queryRefPickerRecords(req.RefKinds)
-	pm := views.PickerFromRecordsWith(a.Store.Registry(), "Pick "+views.Label(req.Field), recs, a.styleOptions())
+	kinds, recs := a.queryRefPickerRecords(req.RefKinds, req.SourceQuery)
+	pm := a.refPickerModel("Pick "+views.Label(req.Field), a.fromHereRecords(req.RefKinds, req.SourceQuery), recs)
 	if req.Repeatable {
 		pm.MultiSelect = true
 		pm.Marked = make(map[string]bool, len(selected))

@@ -230,6 +230,10 @@ type App struct {
 	zeroFieldSpecs    map[string]data.QuerySpec
 	lastFieldPickWhat string
 	navUnreadCutoff   time.Time
+
+	// modalOrigin is the state the bottom overlay opened over: pickers read
+	// the focus, selection and subject the owner had before any overlay.
+	modalOrigin *core.State
 }
 
 // WantReload reports whether the user triggered app.reload so the binary

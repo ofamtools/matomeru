@@ -56,7 +56,7 @@ func ideasCommandSpecs() []core.CommandSpec {
 		{ID: CmdIdeaCapture, Description: "Capture an idea: exploration only, never queued or dispatched to agents", Tags: []string{"editing"}, Params: []core.ParamSpec{
 			{Name: "title", Type: core.ParamString, Description: "the idea; omitted opens the capture form"},
 			{Name: "summary", Type: core.ParamString, Description: "short description"},
-			{Name: "project", Type: core.ParamString, Description: "project (root task) ID; default is the active project"},
+			{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "project (root task); default is the active project"},
 		}},
 		{ID: CmdIdeaPromote, Description: "Promote an idea into an actionable task linked back to the idea", Tags: []string{"editing"}, Params: []core.ParamSpec{
 			{Name: "id", Type: core.ParamString, Description: "idea (concept) ID; default is the selected idea"},
@@ -231,7 +231,7 @@ func (a *App) selectedIdea() (data.Record, bool) {
 
 // ideaCapture records an idea from args, or opens a small form for it.
 func (a *App) ideaCapture(s core.State, c core.Command) core.StepResult {
-	project := strings.TrimSpace(c.Arg("project"))
+	project := refArgID(c, "project", data.KindTask)
 	if project == "" {
 		project = a.queueScope(s)
 	}

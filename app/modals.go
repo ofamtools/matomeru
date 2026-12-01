@@ -26,6 +26,10 @@ func (a *App) pushModal(s core.State, m modal.Modal) core.State {
 	if a.modals == nil {
 		a.modals = modal.NewStack()
 	}
+	if a.modals.Empty() {
+		origin := s
+		a.modalOrigin = &origin
+	}
 	return a.modals.Push(s, m)
 }
 
@@ -757,6 +761,16 @@ func (a *App) paletteOpen(s core.State, _ core.Command) core.StepResult {
 		StartInFilter:    a.pickerStartInFilter(true),
 		FormMode:         ModeForm,
 		FormEditMode:     ModeFormEdit,
+		// Workaround: ochazuke's palette labels its forms "Run" but never
+		// turns the Submit row on, so enter (form.activate) had nothing to
+		// run from. The host turns it on per ui.palette.runRow until the
+		// palette does it itself.
+		OnCommand: func(p *palette.Model, _ core.Command) (modal.Result, bool) {
+			if p.ActiveForm != nil {
+				p.ActiveForm.SubmitRow = a.paletteRunRowEnabled()
+			}
+			return modal.Result{}, false
+		},
 		OnRawQuery: func(query string) (modal.Result, bool) {
 			line, shell := strings.CutPrefix(query, "!")
 			if !shell {

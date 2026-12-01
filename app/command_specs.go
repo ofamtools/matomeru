@@ -171,7 +171,7 @@ func CommandSpecs() []core.CommandSpec {
 		{
 			ID:          CmdOutlineTriage,
 			Description: "Send the focused outline subtree to an agent pane for read-only triage into a ui.page proposal",
-			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamString, Description: "Optional target agent pane ID or title"}},
+			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "Optional target agent pane (record, ID or title)"}},
 			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask, data.KindLane}},
 		},
 		spec(CmdRecentsPick, "Pick from recently updated records across all nouns"),
@@ -407,7 +407,7 @@ func CommandSpecs() []core.CommandSpec {
 		{
 			ID:          CmdTaskQueueDispatch,
 			Description: "Dispatch queued agent tasks for the focused project/subtree (or all queued tasks) to an agent pane",
-			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamString, Description: "Optional target agent pane ID or title"}},
+			Params:      []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "Optional target agent pane (record, ID or title)"}},
 			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask}},
 		},
 		spec(tree.CmdFoldToggle, "Fold or unfold the focused tree subtree"),

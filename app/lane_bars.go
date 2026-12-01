@@ -79,7 +79,7 @@ func laneBarSpecs() []core.CommandSpec {
 			Description: "Dismiss the focused lane progress bar above the pane's site for this session",
 			Params: []core.ParamSpec{
 				{Name: laneBarArgKey, Type: core.ParamString, Description: "bar to dismiss instead of the focused one (lane ID and phase, as the laneBarKey fact)"},
-				{Name: laneBarArgPane, Type: core.ParamString, Description: "pane whose bar it is (default: the active pane)"},
+				{Name: laneBarArgPane, Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "pane whose bar it is (default: the active pane)"},
 				{Name: laneBarArgAllCompleted, Type: core.ParamBool, Description: "dismiss every completed lane bar of the pane"},
 			},
 		},
@@ -121,7 +121,7 @@ func (a *App) paneLaneBars(pane data.Record) []data.LaneBarEntry {
 
 // laneBarPane resolves the pane a lane bar command acts on.
 func (a *App) laneBarPane(s core.State, c core.Command) (data.Record, bool) {
-	if id := c.Arg(laneBarArgPane); id != "" && a.Store != nil {
+	if id := refArgID(c, laneBarArgPane, data.KindPane); id != "" && a.Store != nil {
 		if rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id}); err == nil && rec != nil {
 			return *rec, true
 		}

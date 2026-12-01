@@ -364,3 +364,11 @@ func (a *App) undoPickerStaysOpen() bool {
 	}
 	return a.cfg.Settings.Bool(SetUndoPickerStaysOpen, true)
 }
+
+func (a *App) paletteRunRowEnabled() bool {
+	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetPaletteRunRow, true)
+}
+
+func (a *App) refPickerFromHereEnabled() bool {
+	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetRefPickerFromHere, true)
+}

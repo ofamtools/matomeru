@@ -161,7 +161,7 @@ func (a *App) queueTaskAdd(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	mode, preset := enqueueModeFromCommand(c)
-	if name := strings.TrimSpace(c.Arg("queue")); name != "" {
+	if name := a.refArgName(c, "queue", data.KindQueue); name != "" {
 		return core.Next(a.addTaskToQueueWithMode(s, taskID, name, mode, preset, false))
 	}
 	if !a.richAddToQueueEnabled() {
@@ -171,7 +171,7 @@ func (a *App) queueTaskAdd(s core.State, c core.Command) core.StepResult {
 }
 
 func (a *App) resolveQueueAddTaskID(s core.State, c core.Command) (string, bool) {
-	if taskID := strings.TrimSpace(c.Arg("task")); taskID != "" {
+	if taskID := refArgID(c, "task", data.KindTask); taskID != "" {
 		return taskID, true
 	}
 	return a.resolveFocusedTaskID(s, c)

@@ -318,7 +318,7 @@ func (a *App) outlineTriage(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 
-	target, candidates, errMsg := a.resolveOutlineTriagePane(kind, ancestors, c.Arg("pane"))
+	target, candidates, errMsg := a.resolveOutlineTriagePane(kind, ancestors, refArgID(c, "pane"))
 	if errMsg != "" {
 		a.say("%s", errMsg)
 		a.pushToast(errMsg, toast.Warn)
