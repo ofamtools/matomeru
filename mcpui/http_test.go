@@ -365,3 +365,42 @@ func TestBatchedAskAndSubmitAll(t *testing.T) {
 		}
 	}
 }
+
+// A tool that leaves the pane out is bound to the pane in the URL path, and
+// its task is the pane's own: lane.start claims the pane, the task is worked
+// by it, and data.create of a lane or task is claimed by it too.
+func TestHTTPPathPaneClaimsWork(t *testing.T) {
+	f := setup(t)
+	if _, _, err := f.store.Create(data.CreateInput{Kind: data.KindPane, ID: "w77",
+		Fields: map[string]any{"title": "claude", "task": f.task.Ref()}}, owner); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHTTPHandler(f.store, f.r)
+	call := func(id int, tool string, args map[string]any) map[string]any {
+		rec := httpPostJSON(t, h, "/mcp/w77", nil, map[string]any{
+			"jsonrpc": "2.0", "id": id, "method": "tools/call",
+			"params": map[string]any{"name": tool, "arguments": args},
+		})
+		res := decodeRPCMap(t, rec)["result"].(map[string]any)
+		if res["isError"] == true {
+			t.Fatalf("%s error: %v", tool, res)
+		}
+		return res["structuredContent"].(map[string]any)
+	}
+	lane := call(1, ToolLaneStart, map[string]any{"title": "claimed"})["lane"].(map[string]any)
+	pane := core.Ref{Kind: data.KindPane, ID: "w77"}
+	claimed := func(from core.Ref) bool {
+		rels, err := f.store.Related(from, data.RelClaim, data.Outgoing)
+		return err == nil && len(rels) == 1 && rels[0].To == pane
+	}
+	if !claimed(core.Ref{Kind: data.KindLane, ID: lane["id"].(string)}) {
+		t.Fatal("lane.start without pane did not claim the URL's pane")
+	}
+	if !claimed(f.task.Ref()) {
+		t.Fatal("the pane's task is not worked by the pane")
+	}
+	made := call(2, ToolCreate, map[string]any{"kind": "lane", "fields": map[string]any{"title": "generic"}})
+	if !claimed(core.Ref{Kind: data.KindLane, ID: made["id"].(string)}) {
+		t.Fatal("data.create of a lane did not claim the URL's pane")
+	}
+}

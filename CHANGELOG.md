@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Work an agent starts from a pane is claimed by the pane. Over the daemon HTTP MCP the pane in the `/mcp/<pane>` path (or `X-MTM-Pane-ID`) is the default pane, and the pane's own task the default task, for every tool documenting `$MTM_PANE_ID`/`$MTM_TASK_ID`. `lane.start` also makes the task claimed by the pane; `data.create` of a kind whose schema declares an outgoing `claim` of panes (lane, queue, task) claims the creating pane. Pane show lists "Claimed by" (lanes, tasks, queues); task show lists "Worked by" panes.
+
 - The record actions picker (`;`) has two levels. Level 1 lists the context chain of the focus, innermost first, and under each item its direct relations (ref fields, then relation edges in both directions). `l`, `right` or `enter` lists the actions of the highlighted record; `h`, `left` or `esc` steps back to the same row. Running an action closes both levels and targets the highlighted record. Settings: `actions.contextChainPicker` (default `true`; `false` opens the actions of the focused record directly) and `actions.contextRelationsLimit` (default `8`, 1 to 50; relations listed under each chain item).
 
 - Give Neon an `architect-reviewer` role and route queue orchestration to the new `opus-orchestrator` profile. The general implementation default stays `opus-implementer`.

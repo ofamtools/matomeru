@@ -213,6 +213,14 @@ func (b *Toolbox) envDefaults(getenv func(string) string, name string, raw json.
 		return raw
 	}
 	pane, task := getenv(EnvPaneID), getenv(EnvTaskID)
+	if task == "" && pane != "" {
+		// A pane's own task is the default task of what it does.
+		if rec, err := b.Lanes.store.Get(paneRef(pane)); err == nil {
+			if ref, ok := rec.RefField("task"); ok {
+				task = ref.ID
+			}
+		}
+	}
 	if pane == "" && task == "" {
 		return raw
 	}
