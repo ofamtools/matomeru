@@ -1,6 +1,6 @@
 [
   {"path": "*.show", "subjectKind": "*", "name": "show", "label": "Show page",
-   "pageTemplate": "show:{{ref}}", "focusRef": "{{ref}}", "when": "true", "priority": 100, "isDefault": true,
+   "pageTemplate": "show:{{ref}}", "when": "true", "priority": 100, "isDefault": true,
    "description": "the record's Show page: every chain ends here"},
   {"path": "*.index", "subjectKind": "*", "name": "index", "label": "Index",
    "pageTemplate": "index:{{kind}}", "focusRef": "{{ref}}", "when": "!facts.archived", "fallback": ["archived", "show"], "priority": 200,

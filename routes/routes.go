@@ -203,8 +203,5 @@ func normalize(r *Route, source, definedIn string) error {
 		r.Source = source
 	}
 	r.DefinedIn = definedIn
-	if r.FocusRef == "" {
-		r.FocusRef = "{{ref}}"
-	}
 	return nil
 }

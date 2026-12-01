@@ -31,6 +31,7 @@ const (
 	SetRoutesRevealClearsFilter = "routes.revealClearsFilter"
 	SetRoutesJumpStatusLine     = "routes.jumpStatusLine"
 	SetNounIndexDynamic         = "ui.nounIndexDynamic"
+	SetRoutesActOn              = "routes.actOn"
 	setRoutesDefaultPrefix      = "routes.default."
 )
 
@@ -50,6 +51,7 @@ func routeSettingSpecs() []core.ParamSpec {
 		flag(SetRoutesRevealClearsFilter, true, "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"),
 		flag(SetRoutesJumpStatusLine, true, "after @ or g @, the status line says which route opened and which routes were skipped and why"),
 		flag(SetNounIndexDynamic, true, "g n opens a per-noun Dynamic Noun Index page (off: the legacy index inside 2 Work); until that page ships both open the legacy index"),
+		{Name: SetRoutesActOn, Type: core.ParamString, Default: "claimed-pane,screen", Description: "comma-separated routes tried first, in order, when Needs Me, the Queue's J or a record card on a page opens a record to act on (claimed-pane: a lane's claimed live pane; screen: a pane's screen); a kind that declares none of them, or an empty value, opens at its default route, as @ does"},
 	}
 }
 
@@ -80,6 +82,16 @@ func (a *App) setPageParams(pageID string, params map[string]string) {
 		return
 	}
 	a.nav.routing.pageParams[pageID] = params
+}
+
+// clearPageParam drops one param a route wrote for a page once the page has
+// applied it.
+func (a *App) clearPageParam(pageID, key string) {
+	params := a.nav.routing.pageParams[pageID]
+	delete(params, key)
+	if len(params) == 0 {
+		delete(a.nav.routing.pageParams, pageID)
+	}
 }
 
 // hasRefFact reads the last drawn view (facts are read while drawing, so
@@ -132,11 +144,10 @@ func (a *App) routeSubject(s core.State, c core.Command) (core.Ref, bool) {
 
 // routeContext is everything a route is resolved and expanded against.
 type routeContext struct {
-	rec       data.Record
-	projectID string
-	settings  map[string]any
-	facts     map[string]any
-	routes    []routes.Route
+	rec    data.Record
+	subj   routes.Subject
+	facts  map[string]any
+	routes []routes.Route
 }
 
 func (a *App) routeContext(ref core.Ref) (routeContext, error) {
@@ -145,10 +156,26 @@ func (a *App) routeContext(ref core.Ref) (routeContext, error) {
 	if err != nil {
 		return routeContext{}, err
 	}
-	rc := routeContext{rec: *rec, projectID: a.recordRootProjectID(*rec), settings: a.settingsMap()}
-	rc.facts = routes.RecordFacts(a.schema(rec.Kind), rc.rec, rc.projectID, rc.settings)
+	rc := routeContext{rec: *rec, subj: routes.Subject{Rec: *rec, ProjectID: a.recordRootProjectID(*rec), Settings: a.settingsMap(), Related: a.routeRelated(ref)}}
+	rc.facts = routes.RecordFacts(a.schema(rec.Kind), rc.subj)
 	rc.routes = a.routeSet().For(rec.Kind)
 	return rc, nil
+}
+
+// routeRelated lists, per relation kind, the stored and unarchived records
+// ref relates to (its outgoing relations, any kind), in relation order.
+func (a *App) routeRelated(ref core.Ref) map[string][]core.Ref {
+	rels, err := a.Store.Related(ref, "", data.Outgoing)
+	if err != nil {
+		return nil
+	}
+	out := map[string][]core.Ref{}
+	for _, rel := range rels {
+		if other, err := a.Store.Get(rel.To); err == nil && !other.IsArchived() {
+			out[rel.Kind] = append(out[rel.Kind], rel.To)
+		}
+	}
+	return out
 }
 
 func (a *App) defaultRouteOverride(kind string) string {
@@ -166,7 +193,7 @@ func (a *App) jumpRoute(s core.State, ref core.Ref, want string) core.State {
 		a.fail("open "+data.RefText(ref), err)
 		return s
 	}
-	res := routes.Resolve(rc.routes, rc.rec, rc.facts, want, a.defaultRouteOverride(rc.rec.Kind), a.settingBool(SetRoutesArchivedFallback))
+	res := routes.Resolve(rc.routes, rc.facts, want, a.defaultRouteOverride(rc.rec.Kind), a.settingBool(SetRoutesArchivedFallback))
 	if !res.OK {
 		return a.show(s, ref)
 	}
@@ -177,6 +204,18 @@ func (a *App) jumpRoute(s core.State, ref core.Ref, want string) core.State {
 		a.say("%s", routeStatusLine(a.title(ref), res))
 	}
 	return next
+}
+
+// actOnRoute opens ref to act on it: at the first routes.actOn route its kind
+// declares, else at its default route.
+func (a *App) actOnRoute(s core.State, ref core.Ref) core.State {
+	var names []string
+	if a.cfg != nil && a.cfg.Settings != nil {
+		for name := range strings.SplitSeq(a.cfg.Settings.String(SetRoutesActOn, ""), ",") {
+			names = append(names, strings.TrimSpace(name))
+		}
+	}
+	return a.jumpRoute(s, ref, routes.FirstDeclared(a.routeSet().For(ref.Kind), names))
 }
 
 // recordRouteJump records the jump unless the page opener already did.
@@ -200,32 +239,33 @@ func routeStatusLine(title string, res routes.Resolution) string {
 
 // routePageOpener opens an expanded page target. The scheme is the part of
 // the target before its first ':' (show:kind:id, page:id, index:kind); a
-// target with no known scheme is a page id (a space, a project tab, a page).
-type routePageOpener func(a *App, s core.State, rest string, focus core.Ref, r routes.Route) core.State
+// target with no known scheme is a page id (a space, a project tab, a page),
+// opened and then revealed at the route's focus.
+type routePageOpener func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State
 
 var routePageOpeners = map[string]routePageOpener{
-	"show": func(a *App, s core.State, rest string, _ core.Ref, _ routes.Route) core.State {
+	"show": func(a *App, s core.State, rest string, _ routeFocus, _ routes.Route) core.State {
 		return a.openRouteShow(s, rest)
 	},
-	"page": func(a *App, s core.State, rest string, _ core.Ref, _ routes.Route) core.State {
-		return a.jumpToPage(s, rest)
+	"page": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.revealRoute(a.jumpToPage(s, rest), focus, r)
 	},
 	"panes": openRoutePane,
-	"index": func(a *App, s core.State, rest string, focus core.Ref, _ routes.Route) core.State {
-		return a.openRouteIndex(s, rest, focus, false)
+	"index": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.openRouteIndex(s, rest, focus, r, false)
 	},
-	"archived": func(a *App, s core.State, rest string, focus core.Ref, _ routes.Route) core.State {
-		return a.openRouteIndex(s, rest, focus, true)
+	"archived": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.openRouteIndex(s, rest, focus, r, true)
 	},
 }
 
 func (a *App) openRoute(s core.State, rc routeContext, r routes.Route) core.State {
-	target := routes.Expand(r.PageTemplate, rc.rec, rc.projectID, rc.settings)
-	focus, ok := parseHintRecordRef(routes.Expand(r.FocusRef, rc.rec, rc.projectID, rc.settings))
-	if !ok {
-		focus = rc.rec.Ref()
+	target := routes.Expand(r.PageTemplate, rc.subj)
+	focus := routeFocus{text: strings.TrimSpace(routes.Expand(r.FocusRef, rc.subj)), ref: rc.rec.Ref(), title: a.title(rc.rec.Ref())}
+	if ref, ok := parseHintRecordRef(focus.text); ok {
+		focus.ref, focus.isRef = ref, true
 	}
-	a.setPageParams(target, routes.ExpandParams(r.PageParams, rc.rec, rc.projectID, rc.settings))
+	a.setPageParams(target, routes.ExpandParams(r.PageParams, rc.subj))
 	scheme, rest, _ := strings.Cut(target, ":")
 	if open := routePageOpeners[scheme]; open != nil {
 		return open(a, s, rest, focus, r)
@@ -233,7 +273,7 @@ func (a *App) openRoute(s core.State, rc routeContext, r routes.Route) core.Stat
 	if target == "" {
 		return a.show(s, rc.rec.Ref())
 	}
-	return a.openSpace(s, target)
+	return a.revealRoute(a.openSpace(s, target), focus, r)
 }
 
 func (a *App) openRouteShow(s core.State, rest string) core.State {
@@ -245,31 +285,20 @@ func (a *App) openRouteShow(s core.State, rest string) core.State {
 	return a.show(s, ref)
 }
 
-func openRoutePane(a *App, s core.State, _ string, focus core.Ref, r routes.Route) core.State {
-	return a.jumpToPane(withMode(s, ModeNormal), focus.ID, r.Mode == "live")
+// openRoutePane opens the pane named by the focus (the subject when the
+// focus names no record) on the Panes page; it selects the pane itself.
+func openRoutePane(a *App, s core.State, _ string, focus routeFocus, r routes.Route) core.State {
+	return a.jumpToPane(withMode(s, ModeNormal), focus.ref.ID, r.Mode == "live")
 }
 
-// openRouteIndex opens a noun's index with the focused record selected. R1
+// openRouteIndex opens a noun's index with the focused record revealed. R2
 // opens the legacy index in Work (archived records shown for the archived
 // route); the Dynamic Noun Index pages replace it in R3.
-func (a *App) openRouteIndex(s core.State, kind string, focus core.Ref, archived bool) core.State {
+func (a *App) openRouteIndex(s core.State, kind string, focus routeFocus, r routes.Route, archived bool) core.State {
 	if archived && !a.nav.showArchived {
 		a.nav.showArchived = true
 	}
-	next := a.browse(s, kind)
-	tbl := a.records(workTable, a.workKind())
-	id := data.RefText(focus)
-	if selectRow(tbl, id) {
-		return next
-	}
-	if a.settingBool(SetRoutesRevealClearsFilter) {
-		tbl.Query = ""
-		if selectRow(tbl, id) {
-			return next
-		}
-	}
-	a.say("%s is not on this page", a.title(focus))
-	return next
+	return a.revealRoute(a.browse(s, kind), focus, r)
 }
 
 // routePick lists every route for the record's kind (its own and the "*"
@@ -303,7 +332,7 @@ func (a *App) routePickItem(rc routeContext, r routes.Route, def string) picker.
 	item := picker.Item{
 		ID:       r.Path,
 		Title:    r.Title(),
-		Subtitle: routes.Expand(r.PageTemplate, rc.rec, rc.projectID, rc.settings),
+		Subtitle: routes.Expand(r.PageTemplate, rc.subj),
 		Keywords: []string{r.Name, r.Path, r.Source},
 	}
 	if r.Matches(def) {

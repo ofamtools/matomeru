@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"strings"
+
+	"ofam.dev/ochazuke/core"
 )
 
 // Named-queue vocabulary shared by tasks, lanes, panes and queue records.
@@ -251,6 +253,18 @@ type QueueAttentionTarget struct {
 	PageID     string `json:"pageId,omitempty"`
 	QuestionID string `json:"questionId,omitempty"`
 	Reason     string `json:"reason"` // "question", "needs_you", "status"
+}
+
+// Ref is the one record the target asks the owner to look at: its open
+// question, else the page holding a question for its pane, else its pane,
+// else its task.
+func (t QueueAttentionTarget) Ref() core.Ref {
+	for _, ref := range []core.Ref{{Kind: KindQuestion, ID: t.QuestionID}, {Kind: KindPage, ID: t.PageID}, {Kind: KindPane, ID: t.PaneID}} {
+		if ref.ID != "" {
+			return ref
+		}
+	}
+	return core.Ref{Kind: KindTask, ID: t.TaskID}
 }
 
 // QueueWatcher is the pure projection of a live agent pane watching queues.

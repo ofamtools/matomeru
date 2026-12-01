@@ -710,9 +710,8 @@ func (a *App) openSpace(s core.State, id string) core.State {
 	a.saveViewTabFocus(s)
 	s = a.dropModals(s)
 	s.ActivePage = id
-	if isProjectTab(id) && s.Pages[id].ID == "" {
-		pid := projectIDFromTab(id)
-		s = withPage(s, id, projectNavPrefix+a.projectCtrl().activeSection(pid), ModeNormal)
+	if isProjectTab(id) {
+		s = a.focusProjectTabSection(s, id)
 	}
 	if id == SpaceFeatures && s.Pages[id].ID == "" {
 		s = withPage(s, id, views.FeaturesNavTreeID, ModeNormal)

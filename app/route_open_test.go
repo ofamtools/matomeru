@@ -162,3 +162,110 @@ func TestRouteBindingsAreDataRows(t *testing.T) {
 		}
 	}
 }
+
+// routeProjectRecord makes a record of kind in a new project (its task field
+// names the project).
+func routeProjectRecord(t *testing.T, a *App, kind string) (project, rec core.Ref) {
+	t.Helper()
+	p, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "route project"}}, User)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _, err := a.Store.Create(data.CreateInput{Kind: kind, Fields: map[string]any{"title": "route subject " + kind, "task": p.Ref()}}, User)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Ref(), r.Ref()
+}
+
+// assertRevealed checks the jump landed on the project's tab with the focus
+// on the section's container and its selection on want.
+func assertRevealed(t *testing.T, a *App, project core.Ref, container string, want core.Ref) {
+	t.Helper()
+	s := a.State()
+	tab := projectTabID(project.ID)
+	if s.ActivePage != tab {
+		t.Fatalf("on %q, want %q (status %q)", s.ActivePage, tab, a.Status())
+	}
+	if got, _ := a.subject(s, core.Command{}); s.ActiveFrame().FocusID != container || got != want {
+		t.Fatalf("focus %q on %v, want %q on %v (status %q)", s.ActiveFrame().FocusID, got, container, want, a.Status())
+	}
+	if len(a.PageParams(tab)) != 0 {
+		t.Errorf("section param not cleared: %v", a.PageParams(tab))
+	}
+}
+
+// @ on a lane in a project opens that project's Portal at the Lanes section
+// with the lane selected in the lanes tree.
+func TestRouteOpenLaneLandsOnPortalLanes(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	project, lane := routeProjectRecord(t, a, data.KindLane)
+	sendRouteOpen(d, map[string]any{"ref": data.RefText(lane)})
+	assertRevealed(t, a, project, projectLanesTree, lane)
+	if !strings.Contains(a.Status(), "Project Portal › Lanes") {
+		t.Errorf("status = %q", a.Status())
+	}
+}
+
+// Reveal in a table: a filter that hides the row is cleared and the row
+// selected in the route's component.
+func TestRouteRevealSelectsTableRowThroughFilter(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	project, doc := routeProjectRecord(t, a, data.KindDocument)
+	a.Shell.State = a.jumpRoute(a.State(), doc, "")
+	a.projectCtrl().tables[projectDocumentsTable].Filter("no row matches this", "")
+	a.Shell.State = a.openSpace(a.State(), SpaceProjects)
+	sendRouteOpen(d, map[string]any{"ref": data.RefText(doc)})
+	assertRevealed(t, a, project, projectDocumentsTable, doc)
+}
+
+// Reveal in a tree: a pane in a project lands selected in the Portal's
+// panes tree (pane.portal, the pane default).
+func TestRouteRevealSelectsTreeNode(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	project, pane := routeProjectRecord(t, a, data.KindPane)
+	sendRouteOpen(d, map[string]any{"ref": data.RefText(pane)})
+	assertRevealed(t, a, project, projectPanesTree, pane)
+}
+
+// An archived lane fails the Portal guard and falls back off the Portal, to
+// the archived index.
+func TestRouteOpenArchivedLaneFallsBackOffPortal(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	_, lane := routeProjectRecord(t, a, data.KindLane)
+	if _, _, err := a.Store.Archive(lane, User); err != nil {
+		t.Fatal(err)
+	}
+	sendRouteOpen(d, map[string]any{"ref": data.RefText(lane)})
+	if a.State().ActivePage != SpaceWork || !strings.Contains(a.Status(), "→ Archived") || !strings.Contains(a.Status(), "skipped portal") {
+		t.Fatalf("on %q, status %q", a.State().ActivePage, a.Status())
+	}
+	if got, _ := a.subject(a.State(), core.Command{}); got != lane {
+		t.Errorf("selected %v, want %v", got, lane)
+	}
+}
+
+// routes.actOn: Needs Me (and the Queue's J, record cards) open a lane at its
+// claimed live pane; with the list empty they open its default route, as @.
+func TestRouteActOnSetting(t *testing.T) {
+	for _, names := range [][]string{nil, {}} {
+		var settings map[string]any
+		if names != nil {
+			settings = map[string]any{SetRoutesActOn: ""}
+		}
+		a, _ := newRouteApp(t, settings)
+		project, lane := routeProjectRecord(t, a, data.KindLane)
+		pane := routeTestRecord(t, a, data.KindPane, false)
+		if _, _, err := a.Store.Relate(data.RelateInput{From: lane, Kind: data.RelClaim, To: pane}, User); err != nil {
+			t.Fatal(err)
+		}
+		a.Shell.State = a.openNeedsMeEntry(a.State(), data.NeedsMeEntry{Title: "lane", TargetKind: lane.Kind, TargetID: lane.ID})
+		if names == nil {
+			if got := a.selectedRailPaneID(); a.State().ActivePage != SpacePanes || got != pane.ID {
+				t.Errorf("actOn default: on %q pane %q, want the claimed pane %q (status %q)", a.State().ActivePage, got, pane.ID, a.Status())
+			}
+			continue
+		}
+		assertRevealed(t, a, project, projectLanesTree, lane)
+	}
+}

@@ -253,59 +253,16 @@ func (sc needsMeScope) addClaimedPanes(panes map[string]bool, lane data.Record) 
 	}
 }
 
+// openNeedsMeEntry opens the entry's target through the router to act on it
+// (routes.actOn: a lane's claimed live pane, a pane's screen), else at the
+// kind's default route.
 func (a *App) openNeedsMeEntry(s core.State, entry data.NeedsMeEntry) core.State {
 	if entry.TargetID == "" {
 		a.say("%s · no pane or lane linked yet", entry.Title)
 		return s
 	}
-	routes := map[string]func(core.State, string) core.State{
-		data.KindPane:     func(st core.State, id string) core.State { return a.jumpToPane(st, id, false) },
-		data.KindQuestion: a.openNeedsMeQuestion,
-		data.KindLane:     a.openNeedsMeLane,
-	}
-	if route := routes[entry.TargetKind]; route != nil {
-		return route(s, entry.TargetID)
-	}
-	return s
-}
-
-func (a *App) openNeedsMeQuestion(s core.State, id string) core.State {
-	ref := core.Ref{Kind: data.KindQuestion, ID: id}
-	question, err := a.Store.Get(ref)
-	if err != nil {
-		a.fail("open question", err)
-		return s
-	}
-	if page, ok := question.RefField("page"); ok && page.ID != "" {
-		next := a.jumpToPage(s, page.ID)
-		a.viewMemo.gen++
-		if card := question.Text("cardId"); card != "" {
-			root := a.View(next)
-			if node := root.Find(card); node != nil && node.Focusable {
-				return withFocus(next, card)
-			}
-		}
-		return next
-	}
-	return a.show(s, ref)
-}
-
-func (a *App) openNeedsMeLane(s core.State, id string) core.State {
-	ref := core.Ref{Kind: data.KindLane, ID: id}
-	claims, err := a.Store.Related(ref, data.RelClaim, data.Outgoing)
-	if err != nil {
-		a.fail("open review lane", err)
-		return s
-	}
-	for _, claim := range claims {
-		if data.IsPaneRef(claim.To) {
-			pane, err := a.Store.Get(claim.To)
-			if err == nil && !pane.IsArchived() {
-				return a.jumpToPane(s, claim.To.ID, false)
-			}
-		}
-	}
-	return a.show(s, ref)
+	ref := core.Ref{Kind: entry.TargetKind, ID: entry.TargetID}
+	return a.actOnRoute(s, ref)
 }
 
 func workTaskParams() []core.ParamSpec {

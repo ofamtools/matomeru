@@ -42,44 +42,18 @@ func (a *App) queueJumpAttention(s core.State, _ core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	a.queue.active = target.QueueName
-	next := a.openQueueAttentionTarget(s, projectID, target)
+	next := a.openQueueAttentionTarget(s, target)
 	msg := fmt.Sprintf("Jumped to %q (%s)", target.TaskTitle, target.Reason)
 	a.say("%s", msg)
 	a.pushToast(msg, toast.Info)
 	return core.Next(next)
 }
 
-func (a *App) openQueueAttentionTarget(s core.State, projectID string, target data.QueueAttentionTarget) core.State {
-	if target.PageID != "" {
-		next := a.jumpToPage(s, target.PageID)
-		a.viewMemo.gen++
-		if qid := firstQuestionNodeID(a.View(next)); qid != "" {
-			return withFocus(next, qid)
-		}
-		return next
-	}
-	if target.PaneID != "" && projectID != "" {
-		return a.openProjectChildPaneInPlace(s, projectID, target.PaneID, views.QueueListID, false)
-	}
-	if target.PaneID != "" {
-		return a.jumpToPane(s, target.PaneID, false)
-	}
-	if target.QuestionID != "" {
-		return a.show(s, core.Ref{Kind: data.KindQuestion, ID: target.QuestionID})
-	}
-	return a.show(s, core.Ref{Kind: data.KindTask, ID: target.TaskID})
-}
-
-func firstQuestionNodeID(node ui.ViewNode) string {
-	if node.Focusable && node.Scope == "question" && node.ID != "" {
-		return node.ID
-	}
-	for _, child := range node.Children {
-		if id := firstQuestionNodeID(child); id != "" {
-			return id
-		}
-	}
-	return ""
+// openQueueAttentionTarget opens the one record the attention target names
+// (its open question, else its question page, else its pane, else its task)
+// through the router to act on it (routes.actOn), else at its default route.
+func (a *App) openQueueAttentionTarget(s core.State, target data.QueueAttentionTarget) core.State {
+	return a.actOnRoute(s, target.Ref())
 }
 
 // queueItemAdd picks a task and adds it to the active queue (a), or adds it

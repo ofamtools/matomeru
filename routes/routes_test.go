@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
 )
 
 func routeSchema(t *testing.T) data.Schema {
@@ -43,11 +44,13 @@ func TestEmbeddedRoutesAreRouteRecords(t *testing.T) {
 				t.Errorf("%s: field %q is not on the route noun", r.Path, name)
 			}
 		}
-		if _, err := Guard(r.When, RecordFacts(schema, data.Record{Kind: "x", ID: "1"}, "", nil)); err != nil {
+		if _, err := Guard(r.When, RecordFacts(schema, Subject{Rec: data.Record{Kind: "x", ID: "1"}})); err != nil {
 			t.Errorf("%s: when %q: %v", r.Path, r.When, err)
 		}
 	}
-	for _, want := range []string{"*.show", "*.index", "*.archived", "pane.screen", "pane.live", "page.site"} {
+	for _, want := range []string{"*.show", "*.index", "*.archived", "pane.screen", "pane.live", "page.site",
+		"task.portal", "ui.page.portal", "context.portal", "context.pinned", "context.prs", "pane.portal", "lane.portal",
+		"queue.portal", "document.portal", "note.portal", "question.portal", "command.portal", "question.page", "lane.claimed-pane"} {
 		if !slices.ContainsFunc(builtin, func(r Route) bool { return r.Path == want }) {
 			t.Errorf("missing built-in route %s", want)
 		}
@@ -92,7 +95,7 @@ func TestRecordFactsAreSchemaDerived(t *testing.T) {
 	schema := data.Schema{Kind: "lane", Fields: []data.FieldSpec{{Name: "title"}, {Name: "summary"}, {Name: "laneStatus", Type: "enum", Enum: []string{"running", "done"}}}}
 	rec := data.Record{Kind: "lane", ID: "L", ArchiveStatus: data.ArchiveArchived, StarStatus: data.StarStarred,
 		Fields: map[string]any{"title": "x", "laneStatus": "running", "extra": "y"}}
-	facts := RecordFacts(schema, rec, "P", map[string]any{"routes.jumpStatusLine": true})
+	facts := RecordFacts(schema, Subject{Rec: rec, ProjectID: "P", Settings: map[string]any{"routes.jumpStatusLine": true}})
 	has := facts["has"].(map[string]any)
 	for name, want := range map[string]bool{"title": true, "summary": false, "extra": true} {
 		if has[name] != want {
@@ -122,7 +125,9 @@ func TestResolveFollowsDefaultGuardAndFallback(t *testing.T) {
 	routes := testRoutes()
 	lane := data.Record{Kind: "lane", ID: "L"}
 	archived := data.Record{Kind: "lane", ID: "L", ArchiveStatus: data.ArchiveArchived}
-	facts := func(rec data.Record, pid string) map[string]any { return RecordFacts(data.Schema{}, rec, pid, nil) }
+	facts := func(rec data.Record, pid string) map[string]any {
+		return RecordFacts(data.Schema{}, Subject{Rec: rec, ProjectID: pid})
+	}
 	cases := []struct {
 		name, want, override string
 		rec                  data.Record
@@ -140,21 +145,30 @@ func TestResolveFollowsDefaultGuardAndFallback(t *testing.T) {
 		{"unknown route ends at show", "nope", "", lane, "P", true, "show"},
 	}
 	for _, tc := range cases {
-		res := Resolve(routes, tc.rec, facts(tc.rec, tc.pid), tc.want, tc.override, tc.archivedFallback)
+		res := Resolve(routes, facts(tc.rec, tc.pid), tc.want, tc.override, tc.archivedFallback)
 		if !res.OK || res.Route.Name != tc.wantRoute {
 			t.Errorf("%s: got %q (trail %+v), want %q", tc.name, res.Route.Name, res.Trail, tc.wantRoute)
 		}
 	}
-	res := Resolve(routes, archived, facts(archived, "P"), "", "", true)
+	res := Resolve(routes, facts(archived, "P"), "", "", true)
 	if got := strings.Join(res.Skipped(), "; "); got != "portal (needs !facts.archived && facts.hasProject)" {
 		t.Errorf("skipped = %q", got)
+	}
+}
+
+// FirstDeclared picks the first preferred route the kind declares.
+func TestFirstDeclared(t *testing.T) {
+	for names, want := range map[string]string{"claimed,board": "board", "nope": "", "lane.portal,board": "lane.portal"} {
+		if got := FirstDeclared(testRoutes(), strings.Split(names, ",")); got != want {
+			t.Errorf("FirstDeclared(%s) = %q, want %q", names, got, want)
+		}
 	}
 }
 
 // Resolve never refuses: when no guard holds it still returns a route.
 func TestResolveNeverRefuses(t *testing.T) {
 	routes := NewSet([]Route{{Path: "*.show", SubjectKind: "*", Name: "show", When: "false"}}).For("x")
-	res := Resolve(routes, data.Record{Kind: "x", ID: "1"}, RecordFacts(data.Schema{}, data.Record{}, "", nil), "", "", true)
+	res := Resolve(routes, RecordFacts(data.Schema{}, Subject{}), "", "", true)
 	if !res.OK || !res.Forced || res.Route.Name != "show" {
 		t.Errorf("res = %+v", res)
 	}
@@ -165,7 +179,7 @@ func TestExpand(t *testing.T) {
 		"page":   map[string]any{"kind": "ui.page", "id": "PG"},
 		"cardId": "card-1",
 	}}
-	settings := map[string]any{"projects.section": "lanes"}
+	subj := Subject{Rec: rec, ProjectID: "P", Settings: map[string]any{"projects.section": "lanes"}}
 	for tpl, want := range map[string]string{
 		"show:{{ref}}":                  "show:question:Q",
 		"index:{{kind}}/{{id}}":         "index:question/Q",
@@ -176,11 +190,29 @@ func TestExpand(t *testing.T) {
 		"{{settings.projects.section}}": "lanes",
 		"x{{nope}}y":                    "xy",
 	} {
-		if got := Expand(tpl, rec, "P", settings); got != want {
+		if got := Expand(tpl, subj); got != want {
 			t.Errorf("Expand(%q) = %q, want %q", tpl, got, want)
 		}
 	}
-	if got := ExpandParams(map[string]string{"section": "{{kind}}s"}, rec, "", nil); got["section"] != "questions" {
+	if got := ExpandParams(map[string]string{"section": "{{kind}}s"}, Subject{Rec: rec}); got["section"] != "questions" {
 		t.Errorf("params = %v", got)
+	}
+}
+
+// rel.<relKind> is a fact (how many active records the subject relates to by
+// that relation kind) and a template (the first one), for any relation kind.
+func TestRelatedFactsAndTemplates(t *testing.T) {
+	pane := core.Ref{Kind: "pane", ID: "P1"}
+	subj := Subject{Rec: data.Record{Kind: "lane", ID: "L"}, Related: map[string][]core.Ref{"claim": {pane, {Kind: "pane", ID: "P2"}}}}
+	facts := RecordFacts(data.Schema{}, subj)
+	for when, want := range map[string]bool{"facts.rel.claim > 0": true, "facts.rel.claim == 2": true, "facts.rel.track > 0": false} {
+		if ok, err := Guard(when, facts); ok != want || err != nil {
+			t.Errorf("guard %q = %v, %v; want %v", when, ok, err, want)
+		}
+	}
+	for tpl, want := range map[string]string{"{{rel.claim}}": "pane:P1", "{{rel.claim.id}}": "P1", "{{rel.track}}": ""} {
+		if got := Expand(tpl, subj); got != want {
+			t.Errorf("Expand(%q) = %q, want %q", tpl, got, want)
+		}
 	}
 }

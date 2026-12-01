@@ -42,7 +42,7 @@
     {
       "name": "focusRef",
       "type": "string",
-      "description": "template of the record to select on the page (default {{ref}})"
+      "description": "template of what to select on the opened page: a record ref (selected in the table or tree that lists it) or a node id (focused); empty selects nothing"
     },
     {
       "name": "mode",

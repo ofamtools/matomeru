@@ -219,7 +219,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/nav.go:(App).column":                                                   20,
 	"app/nav.go:(App).jumpTravel":                                               34,
 	"app/nav.go:(App).motion":                                                   39,
-	"app/nav.go:(App).openSpace":                                                17,
+	"app/nav.go:(App).openSpace":                                                16,
 	"app/nav.go:(App).showScrollMotion":                                         20,
 	"app/note_deck.go:(noteDeckModal).Handle":                                   25,
 	"app/open.go:(App).newPane":                                                 14,

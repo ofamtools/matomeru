@@ -17,9 +17,11 @@ const ArchivedName = "archived"
 
 // RecordFacts derives a record's facts from its schema alone (no kind
 // checks): archived, starred, kind, has.<field> for every field (true when
-// set), hasProject, the primary status field's value (under its own name
-// and as status) and settings, nested by their dotted keys.
-func RecordFacts(schema data.Schema, rec data.Record, projectID string, settings map[string]any) map[string]any {
+// set), hasProject, rel.<relKind> (how many active records the subject
+// relates to by that relation kind), the primary status field's value (under
+// its own name and as status) and settings, nested by their dotted keys.
+func RecordFacts(schema data.Schema, subj Subject) map[string]any {
+	rec, projectID := subj.Rec, subj.ProjectID
 	has := map[string]any{}
 	for _, f := range schema.Fields {
 		has[f.Name] = false
@@ -35,7 +37,8 @@ func RecordFacts(schema data.Schema, rec data.Record, projectID string, settings
 		"has":        has,
 		"hasProject": projectID != "",
 		"projectId":  projectID,
-		"settings":   Nest(settings),
+		"rel":        subj.relCounts(),
+		"settings":   Nest(subj.Settings),
 	}
 	if field, _, ok := schema.PrimaryStatusField(); ok {
 		facts[field] = rec.Text(field)
@@ -138,6 +141,18 @@ func Lookup(routes []Route, name string) (Route, bool) {
 	return Route{}, false
 }
 
+// FirstDeclared is the first of names that routes declares (by name or
+// path), or "" when it declares none of them: a caller can prefer routes that
+// only some kinds declare and leave the rest to their default.
+func FirstDeclared(routes []Route, names []string) string {
+	for _, name := range names {
+		if _, ok := Lookup(routes, name); ok {
+			return name
+		}
+	}
+	return ""
+}
+
 // DefaultName is the route a jump starts at: the override (the
 // routes.default.<kind> setting), else the kind's own isDefault route, else
 // an AnyKind isDefault route, else show.
@@ -179,7 +194,7 @@ func Chain(routes []Route, start string, facts map[string]any, archivedFallback 
 // Resolve picks the route a record opens at: wantName when given, else the
 // default, then the fallback chain, ending at show. It never refuses: when
 // no guard holds it returns the last route found, marked Forced.
-func Resolve(routes []Route, rec data.Record, facts map[string]any, wantName, defaultOverride string, archivedFallback bool) Resolution {
+func Resolve(routes []Route, facts map[string]any, wantName, defaultOverride string, archivedFallback bool) Resolution {
 	start := wantName
 	if start == "" {
 		start = DefaultName(routes, defaultOverride)

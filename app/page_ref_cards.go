@@ -257,18 +257,14 @@ func recordCardPropSummary(props map[string]any) string {
 	return strings.TrimSpace(s)
 }
 
-// openRecordTarget opens ref from views.CmdOpen. When focused on a hydrated
-// record ref card inside a ui.page, pane and ui.page refs deep-link straight
-// to their interactive surface while every other noun opens its Show page.
+// openRecordTarget opens ref from views.CmdOpen. A hydrated record ref card
+// inside a ui.page deep-links through the router to act on the record
+// (routes.actOn: a pane's screen), else at its kind's default route (a
+// page's site, a lane's Portal section); every other place opens the Show
+// page.
 func (a *App) openRecordTarget(s core.State, ref core.Ref) core.State {
 	if a.focusedIsRecordCard(s) {
-		openers := map[string]func(core.State, string) core.State{
-			"pane":    func(st core.State, id string) core.State { return a.jumpToPane(withMode(st, ModeNormal), id, false) },
-			"ui.page": func(st core.State, id string) core.State { return a.openCanvasRefPage(st, id) },
-		}
-		if open := openers[ref.Kind]; open != nil {
-			return open(s, ref.ID)
-		}
+		return a.actOnRoute(s, ref)
 	}
 	return a.show(s, ref)
 }

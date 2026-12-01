@@ -114,15 +114,19 @@ func TestNeedsMeNextTargetsAndBinding(t *testing.T) {
 	a, d, s := newIdeasApp(t)
 	task := makeNeedsMeRecord(t, s, data.KindTask, map[string]any{"title": "Task"})
 	question := makeNeedsMeRecord(t, s, data.KindQuestion, map[string]any{"prompt": "Choose", "task": task.Ref()})
-	pane := makeNeedsMeRecord(t, s, data.KindPane, map[string]any{"title": "Agent", "runStatus": "needs_you"})
+	// The pane is in the task's project: the Portal the question opens on
+	// scopes the next g e to that project.
+	pane := makeNeedsMeRecord(t, s, data.KindPane, map[string]any{"title": "Agent", "runStatus": "needs_you", "task": task.Ref()})
 	lanePane := makeNeedsMeRecord(t, s, data.KindPane, map[string]any{"title": "Reviewer"})
 	lane := makeNeedsMeRecord(t, s, data.KindLane, map[string]any{"title": "Review", "task": task.Ref(), "laneStatus": "review"})
 	if _, _, err := s.Relate(data.RelateInput{From: lane.Ref(), Kind: data.RelClaim, To: lanePane.Ref()}, User); err != nil {
 		t.Fatal(err)
 	}
+	// A question with no page opens at its fallback: its project's Portal,
+	// Questions section, with the question selected.
 	d.Keys("g", "I", "g", "e")
-	if ref, ok := a.Showing(); !ok || ref != question.Ref() {
-		t.Fatalf("first jump = %v %v (%s)", ref, ok, a.Status())
+	if ref, ok := a.subject(a.State(), core.Command{}); !ok || ref != question.Ref() || a.State().ActivePage != projectTabID(task.ID) {
+		t.Fatalf("first jump = %v %v on %q (%s)", ref, ok, a.State().ActivePage, a.Status())
 	}
 	d.Keys("g", "e")
 	if got := a.selectedRailPaneID(); got != pane.ID {
@@ -133,7 +137,7 @@ func TestNeedsMeNextTargetsAndBinding(t *testing.T) {
 		t.Fatalf("lane pane jump = %q, want %q", got, lanePane.ID)
 	}
 	d.Keys("g", "e")
-	if ref, ok := a.Showing(); !ok || ref != question.Ref() {
+	if ref, ok := a.subject(a.State(), core.Command{}); !ok || ref != question.Ref() {
 		t.Fatalf("wrapped jump = %v %v", ref, ok)
 	}
 	entries := []data.NeedsMeEntry{{Ref: task.Ref()}, {Ref: pane.Ref(), TargetID: pane.ID}}
@@ -201,7 +205,7 @@ func TestNeedsMeQuestionTargetsExactCard(t *testing.T) {
 		if q.Text("cardId") != "older-question" {
 			continue
 		}
-		next := a.openNeedsMeQuestion(a.State(), q.ID)
+		next := a.openNeedsMeEntry(a.State(), data.NeedsMeEntry{Title: q.Text("prompt"), TargetKind: data.KindQuestion, TargetID: q.ID})
 		if next.ActiveFrame().FocusID != "older-question" {
 			t.Fatalf("focused %q, want exact older card", next.ActiveFrame().FocusID)
 		}

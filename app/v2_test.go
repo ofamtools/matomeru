@@ -104,7 +104,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
 		SetOutlineCleanSlateProjectPicker: true, SetActionsContextChainPicker: true, SetActionsContextRelationsLimit: defaultContextRelationsLimit, SetContextBudgetAlert: true, SetFilesBrowseShowHidden: false,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
-		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true, SetNounIndexDynamic: true}
+		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true, SetNounIndexDynamic: true,
+		SetRoutesActOn: "claimed-pane,screen"}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}
