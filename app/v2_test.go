@@ -68,7 +68,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetLaneInTOC: true, SetCompactTOC: true, SetTOCGrouped: true,
 		SetModalEscapeGuard: "double", SetWrapInputs: true, SetWrapOutline: true, SetOutlineEnterNewline: true, SetOutlineStartCollapsed: true,
 		SetCardBorderStyle: ui.CardBorderSubtle, SetRailEnterMode: RailEnterModeLive,
-		SetSideTermSplit: true, SetInheritProjectTask: true, SetFocusRailOnExit: true, SetFocusRailOnDetach: true,
+		SetSideTermSplit: true, SetInheritProjectTask: true, SetCloseOnExit: true, SetFocusRailOnExit: true, SetFocusRailOnDetach: true,
 		SetExtensionsShowCatalog: true, SetExtensionsGoPrivate: "ofam.dev", SetExtensionCatalogDiagnostics: true, SetWebMDAutoRefresh: true,
 		SetFocusHintsStyle: FocusHintsInline, SetFocusHintsDrilldown: false,
 		SetComposerCompact: true, SetComposerWrap: true,

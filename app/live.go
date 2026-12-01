@@ -650,6 +650,15 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		return s
 	}
 
+	// terminal.closeOnExit off: the container (scratch, side split, pane
+	// screen) stays open showing the exited terminal; only the record is marked.
+	if a.cfg != nil && a.cfg.Settings != nil && !a.cfg.Settings.Bool(SetCloseOnExit, true) {
+		a.markPaneDead(paneID, exitCode)
+		a.say("pane exited (%d) · left open", exitCode)
+		a.viewMemo.gen++
+		return s
+	}
+
 	// If a global scratch overlay's pane died, close the scratch modal cleanly.
 	if sm := a.activeScratch(); sm != nil && sm.paneID == paneID {
 		s, _ = a.modals.Close(s, "scratch", modal.CloseCancel)
@@ -728,16 +737,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		return s
 	}
 	title := views.Title(a.schema(data.KindPane), *rec)
-	if rec.Text("runStatus") != "dead" {
-		_, _, _ = a.Store.Patch(data.PatchInput{
-			Ref: ref,
-			Fields: map[string]any{
-				"runStatus": "dead",
-				"exitCode":  exitCode,
-			},
-			Summary: "pane process exited",
-		}, daemonSyncActor)
-	}
+	a.markPaneDead(paneID, exitCode)
 	if a.cfg.Settings.Bool(SetAutoArchiveExited, true) && rec.ArchiveStatus != data.ArchiveArchived {
 		_, _, _ = a.Store.Archive(ref, daemonSyncActor)
 		delete(a.rt.live.frames, paneID)
@@ -783,6 +783,23 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	}
 	a.viewMemo.gen++
 	return s
+}
+
+// markPaneDead records that a pane's process exited (once).
+func (a *App) markPaneDead(paneID string, exitCode int) {
+	if a.Store == nil {
+		return
+	}
+	ref := core.Ref{Kind: data.KindPane, ID: paneID}
+	rec, err := a.Store.Get(ref)
+	if err != nil || rec.Text("runStatus") == "dead" {
+		return
+	}
+	_, _, _ = a.Store.Patch(data.PatchInput{
+		Ref:     ref,
+		Fields:  map[string]any{"runStatus": "dead", "exitCode": exitCode},
+		Summary: "pane process exited",
+	}, daemonSyncActor)
 }
 
 func cursorProp(x, y int, shape any) map[string]any {

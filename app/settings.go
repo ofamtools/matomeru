@@ -175,6 +175,7 @@ const (
 	SetSideTermSplit                   = "panes.sideTermSplit"
 	SetInheritProjectTask              = "panes.inheritProjectTask"
 	SetFocusRailOnExit                 = "terminal.focusRailOnExit"
+	SetCloseOnExit                     = "terminal.closeOnExit"
 	SetFocusRailOnDetach               = "terminal.focusRailOnDetach"
 	SetExtensionsShowCatalog           = "extensions.showCatalog"
 	SetExtensionCatalogDiagnostics     = "extensions.showCatalogDiagnostics"
@@ -399,6 +400,7 @@ func SettingSpecs() []core.ParamSpec {
 		enum(SetRailEnterMode, RailEnterModeLive, "what enter on a pane in the left rail does (live enters terminal, toc focuses pages)", RailEnterModeLive, RailEnterModeTOC),
 		flag(SetSideTermSplit, true, "open ctrl+a t / ctrl+a v as a side-by-side split beside the active pane"),
 		flag(SetInheritProjectTask, true, "auto-inherit the active top-level project task when creating records in 1 Panes"),
+		flag(SetCloseOnExit, true, "when a terminal's process exits, close the scratch, side split or pane screen showing it (nothing is started again); off leaves it open showing the exited terminal"),
 		flag(SetFocusRailOnExit, true, "when an active terminal or side split exits, detach, move focus to the left rail, and select the next pane"),
 		flag(SetFocusRailOnDetach, true, "when detaching from a live terminal (ctrl+a d), move focus back to the left pane rail"),
 		flag(SetExtensionsShowCatalog, true, "show uninstalled OFAM catalog tools as available in 4 Extensions"),
