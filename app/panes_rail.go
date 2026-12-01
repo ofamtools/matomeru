@@ -337,6 +337,8 @@ func (a *App) buildRail() *table.Model {
 			{Key: "rail", Title: "Pane"},
 		}
 	}
+	a.noteBaseColumns(railTable, fresh.Columns)
+	fresh.Columns = a.applyCustomColumns(paneSchema.Kind, paneSchema, fresh.Columns)
 
 	projRefs := map[string]core.Ref{}
 	groupPanes := map[string][]data.Record{}

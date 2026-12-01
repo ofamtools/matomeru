@@ -137,6 +137,8 @@ const (
 	SetConfirmQuit                     = "confirm.quit"
 	SetConfirmDaemonReset              = "confirm.daemonReset"
 	SetTablePresets                    = "table.presets"
+	SetTableColumns                    = "table.columns"
+	SetNounIndexRichHeader             = "ui.nounIndexRichHeader"
 	SetWorkTasksLayout                 = "work.tasksLayout"
 	SetWorkHierarchyLayout             = "work.hierarchyLayout"
 	SetRowSemanticStyling              = "ui.rowSemanticStyling"
@@ -459,6 +461,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetTopChromeRedesign, true, "clean top chrome: unnumbered page tabs, system stats + context/mode separator bar, hints above bottom-left bar"),
 		flag(SetHintsNounFirst, true, "sort footer key hints with focused noun/component actions first and shared global actions last"),
 		enum(SetDetachFocusTarget, DetachFocusLeft, "where focus moves on terminal detach (ctrl+a d): one component left (TOC), pane rail, or stay", DetachFocusLeft, DetachFocusRail, DetachFocusStay),
+		flag(SetNounIndexRichHeader, true, "Index headers show a badge for every active view control (filter, sort, group, columns, preset) and a hint for each of their keys"),
 		flag(SetFlagsOnLeft, true, "place unread/star/snooze/archive flag marks on the left edge of tables beside focus"),
 		enum(SetColorByRecency, views.RecencyCell, "color records by recency bucket (today/this week/last week/older): cell, row, or off", views.RecencyCell, views.RecencyRow, views.RecencyOff),
 		flag(SetStickyTreeBreadcrumbs, true, "pin scrolled-off ancestor breadcrumb lines at the top of deep tree views"),

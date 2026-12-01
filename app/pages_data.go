@@ -7,7 +7,6 @@ import (
 
 	"ofam.dev/matomeru/data"
 	mtmconfig "ofam.dev/matomeru/internal/config"
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
@@ -234,7 +233,7 @@ func (a *App) bindPageNode(node ui.ViewNode, tables map[string]*table.Model) ui.
 	}
 	props, _ := mtmconfig.BoundPagePanel(node)
 	if tbl := tables[props.SummaryOf]; tbl != nil {
-		index := views.IndexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID)
+		index := a.indexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID, props.SummaryOf)
 		node.Badges = append(slices.Clone(node.Badges), index.Badges...)
 		node.Facts = mergePageValues(node.Facts, index.Facts)
 		node.Actions = append(slices.Clone(node.Actions), index.Actions...)

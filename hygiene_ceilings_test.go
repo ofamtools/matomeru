@@ -329,7 +329,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/sysstats_linux.go:(linuxSysStatsReader).Read":                          14,
 	"app/tables.go:(App).filterEdit":                                            14,
 	"app/tables.go:(App).records":                                               21,
-	"app/tables.go:(App).tableCommand":                                          18,
+	"app/tables.go:(App).tableCommand":                                          13,
 	"app/task_threads.go:(App).enrichTaskTreeNode":                              18,
 	"app/task_threads.go:(App).focusedTaskAndNote":                              20,
 	"app/task_threads.go:(App).handleLeafTaskFoldThread":                        16,
@@ -427,9 +427,7 @@ var cyclomaticCeilings = map[string]int{
 	"views/tree.go:StickyAncestorChain":                                         14,
 	"views/tree.go:TreeFromNodes":                                               54,
 	"views/tree.go:TreeViewWith":                                                17,
-	"views/views.go:IndexView":                                                  13,
 	"views/views.go:StatusBadges":                                               13,
-	"views/views.go:TableFromRecordsWith":                                       23,
 }
 
 // handRolledListCeilings are the hand-rolled lists (a stack or scroll of more

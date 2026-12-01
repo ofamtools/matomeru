@@ -285,6 +285,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.initReminders()
 	a.initIdeas()
 	a.loadPresets()
+	a.loadCustomColumns()
 	a.initToasts()
 	a.loadHandlers(opts.ConfigDir)
 	a.loadHarnesses(opts.ConfigDir)
@@ -801,7 +802,8 @@ func (a *App) register() {
 	a.handle(CmdPathOpen, a.pathOpen)
 	a.handle(CmdModalCancel, a.modalCancel)
 
-	for _, id := range []string{CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
+	for _, id := range []string{CmdColumnsPickerMoveUp, CmdColumnsPickerMoveDown, CmdColumnsPickerReset,
+		CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
 		picker.CmdFilterStart, picker.CmdFilterStop, picker.CmdFilterClear} {
 		a.handle(id, a.handleModal)
 	}
@@ -822,7 +824,8 @@ func (a *App) register() {
 	for _, id := range input.ReadlineCommandIDs() {
 		a.handle(id, a.readlineCommand)
 	}
-	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle} {
+	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle,
+		CmdTableColumnsPick, CmdTableColumnsSet, CmdTableColumnsToggle, CmdTableColumnsReset} {
 		a.handle(id, a.tableCommand)
 	}
 	for _, id := range []string{
