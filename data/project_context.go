@@ -235,26 +235,16 @@ func deriveContextTitleAndCanon(val, kind, explicitTitle string) (title, canonKe
 // with a cycle guard.
 func (s *Store) RootProjectID(taskID string) string {
 	cur := strings.TrimSpace(taskID)
-	if cur == "" {
-		return ""
+	chain := s.TaskAncestors(cur)
+	if len(chain) == 0 {
+		return cur
 	}
-	visited := map[string]bool{cur: true}
-	for {
-		rec, err := s.Get(core.Ref{Kind: KindTask, ID: cur})
-		if err != nil {
-			return cur
-		}
-		parent, ok := rec.RefField("parent")
-		if !ok || parent.Kind != KindTask || strings.TrimSpace(parent.ID) == "" {
-			return cur
-		}
-		next := strings.TrimSpace(parent.ID)
-		if visited[next] {
-			return cur
-		}
-		visited[next] = true
-		cur = next
+	last := chain[len(chain)-1]
+	atRoot, parent := ancestorsEndAtRoot(chain)
+	if atRoot || slices.ContainsFunc(chain, func(r Record) bool { return r.ID == parent }) {
+		return last.ID
 	}
+	return parent
 }
 
 const sqlInBatchSize = 400

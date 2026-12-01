@@ -40,18 +40,9 @@ func (s *Store) NamedQueues(projectID string) ([]Record, error) {
 // taskID itself for a root or an unknown task.
 func (s *Store) RootTaskID(taskID string) string {
 	taskID = strings.TrimSpace(taskID)
-	seen := map[string]bool{}
-	for cur := taskID; cur != "" && !seen[cur]; {
-		seen[cur] = true
-		rec, err := s.Get(core.Ref{Kind: KindTask, ID: cur})
-		if err != nil || rec == nil {
-			break
-		}
-		parent, ok := rec.RefField("parent")
-		if !ok || parent.Kind != KindTask || parent.ID == "" {
-			return cur
-		}
-		cur = parent.ID
+	chain := s.TaskAncestors(taskID)
+	if atRoot, _ := ancestorsEndAtRoot(chain); atRoot {
+		return chain[len(chain)-1].ID
 	}
 	return taskID
 }
