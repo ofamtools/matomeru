@@ -58,7 +58,11 @@ func configureJSONMCP(target, path string, spec mcpSpec, opts Options) (Action, 
 	if err != nil {
 		return Action{}, err
 	}
-	out, changed, existedEntry, err := mergeMCPSettingsJSON(raw, spec.jsonEntry(target), opts.Force)
+	entry, force := spec.jsonEntry(target), opts.Force
+	if migrated, ok := migratedJSONEntry(raw, target); ok && !force {
+		entry, force = migrated, true
+	}
+	out, changed, existedEntry, err := mergeMCPSettingsJSON(raw, entry, force)
 	if err != nil {
 		return Action{}, fmt.Errorf("%s: %w", path, err)
 	}
@@ -70,7 +74,11 @@ func configureCodexTOMLMCP(path string, spec mcpSpec, opts Options) (Action, err
 	if err != nil {
 		return Action{}, err
 	}
-	out, changed, existedEntry := mergeCodexMCPBlock(raw, spec.codexBlock(), opts.Force)
+	block, force := spec.codexBlock(), opts.Force
+	if migrated, ok := migratedCodexBlock(raw); ok && !force {
+		block, force = migrated, true
+	}
+	out, changed, existedEntry := mergeCodexMCPBlock(raw, block, force)
 	return applyMCPAction("codex", path, exists, existedEntry, changed, spec.detail(), out, opts)
 }
 

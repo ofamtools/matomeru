@@ -404,3 +404,22 @@ func TestHTTPPathPaneClaimsWork(t *testing.T) {
 		t.Fatal("data.create of a lane did not claim the URL's pane")
 	}
 }
+
+// A pane header a harness did not expand binds no pane.
+func TestHTTPUnexpandedPaneHeaderBindsNothing(t *testing.T) {
+	f := setup(t)
+	h := NewHTTPHandler(f.store, f.r)
+	for _, v := range []string{"${MTM_PANE_ID}", "${MTM_PANE_ID:-}", ""} {
+		rec := httpPostJSON(t, h, "/mcp", map[string]string{HeaderPaneID: v}, map[string]any{
+			"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+			"params": map[string]any{"name": ToolLaneStart, "arguments": map[string]any{"title": "anon"}},
+		})
+		res := decodeRPCMap(t, rec)["result"].(map[string]any)
+		if res["isError"] == true {
+			t.Fatalf("header %q: %v", v, res)
+		}
+		if claim := res["structuredContent"].(map[string]any)["claim"]; claim != nil {
+			t.Fatalf("header %q bound a pane: %v", v, claim)
+		}
+	}
+}
