@@ -6,12 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/matomeru/harness"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -108,9 +106,10 @@ type PaneTools struct {
 	ResolveLaunch           func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error)
 	ResolveLaunchWithPrompt func(harnessID, mcpURL, paneID, customCmd, prompt string) (PaneLaunchSpec, error)
 	MCPURL                  func(paneID string) string
-	// HarnessConfigDir holds harnesses.json, read for each harness's
-	// submitDelayMs when a prompt is submitted to a pane.
-	HarnessConfigDir string
+	// Deliver submits text to a pane's harness through write (the daemon
+	// wires harness.DeliverPrompt with that harness's delivery data, see
+	// daemon.PromptDelivery). Nil falls back to one raw text+"\r" write.
+	Deliver func(ctx context.Context, harnessID, text string, write func([]byte) error) error
 	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
 	// CLI give it a summarizer runner.
 	Handoffs *HandoffManager
@@ -588,14 +587,12 @@ func (p *PaneTools) deliverInitialStdinPrompt(ctx context.Context, paneID, promp
 	return p.deliverPrompt(ctx, paneID, prompt)
 }
 
-// deliverPrompt submits text to a live pane through harness.DeliverPrompt
-// (paste, the pane harness's submit delay, then Enter alone).
+// deliverPrompt submits text to a live pane through p.Deliver, with the
+// pane's harness.
 func (p *PaneTools) deliverPrompt(ctx context.Context, paneID, text string) error {
-	var cfg harness.FileConfig
-	if p.HarnessConfigDir != "" {
-		if loaded, err := harness.LoadFile(filepath.Join(p.HarnessConfigDir, "harnesses.json")); err == nil {
-			cfg = loaded
-		}
+	write := func(b []byte) error { return p.Runtime.Write(ctx, paneID, b) }
+	if p.Deliver == nil {
+		return write([]byte(text + "\r"))
 	}
 	hid := ""
 	if p.store != nil {
@@ -603,13 +600,7 @@ func (p *PaneTools) deliverPrompt(ctx context.Context, paneID, text string) erro
 			hid = rec.Text("harness")
 		}
 	}
-	sleep := func(d time.Duration) {
-		select {
-		case <-time.After(d):
-		case <-ctx.Done():
-		}
-	}
-	return harness.DeliverPrompt(func(b []byte) error { return p.Runtime.Write(ctx, paneID, b) }, sleep, text, harness.SubmitDelayFor(hid, cfg))
+	return p.Deliver(ctx, hid, text, write)
 }
 
 func hasNonBlankLine(lines []string) bool {

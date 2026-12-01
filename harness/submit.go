@@ -23,34 +23,71 @@ func PasteFrame(text string) []byte {
 	return []byte(pasteStart + strings.ReplaceAll(text, pasteEnd, "") + pasteEnd)
 }
 
-// SubmitDelay returns the pause between paste and Enter for entry: its
-// submitDelayMs setting in harnesses.json when positive, else
-// DefaultSubmitDelay.
-func SubmitDelay(entry Entry) time.Duration {
-	if entry.SubmitDelayMs > 0 {
-		return time.Duration(entry.SubmitDelayMs) * time.Millisecond
-	}
-	return DefaultSubmitDelay
+// Delivery is how one harness takes a submitted prompt, derived from its
+// harnesses.json entry.
+type Delivery struct {
+	// Delay is the pause between the paste and Enter.
+	Delay time.Duration
+	// Shell sends text+"\r" in one write with no paste frame (a shell runs
+	// each pasted line, and needs no pause).
+	Shell bool
+	// Check, when set, is asked before Enter is written; a non-nil error
+	// aborts the delivery without pressing Enter (a cancelled context).
+	Check func() error
 }
 
-// SubmitDelayFor resolves harnessID against cfg and returns its SubmitDelay,
-// or DefaultSubmitDelay when the harness is unknown.
-func SubmitDelayFor(harnessID string, cfg FileConfig) time.Duration {
-	if entry, ok := ResolveEntry(harnessID, cfg); ok {
-		return SubmitDelay(entry)
+// DeliveryFor returns the Delivery for entry: its submitDelayMs when positive
+// (else DefaultSubmitDelay) and its Shell flag.
+func DeliveryFor(entry Entry) Delivery {
+	d := Delivery{Delay: DefaultSubmitDelay, Shell: entry.Shell}
+	if entry.SubmitDelayMs > 0 {
+		d.Delay = time.Duration(entry.SubmitDelayMs) * time.Millisecond
 	}
-	return DefaultSubmitDelay
+	return d
+}
+
+// DeliveryForID resolves harnessID against cfg and returns its Delivery, or
+// the default (paste, default delay) when the harness is unknown.
+func DeliveryForID(harnessID string, cfg FileConfig) Delivery {
+	if entry, ok := ResolveEntry(harnessID, cfg); ok {
+		return DeliveryFor(entry)
+	}
+	return Delivery{Delay: DefaultSubmitDelay}
+}
+
+// PromptWrites returns the first write and, when the prompt needs one, the
+// Enter that follows it after d.Delay (nil when the first write already
+// submits). Empty text is a bare Enter; a shell gets text+"\r"; any other
+// harness gets the bracketed paste, then Enter alone.
+func (d Delivery) PromptWrites(text string) (first, enter []byte) {
+	switch {
+	case text == "":
+		return []byte(submitKey), nil
+	case d.Shell:
+		return []byte(text + submitKey), nil
+	}
+	return PasteFrame(text), []byte(submitKey)
 }
 
 // DeliverPrompt is the one way a prompt reaches a running harness: write the
-// bracketed paste, wait delay (so the TUI has finished reading the paste),
-// then write Enter as its own chunk. sleep is time.Sleep in production.
-func DeliverPrompt(write func([]byte) error, sleep func(time.Duration), text string, delay time.Duration) error {
-	if err := write(PasteFrame(text)); err != nil {
+// first frame (see PromptWrites), wait d.Delay so the TUI has finished reading
+// the paste, then write Enter as its own chunk unless d.Check refuses. sleep
+// is time.Sleep in production.
+func DeliverPrompt(write func([]byte) error, sleep func(time.Duration), text string, d Delivery) error {
+	first, enter := d.PromptWrites(text)
+	if err := write(first); err != nil {
 		return err
 	}
-	if sleep != nil {
-		sleep(delay)
+	if enter == nil {
+		return nil
 	}
-	return write([]byte(submitKey))
+	if sleep != nil {
+		sleep(d.Delay)
+	}
+	if d.Check != nil {
+		if err := d.Check(); err != nil {
+			return err
+		}
+	}
+	return write(enter)
 }

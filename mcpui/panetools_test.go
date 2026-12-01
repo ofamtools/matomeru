@@ -95,8 +95,8 @@ func TestPaneSpawnSnapshotSendStatusCloseAndDataRelate(t *testing.T) {
 	if len(rt.opened) != 1 || rt.opened[0].Cwd != "/tmp/portal-repo" || rt.opened[0].Env[EnvPaneID] != res.Pane.ID || rt.opened[0].Env[EnvTaskID] != proj.ID {
 		t.Fatalf("unexpected PTY open req: %+v", rt.opened)
 	}
-	if got := string(rt.written[res.Pane.ID]); got != "\x1b[200~hello worker\x1b[201~\r" {
-		t.Fatalf("initial prompt written = %q, want %q", got, "\x1b[200~hello worker\x1b[201~\r")
+	if got := string(rt.written[res.Pane.ID]); got != "hello worker\r" {
+		t.Fatalf("initial prompt written = %q, want %q", got, "hello worker\r")
 	}
 	// Lane inherited project task automatically.
 	updatedLane, _ := store.Get(lane.Ref())
@@ -119,7 +119,7 @@ func TestPaneSpawnSnapshotSendStatusCloseAndDataRelate(t *testing.T) {
 	if _, err := box.Call(context.Background(), actor, ToolPaneSend, sendRaw); err != nil {
 		t.Fatalf("pane.send: %v", err)
 	}
-	if !strings.Contains(string(rt.written[res.Pane.ID]), "\x1b[200~next step\x1b[201~\r") {
+	if !strings.Contains(string(rt.written[res.Pane.ID]), "next step\r") {
 		t.Fatalf("pane.send did not write text: %q", string(rt.written[res.Pane.ID]))
 	}
 
@@ -221,7 +221,7 @@ func TestPaneSpawnPromptDeliveryViaResolveLaunchWithPrompt(t *testing.T) {
 		{harness: "codex", cmd: "codex test", inCmd: true, wantWritten: ""},
 		{harness: "agy", cmd: "agy -i test", inCmd: true, wantWritten: ""},
 		{harness: "omp", cmd: "omp test", inCmd: true, wantWritten: ""},
-		{harness: "zsh", cmd: "zsh", inCmd: false, wantWritten: "\x1b[200~test\x1b[201~\r"},
+		{harness: "zsh", cmd: "zsh", inCmd: false, wantWritten: "test\r"},
 	}
 
 	for _, tc := range cases {
@@ -251,5 +251,26 @@ func TestPaneSpawnPromptDeliveryViaResolveLaunchWithPrompt(t *testing.T) {
 		if got := string(rt.written[res.Pane.ID]); got != tc.wantWritten {
 			t.Fatalf("%s stdin writes = %q, want %q", tc.harness, got, tc.wantWritten)
 		}
+	}
+}
+
+// pane.send hands the pane's harness and the caller's ctx to Deliver; with
+// enter=false it stays a raw write that never reaches Deliver.
+func TestPaneSendUsesDeliverWithPaneHarness(t *testing.T) {
+	f := newHandoffFixture(t)
+	var gotHarness, gotText string
+	f.box.Panes.Deliver = func(ctx context.Context, harnessID, text string, write func([]byte) error) error {
+		gotHarness, gotText = harnessID, text
+		return write([]byte("<" + text + ">"))
+	}
+	var out PaneSendResult
+	f.call(t, ToolPaneSend, map[string]any{"pane": f.pane.ID, "text": "hi"}, &out)
+	if gotText != "hi" || gotHarness != f.pane.Text("harness") || string(f.rt.written[f.pane.ID]) != "<hi>" {
+		t.Fatalf("deliver got harness %q text %q, wrote %q", gotHarness, gotText, f.rt.written[f.pane.ID])
+	}
+	f.rt.written[f.pane.ID] = nil
+	f.call(t, ToolPaneSend, map[string]any{"pane": f.pane.ID, "text": "raw", "enter": false}, &out)
+	if string(f.rt.written[f.pane.ID]) != "raw" {
+		t.Fatalf("enter=false wrote %q, want raw", f.rt.written[f.pane.ID])
 	}
 }

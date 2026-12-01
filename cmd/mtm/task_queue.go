@@ -558,7 +558,7 @@ func mtmTaskDispatchSubcmd(g globalOpts) oden.Command {
 					hid = rec.Text("harness")
 				}
 				write := func(b []byte) error { return client.Write(c.Context, paneID, b) }
-				if err := harness.DeliverPrompt(write, time.Sleep, prompt, harness.SubmitDelayFor(hid, hcfg)); err != nil {
+				if err := harness.DeliverPrompt(write, time.Sleep, prompt, harness.DeliveryForID(hid, hcfg)); err != nil {
 					return fmt.Errorf("deliver prompt to pane %s: %w", paneID, err)
 				}
 				ids := make([]string, 0, len(items))

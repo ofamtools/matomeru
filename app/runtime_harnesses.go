@@ -398,7 +398,8 @@ func (a *App) recordLaunchedPrompt(pane data.Record, prompt string) {
 
 func (a *App) deliverStartupStdinPrompt(pane data.Record, prompt string, isShell bool) {
 	host := a.panes.Host
-	delay := a.submitDelay(pane)
+	d := a.delivery(pane)
+	d.Shell = d.Shell || isShell
 	a.background(func(ctx context.Context) func(core.State) core.State {
 		const (
 			pollEvery = 25 * time.Millisecond
@@ -421,11 +422,8 @@ func (a *App) deliverStartupStdinPrompt(pane data.Record, prompt string, isShell
 			case <-timer.C:
 			}
 		}
-		if isShell {
-			_ = host.Write(pane.ID, []byte(prompt+"\r"))
-			return nil
-		}
-		_ = harness.DeliverPrompt(func(b []byte) error { return host.Write(pane.ID, b) }, time.Sleep, prompt, delay)
+		d.Check = ctx.Err
+		_ = harness.DeliverPrompt(func(b []byte) error { return host.Write(pane.ID, b) }, time.Sleep, prompt, d)
 		return nil
 	})
 }
