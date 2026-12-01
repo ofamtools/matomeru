@@ -529,14 +529,14 @@ func TestFocusPriorityProjectsNarrowTheProjectsPage(t *testing.T) {
 	if chip := a.chromeChips(); !strings.Contains(chip, "Focus: 1 projects") {
 		t.Fatalf("the chrome does not say the view is focused: %q", chip)
 	}
-	// g - shows every project again, and again narrows.
-	f.driver.Keys("g", "-")
+	// g * shows every project again, and again narrows.
+	f.driver.Keys("g", "*")
 	if got := ids(); len(got) != 2 || a.cfg.Settings.Bool(SetFocusHideNonPriority, true) {
-		t.Fatalf("g - did not show every project: %v", got)
+		t.Fatalf("g * did not show every project: %v", got)
 	}
-	f.driver.Keys("g", "-")
+	f.driver.Keys("g", "*")
 	if got := ids(); len(got) != 1 {
-		t.Fatalf("g - did not narrow back to today's focus: %v", got)
+		t.Fatalf("g * did not narrow back to today's focus: %v", got)
 	}
 	// An explicit pinned project scope wins over the focus narrowing.
 	a.setPinnedProject(f.borealis.ID)

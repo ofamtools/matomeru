@@ -2,11 +2,9 @@ package app
 
 import (
 	"fmt"
-	"slices"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
-	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -17,10 +15,6 @@ import (
 // the same predicate (data.FocusKeepsProject through focusKeepsProject) and
 // puts focusProjectsKey in its cache key. An explicit pinned project scope
 // (scope mode "project") wins: the focus narrowing steps aside while it is on.
-
-// CmdSettingToggle flips any boolean setting, named by its "name" argument;
-// binding rows give the name, so one verb serves every on/off setting.
-const CmdSettingToggle = "setting.toggle"
 
 // focusHidesProjects reports whether project lists are narrowed to today's
 // focus right now.
@@ -56,7 +50,11 @@ func (a *App) focusProjectsBadges() []ui.Badge {
 	if !a.focusHidesProjects() {
 		return nil
 	}
-	return []ui.Badge{{Text: fmt.Sprintf("%s focus: %d priority today · g - shows all", views.FocusPriorityMark, a.focusProjectsCount()), Tone: "accent"}}
+	text := fmt.Sprintf("%s focus: %d priority today", views.FocusPriorityMark, a.focusProjectsCount())
+	if keys := a.recordBindingKeys(CmdStandardToggle, "", focusProjectsToggleArgs()); keys != "" {
+		text += " · " + keys + " shows all"
+	}
+	return []ui.Badge{{Text: text, Tone: "accent"}}
 }
 
 // focusProjectsChromeChip is the chrome chip while project lists are
@@ -68,56 +66,11 @@ func (a *App) focusProjectsChromeChip() string {
 	return fmt.Sprintf("%s Focus: %d projects", views.FocusPriorityMark, a.focusProjectsCount())
 }
 
-// --- the setting.toggle verb ------------------------------------------------------
-
-func settingToggleSpec() core.CommandSpec {
-	return core.CommandSpec{ID: CmdSettingToggle, Description: "Turn a boolean setting on or off (the binding row names it)", Params: []core.ParamSpec{
-		{Name: "name", Type: core.ParamString, Required: true, Enum: booleanSettingNames(), Description: "the setting to flip"},
-	}}
-}
-
-// booleanSettingNames are the settings setting.toggle can flip.
-func booleanSettingNames() []string {
-	var out []string
-	for _, p := range SettingSpecs() {
-		if p.Type == core.ParamBool {
-			out = append(out, p.Name)
-		}
-	}
-	return out
-}
-
-func settingDefaultBool(name string) (bool, bool) {
-	specs := SettingSpecs()
-	i := slices.IndexFunc(specs, func(p core.ParamSpec) bool { return p.Name == name && p.Type == core.ParamBool })
-	if i < 0 {
-		return false, false
-	}
-	def, _ := specs[i].Default.(bool)
-	return def, true
-}
-
-func (a *App) settingToggle(s core.State, c core.Command) core.StepResult {
-	name := c.Arg("name")
-	def, ok := settingDefaultBool(name)
-	if !ok {
-		a.say("setting.toggle: %q is not an on/off setting", name)
-		return core.Next(s)
-	}
-	on := a.toggleSetting(name, def)
-	a.viewMemo.gen++
-	a.say("%s = %t · saved", name, on)
-	return core.Next(s)
-}
-
-// focusProjectsBindings are the keys that show all projects again (or narrow
-// back to today's focus): H on the Focus page and g - everywhere.
-func focusProjectsBindings() []core.Binding {
-	args := map[string]any{"name": SetFocusHideNonPriority}
-	return []core.Binding{
-		with(bind(ModeNormal, views.ScopeFocusCenter, "H", CmdSettingToggle, "hide others"), args),
-		with(bind(ModeNormal, "", "g -", CmdSettingToggle, "focus: all projects"), args),
-	}
+// focusProjectsToggleArgs are the args of the app/bindings/focus.json rows
+// (H on the Focus page, g * everywhere) that show all projects again or
+// narrow back to today's focus: the standard toggle verb naming the setting.
+func focusProjectsToggleArgs() map[string]any {
+	return map[string]any{standardArgSetting: SetFocusHideNonPriority}
 }
 
 // focusFilterPanes keeps the panes whose root project the focus keeps; a

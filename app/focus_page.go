@@ -248,7 +248,6 @@ func (a *App) registerFocus() {
 	a.handle(cmdFocusWindowToggle, a.focusWindowToggle)
 	a.handle(cmdFocusProjectOpen, a.focusProjectOpen)
 	a.handle(CmdFocusCaptureBucket, a.focusCapture)
-	a.handle(CmdSettingToggle, a.settingToggle)
 }
 
 func (a *App) focusPriorityToggle(s core.State, _ core.Command) core.StepResult {
