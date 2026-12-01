@@ -12,7 +12,7 @@
     {
       "name": "subjectKind",
       "type": "string",
-      "description": "noun kind this route shows; * means every kind"
+      "description": "noun kind this route shows; * means every kind; app means none: a page of the app itself, opened by path"
     },
     {
       "name": "name",

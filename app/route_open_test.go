@@ -357,3 +357,24 @@ func TestRouteRecordCardOpensPageInPageMode(t *testing.T) {
 		t.Errorf("focus %q, want the first widget %q", s.ActiveFrame().FocusID, first)
 	}
 }
+
+// The ' picker's app pages are app routes (data): a route added to the set is
+// listed with its label and opens its verb with its pageParams, and
+// route.open opens an app route by path from anywhere.
+func TestPagePickerOpensAppRoutes(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	set := routes.NewSet(a.routeSet().All(), []routes.Route{{Path: "app.modes", SubjectKind: routes.AppKind, Name: "modes", Label: "Mode inspector",
+		PageTemplate: "verb:inspect.open", PageParams: map[string]string{"what": "modes"}, Source: routes.SourceUser}})
+	a.nav.routing.set = &set
+	d.Keys("'")
+	d.Type("mode inspector")
+	d.Keys("enter")
+	if pm := a.activePicker("inspect"); a.Modal() != "inspect" || pm == nil || pm.Model().Title != "Modes" {
+		t.Fatalf("the app route did not open the mode inspector: modal %q, status %q", a.Modal(), a.Status())
+	}
+	d.Keys("esc", "esc")
+	sendRouteOpen(d, map[string]any{"route": "app.settings"})
+	if a.Modal() != "settings" {
+		t.Fatalf("route.open route=app.settings: modal %q, status %q", a.Modal(), a.Status())
+	}
+}

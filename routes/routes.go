@@ -22,6 +22,11 @@ import (
 // AnyKind is the subjectKind of a route that applies to every noun.
 const AnyKind = "*"
 
+// AppKind is the subjectKind of a route that needs no record: a page of the
+// app itself (defaults/routes/app.json), opened by path (route.open
+// route=app.settings) and listed in the page picker.
+const AppKind = "app"
+
 // FileName is the user's routes file in the config directory.
 const FileName = "routes.json"
 
@@ -117,6 +122,28 @@ func (s Set) For(kind string) []Route {
 	}
 	slices.SortStableFunc(out, func(a, b Route) int { return a.Priority - b.Priority })
 	return out
+}
+
+// Of lists the routes declared for exactly kind (no AnyKind ones), by
+// priority.
+func (s Set) Of(kind string) []Route {
+	var out []Route
+	for _, r := range s.all {
+		if r.SubjectKind == kind {
+			out = append(out, r)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Route) int { return a.Priority - b.Priority })
+	return out
+}
+
+// Find is the route of kind named by name or path.
+func (s Set) Find(kind, name string) (Route, bool) {
+	i := slices.IndexFunc(s.all, func(r Route) bool { return r.SubjectKind == kind && r.Matches(name) })
+	if i < 0 {
+		return Route{}, false
+	}
+	return s.all[i], true
 }
 
 // Load reads the embedded routes and the user's routes.json in configDir

@@ -159,6 +159,9 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	if pick == routePickKinds {
 		return a.nounsPick(s, c)
 	}
+	if r, ok := a.appRoute(c); ok {
+		return core.Next(a.openRoute(a.dropModals(s), routeContext{}, r))
+	}
 	ref, ok := a.routeSubject(s, c)
 	if !ok {
 		if msg := c.Arg(routeArgNoRecord); msg != "" {
@@ -172,6 +175,15 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 		return core.Next(a.routePick(s, ref))
 	}
 	return core.Next(a.jumpRoute(s, ref, c.Arg("route")))
+}
+
+// appRoute is the app route (a page that needs no record) the command names
+// with its route arg, when it gives no ref.
+func (a *App) appRoute(c core.Command) (routes.Route, bool) {
+	if _, given := c.Args["ref"]; given {
+		return routes.Route{}, false
+	}
+	return a.routeSet().Find(routes.AppKind, c.Arg("route"))
 }
 
 // routeSubject is the record to jump from: the ref argument (kind:id or
@@ -296,6 +308,22 @@ var routePageOpeners = map[string]routePageOpener{
 	routes.ArchivedName: func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
 		return a.openRouteIndex(s, routes.ArchivedName, rest, focus, r)
 	},
+	routeSchemeVerb: openRouteVerb,
+}
+
+// routeSchemeVerb is the scheme of a route whose page a verb opens (a modal,
+// an overlay, a space with its own opener): verb:<id>, with the route's
+// pageParams as the verb's args.
+const routeSchemeVerb = "verb"
+
+func openRouteVerb(a *App, s core.State, verb string, _ routeFocus, _ routes.Route) core.State {
+	target := routeSchemeVerb + ":" + verb
+	args := map[string]any{}
+	for k, v := range a.PageParams(target) {
+		args[k] = v
+	}
+	a.setPageParams(target, nil)
+	return a.dispatchCustomVerb(s, verb, args)
 }
 
 func (a *App) openRoute(s core.State, rc routeContext, r routes.Route) core.State {
