@@ -16,17 +16,17 @@ func (a *App) cleanSlateStateFor(kind, treeID string, create bool) *cleanSlateSt
 	if treeID == featuresCaptureTree {
 		return &a.trees.featuresCleanSlate
 	}
-	if treeID == workTable {
-		if a.trees.workCleanSlate == nil {
+	if a.isIndexTable(treeID) {
+		if a.trees.indexCleanSlate == nil {
 			if !create {
 				return nil
 			}
-			a.trees.workCleanSlate = map[string]*cleanSlateState{}
+			a.trees.indexCleanSlate = map[string]*cleanSlateState{}
 		}
-		cs := a.trees.workCleanSlate[kind]
+		cs := a.trees.indexCleanSlate[treeID]
 		if cs == nil && create {
 			cs = &cleanSlateState{}
-			a.trees.workCleanSlate[kind] = cs
+			a.trees.indexCleanSlate[treeID] = cs
 		}
 		return cs
 	}
@@ -115,7 +115,7 @@ func (a *App) exitCleanSlate(tm *tree.Model, kind, treeID string, isWork bool) b
 			a.saveTreeFolded(kind, treeID, tm)
 		}
 		if isWork {
-			a.syncWorkTreeToTable(kind, tm)
+			a.syncIndexTreeToTable(treeID, kind, tm)
 		}
 	}
 	return true
@@ -170,14 +170,14 @@ func (a *App) outlineCleanSlate(s core.State, _ core.Command) core.StepResult {
 	switch {
 	case s.ActivePage == SpaceFeatures && a.Modal() == "":
 		return a.outlineCleanSlateFeatures(s)
-	case a.Modal() != "outline" && a.inWorkTree(s):
-		kind := a.workKind()
-		tm := a.trees.workModel(kind)
+	case a.Modal() != "outline" && a.inIndexTree(s):
+		treeID, kind, _ := a.indexTree(s)
+		tm := a.trees.indexModel(treeID)
 		tm.ClearHoist()
-		cs := a.cleanSlateStateFor(kind, workTable, true)
+		cs := a.cleanSlateStateFor(kind, treeID, true)
 		cs.active = true
 		cs.roots = map[string]bool{}
-		a.runTreeStartAdd(tm, kind, workTable, true, ModeNormal, false)
+		a.runTreeStartAdd(tm, kind, treeID, true, ModeNormal, false)
 		a.say("clean slate · type title · enter adds next · tab indents · esc exits edit")
 		return core.Next(withMode(s, ModeOutlineEdit))
 	}

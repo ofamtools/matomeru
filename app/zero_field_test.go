@@ -120,7 +120,7 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 	}
 	for _, name := range []string{"One", "Two", "Three"} {
 		q := data.QuerySpec{Tokens: []data.ExprToken{{Kind: data.ExprTokenClause, Field: "priority", Values: []string{"P1"}}}}
-		if _, err := a.genericPresets.Save(data.Preset{Name: name, Kind: data.PresetKindQuery, Scope: a.workKind(), Values: map[string]any{"query": q}}, a.now()); err != nil {
+		if _, err := a.genericPresets.Save(data.Preset{Name: name, Kind: data.PresetKindQuery, Scope: a.kindOfTable(workTable), Values: map[string]any{"query": q}}, a.now()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -267,7 +267,7 @@ func TestZeroFieldResolvedRefChipAppliesAndReplays(t *testing.T) {
 	d.Keys("esc")
 	rows := func() int {
 		n := 0
-		for _, it := range a.records(workTable, a.workKind()).Items() {
+		for _, it := range a.records(workTable, a.kindOfTable(workTable)).Items() {
 			if !it.Header {
 				n++
 			}
@@ -325,7 +325,7 @@ func TestZeroFieldPreviewApplyAndPresetKeepTheSameRecords(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a, d := demoLegacy(t)
 			d.Keys("2", "g", "t")
-			kind := a.workKind()
+			kind := a.kindOfTable(workTable)
 			query := data.QuerySpec{Tokens: tc.tokens}
 			rowIDs := func() []string {
 				var ids []string

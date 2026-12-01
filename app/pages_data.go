@@ -133,7 +133,7 @@ func configuredSpace(page mtmconfig.PageDefinition) spaceDef {
 		}
 		if sp.table == "" {
 			if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
-				sp.table, sp.kind = n.ID, props.Noun
+				sp.table, sp.kind, sp.layout = n.ID, props.Noun, props.Layout
 			}
 		}
 	})
@@ -229,27 +229,44 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 			return ui.ViewNode{}, false
 		}
 	}
-	tables := map[string]*table.Model{}
+	b := pageBinding{tables: map[string]*table.Model{}, trees: map[string]ui.ViewNode{}}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
-			tables[n.ID] = a.records(n.ID, props.Noun)
+			b.tables[n.ID] = a.records(n.ID, props.Noun)
+			if kind := a.kindOfTable(n.ID); props.Layout == mtmconfig.TableLayoutHierarchy && a.tableShowsTree(n.ID, kind) {
+				b.trees[n.ID] = a.indexTreeView(n.ID, kind, n.ID+".tree")
+			}
 		}
 	})
-	root := a.bindPageNode(page.Root, tables)
+	root := a.bindPageNode(page.Root, b)
 	a.hydratePageRefCards(&root)
 	return root, true
 }
 
-func (a *App) bindPageNode(node ui.ViewNode, tables map[string]*table.Model) ui.ViewNode {
+// pageBinding is what a data page's bound widgets draw: each bound table's
+// records, and the tree of each noun index that shows as one.
+type pageBinding struct {
+	tables map[string]*table.Model
+	trees  map[string]ui.ViewNode
+}
+
+func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
+	if panel, ok := b.trees[node.ID]; ok {
+		return indexTreeSlot(node, panel)
+	}
+	tables := b.tables
 	if tbl := tables[node.ID]; tbl != nil {
 		return projectPageTable(node, tbl, a.kindOfTable(node.ID))
 	}
 	node.Children = slices.Clone(node.Children)
 	for i, child := range node.Children {
-		node.Children[i] = a.bindPageNode(child, tables)
+		node.Children[i] = a.bindPageNode(child, b)
 	}
 	props, _ := mtmconfig.BoundPagePanel(node)
-	if tbl := tables[props.SummaryOf]; tbl != nil {
+	if panel, ok := b.trees[props.SummaryOf]; ok {
+		node.Badges = append(slices.Clone(node.Badges), panel.Badges...)
+		node.Facts = mergePageValues(node.Facts, panel.Facts)
+	} else if tbl := tables[props.SummaryOf]; tbl != nil {
 		index := views.IndexView(a.schema(a.kindOfTable(props.SummaryOf)), tbl, node.ID)
 		node.Badges = append(slices.Clone(node.Badges), index.Badges...)
 		node.Facts = mergePageValues(node.Facts, index.Facts)
@@ -265,6 +282,18 @@ func (a *App) bindPageNode(node ui.ViewNode, tables map[string]*table.Model) ui.
 		}
 	}
 	return node
+}
+
+// indexTreeSlot is what a noun index table's slot draws while it shows as a
+// tree: the tree (its ID is the table's) from the tree panel, with the
+// panel's facts (isTree, hoisted, ...) for the keys of the slot's scope.
+func indexTreeSlot(authored, panel ui.ViewNode) ui.ViewNode {
+	if len(panel.Children) == 0 {
+		return authored
+	}
+	slot := panel.Children[0]
+	slot.Facts = mergePageValues(panel.Facts, slot.Facts)
+	return slot
 }
 
 func projectPageTable(node ui.ViewNode, tbl *table.Model, kind string) ui.ViewNode {

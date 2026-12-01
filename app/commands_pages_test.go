@@ -709,7 +709,7 @@ func TestWaveD2WorkTasksTreeLayoutAndOutlineAddFold(t *testing.T) {
 	d.Keys("esc")
 
 	// `s` cycles status on focused task in Work tree.
-	curID := a.trees.workModel(data.KindTask).SelectedID
+	curID := a.trees.indexModel(workTable).SelectedID
 	beforeRec, _ := a.Store.Get(core.Ref{Kind: data.KindTask, ID: curID})
 	d.Keys("s")
 	afterRec, _ := a.Store.Get(core.Ref{Kind: data.KindTask, ID: curID})

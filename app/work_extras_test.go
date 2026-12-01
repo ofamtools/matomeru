@@ -68,7 +68,7 @@ func newExtrasFixture(t *testing.T) extrasFixture {
 // focused, so the rendered view and its key facts follow.
 func (f extrasFixture) focus(t *testing.T, id string) *tree.Model {
 	t.Helper()
-	tm := f.a.trees.workModel(data.KindTask)
+	tm := f.a.trees.indexModel(workTable)
 	f.d.Keys("g", "g")
 	for range 20 {
 		if row, ok := tm.Focused(); ok && row.ID == id {
@@ -95,7 +95,7 @@ func childRows(t *testing.T, tm *tree.Model, parentID string) []string {
 func TestWorkExtrasDrawerRowsAndSettingOff(t *testing.T) {
 	f := newExtrasFixture(t)
 	f.focus(t, f.item.ID)
-	tm := f.a.trees.workModel(data.KindTask)
+	tm := f.a.trees.indexModel(workTable)
 	if row, _ := tm.Focused(); row.Node.Facts["extraLaneCount"] != 3 || row.Node.Facts["extraSourceCount"] != 1 {
 		t.Fatalf("collapsed facts = %+v", row.Node.Facts)
 	}
@@ -166,7 +166,7 @@ func TestWorkExtrasEnterTargetsAndEditGuard(t *testing.T) {
 
 func mustFocused(t *testing.T, a *App) tree.VisibleRow {
 	t.Helper()
-	row, ok := a.trees.workModel(data.KindTask).Focused()
+	row, ok := a.trees.indexModel(workTable).Focused()
 	if !ok {
 		t.Fatal("no focused row")
 	}

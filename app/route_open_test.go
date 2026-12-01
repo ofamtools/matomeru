@@ -281,17 +281,27 @@ func TestNounIndexTemplatePages(t *testing.T) {
 	}
 }
 
-// ui.nounIndexDynamic: g n opens the picked noun's index page (on) or the
-// legacy index in 2 Work (off).
-func TestNounIndexDynamicSetting(t *testing.T) {
-	for on, want := range map[bool]string{true: "index:note", false: SpaceWork} {
-		a, d := newRouteApp(t, map[string]any{SetNounIndexDynamic: on})
-		d.Keys("g", "n", "/")
-		d.Type("notes")
-		d.Keys("enter")
-		if a.Space() != want || a.kindOfTable(a.Focus()) != data.KindNote {
-			t.Errorf("nounIndexDynamic=%v: on %q focus %q, want %q", on, a.Space(), a.Focus(), want)
-		}
+// A hierarchical noun's index page shows its tree (the template's layout:
+// hierarchy), and moving in the tree moves the table's selection and the
+// detail panel with it. (g t, flat nouns and the work.hierarchyLayout opt-out
+// on an index page: TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle.)
+func TestNounIndexTreeView(t *testing.T) {
+	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false})
+	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
+	mkRec(t, a, data.KindLane, map[string]any{"title": "Child lane", "parentLane": parent.Ref()})
+	id := openIndexPage(t, a, d, data.KindLane)
+	if tid, kind, ok := a.indexTree(a.State()); !ok || tid != id || kind != data.KindLane || a.Focus() != id || !strings.Contains(d.Frame(), "tree") {
+		t.Fatalf("index:lane is not a tree (focus %q):\n%s", a.Focus(), d.Frame())
+	}
+	a.trees.indexModel(id).Reveal(parent.ID)
+	d.Keys("j")
+	row, ok := a.nav.tables[id].FocusedRow()
+	if !ok || data.Text(row.Cells["title"]) != "Child lane" {
+		t.Fatalf("j in the tree did not select the child in the table (row %v)", row.Cells)
+	}
+	view := a.View(a.State())
+	if detail := view.ByID("index:lane/noun.detail"); detail == nil || !strings.Contains(detail.Title, "Child lane") {
+		t.Fatalf("the detail panel does not follow the tree: %+v", detail)
 	}
 }
 

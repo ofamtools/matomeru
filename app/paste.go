@@ -677,7 +677,7 @@ func (a *App) finishTreePaste(tgt treePasteTarget, refs []core.Ref) {
 		tgt.tm.Reveal(refs[0].ID)
 		a.saveTreeFolded(tgt.kind, tgt.treeID, tgt.tm)
 		if tgt.isWorkTree {
-			a.syncWorkTreeToTable(tgt.kind, tgt.tm)
+			a.syncIndexTreeToTable(tgt.treeID, tgt.kind, tgt.tm)
 		}
 	}
 	a.viewMemo.gen++

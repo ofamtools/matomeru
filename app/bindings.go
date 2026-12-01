@@ -376,7 +376,6 @@ func DefaultBindings() []core.Binding {
 		hidden(bind(n, data.KindNote, "r", CmdTaskNoteReply, "reply with note")),
 		hidden(when(bind(n, views.ScopeIndex, "t", CmdTaskThreadToggle, "toggle note thread"), "facts.isTree && !facts.featuresOutline")),
 		hidden(when(bind(n, views.ScopeIndex, "D", CmdTaskQueueDispatch, "dispatch agent queue"), "facts.isTree")),
-		hidden(bind(n, SpaceWork, "g t", CmdWorkLayoutToggle, "toggle tree/table")),
 		bind(n, ScopeProjectContext, "enter", CmdProjectContextOpen, "open context item"),
 		bind(n, ScopeProjectContext, "y", CmdProjectContextYank, "yank context item"),
 		bind(n, ScopeProjectContext, "m", CmdProjectContextStar, "star context item"),

@@ -114,7 +114,7 @@ func (a *App) ensureTable(id string) *table.Model {
 	case railTable:
 		return a.rail()
 	case workTable:
-		return a.records(workTable, a.workKind())
+		return a.records(workTable, a.kindOfTable(workTable))
 	case extTable:
 		return a.records(extTable, dataKindForSpace(SpaceExtensions))
 	}

@@ -407,7 +407,7 @@ func TestTreeHoistKeysOutdentClampAndIndependentStacks(t *testing.T) {
 
 	// 1. Hoist in 2 Work tree with `=`, verify breadcrumb badge and outdent clamp, unhoist with `-` and `esc`.
 	d.Keys("2", "z", "R")
-	wt := a.trees.workModel(data.KindTask)
+	wt := a.trees.indexModel(workTable)
 	// Move to Milestone and hoist.
 	d.Keys("j", "=")
 	if !wt.Hoisted() || wt.HoistID() != mid.ID {

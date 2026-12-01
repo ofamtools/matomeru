@@ -65,7 +65,7 @@ func (f refinerReviewFixture) get(t *testing.T, ref core.Ref) data.Record {
 func (f refinerReviewFixture) workRow(t *testing.T, ref core.Ref) {
 	t.Helper()
 	f.driver.Keys("2", "z", "R", "g", "g")
-	tm := f.app.trees.workModel(data.KindTask)
+	tm := f.app.trees.indexModel(workTable)
 	for range tm.Flatten() {
 		if got, _ := f.app.subject(f.app.State(), core.Command{}); got == ref {
 			return
@@ -126,7 +126,7 @@ func TestRefinerSettleBindings(t *testing.T) {
 				f.workRow(t, targets[0])
 				if multi {
 					f.driver.Keys("v")
-					tm := f.app.trees.workModel(data.KindTask)
+					tm := f.app.trees.indexModel(workTable)
 					f.driver.Keys("j")
 					if len(tm.VisualIDs()) != 2 {
 						t.Fatalf("expected two visual targets, got %v", tm.VisualIDs())

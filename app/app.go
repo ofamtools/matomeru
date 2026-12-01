@@ -49,19 +49,19 @@ const (
 	SpaceExtensions = "extensions"
 )
 
-// spaceDef is one space: its table and noun, and the columns the table shows
-// (nil = the schema's default columns). A space with a detail panel beside
-// its table shows fewer columns: the panel has the rest.
+// spaceDef is one space: its table and noun (layout hierarchy: a noun index,
+// tree or table), and the columns the table shows (nil = the schema's
+// default columns). A space with a detail panel shows fewer columns.
 type spaceDef struct {
-	id, title, table, kind string
-	focus                  string
-	columns                []table.Column
-	legacy                 bool
+	id, title, table, kind, layout string
+	focus                          string
+	columns                        []table.Column
+	legacy                         bool
 }
 
 var legacySpaces = []spaceDef{
 	{id: SpacePanes, title: "Panes", table: railTable, kind: data.KindPane, legacy: true},
-	{id: SpaceWork, title: "Work", table: workTable, kind: data.KindTask, legacy: true},
+	{id: SpaceWork, title: "Work", table: workTable, kind: data.KindTask, legacy: true, layout: mtmconfig.TableLayoutHierarchy},
 	{id: SpaceExtensions, title: "Extensions", table: extTable, kind: data.KindExtension, columns: []table.Column{
 		{Key: "name", Title: "Extension"}, {Key: "runStatus", Title: "Health", Width: 11}, {Key: "binary", Title: "Binary", Width: 12}, {Key: views.FlagsField, Title: "Flags", Width: 5}}},
 }

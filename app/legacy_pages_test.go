@@ -23,19 +23,20 @@ func demoLegacy(t *testing.T) (*App, *Driver) {
 	t.Helper()
 	a, d := demo(t)
 	enableLegacyPagesForTest(a, SpacePanes)
-	legacyNounIndex(a)
 	return a, d
 }
 
-// legacyNounIndex turns ui.nounIndexDynamic off, so g n browses a noun in
-// the legacy index in 2 Work: for tests of the Work index's features (its
-// tree views, presets, workTable), kept until R4 removes that path.
-func legacyNounIndex(a *App) {
-	if a.cfg.userSettings == nil {
-		a.cfg.userSettings = map[string]any{}
+// openIndexPage opens a noun's index page (index:<kind>) and returns its
+// index table's ID.
+func openIndexPage(t *testing.T, a *App, d *Driver, kind string) string {
+	t.Helper()
+	route := routeSchemeIndex + ":" + kind
+	d.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": route}, Actor: User}})
+	id, _, ok := a.pageIndexTable(route)
+	if a.Space() != route || !ok {
+		t.Fatalf("page.open %s: on %q (status %q)", route, a.Space(), a.Status())
 	}
-	a.cfg.userSettings[SetNounIndexDynamic] = false
-	a.reloadSettings()
+	return id
 }
 
 func topTabIDs(a *App) []string {

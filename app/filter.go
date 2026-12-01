@@ -213,15 +213,15 @@ func (a *App) registerTableFilterable(id string, tbl *table.Model) {
 	a.registerFilterable(id, tableFieldFilterable{a: a, id: id, tbl: tbl})
 }
 
-func (a *App) registerWorkTreeFilterable(tm *tree.Model) {
+func (a *App) registerIndexTreeFilterable(id, kind string, tm *tree.Model) {
 	if a.inPlaceTreeFilterEnabled() {
-		a.registerTreeFilterable(workTable, tm)
+		a.registerTreeFilterable(id, tm)
 		return
 	}
-	a.registerFilterable(workTable, lazyTableFilterable{
+	a.registerFilterable(id, lazyTableFilterable{
 		a:       a,
-		id:      workTable,
-		resolve: func() *table.Model { return a.records(workTable, a.workKind()) },
+		id:      id,
+		resolve: func() *table.Model { return a.records(id, kind) },
 	})
 }
 
@@ -608,7 +608,7 @@ func (a *App) isSelfContainedFilterWidget(filterID string) bool {
 	if a.proj != nil && a.proj.trees[filterID] != nil {
 		return true
 	}
-	return filterID == outlineTree || filterID == projectOutlineTree || filterID == workTable
+	return filterID == outlineTree || filterID == projectOutlineTree || a.isIndexTable(filterID)
 }
 
 // repairFilterFocus keeps focus inside the container declaring filterID when

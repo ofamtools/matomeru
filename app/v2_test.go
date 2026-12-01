@@ -104,7 +104,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetScopeModeChrome: true, SetScopeModeDefault: ScopeModeGlobal, SetQueueShowAgentChip: true,
 		SetOutlineCleanSlateProjectPicker: true, SetActionsContextChainPicker: true, SetActionsContextRelationsLimit: defaultContextRelationsLimit, SetContextBudgetAlert: true, SetFilesBrowseShowHidden: false,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
-		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true, SetNounIndexDynamic: true}
+		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}
@@ -434,8 +434,8 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 		t.Fatalf("u did not undo them: archived %v starred %v snoozed %v", r.IsArchived(), r.IsStarred(), r.SnoozedUntil)
 	}
 	// Each noun's index is its own page: Work keeps listing tasks.
-	if a.workKind() != data.KindTask || a.Space() != "index:note" {
-		t.Fatalf("on %q, Work lists %q", a.Space(), a.workKind())
+	if a.kindOfTable(workTable) != data.KindTask || a.Space() != "index:note" {
+		t.Fatalf("on %q, Work lists %q", a.Space(), a.kindOfTable(workTable))
 	}
 }
 

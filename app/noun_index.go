@@ -115,36 +115,28 @@ func (a *App) openNounIndex(s core.State, route string, focus routeFocus, r rout
 // routeSchemeIndex is the route scheme of a noun's index page.
 const routeSchemeIndex = "index"
 
-// openRouteIndex opens <scheme>:<kind> with the focused record revealed: the
-// Dynamic Noun Index page, or with ui.nounIndexDynamic off the legacy index
-// in Work (archived records shown for the archived scheme). No global
-// archived toggle is flipped on the dynamic page: its table's query lists
+// openRouteIndex opens <scheme>:<kind> with the focused record revealed. No
+// global archived toggle is flipped: the archived page's table query lists
 // archived records.
 func (a *App) openRouteIndex(s core.State, scheme, kind string, focus routeFocus, r routes.Route) core.State {
-	if a.settingBool(SetNounIndexDynamic) {
-		return a.openNounIndex(s, scheme+":"+kind, focus, r)
-	}
-	if scheme == routes.ArchivedName && !a.nav.showArchived {
-		a.nav.showArchived = true
-	}
-	return a.revealRoute(a.browse(s, kind), focus, r)
+	return a.openNounIndex(s, scheme+":"+kind, focus, r)
 }
 
 // nounsPick lists every registered noun with its record count and opens the
 // one picked at <route>:<kind> (route.open {pick: kinds}; route defaults to
 // index, and archived opens its archived index, counting archived records).
-// With ui.nounIndexDynamic off it opens the legacy index in Work. The
-// registries the app runs on (inspect:) are listed too, as before.
+// The registries the app runs on (inspect:) are listed too, as before.
 func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
 	scheme := c.Arg("route")
 	if scheme == "" {
 		scheme = routeSchemeIndex
 	}
+	open, _ := a.pageSpace(s.ActivePage)
 	var items []picker.Item
 	for _, schema := range a.Store.Registry().List() {
 		item := picker.Item{ID: schema.Kind, Title: nounPlural(schema), Subtitle: scheme + ":" + schema.Kind, Keywords: []string{schema.Title, schema.Kind},
 			Badges: []ui.Badge{{Text: fmt.Sprint(a.nounCount(schema.Kind, scheme))}}}
-		if scheme+":"+schema.Kind == a.openIndexRoute(s) {
+		if scheme+":"+schema.Kind == open.id {
 			item.Badges = append(item.Badges, ui.Badge{Text: "open", Tone: "accent"})
 		}
 		items = append(items, item)
@@ -189,24 +181,7 @@ func (a *App) nounsPicked(id, scheme string) modal.Result {
 	return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 }
 
-// openKindIndex opens <scheme>:<kind> (no record to reveal), or with
-// ui.nounIndexDynamic off the legacy index in Work (archived records shown
-// for the archived scheme).
+// openKindIndex opens <scheme>:<kind> (no record to reveal).
 func (a *App) openKindIndex(s core.State, kind, scheme string) core.State {
-	if !a.settingBool(SetNounIndexDynamic) {
-		if scheme == routes.ArchivedName && !a.nav.showArchived {
-			a.nav.showArchived = true
-		}
-		return a.browse(s, kind)
-	}
 	return a.openNounIndex(a.dropModals(s), scheme+":"+kind, routeFocus{}, routes.Route{})
-}
-
-// openIndexRoute is the index page open now (index:<kind> for the Work
-// table's noun with ui.nounIndexDynamic off).
-func (a *App) openIndexRoute(s core.State) string {
-	if !a.settingBool(SetNounIndexDynamic) {
-		return routeSchemeIndex + ":" + a.workKind()
-	}
-	return s.ActivePage
 }

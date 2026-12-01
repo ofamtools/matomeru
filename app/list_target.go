@@ -48,7 +48,7 @@ func (a *App) focusedListTable(s core.State) (*table.Model, string) {
 	if a.lazyListTable(s, id) {
 		switch id {
 		case workTable:
-			return a.records(workTable, a.workKind()), id
+			return a.records(workTable, a.kindOfTable(workTable)), id
 		case railTable:
 			return a.rail(), id
 		}

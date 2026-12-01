@@ -34,7 +34,6 @@ const (
 	SetRoutesArchivedFallback   = "routes.archivedFallback"
 	SetRoutesRevealClearsFilter = "routes.revealClearsFilter"
 	SetRoutesJumpStatusLine     = "routes.jumpStatusLine"
-	SetNounIndexDynamic         = "ui.nounIndexDynamic"
 	setRoutesDefaultPrefix      = "routes.default."
 )
 
@@ -83,7 +82,6 @@ func routeSettingSpecs() []core.ParamSpec {
 		flag(SetRoutesArchivedFallback, true, "@ on an archived record whose start route's guard fails tries the archived route before show, when that route declares no fallback (off: straight to show)"),
 		flag(SetRoutesRevealClearsFilter, true, "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"),
 		flag(SetRoutesJumpStatusLine, true, "after @ or g @, the status line says which route opened and which routes were skipped and why"),
-		flag(SetNounIndexDynamic, true, "g n, g ', the page picker's nouns and the index and archived routes (@ on an archived record) open a per-noun Dynamic Noun Index page, index:<kind> or archived:<kind> (off: the legacy index inside 2 Work, with the global archived toggle turned on for archived records)"),
 	}
 }
 

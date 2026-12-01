@@ -103,7 +103,7 @@ func TestTaskTreeNoteIndicatorsInlineThreadsAndOptOuts(t *testing.T) {
 	}
 
 	// Verify node facts.
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	row, ok := tm.Focused()
 	if !ok || row.Node.Facts["noteCount"] != 2 || row.Node.Facts["hasUnreadAgentNotes"] != true || row.Node.Facts["hasAttachments"] != true {
 		t.Fatalf("unexpected task node facts: %+v", row.Node.Facts)
@@ -141,7 +141,7 @@ func TestTaskTreeNoteIndicatorsInlineThreadsAndOptOuts(t *testing.T) {
 
 	// 4. Move down onto the first inline thread note and press `enter` -> opens Note Show page!
 	d.Keys("j")
-	focusedNote, hasFocused := a.trees.workModel(data.KindTask).Focused()
+	focusedNote, hasFocused := a.trees.indexModel(workTable).Focused()
 	if !hasFocused || focusedNote.ID != "note:"+n1.ID {
 		t.Fatalf("j did not focus first inline note: got %+v", focusedNote)
 	}
@@ -401,7 +401,7 @@ func TestTaskOutlineGutterQueueDispatchAgentPickupAndOptOut(t *testing.T) {
 	d := NewDriver(a, 120, 36)
 
 	findNode := func(id string) (string, string, bool) {
-		tm := a.trees.workModel(data.KindTask)
+		tm := a.trees.indexModel(workTable)
 		a.syncTreeModel(tm, data.KindTask, workTable)
 		for _, row := range tm.Flatten() {
 			if row.ID == id {

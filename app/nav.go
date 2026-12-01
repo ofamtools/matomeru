@@ -20,11 +20,10 @@ type historyEntry struct {
 }
 
 type jumpEntry struct {
-	page       string
-	focus      string
-	ref        core.Ref // non-empty when showing a Work Show page
-	histPos    int      // -1 when not on a Work Show page
-	browseKind string
+	page    string
+	focus   string
+	ref     core.Ref // non-empty when showing a Work Show page
+	histPos int      // -1 when not on a Work Show page
 }
 
 const maxJumpHistory = 100
@@ -41,7 +40,6 @@ type NavController struct {
 	showCompact           bool
 	showEmptyFoldExpanded bool
 	showArchived          bool
-	browseKind            string
 	history               []historyEntry
 	histPos               int
 	viewTabs              []*viewTab
@@ -543,8 +541,8 @@ func (a *App) motion(s core.State, c core.Command) core.StepResult {
 	}
 	spill := a.edgeFocusSpillEnabled()
 	focus := s.ActiveFrame().FocusID
-	if focus == workTable && a.inWorkTree(s) && c.ID != "motion.left" && c.ID != "motion.right" {
-		a.workTreeMove(c)
+	if id, kind, ok := a.indexTree(s); ok && focus == id && c.ID != "motion.left" && c.ID != "motion.right" {
+		a.indexTreeMove(id, kind, c)
 		a.syncVisualStatus(s)
 		return core.Next(s)
 	}
@@ -621,13 +619,7 @@ func (a *App) dropModals(s core.State) core.State {
 }
 
 func sameJumpLocation(a, b jumpEntry) bool {
-	if a.page != b.page || a.ref != b.ref {
-		return false
-	}
-	if a.page == SpaceWork && a.ref.ID == "" {
-		return a.browseKind == b.browseKind
-	}
-	return true
+	return a.page == b.page && a.ref == b.ref
 }
 
 func (a *App) currentJump(s core.State) jumpEntry {
@@ -644,13 +636,7 @@ func (a *App) currentJump(s core.State) jumpEntry {
 			histPos = a.nav.histPos
 		}
 	}
-	return jumpEntry{
-		page:       page,
-		focus:      focus,
-		ref:        ref,
-		histPos:    histPos,
-		browseKind: a.nav.browseKind,
-	}
+	return jumpEntry{page: page, focus: focus, ref: ref, histPos: histPos}
 }
 
 func (a *App) recordJump(from, to jumpEntry) {
@@ -877,17 +863,12 @@ func (a *App) jumpTravel(s core.State, delta int) core.State {
 			return withPage(s, SpaceWork, focus, ModeNormal)
 		}
 		a.nav.histPos = -1
-		if entry.browseKind != a.nav.browseKind {
-			a.nav.browseKind = entry.browseKind
-			delete(a.nav.tables, workTable)
-			a.setActivePreset(workTable, "")
-		}
 		focus := entry.focus
 		if focus == "" {
 			focus = workTable
 		}
 		a.nav.indexFocus = focus
-		a.say("%s", strings.ToLower(a.schema(a.workKind()).Plural))
+		a.say("%s", strings.ToLower(a.schema(a.kindOfTable(workTable)).Plural))
 		return withPage(s, SpaceWork, focus, ModeNormal)
 	}
 	focus := entry.focus
@@ -908,9 +889,6 @@ func (a *App) jumpTravel(s core.State, delta int) core.State {
 
 func (a *App) travel(s core.State, delta int) core.State {
 	to := a.nav.histPos + delta
-	if to < -1 && a.nav.browseKind != "" {
-		return a.browse(s, data.KindTask) // back from another noun's index: tasks
-	}
 	if to < -1 || to >= len(a.nav.history) {
 		if delta < 0 {
 			a.say("this is the first page")
@@ -926,7 +904,7 @@ func (a *App) travel(s core.State, delta int) core.State {
 		a.say("%s", a.title(ref))
 	} else {
 		a.resetShowScroll(core.Ref{})
-		a.say("%s", strings.ToLower(a.schema(a.workKind()).Plural))
+		a.say("%s", strings.ToLower(a.schema(a.kindOfTable(workTable)).Plural))
 	}
 	return a.arrive(s)
 }

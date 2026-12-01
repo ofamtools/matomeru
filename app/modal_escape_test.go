@@ -400,7 +400,7 @@ func TestWrapInputsAndWrapOutlineSettings(t *testing.T) {
 	dOff.Keys("esc", "esc")
 
 	// Verify Work tree also picks up ui.wrapOutline=false.
-	if wt := aOff.trees.workModel(data.KindTask); wt.Wrap {
+	if wt := aOff.trees.indexModel(workTable); wt.Wrap {
 		t.Fatal("expected work task tree Wrap=false when ui.wrapOutline=false")
 	}
 

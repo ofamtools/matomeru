@@ -838,10 +838,10 @@ func (a *App) showOptionsFor(ref core.Ref) views.ShowOptions {
 
 func (a *App) workSpace(s core.State) ui.ViewNode {
 	ref, showing := a.workShowing()
-	kind := a.workKind()
+	kind := a.kindOfTable(workTable)
 	if !showing {
-		if a.inWorkTree(s) {
-			return a.workTreeView()
+		if id, kind, ok := a.indexTree(s); ok {
+			return a.indexTreeView(id, kind, SpaceWork)
 		}
 		return views.IndexView(a.schema(kind), a.records(workTable, kind), SpaceWork)
 	}

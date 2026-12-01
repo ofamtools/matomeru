@@ -40,22 +40,8 @@ func (a *App) rebuildKeymap() error {
 	return err
 }
 
-// --- browse any noun --------------------------------------------------------------
-
-// workKind is the noun the Work space's index lists: tasks, or the noun
-// picked with "g n".
-func (a *App) workKind() string {
-	if a.nav.browseKind != "" {
-		return a.nav.browseKind
-	}
-	return data.KindTask
-}
-
 // kindOfTable is the noun a table lists.
 func (a *App) kindOfTable(id string) string {
-	if id == workTable {
-		return a.workKind()
-	}
 	if props, ok := a.configuredTable(id); ok {
 		return props.Noun
 	}
@@ -65,34 +51,6 @@ func (a *App) kindOfTable(id string) string {
 		}
 	}
 	return tableKind(id)
-}
-
-// browse opens the index of a noun in the Work space.
-func (a *App) browse(s core.State, kind string) core.State {
-	from := a.currentJump(s)
-	s = a.dropModals(s)
-	if kind == data.KindTask {
-		kind = ""
-	}
-	if kind != a.nav.browseKind {
-		a.nav.browseKind = kind
-		delete(a.nav.tables, workTable) // another noun: its own filter, sort and group
-		a.setActivePreset(workTable, "")
-		if a.trees != nil {
-			delete(a.trees.workTableRowID, a.workKind())
-		}
-		a.nav.indexFocus = workTable
-	}
-	if a.nav.histPos >= 0 {
-		a.leave(s)
-		a.nav.histPos = -1
-	}
-	s.ActivePage = SpaceWork
-	schema := a.schema(a.workKind())
-	a.say("%s · E opens · e edits · n new · A archived", strings.ToLower(schema.Plural))
-	next := withPage(s, SpaceWork, workTable, ModeNormal)
-	a.recordJump(from, a.currentJump(next))
-	return next
 }
 
 // --- every field filters, sorts and groups ------------------------------------------

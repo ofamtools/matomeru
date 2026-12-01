@@ -72,7 +72,7 @@ func (a *App) syncOutlineRescopingSetting() {
 	if a.trees.outline != nil {
 		a.trees.outline.ClearHoist()
 	}
-	for _, tm := range a.trees.work {
+	for _, tm := range a.trees.index {
 		if tm != nil {
 			tm.ClearHoist()
 		}
@@ -95,7 +95,7 @@ func (a *App) resolveOutlineScopeTree(s core.State) (*tree.Model, string, string
 func (a *App) finishOutlineScopeChange(tm *tree.Model, kind, treeID string, isWork bool) {
 	a.saveTreeFolded(kind, treeID, tm)
 	if isWork {
-		a.syncWorkTreeToTable(kind, tm)
+		a.syncIndexTreeToTable(treeID, kind, tm)
 	}
 	a.viewMemo.gen++
 }

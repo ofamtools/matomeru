@@ -177,7 +177,16 @@ type PageTableProps struct {
 	Noun    string            `json:"noun"`
 	Columns []PageTableColumn `json:"columns"`
 	Query   PageTableQuery    `json:"query"`
+	// Layout is hierarchy when the table is a noun's index: it shows as a
+	// tree when its noun has a hierarchy (work.hierarchyLayout, the schema's
+	// defaultView and g t choose), and as a table otherwise; any other value,
+	// or none, is always a table.
+	Layout string `json:"layout"`
 }
+
+// TableLayoutHierarchy is PageTableProps.Layout for a noun index that shows
+// its noun's hierarchy as a tree.
+const TableLayoutHierarchy = "hierarchy"
 
 // PageTableQuery narrows the records a bound table lists. ArchiveStatus is
 // active or archived (any other value, or none, follows the global archived
@@ -321,7 +330,7 @@ func (p PageDefinition) PropWarnings() []string {
 		var keys []string
 		switch {
 		case n.Kind == ui.KindTable && n.Props["noun"] != nil:
-			keys = []string{"noun", "columns", "query", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
+			keys = []string{"noun", "columns", "query", "layout", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
 		case n.Kind == ui.KindPanel && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
 			keys = []string{"summaryOf", "selectionOf"}

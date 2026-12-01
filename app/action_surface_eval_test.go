@@ -101,7 +101,7 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 		a, d := demoLegacy(t)
 		d.Keys("2")
 		_ = d.Frame()
-		if !a.inWorkTree(a.State()) {
+		if !a.inIndexTree(a.State()) {
 			t.Fatalf("expected 2 Work to start in tree layout")
 		}
 		allTasks := a.tableCandidates(data.KindTask)
@@ -139,7 +139,7 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 		if a.Modal() != "" {
 			t.Fatalf("esc did not apply/close Zero-Field: modal=%q", a.Modal())
 		}
-		if a.inWorkTree(a.State()) {
+		if a.inIndexTree(a.State()) {
 			t.Fatal("2 Work stayed in unfiltered tree layout after applying Zero-Field filter")
 		}
 		if got := len(a.records(workTable, data.KindTask).Filtered()); got != wantMatched {
@@ -148,7 +148,7 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 
 		// Clearing Zero-Field filter restores default tree layout.
 		d.Keys("f", "R", "esc")
-		if !a.inWorkTree(a.State()) {
+		if !a.inIndexTree(a.State()) {
 			t.Fatal("clearing Zero-Field filter did not restore 2 Work tree layout")
 		}
 	})
@@ -600,7 +600,7 @@ func TestActionSurfaceConsistencyMatrix(t *testing.T) {
 			activate: func(a *App, d *Driver) {
 				a.Shell.State = a.openSpace(a.State(), SpaceWork)
 				a.Shell.State = withFocus(a.State(), workTable)
-				if a.inWorkTree(a.State()) {
+				if a.inIndexTree(a.State()) {
 					_, _ = a.Shell.Update(core.CommandEvent{Command: core.Command{ID: CmdWorkLayoutToggle, Actor: User}})
 				}
 				a.viewMemo.gen++

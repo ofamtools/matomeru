@@ -81,16 +81,16 @@ func TestUniversalFilterableAcrossProjectTasksOutlineWorkTreeNavAndBindings(t *t
 	a.reloadSettings()
 	a.applySettings()
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected 2 Work in tree mode")
 	}
 	d.Keys("/")
 	d.Type("pkce")
 	d.Keys("enter")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("filter.inPlaceTree=true should keep 2 Work in tree mode while filtered")
 	}
-	if tm := a.trees.workModel(data.KindTask); !tm.IsFiltered() || len(tm.Flatten()) == 0 {
+	if tm := a.trees.indexModel(workTable); !tm.IsFiltered() || len(tm.Flatten()) == 0 {
 		t.Fatalf("expected work tree filtered with matching rows, query=%q rows=%d", tm.FilterQuery(), len(tm.Flatten()))
 	}
 	d.Keys("/", "esc")

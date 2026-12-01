@@ -26,7 +26,7 @@ func TestWorkMarkGutterSettingAndFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.Close() })
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	for _, tc := range []struct {
 		on          bool
 		glyph, tone string

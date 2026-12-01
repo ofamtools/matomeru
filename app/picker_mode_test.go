@@ -129,8 +129,8 @@ func TestPickerNormalModeNavigationAndFilterTransitions(t *testing.T) {
 	}
 	d.Type("lanes")
 	d.Keys("enter")
-	if a.Modal() != "" || a.workKind() != data.KindLane {
-		t.Fatalf("i lanes enter: modal=%q workKind=%q", a.Modal(), a.workKind())
+	if a.Modal() != "" || a.Space() != "index:"+data.KindLane {
+		t.Fatalf("i lanes enter: modal=%q page=%q", a.Modal(), a.Space())
 	}
 }
 
@@ -299,8 +299,8 @@ func TestPickerDefaultModeSetting(t *testing.T) {
 	}
 	d.Type("lanes")
 	d.Keys("enter")
-	if a.Modal() != "" || a.workKind() != data.KindLane {
-		t.Fatalf("filter: direct typing in g n failed: modal=%q kind=%q", a.Modal(), a.workKind())
+	if a.Modal() != "" || a.Space() != "index:"+data.KindLane {
+		t.Fatalf("filter: direct typing in g n failed: modal=%q page=%q", a.Modal(), a.Space())
 	}
 	d.Keys("g", "o")
 	if a.Modal() != "path" || a.Mode() != ModePickerFilter {

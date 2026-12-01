@@ -11,7 +11,6 @@ import (
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/widgets/input"
 	"ofam.dev/ochazuke/widgets/table"
-	"ofam.dev/ochazuke/widgets/tree"
 )
 
 // keep carries a table's own state (filter, sort, group, marks and the
@@ -463,33 +462,4 @@ func sortText(tbl *table.Model) string {
 		return "sorted by " + tbl.SortField + ", descending"
 	}
 	return "not sorted"
-}
-
-func (a *App) syncTableSelectionIntoWorkTree(kind string, tbl *table.Model, tm *tree.Model, csActive bool) {
-	if csActive || tbl == nil {
-		return
-	}
-	row, ok := tbl.FocusedRow()
-	if !ok || row.ID == "" || row.Ref == nil || row.Ref.Kind != kind {
-		return
-	}
-	prevSynced := a.trees.workTableRowID[kind]
-	if (prevSynced != "" && row.ID != prevSynced) || tm.SelectedID == "" {
-		tm.SelectedID = row.Ref.ID
-		a.trees.workTableRowID[kind] = row.ID
-	}
-}
-
-func (a *App) syncWorkTreeSelectionIntoTable(kind string, tbl *table.Model, tm *tree.Model) {
-	if tbl == nil {
-		return
-	}
-	row, ok := tm.Focused()
-	if !ok || row.Draft || row.ID == "" {
-		return
-	}
-	refID := data.RefText(core.Ref{Kind: kind, ID: row.ID})
-	if selectRow(tbl, refID) {
-		a.trees.workTableRowID[kind] = refID
-	}
 }

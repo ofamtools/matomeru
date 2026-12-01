@@ -33,23 +33,24 @@ type treeSyncEntry struct {
 	nodes []data.TreeNode
 }
 
-// treeController owns the universal schema-driven tree state for 2 Work
-// (per-kind tree models and layout overrides), the T Outline overlay, and
+// treeController owns the universal schema-driven tree state for the noun
+// indexes (2 Work and every index:<kind> page: a tree model per index table,
+// per-kind layout overrides), the T Outline overlay, and
 // per-project embedded Project Page outlines, sharing per-kind fold maps and
 // expanded note threads across views.
 type treeController struct {
-	work               map[string]*tree.Model
+	index              map[string]*tree.Model // by index table ID
 	outline            *tree.Model
 	projectTrees       map[string]*tree.Model
 	activeProjectID    string
 	folded             map[string]map[string]bool
 	foldInitialized    map[string]bool
 	layoutOverride     map[string]string
-	workTableRowID     map[string]string
+	indexRowID         map[string]string // by index table ID
 	editMeta           *treeEditMeta
 	outlineCleanSlate  cleanSlateState
 	featuresCleanSlate cleanSlateState
-	workCleanSlate     map[string]*cleanSlateState
+	indexCleanSlate    map[string]*cleanSlateState // by index table ID
 	expandedThreads    map[string]bool
 	threadsRev         int64
 	threadsCache       map[string][]data.Record
@@ -63,21 +64,23 @@ type treeController struct {
 
 func newTreeController() *treeController {
 	return &treeController{
-		work: map[string]*tree.Model{}, projectTrees: map[string]*tree.Model{},
+		index: map[string]*tree.Model{}, projectTrees: map[string]*tree.Model{},
 		folded: map[string]map[string]bool{}, foldInitialized: map[string]bool{},
-		layoutOverride: map[string]string{}, workTableRowID: map[string]string{},
-		workCleanSlate: map[string]*cleanSlateState{}, expandedThreads: map[string]bool{},
+		layoutOverride: map[string]string{}, indexRowID: map[string]string{},
+		indexCleanSlate: map[string]*cleanSlateState{}, expandedThreads: map[string]bool{},
 	}
 }
 
-func (tc *treeController) workModel(kind string) *tree.Model {
-	if tc.work == nil {
-		tc.work = map[string]*tree.Model{}
+// indexModel is the tree model of an index table (the tree it shows when
+// its noun has a hierarchy).
+func (tc *treeController) indexModel(tableID string) *tree.Model {
+	if tc.index == nil {
+		tc.index = map[string]*tree.Model{}
 	}
-	if tc.work[kind] == nil {
-		tc.work[kind] = tree.New(nil)
+	if tc.index[tableID] == nil {
+		tc.index[tableID] = tree.New(nil)
 	}
-	return tc.work[kind]
+	return tc.index[tableID]
 }
 
 func (tc *treeController) outlineModel() *tree.Model {
@@ -135,7 +138,7 @@ func (tc *treeController) clearEdit() {
 		return
 	}
 	if tc.editMeta.isWorkTree {
-		if tm := tc.work[tc.editMeta.kind]; tm != nil {
+		if tm := tc.index[tc.editMeta.treeID]; tm != nil {
 			tm.CancelEdit()
 		}
 	} else {
@@ -159,7 +162,7 @@ func (tc *treeController) editing() bool {
 		return false
 	}
 	if tc.editMeta.isWorkTree {
-		return tc.work[tc.editMeta.kind] != nil && tc.work[tc.editMeta.kind].Editing()
+		return tc.index[tc.editMeta.treeID] != nil && tc.index[tc.editMeta.treeID].Editing()
 	}
 	if tc.featuresOutline != nil && tc.featuresOutline.model.Editing() {
 		return true
@@ -179,7 +182,7 @@ func (tc *treeController) activeEdit() *tree.EditState {
 		return nil
 	}
 	if tc.editMeta.isWorkTree {
-		if tm := tc.work[tc.editMeta.kind]; tm != nil {
+		if tm := tc.index[tc.editMeta.treeID]; tm != nil {
 			return tm.Edit()
 		}
 		return nil
@@ -196,11 +199,11 @@ func (tc *treeController) activeEdit() *tree.EditState {
 	return nil
 }
 
-func (tc *treeController) workFocusedIndex(kind string) int {
-	if tc == nil || tc.work[kind] == nil {
+func (tc *treeController) indexFocusedRow(tableID string) int {
+	if tc == nil || tc.index[tableID] == nil {
 		return -1
 	}
-	if row, ok := tc.work[kind].Focused(); ok {
+	if row, ok := tc.index[tableID].Focused(); ok {
 		return row.Index
 	}
 	return -1
@@ -226,7 +229,7 @@ func (a *App) treeViewportHeight(treeID string) int {
 }
 
 // workLayoutFor returns the effective layout ("tree" or "table") for kind in
-// 2 Work, consulting schema.EffectiveHierarchy, per-kind g t overrides, and
+// a noun index (2 Work, index:<kind>), consulting schema.EffectiveHierarchy, per-kind g t overrides, and
 // the work.hierarchyLayout setting.
 func (a *App) workLayoutFor(kind string) string {
 	h := a.schema(kind).EffectiveHierarchy()
@@ -254,20 +257,27 @@ func (a *App) workTasksLayout() string {
 	return a.workLayoutFor(data.KindTask)
 }
 
-// inWorkTree reports whether 2 Work is currently displaying a schema-driven
-// hierarchy tree (true when the browsed noun resolves to tree layout and no
-// table filter, sort, or group is active).
-func (a *App) inWorkTree(s core.State) bool {
-	if s.ActivePage != SpaceWork || a.Modal() != "" || a.nav.histPos >= 0 {
-		return false
+// indexTree is the active page's index table (2 Work's, an index:<kind>
+// page's) while it shows its noun's hierarchy as a tree: the noun resolves to
+// tree layout, no modal is open, Work is not showing a record, and no table
+// filter, sort or group is active.
+func (a *App) indexTree(s core.State) (id, kind string, ok bool) {
+	if a.Modal() != "" {
+		return "", "", false
 	}
-	if a.workLayoutFor(a.workKind()) != WorkTasksLayoutTree {
-		return false
+	if _, showing := a.workShowing(); showing && s.ActivePage == SpaceWork {
+		return "", "", false
 	}
-	if tbl := a.nav.tables[workTable]; tbl != nil && (tbl.SortField != "" || tbl.GroupField != "" || (tbl.Query != "" && !a.inPlaceTreeFilterEnabled())) {
-		return false
+	id, kind, ok = a.pageIndexTable(s.ActivePage)
+	if !ok || !a.tableShowsTree(id, kind) {
+		return "", "", false
 	}
-	return !a.hasActiveZeroFieldFilter(workTable)
+	return id, kind, true
+}
+
+func (a *App) inIndexTree(s core.State) bool {
+	_, _, ok := a.indexTree(s)
+	return ok
 }
 
 func (a *App) taskNoteThreads() (map[string][]data.Record, error) {
@@ -390,13 +400,13 @@ func (a *App) applyStartCollapsedSetting() {
 			tm.UnfoldAll()
 		}
 	}
-	for kind, tm := range a.trees.work {
+	for id, tm := range a.trees.index {
 		if tm == nil {
 			continue
 		}
 		applyFold(tm)
 		if len(tm.Nodes) > 0 || !startCollapsed {
-			a.trees.folded[kind] = tm.Folded
+			a.trees.folded[a.kindOfTable(id)] = tm.Folded
 		}
 	}
 	if tm := a.trees.outline; tm != nil {
@@ -551,41 +561,6 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 	return schema, nodes
 }
 
-func (a *App) syncWorkTreeToTable(kind string, tm *tree.Model) {
-	if tbl := a.nav.tables[workTable]; tbl != nil && tm != nil && tm.SelectedID != "" && a.workKind() == kind {
-		refID := data.RefText(core.Ref{Kind: kind, ID: tm.SelectedID})
-		if selectRow(tbl, refID) {
-			a.trees.workTableRowID[kind] = refID
-		}
-	}
-}
-
-func (a *App) workTreeView() ui.ViewNode {
-	kind := a.workKind()
-	tbl := a.records(workTable, kind)
-	tm := a.trees.workModel(kind)
-	csActive := a.isCleanSlateActive(kind, workTable)
-
-	a.syncTableSelectionIntoWorkTree(kind, tbl, tm, csActive)
-	schema, _ := a.syncTreeModel(tm, kind, workTable)
-	a.registerWorkTreeFilterable(tm)
-	a.syncWorkTreeSelectionIntoTable(kind, tbl, tm)
-
-	extra := append([]ui.Badge{{Text: "tree", Tone: "accent"}}, a.focusOutlineBadges(kind)...)
-	extra = append(extra, a.outlineViewBadgesFor(workTable, tm)...)
-	if csActive {
-		extra = append(extra, ui.Badge{Text: "clean slate", Tone: "accent"})
-	}
-	if a.nav.showArchived {
-		extra = append(extra, ui.Badge{Text: "archived", Tone: "muted"})
-	}
-	panel := views.TreeViewWith(schema, tm, SpaceWork, workTable, views.ScopeIndex, a.stickyTreeBreadcrumbsEnabled(), extra...)
-	panel.Facts["cleanSlate"] = csActive
-	a.applyOutlineViewFacts(&panel, workTable)
-	a.attachOutlineSuggestions(&panel, tm, kind, workTable)
-	return panel
-}
-
 func (a *App) outlineTreeView() ui.ViewNode {
 	tm := a.trees.outlineModel()
 	schema, _ := a.syncTreeModel(tm, data.KindTask, outlineTree)
@@ -604,15 +579,6 @@ func (a *App) outlineTreeView() ui.ViewNode {
 	a.applyOutlineViewFacts(&panel, outlineTree)
 	a.attachOutlineSuggestions(&panel, tm, data.KindTask, outlineTree)
 	return panel
-}
-
-func (a *App) workTreeMove(c core.Command) {
-	kind := a.workKind()
-	tm := a.trees.workModel(kind)
-	a.syncTreeModel(tm, kind, workTable)
-	tm.HandleCommand(c)
-	a.saveTreeFolded(kind, workTable, tm)
-	a.syncWorkTreeToTable(kind, tm)
 }
 
 func (a *App) outlineTreeMove(c core.Command) {
@@ -636,9 +602,9 @@ func (a *App) activeTree(s core.State) (tm *tree.Model, kind, treeID string, isW
 		if projID := a.activeProjectOutlineID(s); projID != "" {
 			return a.trees.projectModel(projID), data.KindTask, projectOutlineTree, false, true
 		}
-	case a.inWorkTree(s):
-		k := a.workKind()
-		return a.trees.workModel(k), k, workTable, true, true
+	case a.inIndexTree(s):
+		id, k, _ := a.indexTree(s)
+		return a.trees.indexModel(id), k, id, true, true
 	}
 	return nil, "", "", false, false
 }
@@ -652,7 +618,7 @@ func (a *App) activeEditTree() (*tree.Model, *treeEditMeta, bool) {
 	if meta.treeID == featuresOutlineTree {
 		tm = a.trees.featuresOutlineState().model
 	} else if meta.isWorkTree {
-		tm = a.trees.workModel(meta.kind)
+		tm = a.trees.indexModel(meta.treeID)
 	} else if ptm, _ := a.trees.editingProjectModel(); ptm != nil {
 		tm = ptm
 	} else {
@@ -663,53 +629,6 @@ func (a *App) activeEditTree() (*tree.Model, *treeEditMeta, bool) {
 		return nil, nil, false
 	}
 	return tm, meta, true
-}
-
-// workLayoutToggle flips 2 Work between tree and table layout for hierarchical
-// nouns (bound to g t) while preserving the focused record across the switch.
-func (a *App) workLayoutToggle(s core.State, _ core.Command) core.StepResult {
-	kind := a.workKind()
-	schema := a.schema(kind)
-	nounLabel := strings.ToLower(schema.Plural)
-	if nounLabel == "" {
-		nounLabel = kind
-	}
-	if schema.EffectiveHierarchy() == nil {
-		a.say("%s has no hierarchy to display as a tree", nounLabel)
-		return core.Next(s)
-	}
-	cur := a.workLayoutFor(kind)
-	if cur == WorkTasksLayoutTree {
-		tm := a.trees.workModel(kind)
-		selID := tm.SelectedID
-		a.trees.layoutOverride[kind] = WorkTasksLayoutTable
-		tbl := a.records(workTable, kind)
-		if selID != "" {
-			refID := data.RefText(core.Ref{Kind: kind, ID: selID})
-			if selectRow(tbl, refID) {
-				a.trees.workTableRowID[kind] = refID
-			}
-		}
-		a.say("%s: table view · g t switches to tree", nounLabel)
-		return core.Next(s)
-	}
-
-	var selID string
-	if tbl := a.nav.tables[workTable]; tbl != nil {
-		if row, ok := tbl.FocusedRow(); ok && row.Ref != nil && row.Ref.Kind == kind {
-			selID = row.Ref.ID
-		}
-	}
-	a.trees.layoutOverride[kind] = WorkTasksLayoutTree
-	tm := a.trees.workModel(kind)
-	a.syncTreeModel(tm, kind, workTable)
-	if selID != "" {
-		tm.Reveal(selID)
-		a.trees.folded[kind] = tm.Folded
-		a.syncWorkTreeToTable(kind, tm)
-	}
-	a.say("%s: tree view · g t switches to table", nounLabel)
-	return core.Next(s)
 }
 
 // --- folding --------------------------------------------------------------------
@@ -764,7 +683,7 @@ func (a *App) runTreeFold(tm *tree.Model, kind, treeID string, isWork bool, cmdI
 	}
 	a.saveTreeFolded(kind, treeID, tm)
 	if isWork {
-		a.syncWorkTreeToTable(kind, tm)
+		a.syncIndexTreeToTable(treeID, kind, tm)
 	}
 }
 
@@ -851,7 +770,7 @@ func (a *App) runTreeHoist(tm *tree.Model, kind, treeID string, isWork bool, c c
 	}
 	a.saveTreeFolded(kind, treeID, tm)
 	if isWork {
-		a.syncWorkTreeToTable(kind, tm)
+		a.syncIndexTreeToTable(treeID, kind, tm)
 	}
 }
 

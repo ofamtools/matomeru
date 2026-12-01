@@ -4,8 +4,8 @@
   "title": "Noun Index",
   "pageKind": "template",
   "routes": [
-    {"pattern": "index:{kind}", "params": {"archiveStatus": "active"}, "title": "{{schema.plural}}"},
-    {"pattern": "archived:{kind}", "params": {"archiveStatus": "archived"}, "title": "Archived {{schema.plural}}"}
+    {"pattern": "index:{kind}", "params": {"archiveStatus": "active", "layout": "hierarchy"}, "title": "{{schema.plural}}"},
+    {"pattern": "archived:{kind}", "params": {"archiveStatus": "archived", "layout": "flat"}, "title": "Archived {{schema.plural}}"}
   ],
   "root": {
     "id": "{{route}}/noun.split",
@@ -27,7 +27,7 @@
             "kind": "table",
             "focusable": true,
             "traits": ["nav", "scroll", "filter", "select"],
-            "props": {"noun": "{{kind}}", "query": {"archiveStatus": "{{archiveStatus}}"}}
+            "props": {"noun": "{{kind}}", "query": {"archiveStatus": "{{archiveStatus}}"}, "layout": "{{layout}}"}
           }
         ]
       },

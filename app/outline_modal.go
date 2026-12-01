@@ -367,7 +367,7 @@ func (a *App) runOutlineEditCancel() (string, bool) {
 	wasAddDraft := ed != nil && ed.Kind != tree.EditRename
 	treeID := outlineTree
 	if meta.isWorkTree {
-		treeID = workTable
+		treeID = meta.treeID
 	}
 	tm.CancelEdit()
 	a.trees.editMeta = nil
@@ -412,7 +412,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	field := summaryField(schema)
 	treeID := outlineTree
 	if meta.isWorkTree {
-		treeID = workTable
+		treeID = meta.treeID
 	}
 
 	if res.Kind == tree.EditRename {
@@ -436,7 +436,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 			a.wrote("removed empty "+noun, cs, err)
 			a.syncTreeModel(tm, meta.kind, treeID)
 			if meta.isWorkTree {
-				a.syncWorkTreeToTable(meta.kind, tm)
+				a.syncIndexTreeToTable(treeID, meta.kind, tm)
 			}
 			return ret, true
 		}
@@ -447,7 +447,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 		}, User)
 		a.syncTreeModel(tm, meta.kind, treeID)
 		if meta.isWorkTree {
-			a.syncWorkTreeToTable(meta.kind, tm)
+			a.syncIndexTreeToTable(treeID, meta.kind, tm)
 		}
 		a.wrote("renamed to "+title, cs, err)
 		return ret, true
@@ -491,7 +491,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	tm.Reveal(created.ID)
 	a.saveTreeFolded(meta.kind, treeID, tm)
 	if meta.isWorkTree {
-		a.syncWorkTreeToTable(meta.kind, tm)
+		a.syncIndexTreeToTable(treeID, meta.kind, tm)
 	}
 	a.wrote("created "+title, cs, nil)
 	return ret, true
@@ -519,7 +519,7 @@ func (a *App) runOutlineEditNewline() (string, bool) {
 	isWork := meta.isWorkTree
 	treeID := outlineTree
 	if isWork {
-		treeID = workTable
+		treeID = meta.treeID
 	}
 	ret := meta.returnMode
 	if ret == "" {
