@@ -201,7 +201,7 @@ func (a *App) rail() *table.Model {
 			a.cfg.Settings.Bool(SetFlagsColumn, true),
 			a.cfg.Settings.Bool(SetRailStateColumn, false),
 			a.archiveAnimCacheKey(),
-		)
+		) + a.customColumnsCacheKey(a.kindOfTable(railTable))
 		if key == a.panes.railCacheKey && a.nav.tables[railTable] != nil {
 			a.pageSize(a.nav.tables[railTable], railTable)
 			a.registerTableFilterable(railTable, a.nav.tables[railTable])
@@ -358,13 +358,19 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 	return core.Next(s)
 }
 
-func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
+// tableVerb runs the table commands that do not act on the list model
+// itself: the columns verbs, and the match mode and filter field of a
+// filterable that is not a table.
+func (a *App) tableVerb(s core.State, c core.Command) (core.StepResult, bool) {
+	if verb, ok := a.tableColumnsVerbs()[c.ID]; ok {
+		return verb(s, c), true
+	}
 	if c.ID == CmdFilterMode {
 		if f, _ := a.activeFilterable(s); f != nil {
 			mode := a.cycleFilterableMode(f)
 			a.say("filter matches by %s", mode)
 			a.viewMemo.gen++
-			return core.Next(s)
+			return core.Next(s), true
 		}
 	}
 	if c.ID == CmdFilterField {
@@ -378,8 +384,15 @@ func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
 				}
 				a.viewMemo.gen++
 			}
-			return core.Next(s)
+			return core.Next(s), true
 		}
+	}
+	return core.StepResult{}, false
+}
+
+func (a *App) tableCommand(s core.State, c core.Command) core.StepResult {
+	if out, ok := a.tableVerb(s, c); ok {
+		return out
 	}
 	tbl, id := a.activeListTable(s)
 	if a.Modal() != "" {

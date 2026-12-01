@@ -199,7 +199,11 @@ func CommandSpecs() []core.CommandSpec {
 		spec(CmdArchivedToggle, "Show or hide archived records"),
 		spec(CmdNewHere, "Create a record for the current space or section", "editing"),
 		recordSpec(CmdAssign, "Move the focused record to a task (a task: under another task, or to the root)", nil, "", "editing"),
-		spec(CmdNounsPick, "Browse any noun: pick one and its index opens in Work"),
+		{ID: CmdNounsPick, Description: "Browse any noun: pick one and its index opens in Work, or name its kind to open it directly",
+			Params: []core.ParamSpec{
+				{Name: "kind", Type: core.ParamString, Description: "noun kind, or its singular or plural title (empty opens the picker)"},
+				{Name: "view", Type: core.ParamString, Enum: []string{WorkTasksLayoutTable, WorkTasksLayoutTree}, Description: "layout for a noun with a hierarchy"},
+			}},
 		{ID: CmdFilterFieldPick, Description: "Pick the field the filter matches, from every field of the rows",
 			Params: []core.ParamSpec{{Name: "table", Type: core.ParamString, Description: "target table ID (defaults to focused or active page list)"}}},
 		{ID: CmdSortFieldPick, Description: "Pick the field to sort by, from every field of the rows",

@@ -47,35 +47,16 @@ func tableColumnsSpecs() []core.CommandSpec {
 		{ID: CmdColumnsPickerMoveUp, Description: "Move the highlighted column earlier in the columns picker", Meta: map[string]any{"internal": true}},
 		{ID: CmdColumnsPickerMoveDown, Description: "Move the highlighted column later in the columns picker", Meta: map[string]any{"internal": true}},
 		{ID: CmdColumnsPickerReset, Description: "Return to the default columns from the columns picker", Meta: map[string]any{"internal": true}},
-		{ID: CmdNounIndexOpen, Description: "Open the index of any noun in Work, by kind",
-			Params: []core.ParamSpec{
-				{Name: "kind", Type: core.ParamString, Description: "noun kind, or its singular or plural title (empty opens the nouns picker)"},
-				{Name: "view", Type: core.ParamString, Enum: []string{WorkTasksLayoutTable, WorkTasksLayoutTree}, Description: "layout for a noun with a hierarchy"},
-			}},
 	}
 }
 
-// tableViewHandlers are the handlers of the verbs that shape a table's view
-// (its saved presets and its columns) and of the verb that opens a noun's
-// index. The picker verbs go to the open picker.
-func (a *App) tableViewHandlers() map[string]func(core.State, core.Command) core.StepResult {
+// tableColumnsVerbs are the columns verbs tableCommand runs.
+func (a *App) tableColumnsVerbs() map[string]func(core.State, core.Command) core.StepResult {
 	return map[string]func(core.State, core.Command) core.StepResult{
-		CmdTablePresetPick:       a.tablePresetPick,
-		CmdTablePresetSave:       a.tablePresetSave,
-		CmdTablePresetApply:      a.tablePresetApply,
-		CmdTablePresetDefault:    a.tablePresetDefault,
-		CmdTablePresetDelete:     a.tablePresetDelete,
-		CmdPresetPickerSave:      a.handleModal,
-		CmdPresetPickerDefault:   a.handleModal,
-		CmdPresetPickerDelete:    a.handleModal,
-		CmdTableColumnsPick:      a.tableColumnsPick,
-		CmdTableColumnsSet:       a.tableColumnsSet,
-		CmdTableColumnsToggle:    a.tableColumnsToggle,
-		CmdTableColumnsReset:     a.tableColumnsReset,
-		CmdColumnsPickerMoveUp:   a.handleModal,
-		CmdColumnsPickerMoveDown: a.handleModal,
-		CmdColumnsPickerReset:    a.handleModal,
-		CmdNounIndexOpen:         a.nounIndexOpen,
+		CmdTableColumnsPick:   a.tableColumnsPick,
+		CmdTableColumnsSet:    a.tableColumnsSet,
+		CmdTableColumnsToggle: a.tableColumnsToggle,
+		CmdTableColumnsReset:  a.tableColumnsReset,
 	}
 }
 

@@ -330,7 +330,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/sysstats_linux.go:(linuxSysStatsReader).Read":                          14,
 	"app/tables.go:(App).filterEdit":                                            14,
 	"app/tables.go:(App).records":                                               21,
-	"app/tables.go:(App).tableCommand":                                          18,
+	"app/tables.go:(App).tableCommand":                                          13,
 	"app/task_threads.go:(App).enrichTaskTreeNode":                              18,
 	"app/task_threads.go:(App).focusedTaskAndNote":                              20,
 	"app/task_threads.go:(App).handleLeafTaskFoldThread":                        16,
@@ -464,7 +464,7 @@ var codeDefinedInstanceCeilings = map[string]int{
 // actionHandlerCeilings are the Go command handler registrations each app/
 // file still holds.
 var actionHandlerCeilings = map[string]int{
-	"app/app.go":                    194,
+	"app/app.go":                    201,
 	"app/bindings_keyboard.go":      1,
 	"app/capture.go":                4,
 	"app/capture_page.go":           7,

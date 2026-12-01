@@ -194,40 +194,40 @@ func TestTableColumnsFlagsSetting(t *testing.T) {
 	}
 }
 
-// noun.index.open opens the index of every noun in the registry by kind or
+// nouns.pick with a kind opens the index of every noun in the registry by kind or
 // title, and the rich header is a setting.
 func TestNounIndexOpen(t *testing.T) {
 	a, d := columnsApp(t, filepath.Join(t.TempDir(), "mtm-cfg"))
 	for _, schema := range a.Store.Registry().List() {
-		run(d, CmdNounIndexOpen, map[string]any{"kind": schema.Kind})
+		run(d, CmdNounsPick, map[string]any{"kind": schema.Kind})
 		if a.workKind() != schema.Kind || a.State().ActivePage != SpaceWork {
-			t.Fatalf("noun.index.open %s: kind %q page %q status %q", schema.Kind, a.workKind(), a.State().ActivePage, a.Status())
+			t.Fatalf("nouns.pick %s: kind %q page %q status %q", schema.Kind, a.workKind(), a.State().ActivePage, a.Status())
 		}
 		if d.Frame() == "" {
-			t.Fatalf("noun.index.open %s drew nothing", schema.Kind)
+			t.Fatalf("nouns.pick %s drew nothing", schema.Kind)
 		}
 	}
 
 	note := a.schema(data.KindNote)
-	run(d, CmdNounIndexOpen, map[string]any{"kind": strings.ToUpper(note.Plural)})
+	run(d, CmdNounsPick, map[string]any{"kind": strings.ToUpper(note.Plural)})
 	if a.workKind() != data.KindNote {
 		t.Fatalf("open by plural title: %q", a.workKind())
 	}
-	run(d, CmdNounIndexOpen, map[string]any{"kind": "no-such-noun"})
+	run(d, CmdNounsPick, map[string]any{"kind": "no-such-noun"})
 	if a.workKind() != data.KindNote || !strings.Contains(a.Status(), "no noun") {
 		t.Fatalf("unknown noun: kind %q status %q", a.workKind(), a.Status())
 	}
-	run(d, CmdNounIndexOpen, nil)
+	run(d, CmdNounsPick, nil)
 	if a.Modal() != "nouns" {
-		t.Fatalf("noun.index.open without a kind did not open the nouns picker: %q", a.Modal())
+		t.Fatalf("nouns.pick without a kind did not open the nouns picker: %q", a.Modal())
 	}
 	d.Keys("esc")
 
-	run(d, CmdNounIndexOpen, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTree})
+	run(d, CmdNounsPick, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTree})
 	if a.workKind() != data.KindTask || a.workLayoutFor(data.KindTask) != WorkTasksLayoutTree {
 		t.Fatalf("view=tree: kind %q layout %q", a.workKind(), a.workLayoutFor(data.KindTask))
 	}
-	run(d, CmdNounIndexOpen, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTable})
+	run(d, CmdNounsPick, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTable})
 
 	hasColumnsHint := func() bool {
 		index := a.indexView(a.schema(data.KindTask), a.records(workTable, data.KindTask), SpaceWork, workTable)
@@ -257,5 +257,24 @@ func TestTableColumnsBindingCheck(t *testing.T) {
 		if !slices.ContainsFunc(rows, func(b core.Binding) bool { return b.Command == id }) {
 			t.Errorf("app/bindings has no row for %s", id)
 		}
+	}
+}
+
+// The Panes rail shows the user's columns of the pane noun too.
+func TestTableColumnsRail(t *testing.T) {
+	a, d := columnsApp(t, filepath.Join(t.TempDir(), "mtm-cfg"))
+	kind := a.kindOfTable(railTable)
+	if kind != data.KindPane {
+		t.Fatalf("the rail lists %q", kind)
+	}
+	base := columnKeysOf(a.rail().Columns)
+	run(d, CmdTableColumnsToggle, map[string]any{"column": "updatedAt", "table": railTable})
+	want := append(slices.Clone(base), "updatedAt")
+	if got := columnKeysOf(a.rail().Columns); !slices.Equal(got, want) {
+		t.Fatalf("rail columns after toggle: %v, want %v", got, want)
+	}
+	run(d, CmdTableColumnsReset, map[string]any{"kind": kind})
+	if got := columnKeysOf(a.rail().Columns); !slices.Equal(got, base) {
+		t.Fatalf("rail columns after reset: %v, want %v", got, base)
 	}
 }

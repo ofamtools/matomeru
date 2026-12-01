@@ -10,9 +10,6 @@ import (
 	"ofam.dev/ochazuke/widgets/table"
 )
 
-// CmdNounIndexOpen opens the index of any noun in Work, by kind.
-const CmdNounIndexOpen = "noun.index.open"
-
 // indexView is the Index page of a noun around table tableID, with the
 // header "ui.nounIndexRichHeader" asks for.
 func (a *App) indexView(schema data.Schema, tbl *table.Model, id, tableID string) ui.ViewNode {
@@ -56,19 +53,14 @@ func (a *App) nounKind(name string) (string, bool) {
 	return "", false
 }
 
-// nounIndexOpen opens a noun's index in Work. Without a kind it opens the
-// nouns picker.
-func (a *App) nounIndexOpen(s core.State, c core.Command) core.StepResult {
-	name := strings.TrimSpace(c.Arg("kind"))
-	if name == "" {
-		return a.nounsPick(s, c)
-	}
+// nounIndexOpen opens the index of the named noun in Work, in the given
+// layout when the noun has a hierarchy. It is nouns.pick with a "kind".
+func (a *App) nounIndexOpen(s core.State, name, view string) core.StepResult {
 	kind, ok := a.nounKind(name)
 	if !ok {
 		a.say("no noun %q · g n lists every noun", name)
 		return core.Next(s)
 	}
-	view := strings.TrimSpace(c.Arg("view"))
 	hierarchical := a.schema(kind).EffectiveHierarchy() != nil
 	if (view == WorkTasksLayoutTable || view == WorkTasksLayoutTree) && hierarchical && a.trees != nil {
 		a.trees.layoutOverride[kind] = view

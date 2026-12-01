@@ -594,13 +594,6 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 	})
 }
 
-// handleAll registers a catalog of handlers by command ID.
-func (a *App) handleAll(handlers map[string]func(core.State, core.Command) core.StepResult) {
-	for id, fn := range handlers {
-		a.handle(id, fn)
-	}
-}
-
 func (a *App) register() {
 	a.registerSchemaCommands()
 	a.registerJobsHandlers()
@@ -803,7 +796,8 @@ func (a *App) register() {
 	a.handle(CmdPathOpen, a.pathOpen)
 	a.handle(CmdModalCancel, a.modalCancel)
 
-	for _, id := range []string{CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
+	for _, id := range []string{CmdColumnsPickerMoveUp, CmdColumnsPickerMoveDown, CmdColumnsPickerReset,
+		CmdPickerInsert, CmdPickerBack, picker.CmdConfirm, picker.CmdMarkToggle, picker.CmdModeCycle,
 		picker.CmdFilterStart, picker.CmdFilterStop, picker.CmdFilterClear} {
 		a.handle(id, a.handleModal)
 	}
@@ -824,7 +818,8 @@ func (a *App) register() {
 	for _, id := range input.ReadlineCommandIDs() {
 		a.handle(id, a.readlineCommand)
 	}
-	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle} {
+	for _, id := range []string{CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle,
+		CmdTableColumnsPick, CmdTableColumnsSet, CmdTableColumnsToggle, CmdTableColumnsReset} {
 		a.handle(id, a.tableCommand)
 	}
 	for _, id := range []string{
@@ -887,7 +882,14 @@ func (a *App) register() {
 	a.handle(core.CmdAppQuit, a.appQuit)
 	a.handle(modal.CmdConfirmAccept, a.handleModal)
 	a.handle(modal.CmdConfirmCancel, a.handleModal)
-	a.handleAll(a.tableViewHandlers())
+	a.handle(CmdTablePresetPick, a.tablePresetPick)
+	a.handle(CmdTablePresetSave, a.tablePresetSave)
+	a.handle(CmdTablePresetApply, a.tablePresetApply)
+	a.handle(CmdTablePresetDefault, a.tablePresetDefault)
+	a.handle(CmdTablePresetDelete, a.tablePresetDelete)
+	a.handle(CmdPresetPickerSave, a.handleModal)
+	a.handle(CmdPresetPickerDefault, a.handleModal)
+	a.handle(CmdPresetPickerDelete, a.handleModal)
 	a.handle(CmdFocusHints, a.focusHints)
 	a.handle(CmdAppAbout, a.aboutOpen)
 	a.handle(CmdPaneAssociate, a.paneAssociate)

@@ -67,7 +67,10 @@ func (a *App) kindOfTable(id string) string {
 	return tableKind(id)
 }
 
-func (a *App) nounsPick(s core.State, _ core.Command) core.StepResult {
+func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
+	if name := strings.TrimSpace(c.Arg("kind")); name != "" {
+		return a.nounIndexOpen(s, name, strings.TrimSpace(c.Arg("view")))
+	}
 	var items []picker.Item
 	for _, schema := range a.Store.Registry().List() {
 		total := a.schemaCount(schema.Kind)
