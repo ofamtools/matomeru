@@ -1,0 +1,75 @@
+package app
+
+import (
+	"fmt"
+
+	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/core"
+)
+
+// paneExitUnknown is the exit code recorded when a pane is found ended without
+// a reported status (it exited while no client was watching).
+const paneExitUnknown = -1
+
+// paneEnded reports whether a pane record says its process is gone. "dead" is
+// the value every writer uses; "exited" is the legacy spelling older records
+// and daemon telemetry carry. Both mean the same thing: one final state.
+func paneEnded(rec data.Record) bool {
+	st := rec.Text("runStatus")
+	return st == "dead" || st == "exited"
+}
+
+// finishPaneExit is the one record-side handling of an exited pane: it marks
+// the pane dead (keeping its task link and pages), archives it when
+// terminal.autoArchiveOnExit is on, and drops its cached frames. closeHost
+// also closes the live session; pass false when the host no longer has it.
+// It never starts a process. It returns the pane title and whether it archived.
+func (a *App) finishPaneExit(paneID string, exitCode int, closeHost bool) (title string, archived, ok bool) {
+	if a.Store == nil || paneID == "" {
+		return "", false, false
+	}
+	ref := core.Ref{Kind: data.KindPane, ID: paneID}
+	rec, err := a.Store.Get(ref)
+	if err != nil {
+		return "", false, false
+	}
+	title = views.Title(a.schema(data.KindPane), *rec)
+	a.markPaneDead(paneID, exitCode)
+	if !a.cfg.Settings.Bool(SetAutoArchiveExited, true) || rec.ArchiveStatus == data.ArchiveArchived {
+		return title, false, true
+	}
+	_, _, _ = a.Store.Archive(ref, daemonSyncActor)
+	delete(a.rt.live.frames, paneID)
+	if a.rt.live.shown == paneID {
+		a.rt.live.shown = ""
+	}
+	if a.panes.Term != nil {
+		a.panes.Term.Forget(paneID)
+	}
+	if closeHost && a.panes.Host != nil {
+		_ = a.panes.Host.Close(paneID)
+	}
+	return title, true, true
+}
+
+// reconcileEndedPane routes a pane found ended outside the live session watch
+// (TUI was closed, daemon upgrade, daemon-reported exit) through finishPaneExit.
+func (a *App) reconcileEndedPane(rec data.Record, exitCode int, closeHost bool) {
+	if rec.IsArchived() && paneEnded(rec) {
+		return
+	}
+	title, archived, ok := a.finishPaneExit(rec.ID, exitCode, closeHost)
+	if ok && archived {
+		a.say("%s", fmt.Sprintf("pane %q exited · archived", title))
+	}
+}
+
+// paneStaleInDaemon reports whether a pane record absent from the daemon still
+// claims a live process, or already ended while staying active, so reconcile
+// must run the exit handling for it. noLivePanes is true when the daemon holds
+// no pane at all.
+func paneStaleInDaemon(rec data.Record, noLivePanes bool) bool {
+	st := rec.Text("runStatus")
+	return noLivePanes || st == "running" || st == "waiting" || rec.Text("pid") != "" || paneEnded(rec)
+}

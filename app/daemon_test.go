@@ -165,8 +165,8 @@ func TestWave2DaemonResetAndStartupReconciliation(t *testing.T) {
 		t.Fatalf("local frame cache not cleared: %v", b.rt.live.frames)
 	}
 	rec, err := store.Get(pane.Ref())
-	if err != nil || !rec.IsArchived() || rec.Text("runStatus") != "exited" {
-		t.Fatalf("dropped pane not archived/exited: rec=%+v err=%v", rec, err)
+	if err != nil || !rec.IsArchived() || rec.Text("runStatus") != "dead" {
+		t.Fatalf("dropped pane not archived/dead: rec=%+v err=%v", rec, err)
 	}
 	if len(b.rail().Rows) != 0 {
 		t.Fatalf("rail still shows panes after reset: %d", len(b.rail().Rows))

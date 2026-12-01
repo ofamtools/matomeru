@@ -272,7 +272,7 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 		},
 		{
 			Name:        ToolPaneClose,
-			Description: "Close a live PTY pane in the Matomeru daemon and mark its record runStatus as exited.",
+			Description: "Close a live PTY pane in the Matomeru daemon and mark its record runStatus as dead.",
 			InputSchema: object([]string{"pane"}, props{
 				"pane": text("pane ID"),
 				"by":   by,
@@ -720,7 +720,7 @@ func (p *PaneTools) Close(ctx context.Context, actor core.Actor, args PaneCloseA
 	if p.store != nil {
 		if updated, _, err := p.store.Patch(data.PatchInput{
 			Ref:    core.Ref{Kind: data.KindPane, ID: id},
-			Fields: map[string]any{"runStatus": "exited"},
+			Fields: map[string]any{"runStatus": "dead"},
 		}, agentActor(actor, args.By)); err == nil && updated != nil {
 			res.Pane = updated
 		}

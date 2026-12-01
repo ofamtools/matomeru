@@ -728,25 +728,11 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	if a.Store == nil {
 		return s
 	}
-	ref := core.Ref{Kind: data.KindPane, ID: paneID}
-	rec, err := a.Store.Get(ref)
-	if err != nil {
+	title, archived, ok := a.finishPaneExit(paneID, exitCode, true)
+	if !ok {
 		return s
 	}
-	title := views.Title(a.schema(data.KindPane), *rec)
-	a.markPaneDead(paneID, exitCode)
-	if a.cfg.Settings.Bool(SetAutoArchiveExited, true) && rec.ArchiveStatus != data.ArchiveArchived {
-		_, _, _ = a.Store.Archive(ref, daemonSyncActor)
-		delete(a.rt.live.frames, paneID)
-		if a.rt.live.shown == paneID {
-			a.rt.live.shown = ""
-		}
-		if a.panes.Term != nil {
-			a.panes.Term.Forget(paneID)
-		}
-		if a.panes.Host != nil {
-			_ = a.panes.Host.Close(paneID)
-		}
+	if archived {
 		msg := fmt.Sprintf("pane %q exited (%d) · archived", title, exitCode)
 		a.say("%s", msg)
 		a.pushToast(msg, toast.Warn)

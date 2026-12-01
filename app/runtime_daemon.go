@@ -124,6 +124,10 @@ func (a *App) reconcileDaemonPanes() {
 	for _, rec := range res.Items {
 		seen[rec.ID] = true
 		if info, alive := liveByID[rec.ID]; alive {
+			if info.Exited {
+				a.reconcileEndedPane(rec, info.ExitCode, true)
+				continue
+			}
 			if a.panes.Host != nil {
 				if f, ok := a.panes.Host.Snapshot(rec.ID); ok {
 					a.rt.live.frames[rec.ID] = f
@@ -132,21 +136,12 @@ func (a *App) reconcileDaemonPanes() {
 			a.maybeHarvestPaneRepo(firstNonEmpty(info.Cwd, rec.Text("cwd")))
 			continue
 		}
-		staleLive := len(liveByID) == 0 ||
-			rec.Text("runStatus") == "running" ||
-			rec.Text("runStatus") == "waiting" ||
-			rec.Text("pid") != ""
-		if !staleLive {
-			continue
+		// Not in the daemon: a pane whose record says it was running, or that
+		// already ended but stayed active, goes through the one exit handling.
+		staleLive := paneStaleInDaemon(rec, len(liveByID) == 0)
+		if staleLive {
+			a.reconcileEndedPane(rec, paneExitUnknown, false)
 		}
-		if rec.Text("runStatus") != "exited" {
-			_, _, _ = a.Store.Patch(data.PatchInput{
-				Ref:     rec.Ref(),
-				Fields:  map[string]any{"runStatus": "exited"},
-				Summary: "reconcile exited daemon pane",
-			}, daemonSyncActor)
-		}
-		_, _, _ = a.Store.Archive(rec.Ref(), daemonSyncActor)
 	}
 
 	// Ensure surviving live daemon panes that are absent from the store are
@@ -259,13 +254,7 @@ func (a *App) execDaemonReset(s core.State) core.State {
 	dropped := 0
 	if res, err := a.Store.Query(data.Query{Kind: data.KindPane}); err == nil {
 		for _, rec := range res.Items {
-			if rec.Text("runStatus") != "exited" {
-				_, _, _ = a.Store.Patch(data.PatchInput{
-					Ref:     rec.Ref(),
-					Fields:  map[string]any{"runStatus": "exited"},
-					Summary: "daemon reset",
-				}, daemonSyncActor)
-			}
+			a.markPaneDead(rec.ID, paneExitUnknown)
 			if _, _, aerr := a.Store.Archive(rec.Ref(), daemonSyncActor); aerr == nil {
 				dropped++
 			}
@@ -312,6 +301,7 @@ func (a *App) daemonUpgrade(s core.State, _ core.Command) core.StepResult {
 		a.pushToast("daemon upgrade: "+err.Error(), toast.Err)
 		return core.Next(s)
 	}
+	a.reconcileDaemonPanes()
 	msg := fmt.Sprintf("daemon upgraded · pid %d · %d pane(s) preserved", res.PID, res.PaneCount)
 	a.say("%s", msg)
 	a.pushToast(msg, toast.Ok)
@@ -441,6 +431,13 @@ func (a *App) paneHasAttention(paneID string) bool {
 }
 
 func (a *App) effectiveHookState(paneID string) (string, *daemon.PaneTelemetry, []*daemon.PendingApproval) {
+	// An ended pane has no live hook: telemetry the daemon still holds for it
+	// is stale, so the one projection of hook state reports none.
+	if a.Store != nil {
+		if rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: paneID}); err == nil && paneEnded(*rec) {
+			return "", nil, nil
+		}
+	}
 	pt := a.paneTelemetry(paneID)
 	pending := a.pendingApprovalsFor(paneID)
 	state := ""
