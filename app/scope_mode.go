@@ -490,13 +490,14 @@ func (a *App) scopeOutlineBadges(kind string) []ui.Badge {
 }
 
 func (a *App) scopeTableCacheKey(kind string) string {
-	mode := a.activeScopeMode()
-	if mode == ScopeModeGlobal {
-		return ""
-	}
 	if !data.SchemaHasProjectScope(a.schema(kind)) {
 		return ""
 	}
+	return a.scopeModeTableKey() + a.focusProjectsKey()
+}
+
+func (a *App) scopeModeTableKey() string {
+	mode := a.activeScopeMode()
 	switch mode {
 	case ScopeModeProject:
 		return "|scope:project:" + a.pinnedProjectID()
@@ -508,10 +509,14 @@ func (a *App) scopeTableCacheKey(kind string) string {
 }
 
 func (a *App) scopeTableRecords(schema data.Schema, items []data.Record) []data.Record {
-	mode := a.activeScopeMode()
-	if mode == ScopeModeGlobal || !data.SchemaHasProjectScope(schema) {
+	if !data.SchemaHasProjectScope(schema) {
 		return items
 	}
+	return a.focusFilterRecords(a.scopeModeRecords(items))
+}
+
+func (a *App) scopeModeRecords(items []data.Record) []data.Record {
+	mode := a.activeScopeMode()
 	switch mode {
 	case ScopeModeProject:
 		return a.filterRecordsByProject(items, a.pinnedProjectID())
@@ -602,6 +607,10 @@ func (a *App) standaloneQueueProjectScope() string {
 }
 
 func (a *App) scopeQueueCacheSuffix() string {
+	return a.scopeModeQueueSuffix() + a.focusProjectsKey()
+}
+
+func (a *App) scopeModeQueueSuffix() string {
 	switch a.activeScopeMode() {
 	case ScopeModeProject:
 		return "|scope:project:" + a.pinnedProjectID()
@@ -613,7 +622,17 @@ func (a *App) scopeQueueCacheSuffix() string {
 }
 
 func (a *App) scopeQueueBoardInput(in *data.QueueBoardInput, projectID string) {
-	if in == nil || projectID != "" || a.activeScopeMode() != ScopeModeToday {
+	if in == nil || projectID != "" {
+		return
+	}
+	if a.focusHidesProjects() {
+		in.Items = data.FilterFocusProjects(in.Items, a.focus.cfg, a.now(), func(it data.AgentQueueItem) string { return a.recordRootProjectID(it.Task) })
+	}
+	a.scopeTodayQueueItems(in)
+}
+
+func (a *App) scopeTodayQueueItems(in *data.QueueBoardInput) {
+	if a.activeScopeMode() != ScopeModeToday {
 		return
 	}
 	now := a.now()

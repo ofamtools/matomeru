@@ -43,7 +43,7 @@ func TestFocusCenterViewShowsBannerTableAndSummary(t *testing.T) {
 		t.Fatalf("page id %q scope %q", root.ID, root.Scope)
 	}
 	banner := focusNodeText(t, root, FocusBannerID)
-	for _, want := range []string{"Parser", "18m left", "ends 12:18", "on Apollo", "other projects locked", "★ 1 priority today", "hidden in the outline"} {
+	for _, want := range []string{"Parser", "18m left", "ends 12:18", "on Apollo", "other projects locked", "★ 1 priority today", "other projects hidden"} {
 		if !strings.Contains(banner, want) {
 			t.Errorf("banner is missing %q: %q", want, banner)
 		}

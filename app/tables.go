@@ -191,7 +191,7 @@ func (a *App) attention(pane string) bool {
 func (a *App) rail() *table.Model {
 	if a.Store != nil {
 		rev := a.storeRev()
-		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s",
+		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s%s",
 			rev,
 			a.telemetryViewSeq(),
 			a.nav.showArchived,
@@ -201,6 +201,7 @@ func (a *App) rail() *table.Model {
 			a.cfg.Settings.Bool(SetFlagsColumn, true),
 			a.cfg.Settings.Bool(SetRailStateColumn, false),
 			a.archiveAnimCacheKey(),
+			a.focusProjectsKey(),
 		) + a.customColumnsCacheKey(a.kindOfTable(railTable))
 		if key == a.panes.railCacheKey && a.nav.tables[railTable] != nil {
 			a.pageSize(a.nav.tables[railTable], railTable)

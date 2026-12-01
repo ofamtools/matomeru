@@ -1,0 +1,4 @@
+[
+  {"mode": "normal", "scope": "focus.center", "keys": ["H"], "command": "toggle", "args": {"setting": "focus.hideNonPriorityProjects"}, "hint": "hide others"},
+  {"mode": "normal", "keys": ["g", "*"], "command": "toggle", "args": {"setting": "focus.hideNonPriorityProjects"}, "hint": "focus: all projects"}
+]

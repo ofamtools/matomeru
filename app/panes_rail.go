@@ -321,6 +321,7 @@ func (a *App) railDurableData() ([]data.Record, map[string]data.Record, map[stri
 
 func (a *App) buildRail() *table.Model {
 	panes, taskByID, paneAttention := a.railDurableData()
+	panes = a.focusFilterPanes(panes, taskByID)
 
 	paneSchema := a.schema(data.KindPane)
 	taskSchema := a.schema(data.KindTask)
