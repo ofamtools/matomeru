@@ -1,0 +1,35 @@
+{
+  "kind": "tag",
+  "title": "Tag",
+  "plural": "Tags",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "the tag, as a slug (lowercase, dashes for spaces, no leading #)"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the tag means"
+    },
+    {
+      "name": "tone",
+      "type": "string",
+      "description": "optional theme tone the tag is drawn in"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "description"
+  ],
+  "relations": [
+    {
+      "kind": "tag",
+      "title": "Tagged items",
+      "direction": "incoming"
+    }
+  ],
+  "summaryField": "name",
+  "position": 215
+}

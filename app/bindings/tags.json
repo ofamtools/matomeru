@@ -1,0 +1,5 @@
+[
+  {"mode": "normal", "keys": ["#"], "command": "record.tag.pick", "when": "!facts.workHeader && !facts.workExtra", "hint": "tag"},
+  {"mode": "outline", "keys": ["#"], "command": "record.tag.pick", "when": "!facts.workGroup && !facts.workExtra", "hint": "tag"},
+  {"mode": "normal", "keys": ["g", "#"], "command": "tag.browse", "hint": "browse tags"}
+]

@@ -235,13 +235,13 @@ func TestFeaturesPageLeftNavDynamicDiscoveryAndCollapse(t *testing.T) {
 		t.Fatalf("nav group keys = %v, want %v", keys, want)
 	}
 
-	// Dynamic schema + planned nouns (pr, worktree, tag) must appear in By Noun.
+	// Dynamic schema, planned nouns (pr, worktree) and the tag noun must appear in By Noun.
 	for _, wantKey := range []string{"noun:blueprint", "noun:pr", "noun:worktree", "noun:tag", "group:" + groupTask.ID} {
 		if !valid[wantKey] {
 			t.Fatalf("nav missing expected key %q", wantKey)
 		}
 	}
-	for _, plannedKind := range []string{"pr", "worktree", "tag"} {
+	for _, plannedKind := range []string{"pr", "worktree"} {
 		idx := slices.IndexFunc(navGroups[1].Items, func(it views.FeaturesNavItem) bool { return it.Key == "noun:"+plannedKind })
 		if idx < 0 || !navGroups[1].Items[idx].Planned {
 			t.Fatalf("expected planned noun %q to have Planned=true", plannedKind)
@@ -369,7 +369,7 @@ func TestFeaturesPageByNounExistingAndPlannedStatuses(t *testing.T) {
 			t.Fatalf("existing noun %q nav item = %+v", kind, it)
 		}
 	}
-	for _, kind := range []string{"pr", "worktree", "tag", "idea", "host", "mark"} {
+	for _, kind := range []string{"pr", "worktree", "idea", "host", "mark"} {
 		it := byKey["noun:"+kind]
 		if it.Badge != "planned" || it.Tone != "warning" || !it.Planned || it.Status != NounStatusPlanned {
 			t.Fatalf("planned noun %q nav item = %+v", kind, it)

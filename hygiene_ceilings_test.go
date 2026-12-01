@@ -512,6 +512,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/sessions_desk.go":          7,
 	"app/split_resize.go":           5,
 	"app/standard_verbs.go":         3,
+	"app/tags.go":                   5,
 	"app/threads_chat.go":           13,
 	"app/threads_page.go":           6,
 	"app/view_tabs.go":              1,

@@ -66,7 +66,7 @@ mtm inspect actions|bindings|modes|schemas|presentations [--json]
                                          every action with its keys, the keymap, the modes, the nouns
 mtm binding list [--all] [--json]        list effective key bindings
 mtm binding check [--json]               validate bindings and report any errors
-mtm <noun> list|get|create|add|edit|set|patch|star|unstar|archive|restore|snooze|unsnooze|delete|relate|unrelate ...
+mtm <noun> list|get|create|add|edit|set|patch|star|unstar|archive|restore|snooze|unsnooze|delete|relate|unrelate|tag|untag ...
                                          nouns: task, pane, note, document (docs), lane, schedule,
                                          run, signal, directory, extension, rule, question (q),
                                          command (cmd), context (ctx) (plus plurals)

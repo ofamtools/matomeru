@@ -1131,17 +1131,6 @@ func (s *Store) Unmark(ref core.Ref, actor core.Actor) (*ChangeSet, error) {
 	return s.Unrelate(WorkspaceRef, RelMarked, ref, actor)
 }
 
-// Tag tags any record (a "tag" relation from the record to the tag).
-func (s *Store) Tag(ref core.Ref, tag string, actor core.Actor) (*ChangeSet, error) {
-	_, cs, err := s.Relate(RelateInput{From: ref, Kind: RelTag, To: core.Ref{Kind: KindTag, ID: tag}}, actor)
-	return cs, err
-}
-
-// Untag is the opposite of Tag.
-func (s *Store) Untag(ref core.Ref, tag string, actor core.Actor) (*ChangeSet, error) {
-	return s.Unrelate(ref, RelTag, core.Ref{Kind: KindTag, ID: tag}, actor)
-}
-
 // IsPinned reports whether ref is pinned.
 func (s *Store) IsPinned(ref core.Ref) (bool, error) {
 	rel, err := findRelation(s.db, WorkspaceRef, RelPinned, ref)
@@ -1152,19 +1141,6 @@ func (s *Store) IsPinned(ref core.Ref) (bool, error) {
 func (s *Store) IsMarked(ref core.Ref) (bool, error) {
 	rel, err := findRelation(s.db, WorkspaceRef, RelMarked, ref)
 	return rel != nil, err
-}
-
-// Tags returns the tags on ref, in the order they were added.
-func (s *Store) Tags(ref core.Ref) ([]string, error) {
-	rels, err := s.Related(ref, RelTag, Outgoing)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, len(rels))
-	for i, rel := range rels {
-		out[i] = rel.To.ID
-	}
-	return out, nil
 }
 
 // --- history, undo, redo ----------------------------------------------------

@@ -187,11 +187,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("dirty", "bool", "Whether there are uncommitted changes"),
 		nprop("lane", "ref", "Lane working in it"),
 	},
-	"tag": {
-		nprop("name", "string", "Tag text"),
-		nprop("color", "tone", "Tone the tag is drawn with"),
-		nprop("count", "int", "How many records carry the tag"),
-	},
 	"branch": {
 		nprop("name", "string", "Branch name"),
 		nprop("repo", "ref", "Repository the branch is in"),

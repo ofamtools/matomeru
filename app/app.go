@@ -981,6 +981,7 @@ func (a *App) register() {
 	a.registerPaste()
 	a.registerOutlineScopeHandlers()
 	a.registerCustomActions()
+	a.registerTagVerbs()
 	a.handle(CmdFDSearch, a.fdSearch)
 	a.handle(CmdFDSearchAgain, a.fdSearchAgain)
 	for _, id := range []string{CmdFDResultYank, CmdFDResultOpenWith, CmdFDResultAttach, CmdFDResultRefine} {
