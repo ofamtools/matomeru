@@ -22,7 +22,7 @@ func mtmHarnessCommand() oden.Command {
 		Aliases:  []string{"harnesses"},
 		Summary:  "inspect available agent harnesses and launch commands",
 		Category: "Configuration",
-		Children: []oden.Command{
+		Children: append([]oden.Command{
 			{
 				Name:    "list",
 				Summary: "list available harnesses merged from o-ai and harnesses.json",
@@ -61,7 +61,7 @@ func mtmHarnessCommand() oden.Command {
 					return tw.Flush()
 				},
 			},
-		},
+		}, mtmHarnessNounCommands()...),
 	}
 }
 

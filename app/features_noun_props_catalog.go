@@ -38,13 +38,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("density", "enum", "compact, balanced or spacious"),
 		nprop("borderStyle", "enum", "rounded, sharp, minimal or none"),
 	},
-	"harness": {
-		nprop("name", "string", "Harness id, such as claude-fable or codex-sol"),
-		nprop("command", "string", "Command line that starts the agent"),
-		nprop("promptMode", "string", "How the first prompt is passed"),
-		nprop("mcpFlags", "list", "Flags that attach the mtm MCP server"),
-		nprop("installed", "bool", "Whether the binary is on this machine"),
-	},
 	"handler": {
 		nprop("match", "string", "URL, file or path pattern the rule applies to"),
 		nprop("target", "enum", "Where it opens: browser, reader, editor or pane"),

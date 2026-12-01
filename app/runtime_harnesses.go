@@ -48,10 +48,13 @@ func (a *App) loadHarnesses(configDir string) {
 			cfg = loaded
 		}
 	}
-	entries := harness.MergeInstalled(defaultInstalledHarnesses(), cfg)
+	installed := defaultInstalledHarnesses()
+	entries := harness.MergeInstalled(installed, cfg)
 	a.rt.harnessMu.Lock()
 	a.rt.harnessCfg = cfg
 	a.rt.harnessEntries = entries
+	a.rt.harnessInstalled = installed
+	a.rt.harnessGen++
 	a.rt.harnessMu.Unlock()
 }
 
@@ -68,6 +71,8 @@ func (a *App) SetInstalledHarnesses(installed []harness.InstalledHarness) []harn
 	a.rt.harnessMu.Lock()
 	merged := harness.MergeInstalled(installed, a.rt.harnessCfg)
 	a.rt.harnessEntries = merged
+	a.rt.harnessInstalled = installed
+	a.rt.harnessGen++
 	a.rt.harnessMu.Unlock()
 	if rf := a.activeRecordForm(); rf != nil && rf.kind == data.KindPane {
 		a.applyHarnessChoices(rf)
@@ -275,6 +280,8 @@ func (a *App) startHarnessDiscovery() {
 		return func(s core.State) core.State {
 			a.rt.harnessMu.Lock()
 			a.rt.harnessEntries = merged
+			a.rt.harnessInstalled = installed
+			a.rt.harnessGen++
 			a.rt.harnessMu.Unlock()
 			if rf := a.activeRecordForm(); rf != nil && rf.kind == data.KindPane {
 				a.applyHarnessChoices(rf)

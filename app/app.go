@@ -261,6 +261,8 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.bind.specs = CommandSpecs()
 	a.bind.bindings = a.baseBindings()
 	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
+	a.registerHarnessSource()
+	a.mountBuiltinCatalogs()
 
 	if dir := opts.ConfigDir; dir != "" {
 		a.loadSchemas(dir)

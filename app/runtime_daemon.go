@@ -28,12 +28,17 @@ import (
 // RuntimeController owns live execution runtime state: command runner, daemon
 // client, watcher/live frames, harness discovery, toasts, and reload flag.
 type RuntimeController struct {
-	Runner            *runs.Runner
-	Daemon            *daemon.Client
-	live              liveState
-	harnessMu         sync.RWMutex
-	harnessCfg        harness.FileConfig
-	harnessEntries    []harness.Entry
+	Runner         *runs.Runner
+	Daemon         *daemon.Client
+	live           liveState
+	harnessMu      sync.RWMutex
+	harnessCfg     harness.FileConfig
+	harnessEntries []harness.Entry
+	// harnessInstalled is the installed inventory the entries were merged
+	// from (the built-ins until o-ai discovery answers); harnessGen counts
+	// its changes, for the harness record source's revision.
+	harnessInstalled  []harness.InstalledHarness
+	harnessGen        int64
 	toasts            *toast.Model
 	wantReload        bool
 	uxNoteSessionPath string

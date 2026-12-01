@@ -96,6 +96,8 @@ var policies = map[string]policy{
 		forbidDeps: noTea,
 	},
 	mod + "/defaults/pages": {},
+	// Bundled catalogs (the verbs of mtm's own record sources): JSON only.
+	mod + "/defaults/catalogs": {},
 	mod + "/internal/config": {
 		allow:      []string{mod + "/data", mod + "/defaults/pages", ochazuke + "/config", ochazuke + "/core", ochazuke + "/ui"},
 		forbidDeps: noTea,
@@ -123,7 +125,7 @@ var policies = map[string]policy{
 	// catalog's views are ViewNode data, so ext reads ui's types; it draws
 	// nothing and stays free of Bubble Tea.
 	mod + "/ext": {
-		allow:      []string{mod + "/data", mod + "/runs", mod + "/actions", mod + "/internal/config", ochazuke + "/core", ochazuke + "/ui"},
+		allow:      []string{mod + "/data", mod + "/runs", mod + "/actions", mod + "/internal/config", mod + "/defaults/catalogs", ochazuke + "/core", ochazuke + "/ui"},
 		forbidDeps: noTea,
 	},
 	// File handlers: rules as data and the matching of a target to them.
