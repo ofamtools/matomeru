@@ -79,6 +79,7 @@ func (a *App) records(id, kind string) *table.Model {
 	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidates(kind)))
 	custom := a.customColumns(kind)
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
+	a.applyTagCells(fresh, items)
 	// The columns the table has without the user's choice: what a reset returns to.
 	fresh.Columns = views.DefaultColumns(schema, styleOpts)
 	// A reference shows the record it points at, not its ID.
