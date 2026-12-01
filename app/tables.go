@@ -59,7 +59,7 @@ func (a *App) pageSize(tbl *table.Model, id string) {
 // SQLite queries when the store has not changed.
 func (a *App) records(id, kind string) *table.Model {
 	styleOpts := a.styleOptions()
-	if _, isExt := a.ext.extCatalogs[kind]; !isExt && a.Store != nil {
+	if !a.isExternalKind(kind) && a.Store != nil {
 		rev := a.storeRev()
 		key := fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.nav.showArchived, a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
 		key += a.pageColumnsCacheKey(id)
