@@ -203,6 +203,7 @@ func New(cfg Config) (*Server, error) {
 	srv.wireMailbox()
 	srv.titles = newPaneTitleSummarizer(cfg.Store)
 	srv.telemetry.onDone = srv.onAgentEdge
+	srv.telemetry.onState = srv.persistPaneState
 	if cfg.Store != nil {
 		srv.handoffs = newPaneHandoffs(cfg, clock)
 		srv.callbacks.enrich = srv.enrichAgentDone
@@ -217,7 +218,7 @@ func New(cfg Config) (*Server, error) {
 			Runner:     cfg.Runner,
 			Dispatcher: disp,
 			Clock:      clock,
-			AfterTick:  srv.queueWatch.pollScheduled,
+			AfterTick:  srv.afterSchedulerTick,
 		})
 	}
 	prevOnChange := host.OnChange
@@ -225,6 +226,7 @@ func New(cfg Config) (*Server, error) {
 		if prevOnChange != nil {
 			prevOnChange(id)
 		}
+		srv.notePaneExit(id)
 		srv.notifyPaneChanged(id)
 	}
 	return srv, nil
@@ -328,6 +330,8 @@ func (s *Server) Start(ctx context.Context) error {
 		s.telemetry.restore(handoff.Telemetry)
 		s.callbacks.restore(handoff.Hooks)
 	}
+	// The store and the live sessions agree before the first client reads them.
+	s.reconcilePaneStates()
 
 	if err := s.startHTTP(handoff, unixLn); err != nil {
 		return err
@@ -703,6 +707,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 			StartedAt: s.clock(),
 		}
 		s.mu.Unlock()
+		s.markPaneReopened(id)
 		s.notifyPaneChanged(id)
 		return Response{OK: true}, false
 
@@ -748,15 +753,7 @@ func (s *Server) handleRequest(req Request) (Response, bool) {
 		if id == "" {
 			return Response{OK: false, Error: "close: id is required"}, false
 		}
-		err := s.host.Close(id)
-		s.mu.Lock()
-		delete(s.panes, id)
-		s.mu.Unlock()
-		s.telemetry.clearPane(id)
-		s.forgetPaneHooks(id)
-		s.budget.forget(id)
-		s.notifyPaneChanged(id)
-		if err != nil {
+		if err := s.endPane(id); err != nil {
 			return Response{OK: false, Error: err.Error()}, false
 		}
 		return Response{OK: true}, false

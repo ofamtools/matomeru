@@ -152,15 +152,8 @@ func (a *App) isLiveAgentPane(rec data.Record) bool {
 	if role := strings.TrimSpace(rec.Text("role")); role != "" && role != data.RoleNormal {
 		return false
 	}
-	status := strings.ToLower(strings.TrimSpace(rec.Text("runStatus")))
-	if status == "dead" || status == "exited" {
+	if a.paneProcessGone(rec) {
 		return false
-	}
-	if pt := a.paneTelemetry(rec.ID); pt != nil {
-		st := strings.ToLower(strings.TrimSpace(pt.State))
-		if st == "dead" || st == "exited" {
-			return false
-		}
 	}
 	hName := strings.ToLower(strings.TrimSpace(rec.Text("harness")))
 	if hName != "" {

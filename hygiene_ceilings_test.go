@@ -229,7 +229,6 @@ var cyclomaticCeilings = map[string]int{
 	"app/outline_modal.go:(App).runOutlineEditNewline":                          19,
 	"app/outline_modal.go:(App).taskAddRelative":                                17,
 	"app/outline_modal.go:(outlineModal).Handle":                                32,
-	"app/outline_triage.go:(App).isLiveAgentPane":                               16,
 	"app/outline_triage.go:(App).outlineTriage":                                 19,
 	"app/outline_triage.go:(App).resolveOutlineTriagePane":                      24,
 	"app/outline_triage.go:formatOutlineSubtree":                                13,

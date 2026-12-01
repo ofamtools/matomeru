@@ -42,7 +42,8 @@ func (a *App) storeRevMoved(n int64, needGen bool) (moved, regen bool) {
 	return true, needGen
 }
 
-// dropSession closes one pane's session and forgets every cached trace of it.
+// dropSession closes one pane's session and forgets every cached trace of it,
+// and records the end: the pane's runStatus becomes dead at once.
 func (a *App) dropSession(id string) {
 	delete(a.rt.live.frames, id)
 	if a.rt.live.shown == id {
@@ -55,6 +56,7 @@ func (a *App) dropSession(id string) {
 		a.panes.Term.Forget(id)
 	}
 	_ = a.panes.Host.Close(id)
+	a.markPaneDead(id, paneExitUnknown)
 	if a.proj == nil {
 		return
 	}
