@@ -145,7 +145,15 @@ func findTreeSubtreeWithAncestors(nodes []data.TreeNode, targetID string) (node 
 	return walk(nodes, nil)
 }
 
+// isLiveAgentPane reports whether rec is an agent pane with a running
+// process: by its record and telemetry, and by the attached daemon's sessions.
 func (a *App) isLiveAgentPane(rec data.Record) bool {
+	return a.isAgentPaneRecord(rec) && !a.paneSessionGone(rec.ID)
+}
+
+// isAgentPaneRecord reports whether rec is an active agent pane that its
+// record and telemetry do not say has ended. It asks the daemon nothing.
+func (a *App) isAgentPaneRecord(rec data.Record) bool {
 	if rec.Kind != data.KindPane || rec.ID == "" || rec.IsArchived() {
 		return false
 	}
@@ -185,9 +193,11 @@ func (a *App) liveAgentPanes() []data.Record {
 	if err != nil {
 		return nil
 	}
+	// One List answers which sessions the daemon holds for every pane.
+	sessions, attached := a.daemonLiveSessions()
 	var out []data.Record
 	for _, p := range res.Items {
-		if a.isLiveAgentPane(p) {
+		if a.isAgentPaneRecord(p) && (!attached || sessions[p.ID]) {
 			out = append(out, p)
 		}
 	}

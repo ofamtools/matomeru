@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -81,9 +82,8 @@ func paneStaleInDaemon(rec data.Record, noLivePanes bool) bool {
 	return false
 }
 
-// paneProcessGone reports whether pane rec has no running process by any
-// account: its record, the daemon's telemetry, or the attached daemon's
-// sessions.
+// paneProcessGone reports whether pane rec has no running process by its
+// record or the daemon's telemetry.
 func (a *App) paneProcessGone(rec data.Record) bool {
 	if st := strings.ToLower(strings.TrimSpace(rec.Text("runStatus"))); st == "dead" || st == "exited" {
 		return true
@@ -93,7 +93,28 @@ func (a *App) paneProcessGone(rec data.Record) bool {
 			return true
 		}
 	}
-	return a.paneSessionGone(rec.ID)
+	return false
+}
+
+// daemonLiveSessions lists, in one call, the panes the attached daemon holds
+// a running process for. attached is false without a daemon, or when it does
+// not answer: then the records are all there is to go by.
+func (a *App) daemonLiveSessions() (sessions map[string]bool, attached bool) {
+	client := a.daemonClient()
+	if client == nil || a.panes == nil || a.panes.Host == nil {
+		return nil, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), daemonRPCTimeout)
+	defer cancel()
+	infos, err := client.List(ctx)
+	if err != nil {
+		return nil, false
+	}
+	sessions = make(map[string]bool, len(infos))
+	for _, info := range infos {
+		sessions[info.ID] = !info.Exited
+	}
+	return sessions, true
 }
 
 // paneSessionGone reports whether the attached daemon holds no live process

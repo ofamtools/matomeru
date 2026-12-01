@@ -109,6 +109,7 @@ func (a *App) archiveRecord(s core.State, c core.Command) core.StepResult {
 		_ = a.ensureShadow(ref)
 		_, cs, err := a.Store.Archive(ref, User)
 		a.wroteRecord("archive", ref, cs, err)
+		a.endArchivedSession(ref.ID)
 		if err == nil && cs != nil && a.archiveAnimEnabled() && !a.nav.showArchived {
 			if eff := a.startArchiveAnim(ref); eff != nil {
 				return core.StepResult{State: s, Effects: []core.Effect{eff}}
@@ -128,6 +129,7 @@ func (a *App) archiveRecord(s core.State, c core.Command) core.StepResult {
 			}
 			continue
 		}
+		a.endArchivedSession(ref.ID)
 		if cs != nil {
 			changed++
 			if a.archiveAnimEnabled() && !a.nav.showArchived {

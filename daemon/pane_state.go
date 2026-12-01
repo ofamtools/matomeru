@@ -168,31 +168,39 @@ func (s *Server) reconcilePaneStates() {
 	}
 	s.mu.Unlock()
 
-	for id := range live {
-		rec, err := s.cfg.Store.Get(core.Ref{Kind: data.KindPane, ID: id})
-		if err == nil && rec.IsArchived() {
-			_ = s.endPane(id)
-			delete(live, id)
-			continue
-		}
-		if exited, _, ok := s.host.ExitStatus(id); ok && exited {
-			s.notePaneExit(id)
-			continue
-		}
-		s.persistPaneState(id)
-	}
-
+	// One read of every pane record serves the whole pass.
 	res, err := s.cfg.Store.Query(data.Query{Kind: data.KindPane, IncludeArchived: true})
 	if err != nil {
 		return
 	}
 	for i := range res.Items {
 		rec := &res.Items[i]
-		if !rec.IsArchived() || live[rec.ID] || paneRecordEnded(rec) {
-			continue
+		switch {
+		case !live[rec.ID]:
+			if rec.IsArchived() && !paneRecordEnded(rec) {
+				s.markPaneDead(rec.ID, paneExitUnknown)
+			}
+		case rec.IsArchived():
+			_ = s.endPane(rec.ID)
+		case s.paneExited(rec.ID):
+			s.notePaneExit(rec.ID)
+		case s.paneStateDrifted(rec):
+			s.persistPaneState(rec.ID)
 		}
-		s.markPaneDead(rec.ID, paneExitUnknown)
 	}
+}
+
+// paneExited reports whether paneID's session is held and its process exited.
+func (s *Server) paneExited(paneID string) bool {
+	exited, _, ok := s.host.ExitStatus(paneID)
+	return ok && exited
+}
+
+// paneStateDrifted reports whether an active, running pane's record holds a
+// different agent state than its telemetry reports.
+func (s *Server) paneStateDrifted(rec *data.Record) bool {
+	state := s.telemetry.effectiveState(rec.ID)
+	return isPersistedHookState(state) && !paneRecordEnded(rec) && rec.Text("runStatus") != state
 }
 
 // afterSchedulerTick is the daemon's polled work, once per scheduler tick:

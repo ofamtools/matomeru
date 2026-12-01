@@ -8,6 +8,8 @@ import (
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/core"
 )
 
 // A pane the daemon reports as exited (runStatus "exited", no pid, absent from
@@ -170,5 +172,34 @@ func TestLiveAgentPaneNeedsDaemonSession(t *testing.T) {
 	}
 	if a.isLiveAgentPane(absent) {
 		t.Fatal("pane the daemon does not hold counts as live")
+	}
+}
+
+// Archiving a pane this client never showed closes its session and marks it
+// dead at once, without waiting for the daemon's reconcile.
+func TestArchivingUnviewedPaneEndsItsSession(t *testing.T) {
+	store, err := data.Open(filepath.Join(t.TempDir(), "mtm.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	a, err := New(store, Options{FS: smokeFS()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { a.Close() })
+	host := newWave3FakeHost()
+	a.panes.Host = host
+	d := NewDriver(a, 120, 36)
+	p, _, _ := store.Create(data.CreateInput{Kind: data.KindPane, Fields: map[string]any{"title": "p", "runStatus": "idle"}}, User)
+	_ = host.Open(p.ID, "cat", "", 80, 24)
+	ref := p.Ref()
+	d.Send(core.CommandEvent{Command: core.Command{ID: views.CmdArchive, Actor: User, Target: &ref}})
+	rec, _ := store.Get(ref)
+	if !rec.IsArchived() || rec.Text("runStatus") != "dead" {
+		t.Fatalf("archived pane: archived=%v runStatus=%q, want archived and dead", rec.IsArchived(), rec.Text("runStatus"))
+	}
+	if _, ok := host.Snapshot(p.ID); ok {
+		t.Fatal("archived pane's session still open")
 	}
 }
