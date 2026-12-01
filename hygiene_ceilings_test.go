@@ -206,7 +206,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/inspect.go:InspectText":                                                16,
 	"app/live.go:(App).Start":                                                   18,
 	"app/live.go:(App).extRun":                                                  15,
-	"app/live.go:(App).handlePaneExited":                                        57,
+	"app/live.go:(App).handlePaneExited":                                        56,
 	"app/live.go:(App).liveScreen":                                              22,
 	"app/live.go:(App).pollShownSession":                                        16,
 	"app/live.go:(App).setupLive":                                               14,

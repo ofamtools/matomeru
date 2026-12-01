@@ -638,6 +638,14 @@ func TestPanesUXCloseOnExitClosesHostsAndStartsNothing(t *testing.T) {
 		}
 		panes := paneCount(a)
 		a.Shell.State = a.handlePaneExited(a.State(), sideID, 0)
+		if !on {
+			if a.Mode() != ModeNormal {
+				t.Fatalf("off: mode=%q after side exit, want normal", a.Mode())
+			}
+			if rec, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: sideID}); err != nil || rec.Text("runStatus") != "dead" {
+				t.Fatalf("off: side pane not marked dead: %v %v", rec, err)
+			}
+		}
 		if open := a.panes.sideSplit[first.ID] != ""; open == on {
 			t.Fatalf("on=%v: side split open=%v", on, open)
 		}

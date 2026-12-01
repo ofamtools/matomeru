@@ -249,8 +249,9 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 	if a.Store != nil {
 		n := a.refreshStoreRev()
 		l.seen.Store(n)
-		if n != l.drawn {
-			l.drawn, changed = n, true
+		var moved bool
+		if moved, needGen = a.storeRevMoved(n, needGen); moved {
+			changed = true
 		}
 	}
 	if moved, exited := a.screenMoved(s); moved {
@@ -656,7 +657,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		a.markPaneDead(paneID, exitCode)
 		a.say("pane exited (%d) · left open", exitCode)
 		a.viewMemo.gen++
-		return s
+		return a.detachDeadTerminal(s, paneID)
 	}
 
 	// If a global scratch overlay's pane died, close the scratch modal cleanly.
@@ -706,11 +707,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	}
 
 	// Always detach from live terminal mode so the user is never stuck in a dead PTY.
-	if s.ActiveFrame().Mode == ModeTerminal {
-		if !hasTerm || termMatches {
-			s = withMode(s, ModeNormal)
-		}
-	}
+	s = a.detachDeadTerminal(s, paneID)
 
 	// Always close a dead side split (or detach any side split belonging to a dead parent).
 	if a.rt.live.shownSide == paneID {
@@ -782,6 +779,18 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 		}
 	}
 	a.viewMemo.gen++
+	return s
+}
+
+// detachDeadTerminal leaves terminal mode when the terminal keys go to is the
+// exited pane (or there is none), so keys are never swallowed by a dead PTY.
+func (a *App) detachDeadTerminal(s core.State, paneID string) core.State {
+	if s.ActiveFrame().Mode != ModeTerminal {
+		return s
+	}
+	if termP, hasTerm := a.termPane(s); !hasTerm || termP.ID == paneID {
+		return withMode(s, ModeNormal)
+	}
 	return s
 }
 
