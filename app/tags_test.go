@@ -49,6 +49,47 @@ func TestTagVerbsAddAndRemoveOnAnyNoun(t *testing.T) {
 	}
 }
 
+func TestTagToggleRemovesCarriedAndAddsMissing(t *testing.T) {
+	a, d := demo(t)
+	note := mkRec(t, a, data.KindNote, map[string]any{"title": "Toggle me"})
+	if _, err := a.Store.Tag(note.Ref(), "ux", User); err != nil {
+		t.Fatal(err)
+	}
+	// Each tag is decided on its own: ux is carried and comes off, p0 goes on.
+	runOn(d, CmdRecordTagToggle, note.Ref(), map[string]any{"tag": "ux, p0"})
+	if got := tagsOf(t, a, note.Ref()); !reflect.DeepEqual(got, []string{"p0"}) {
+		t.Fatalf("tags after toggling ux, p0 = %v", got)
+	}
+	runOn(d, CmdRecordTagToggle, note.Ref(), map[string]any{"tag": "p0"})
+	if got := tagsOf(t, a, note.Ref()); len(got) != 0 {
+		t.Fatalf("tags after toggling p0 off = %v", got)
+	}
+}
+
+func TestTagToggleOverASelection(t *testing.T) {
+	a, d, tasks := newSelectionTestApp(t)
+	if _, err := a.Store.Tag(tasks[0].Ref(), "batch", User); err != nil {
+		t.Fatal(err)
+	}
+	toggle := core.CommandEvent{Command: core.Command{ID: CmdRecordTagToggle, Args: map[string]any{"tag": "batch"}, Actor: User}}
+	// Only part of the range carries it: it goes onto every row.
+	d.Keys("g", "g", "v", "j")
+	d.Send(toggle)
+	for i := range 2 {
+		if got := tagsOf(t, a, tasks[i].Ref()); !slices.Equal(got, []string{"batch"}) {
+			t.Fatalf("task %d tags after toggling on = %v", i, got)
+		}
+	}
+	// Now the whole range carries it: it comes off every row.
+	d.Keys("g", "g", "v", "j")
+	d.Send(toggle)
+	for i := range 2 {
+		if got := tagsOf(t, a, tasks[i].Ref()); len(got) != 0 {
+			t.Fatalf("task %d tags after toggling off = %v", i, got)
+		}
+	}
+}
+
 func TestTagPickerAddsTogglesAndCreates(t *testing.T) {
 	a, d := demo(t)
 	note := mkRec(t, a, data.KindNote, map[string]any{"title": "Pick tags"})

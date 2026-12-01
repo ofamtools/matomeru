@@ -17,10 +17,11 @@ import (
 // Tags are universal: every verb here acts on a record of any noun, and the
 // keys that run them are rows of bindings/tags.json.
 const (
-	CmdRecordTagPick = "record.tag.pick"
-	CmdRecordTag     = "record.tag"
-	CmdRecordUntag   = "record.untag"
-	CmdTagBrowse     = "tag.browse"
+	CmdRecordTagPick   = "record.tag.pick"
+	CmdRecordTag       = "record.tag"
+	CmdRecordUntag     = "record.untag"
+	CmdRecordTagToggle = "record.tag.toggle"
+	CmdTagBrowse       = "tag.browse"
 
 	tagPickerModalID = "record.tag.pick"
 	tagBrowseModalID = "tag.browse"
@@ -40,10 +41,13 @@ func tagSpecs() []core.CommandSpec {
 	add.Params = params("add")
 	remove := recordSpec(CmdRecordUntag, "Remove a tag from the focused record or the selection", nil, "", "editing")
 	remove.Params = params("remove")
+	toggle := recordSpec(CmdRecordTagToggle, "Toggle a tag on the focused record or the selection: removed when every target carries it, added otherwise", nil, "", "editing")
+	toggle.Params = params("toggle")
 	return []core.CommandSpec{
 		recordSpec(CmdRecordTagPick, "Pick tags for the focused record or the selection: add, remove, or create by typing", nil, "", "editing"),
 		add,
 		remove,
+		toggle,
 		spec(CmdTagBrowse, "Browse every tag with its usage count and open the records it tags"),
 	}
 }
@@ -52,6 +56,7 @@ func (a *App) registerTagVerbs() {
 	a.handle(CmdRecordTagPick, a.recordTagPick)
 	a.handle(CmdRecordTag, a.recordTagWrite(false))
 	a.handle(CmdRecordUntag, a.recordTagWrite(true))
+	a.handle(CmdRecordTagToggle, a.recordTagToggle)
 	a.handle(CmdTagBrowse, a.tagBrowse)
 }
 
@@ -59,6 +64,9 @@ func (a *App) registerTagVerbs() {
 // tags) and adds the tags to its any-field text, so every noun's table
 // filters, sorts, groups and searches on tags. The tags are read in one query.
 func (a *App) applyTagCells(tbl *table.Model, items []data.Record) {
+	if a.Store == nil || len(items) == 0 {
+		return
+	}
 	refs := make([]core.Ref, len(items))
 	for i, rec := range items {
 		refs[i] = rec.Ref()
@@ -144,6 +152,42 @@ func (a *App) recordTagWrite(remove bool) func(core.State, core.Command) core.St
 		}
 		return core.Next(s)
 	}
+}
+
+// recordTagToggle toggles each named tag over the targets: a tag every target
+// carries comes off all of them; any other goes onto all of them.
+func (a *App) recordTagToggle(s core.State, c core.Command) core.StepResult {
+	names := data.SplitTagNames(c.Arg("tag"))
+	refs, fromSel := a.tagTargets(s, c)
+	if len(refs) == 0 || len(names) == 0 {
+		a.say("nothing here to tag")
+		return core.Next(s)
+	}
+	byRef, err := a.Store.TagsByRef(refs)
+	if err != nil {
+		a.fail("read tags", err)
+		return core.Next(s)
+	}
+	var add, remove []string
+	for _, name := range names {
+		if slices.ContainsFunc(refs, func(ref core.Ref) bool { return !slices.Contains(byRef[ref], name) }) {
+			add = append(add, name)
+		} else {
+			remove = append(remove, name)
+		}
+	}
+	if fromSel {
+		a.clearActiveVisual(s)
+	}
+	for _, w := range []struct {
+		names  []string
+		remove bool
+	}{{add, false}, {remove, true}} {
+		if len(w.names) > 0 {
+			a.writeTags(refs, w.names, w.remove)
+		}
+	}
+	return core.Next(s)
 }
 
 // tagPickerItems lists every known tag for refs: the ones every ref carries
