@@ -115,7 +115,7 @@ func buildDefaultUpgradePreview(a *App) UpgradePreviewInfo {
 	if repoDir := findMatomeruRepoDir(a); repoDir != "" {
 		info.RepoDir = repoDir
 		info.Commits = readUpgradeCommitDelta(ctx, repoDir, running.Commit, installed.Commit)
-		info.Changelog = readChangelogPreview(repoDir)
+		info.Changelog = readChangelogPreview(repoDir, running.Version, installed.Version)
 	}
 	return info
 }
@@ -334,20 +334,12 @@ func readUpgradeCommitDelta(ctx context.Context, repoDir, fromCommit, toCommit s
 	return out
 }
 
-func readChangelogPreview(repoDir string) string {
+func readChangelogPreview(repoDir, running, installed string) string {
 	raw, err := os.ReadFile(filepath.Join(repoDir, "CHANGELOG.md"))
 	if err != nil {
 		return ""
 	}
-	lines := strings.Split(string(raw), "\n")
-	var out []string
-	for _, line := range lines {
-		out = append(out, line)
-		if len(out) >= 24 {
-			break
-		}
-	}
-	return strings.TrimSpace(strings.Join(out, "\n"))
+	return changelogBetween(string(raw), running, installed)
 }
 
 // FormatUpgradePreviewMarkdown renders UpgradePreviewInfo into a clean
@@ -383,16 +375,24 @@ func FormatUpgradePreviewMarkdown(info UpgradePreviewInfo) string {
 	b.WriteString("\n")
 
 	if len(info.Commits) > 0 {
-		b.WriteString("## Recent Commits / Delta\n\n")
+		if commitsDiffer(info.Running.Commit, info.Installed.Commit) {
+			b.WriteString("## Recent Commits / Delta\n\n")
+		} else {
+			b.WriteString("## On the checkout but not installed\n\n")
+		}
 		for _, c := range info.Commits {
 			fmt.Fprintf(&b, "- `%s`\n", c)
 		}
 		b.WriteString("\n")
 	}
 
-	if info.Changelog != "" {
-		b.WriteString("## Changelog Excerpt\n\n")
-		b.WriteString(info.Changelog)
+	if info.RepoDir != "" && info.Installed.ProbeErr == "" {
+		b.WriteString("## Changelog\n\n")
+		if info.Changelog != "" {
+			b.WriteString(info.Changelog)
+		} else {
+			b.WriteString("No changelog entries between the running and installed builds.")
+		}
 		b.WriteString("\n\n")
 	}
 
