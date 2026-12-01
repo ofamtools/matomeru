@@ -298,6 +298,13 @@ func (l *LaneTools) Start(actor core.Actor, args LaneStartArgs) (*LaneResult, er
 		if out.Claim, _, err = l.store.Relate(data.RelateInput{From: lane.Ref(), Kind: data.RelClaim, To: paneRef(args.Pane)}, actor); err != nil {
 			return nil, err
 		}
+		// The task is worked by the pane too: the task shows it, and the pane
+		// shows the task.
+		if args.Task != "" {
+			if _, _, err = l.store.Relate(data.RelateInput{From: taskRef(args.Task), Kind: data.RelClaim, To: paneRef(args.Pane)}, actor); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return out, nil
 }

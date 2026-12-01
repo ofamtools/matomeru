@@ -255,6 +255,16 @@
   ],
   "relations": [
     {
+      "kind": "claim",
+      "title": "Claimed by",
+      "targetKinds": [
+        "lane",
+        "task",
+        "queue"
+      ],
+      "direction": "incoming"
+    },
+    {
       "kind": "handoff",
       "title": "Handoff",
       "targetKinds": [

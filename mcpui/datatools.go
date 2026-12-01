@@ -1067,7 +1067,22 @@ func (d *DataTools) CreateRecord(actor core.Actor, args CreateRecordArgs) (*data
 	}
 
 	rec, _, err := d.store.Create(data.CreateInput{Kind: args.Kind, ID: args.ID, Fields: fields}, actor)
-	return rec, err
+	if err != nil {
+		return rec, err
+	}
+	// A schema that declares an outgoing claim of panes is claimed by the pane
+	// that created the record.
+	if envPane != "" {
+		for _, rel := range schema.Relations {
+			if rel.Kind != data.RelClaim || (rel.Direction != "" && rel.Direction != "outgoing") || !slices.Contains(rel.TargetKinds, data.KindPane) {
+				continue
+			}
+			if _, _, err := d.store.Relate(data.RelateInput{From: rec.Ref(), Kind: data.RelClaim, To: paneRef(envPane)}, actor); err != nil {
+				return rec, err
+			}
+		}
+	}
+	return rec, nil
 }
 
 // UpdateRecord is data.update: schema-driven partial patch of any record.

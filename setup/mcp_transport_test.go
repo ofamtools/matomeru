@@ -69,9 +69,9 @@ func TestConfigureMCP_HTTPTransportMigration(t *testing.T) {
 	}
 
 	wantJSON := map[string]map[string]any{
-		filepath.Join(home, ".claude.json"):                         {"type": "http", "url": url},
+		filepath.Join(home, ".claude.json"):                         {"type": "http", "url": url, "headers": map[string]any{"X-MTM-Pane-ID": "${MTM_PANE_ID:-}"}},
 		filepath.Join(home, ".gemini", "config", "mcp_config.json"): {"serverUrl": url},
-		filepath.Join(home, ".gemini", "settings.json"):             {"httpUrl": url},
+		filepath.Join(home, ".gemini", "settings.json"):             {"httpUrl": url, "headers": map[string]any{"X-MTM-Pane-ID": "${MTM_PANE_ID}"}},
 	}
 	for path, want := range wantJSON {
 		if got := readMTMEntry(t, path); !sameMCPEntry(got, want) {
@@ -82,7 +82,7 @@ func TestConfigureMCP_HTTPTransportMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := string(codex); got != "[mcp_servers.mtm]\nurl = \""+url+"\"\n" || strings.Contains(got, "command") {
+	if got := string(codex); got != "[mcp_servers.mtm]\nurl = \""+url+"\"\nenv_http_headers = { \"X-MTM-Pane-ID\" = \"MTM_PANE_ID\" }\n" || strings.Contains(got, "command") {
 		t.Fatalf("codex config = %q", got)
 	}
 
@@ -95,6 +95,35 @@ func TestConfigureMCP_HTTPTransportMigration(t *testing.T) {
 		if a.Status != StatusUnchanged {
 			t.Fatalf("%s converged check: status %s", a.Target, a.Status)
 		}
+	}
+
+	// Entries written before the pane header existed gain it on a plain sync
+	// (no force, whatever the transport); hand-edited ones stay as they are.
+	old := t.TempDir()
+	const hand = "http://example.com/mcp"
+	write := func(path, body string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(old, ".claude.json"), `{"mcpServers":{"mtm":{"type":"http","url":"`+url+`"}}}`)
+	write(filepath.Join(old, ".gemini", "settings.json"), `{"mcpServers":{"mtm":{"httpUrl":"`+hand+`"}}}`)
+	write(filepath.Join(old, ".codex", "config.toml"), "[mcp_servers.mtm]\nurl = \""+url+"\"\n\n[other]\nx = 1\n")
+	if _, err := ConfigureMCP(Options{Home: old, Now: fixedClock()}); err != nil {
+		t.Fatal(err)
+	}
+	if got := readMTMEntry(t, filepath.Join(old, ".claude.json")); !sameMCPEntry(got, wantJSON[filepath.Join(home, ".claude.json")]) {
+		t.Fatalf("claude not migrated: %v", got)
+	}
+	if got := readMTMEntry(t, filepath.Join(old, ".gemini", "settings.json")); got["headers"] != nil || got["httpUrl"] != hand {
+		t.Fatalf("hand-edited gemini entry changed: %v", got)
+	}
+	migrated, _ := os.ReadFile(filepath.Join(old, ".codex", "config.toml"))
+	if want := "[mcp_servers.mtm]\nurl = \"" + url + "\"\nenv_http_headers = { \"X-MTM-Pane-ID\" = \"MTM_PANE_ID\" }\n\n[other]\nx = 1\n"; string(migrated) != want {
+		t.Fatalf("codex = %q, want %q", migrated, want)
 	}
 }
 

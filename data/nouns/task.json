@@ -284,6 +284,14 @@
   ],
   "relations": [
     {
+      "kind": "claim",
+      "title": "Worked by",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "outgoing"
+    },
+    {
       "kind": "repo",
       "title": "Repos",
       "targetKinds": [
