@@ -750,7 +750,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 		t.Fatal("a bound something in the modes inspector, or q did not close it")
 	}
 	d.Keys("g", "n", "/")
-	d.Type("actions")
+	d.Type("inspect actions") // "actions" alone also matches the action noun
 	d.Keys("enter")
 	inspectMod = a.activePicker("inspect")
 	if a.Modal() != "inspect" || inspectMod == nil || inspectMod.View(0, 0).Facts["inspecting"] != InspectActions {
