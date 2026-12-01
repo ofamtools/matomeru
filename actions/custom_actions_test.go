@@ -165,3 +165,43 @@ func TestLoadAllFileObjectFormAndValidation(t *testing.T) {
 		t.Fatalf("expected missing exec validation error, got %v", err)
 	}
 }
+
+func TestCustomActionStepsParseValidateAndInterpolate(t *testing.T) {
+	_, customs, err := ParseAll([]byte(`[
+		{"id": "record.send_prompt", "exec": {"steps": [
+			{"verb": "record.derive", "args": {"targetKind": "prompt", "fields": {"promptStatus": "ready"}}},
+			{"verb": "delivery.create", "args": {"prompt": "{{prev.ref}}", "mode": "immediate", "refs": ["{{prev.kind}}", "{{prev.id}}"]}}
+		]}},
+		{"id": "alias.composed", "exec": {"composedOf": [{"verb": "record.derive"}]}}
+	]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(customs) != 2 || len(customs[0].Exec.Steps) != 2 || len(customs[1].Exec.ExecSteps()) != 1 {
+		t.Fatalf("customs = %+v", customs)
+	}
+	if got := (CustomExecSpec{Verb: "web.open"}).ExecSteps(); len(got) != 1 || got[0].Verb != "web.open" {
+		t.Fatalf("single verb ExecSteps = %+v", got)
+	}
+
+	vars := PrevStepVars(map[string]string{"id": "abc"}, core.Ref{Kind: "prompt", ID: "p1"})
+	args := InterpolateStepArgs(customs[0].Exec.Steps[1].Args, vars)
+	if args["prompt"] != "prompt:p1" || args["mode"] != "immediate" {
+		t.Fatalf("args = %+v", args)
+	}
+	if refs := args["refs"].([]any); refs[0] != "prompt" || refs[1] != "p1" {
+		t.Fatalf("list args = %+v", refs)
+	}
+	if customs[0].Exec.Steps[1].Args["prompt"] != "{{prev.ref}}" {
+		t.Fatal("InterpolateStepArgs mutated its input")
+	}
+
+	for name, raw := range map[string]string{
+		"verb and steps": `[{"id": "x", "exec": {"verb": "a", "steps": [{"verb": "b"}]}}]`,
+		"empty step":     `[{"id": "x", "exec": {"steps": [{"args": {}}]}}]`,
+	} {
+		if _, _, err := ParseAll([]byte(raw)); err == nil {
+			t.Errorf("%s: want a validation error", name)
+		}
+	}
+}

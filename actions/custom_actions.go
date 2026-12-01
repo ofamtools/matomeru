@@ -33,12 +33,22 @@ type CustomParamSpec struct {
 	Enum        []string `json:"enum,omitempty"`
 }
 
+// CustomStepSpec is one step of a composed custom action: a verb and its
+// args, run in order. A step's args may name the record the previous step
+// created as {{prev.ref}}, {{prev.id}} and {{prev.kind}}.
+type CustomStepSpec struct {
+	Verb string         `json:"verb"`
+	Args map[string]any `json:"args,omitempty"`
+}
+
 // CustomExecSpec defines how a CustomAction executes: an internal Matomeru
-// verb, a URL opened in the system browser, a direct argv slice, or a shell
-// command template.
+// verb, an ordered list of verb steps (a composed verb, like a verb noun's
+// composedOf), a URL opened in the system browser, a direct argv slice, or a
+// shell command template.
 type CustomExecSpec struct {
 	Verb       string            `json:"verb,omitempty"`
 	Args       map[string]any    `json:"args,omitempty"`
+	Steps      []CustomStepSpec  `json:"steps,omitempty"`
 	Shell      string            `json:"shell,omitempty"`
 	Argv       []string          `json:"argv,omitempty"`
 	URL        string            `json:"url,omitempty"`
@@ -71,11 +81,17 @@ func (e *CustomExecSpec) UnmarshalJSON(data []byte) error {
 		return nil
 	default:
 		type rawExec CustomExecSpec
-		var raw rawExec
+		var raw struct {
+			rawExec
+			ComposedOf []CustomStepSpec `json:"composedOf,omitempty"`
+		}
 		if err := json.Unmarshal(data, &raw); err != nil {
 			return err
 		}
-		*e = CustomExecSpec(raw)
+		*e = CustomExecSpec(raw.rawExec)
+		if len(e.Steps) == 0 {
+			e.Steps = raw.ComposedOf
+		}
 		return nil
 	}
 }
@@ -83,6 +99,7 @@ func (e *CustomExecSpec) UnmarshalJSON(data []byte) error {
 // IsEmpty reports whether no execution target is configured.
 func (e CustomExecSpec) IsEmpty() bool {
 	return strings.TrimSpace(e.Verb) == "" &&
+		len(e.Steps) == 0 &&
 		strings.TrimSpace(e.Shell) == "" &&
 		strings.TrimSpace(e.URL) == "" &&
 		(len(e.Argv) == 0 || strings.TrimSpace(e.Argv[0]) == "")
@@ -207,9 +224,41 @@ func (a CustomAction) Validate() error {
 		return nil
 	}
 	if a.Exec.IsEmpty() {
-		return fmt.Errorf("%s: missing exec (set verb, url, shell, or argv)", id)
+		return fmt.Errorf("%s: missing exec (set verb, steps, url, shell, or argv)", id)
+	}
+	if err := a.Exec.validateSteps(id); err != nil {
+		return err
 	}
 	return validateCustomParams(id, a.Params)
+}
+
+// validateSteps checks that steps are not mixed with a single verb and that
+// every step names a verb.
+func (e CustomExecSpec) validateSteps(actionID string) error {
+	if len(e.Steps) == 0 {
+		return nil
+	}
+	if strings.TrimSpace(e.Verb) != "" {
+		return fmt.Errorf("%s: exec sets both verb and steps; use one", actionID)
+	}
+	for i, step := range e.Steps {
+		if strings.TrimSpace(step.Verb) == "" {
+			return fmt.Errorf("%s: step %d has no verb", actionID, i+1)
+		}
+	}
+	return nil
+}
+
+// ExecSteps returns the verb steps the action runs: its steps, or its single
+// verb as one step, or nothing for a url, shell or argv action.
+func (e CustomExecSpec) ExecSteps() []CustomStepSpec {
+	if len(e.Steps) > 0 {
+		return e.Steps
+	}
+	if strings.TrimSpace(e.Verb) == "" {
+		return nil
+	}
+	return []CustomStepSpec{{Verb: e.Verb, Args: e.Args}}
 }
 
 func validateCustomParams(actionID string, params []CustomParamSpec) error {
@@ -261,6 +310,7 @@ func (a CustomAction) normalized(source string) CustomAction {
 		Exec: CustomExecSpec{
 			Verb:       strings.TrimSpace(a.Exec.Verb),
 			Args:       maps.Clone(a.Exec.Args),
+			Steps:      normalizedSteps(a.Exec.Steps),
 			Shell:      strings.TrimSpace(a.Exec.Shell),
 			Argv:       slices.Clone(a.Exec.Argv),
 			URL:        strings.TrimSpace(a.Exec.URL),
@@ -272,6 +322,17 @@ func (a CustomAction) normalized(source string) CustomAction {
 		Builtin:  a.Builtin,
 		Source:   source,
 	}
+}
+
+func normalizedSteps(steps []CustomStepSpec) []CustomStepSpec {
+	if len(steps) == 0 {
+		return nil
+	}
+	out := make([]CustomStepSpec, len(steps))
+	for i, step := range steps {
+		out[i] = CustomStepSpec{Verb: strings.TrimSpace(step.Verb), Args: maps.Clone(step.Args)}
+	}
+	return out
 }
 
 // BuiltinCustomActions returns the declarative default custom action recipes.
@@ -521,4 +582,62 @@ func ExpandArgs(args map[string]any, vars map[string]string) map[string]any {
 		}
 	}
 	return out
+}
+
+// Template variables naming the record the previous step created.
+const (
+	PrevRefVar  = "prev.ref"
+	PrevIDVar   = "prev.id"
+	PrevKindVar = "prev.kind"
+)
+
+// PrevStepVars returns vars with the previous step's record laid over it as
+// prev.ref ("kind:id"), prev.id and prev.kind, as a new map.
+func PrevStepVars(vars map[string]string, prev core.Ref) map[string]string {
+	out := make(map[string]string, len(vars)+3)
+	maps.Copy(out, vars)
+	out[PrevKindVar] = prev.Kind
+	out[PrevIDVar] = prev.ID
+	out[PrevRefVar] = ""
+	if prev.Kind != "" && prev.ID != "" {
+		out[PrevRefVar] = prev.Kind + ":" + prev.ID
+	}
+	return out
+}
+
+// InterpolateStepArgs expands every string inside a step's args, nested maps
+// and lists included, with ExpandTemplate over vars (which carry
+// {{prev.ref}}, {{prev.id}} and {{prev.kind}} after PrevStepVars). It never
+// mutates args.
+func InterpolateStepArgs(args map[string]any, vars map[string]string) map[string]any {
+	if len(args) == 0 {
+		return nil
+	}
+	out := make(map[string]any, len(args))
+	for k, v := range args {
+		out[k] = interpolateStepValue(v, vars)
+	}
+	return out
+}
+
+func interpolateStepValue(v any, vars map[string]string) any {
+	switch x := v.(type) {
+	case string:
+		return ExpandTemplate(x, vars)
+	case map[string]any:
+		if len(x) == 0 {
+			return x
+		}
+		return InterpolateStepArgs(x, vars)
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = interpolateStepValue(item, vars)
+		}
+		return out
+	case []string:
+		return ExpandArgv(x, vars)
+	default:
+		return v
+	}
 }

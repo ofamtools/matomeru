@@ -484,6 +484,7 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 					return recordCreateParsed(store, pos[0], p, c.Stdout)
 				},
 			},
+			mtmRecordDeriveCommand(g),
 			{
 				Name:    "undo",
 				Summary: "undo the last CLI change",
