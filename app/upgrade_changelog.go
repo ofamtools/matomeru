@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-var changelogTagRe = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)`)
-var changelogExactTagRe = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+var changelogTagRe = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)`)
+var changelogExactTagRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)
 
 type changelogVersion [3]int
 
@@ -39,10 +39,10 @@ func (a changelogVersion) after(b changelogVersion) bool {
 // installed build is not a tagged release. Equal versions give "".
 func changelogBetween(raw, running, installed string) string {
 	running, installed = strings.TrimSpace(running), strings.TrimSpace(installed)
-	if running == installed {
+	if strings.TrimPrefix(running, "v") == strings.TrimPrefix(installed, "v") {
 		return ""
 	}
-	runV, _ := parseChangelogVersion(running)
+	runV, runOK := parseChangelogVersion(running)
 	instV, instOK := parseChangelogVersion(installed)
 	tagged := changelogExactTagRe.MatchString(installed)
 
@@ -54,7 +54,12 @@ func changelogBetween(raw, running, installed string) string {
 			if strings.EqualFold(title, "Unreleased") {
 				keep = !tagged
 			} else if v, ok := parseChangelogVersion(title); ok {
-				keep = v.after(runV) && (!instOK || !v.after(instV))
+				if runOK {
+					keep = v.after(runV) && (!instOK || !v.after(instV))
+				} else {
+					// Running version unknown: only the installed version's section.
+					keep = instOK && v == instV
+				}
 			} else {
 				keep = false
 			}
