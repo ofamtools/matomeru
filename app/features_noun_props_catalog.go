@@ -327,11 +327,4 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("path", "path", "File the asset lives in"),
 		nprop("description", "string", "When the asset is used"),
 	},
-	"history.entry": {
-		nprop("cause", "enum", "user action, background job or schedule"),
-		nprop("group", "string", "Action, job or schedule the entry is grouped under"),
-		nprop("summary", "string", "What happened"),
-		nprop("at", "time", "When it happened"),
-		nprop("expiresAt", "time", "When the entry is dropped"),
-	},
 }

@@ -262,6 +262,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.bind.bindings = a.baseBindings()
 	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
 	a.registerHarnessSource()
+	a.registerChangeSource()
 	a.mountBuiltinCatalogs()
 
 	if dir := opts.ConfigDir; dir != "" {
@@ -656,6 +657,7 @@ func (a *App) register() {
 	a.handle(CmdUndo, a.undo(false))
 	a.handle(CmdRedo, a.undo(true))
 	a.registerContextualUndoHandlers()
+	a.registerChangeVerbs()
 	a.handle(CmdRunRerun, a.rerun)
 	a.handle(CmdRunCancel, a.runCancel)
 	a.handle(CmdRunNew, a.runNew)

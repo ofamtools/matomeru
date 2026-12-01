@@ -149,35 +149,18 @@ func actorText(a core.Actor) string {
 // written even when every change was kept, so the target counts as taken
 // back and its conflicts stay visible.
 func (s *Store) revertKeepingLater(action string, target *ChangeSet, actor core.Actor) (UndoResult, error) {
-	later, err := s.ChangeSetsSince(target.Number)
+	fp, err := s.laterFootprintOf(action, target)
 	if err != nil {
 		return UndoResult{}, err
-	}
-	slices.Reverse(later) // newest first
-	undone, redone := UndoStateOf(later)
-	switch {
-	case action == "undo" && undone[target.Number] > 0:
-		return UndoResult{}, fmt.Errorf("%w: change set #%d is already undone", ErrNotFound, target.Number)
-	case action == "redo" && redone[target.Number]:
-		return UndoResult{}, fmt.Errorf("%w: undo #%d was already redone", ErrNotFound, target.Number)
-	}
-	fp := newLaterFootprint()
-	for i := len(later) - 1; i >= 0; i-- { // oldest first: the newest writer wins
-		cs := &later[i]
-		if cs.Action == "undo" || cs.Action == "redo" || undone[cs.Number] > 0 {
-			continue
-		}
-		fp.add(cs)
 	}
 	var apply []FieldChange
 	var kept []Conflict
 	for _, inv := range invert(target.Changes) {
-		by := fp.touchedBy(inv)
-		if by == nil {
-			apply = append(apply, inv)
+		if by := fp.touchedBy(inv); by != nil {
+			kept = append(kept, s.keptConflict(inv, by))
 			continue
 		}
-		kept = append(kept, s.keptConflict(inv, by))
+		apply = append(apply, inv)
 	}
 	summary := fmt.Sprintf("%s #%d: %s", action, target.Number, target.Summary)
 	cs, err := s.write(actor, action, summary, target.Number, true, func(t *txn) error {
@@ -192,6 +175,33 @@ func (s *Store) revertKeepingLater(action string, target *ChangeSet, actor core.
 		return nil
 	})
 	return UndoResult{ChangeSet: cs, Kept: kept}, err
+}
+
+// laterFootprintOf reads every change set newer than target and returns
+// what the active ones touched. It reports ErrNotFound when target is
+// already undone (an undo) or already redone (a redo).
+func (s *Store) laterFootprintOf(action string, target *ChangeSet) (*laterFootprint, error) {
+	later, err := s.ChangeSetsSince(target.Number)
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(later) // newest first
+	undone, redone := UndoStateOf(later)
+	switch {
+	case action == "undo" && undone[target.Number] > 0:
+		return nil, fmt.Errorf("%w: change set #%d is already undone", ErrNotFound, target.Number)
+	case action == "redo" && redone[target.Number]:
+		return nil, fmt.Errorf("%w: undo #%d was already redone", ErrNotFound, target.Number)
+	}
+	fp := newLaterFootprint()
+	for i := len(later) - 1; i >= 0; i-- { // oldest first: the newest writer wins
+		cs := &later[i]
+		if cs.Action == "undo" || cs.Action == "redo" || undone[cs.Number] > 0 {
+			continue
+		}
+		fp.add(cs)
+	}
+	return fp, nil
 }
 
 // keptConflict describes a change left alone because by made it later.
@@ -243,7 +253,7 @@ type laterFootprint struct {
 	fields map[fieldFootprint]*ChangeSet
 	rels   map[relationFootprint]*ChangeSet
 	whole  map[core.Ref]*ChangeSet // created or deleted later
-	any    map[core.Ref]*ChangeSet // any change to the record, or a relation of it
+	any    map[core.Ref]*ChangeSet // any value change to the record
 }
 
 type fieldFootprint struct {
@@ -267,8 +277,7 @@ func (f *laterFootprint) add(cs *ChangeSet) {
 			continue
 		}
 		if rf, ok := changeRelationFootprint(ch); ok {
-			f.rels[rf] = cs
-			f.any[rf.from], f.any[rf.to] = cs, cs
+			f.rels[rf] = cs // a later relation does not keep its record: a delete takes it along, as before
 			continue
 		}
 		switch ch.Op {

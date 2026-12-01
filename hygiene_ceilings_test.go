@@ -470,6 +470,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/bindings_keyboard.go":      1,
 	"app/capture.go":                4,
 	"app/capture_page.go":           7,
+	"app/change_verbs.go":           8,
 	"app/chips.go":                  2,
 	"app/clipboard_attach.go":       1,
 	"app/clipboard_exchange.go":     2,

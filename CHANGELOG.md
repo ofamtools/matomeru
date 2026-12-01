@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Selective undo: undo one change and keep the later ones. Setting `undo.onLater` (`keep` default, `overwrite`, `refuse`): with `keep`, a field (relation, record) a later change wrote again keeps its later value and is recorded on the undo as a `kept` conflict, shown on the status line and in a toast; the rest is taken back. A redo re-applies only what the undo took back. `u` and `ctrl+r` follow the setting, so `u` no longer refuses by default (`refuse` restores the old "cannot undo on this page").
+- `change` is a noun (planned as `history.entry`): every change set, read-only, from the `change` record source (`g n` → Changes; state active, undone, partly undone, redone). Verbs `change.pick`, `change.list`, `change.show`, `change.open`, `change.undo`, `change.undo_to`, `change.redo`, `change.yank` (`number`, `onLater` params).
+- Undo picker `g -`: every change set, this page's own first; `enter` undoes the change alone, `T` undoes back to it, `r` redoes, `o` shows. Setting `undo.pickerStaysOpen` (default on) keeps it open for several undos in a row.
+- CLI `mtm undo --change N [--to] [--on-later keep|overwrite|refuse]`, `mtm redo --change N`, `mtm change list|show N`. MCP `data.undo {changeSet, to, onLater}` and `data.redo {changeSet, onLater}`.
+
 ## v1.64.0
 
 - ochazuke v1.27.0. Key aliases: the default keymap ends with `config.DefaultAliases()`: `ctrl+[` = esc, the arrows = h/j/k/l, `ctrl+h` = backspace, `ctrl+i` = tab, `ctrl+m` = enter. An alias row is `{"keys":["K"],"as":"T"}` (optional `widget`) in `bindings.json`; an explicit row for K wins; an `unbind` row on the alias key removes the alias. `mtm binding list` shows alias rows as `= T`, `mtm inspect actions` lists alias keys on the actions their target reaches, and the binding noun has the fields `as` and `widget`. The 53 arrow rows that an alias now resolves identically (same mode, scope, when, command and args as their h/j/k/l row) are dropped; arrow rows that differ (text inputs, history, path picker, search) stay.

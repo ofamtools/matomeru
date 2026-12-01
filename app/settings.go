@@ -287,6 +287,8 @@ const (
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
 	SetContextualUndo                  = "ui.contextualUndo"
+	SetUndoOnLater                     = "undo.onLater"
+	SetUndoPickerStaysOpen             = "undo.pickerStaysOpen"
 	SetScopeModeChrome                 = "ui.scopeModeChrome"
 	SetScopeModeDefault                = "ui.scopeModeDefault"
 	HintsActionCopy                    = "copy"
@@ -511,6 +513,8 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetFinalViewDimAncestors, true, "dim non-matching ancestor rows kept as hierarchy scaffolding in hide-final and only-final views"),
 		flag(SetOpenShowInTab, true, "open full-page Show views in a new closable top-chrome tab (q closes back to previous page; off reuses 2 Work)"),
 		flag(SetContextualUndo, true, "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"),
+		enum(SetUndoOnLater, data.UndoOnLaterKeep, "what undo (u, the g - picker, mtm undo --change, data.undo) does with a field a later change also wrote: keep the later value and report it, overwrite it, or refuse the undo", data.UndoOnLaterValues()...),
+		flag(SetUndoPickerStaysOpen, true, "keep the undo picker (g -) open after an undo or redo so several changes can be taken back in a row (off: close it after one)"),
 		flag(SetScopeModeChrome, true, "show active scope mode and pinned project indicator chip in the top chrome bar"),
 		enum(SetScopeModeDefault, data.ScopeModeGlobal, "default scope mode on startup when no explicit scope mode is saved (global, today, or project)", data.ScopeModes...),
 		queueAgentChipSetting(),

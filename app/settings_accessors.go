@@ -348,3 +348,19 @@ func (a *App) contextualUndoEnabled() bool {
 	}
 	return a.cfg.Settings.Bool(SetContextualUndo, true)
 }
+
+// undoOnLater is the undo.onLater rule: keep, overwrite or refuse.
+func (a *App) undoOnLater() string {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return data.UndoOnLaterKeep
+	}
+	return a.cfg.Settings.String(SetUndoOnLater, data.UndoOnLaterKeep)
+}
+
+// undoPickerStaysOpen reports whether the undo picker stays open after an action.
+func (a *App) undoPickerStaysOpen() bool {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return true
+	}
+	return a.cfg.Settings.Bool(SetUndoPickerStaysOpen, true)
+}

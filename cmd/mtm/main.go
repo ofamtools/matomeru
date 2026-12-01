@@ -78,6 +78,8 @@ mtm extension install [<name>|--all]     install OFAM tools via go install
 mtm extension run <name> [args...]       run an extension command as a recorded run
 mtm format-test [--asterisk]             print a compact report from Go test JSON on stdin
 mtm undo | redo                          undo or redo the last CLI change
+mtm undo --change N [--to] [--on-later keep|overwrite|refuse]   undo one change set (or back to it)
+mtm change list | show N                 change sets, newest first
 mtm record list KIND [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred]
 mtm record get KIND ID
 mtm record create KIND --title "..." [--field k=v ...]
@@ -624,60 +626,6 @@ func mtmMigrateCommand(g globalOpts) oden.Command {
 				return err
 			}
 			return runMigrate(c.Context, g, p, c.Stdout)
-		},
-	}
-}
-
-func mtmUndoCommand(g globalOpts) oden.Command {
-	return oden.Command{
-		Name:     "undo",
-		Summary:  "undo the last CLI change",
-		Category: "Records",
-		Handle: func(c *oden.Ctx) error {
-			p, err := c.Parse(nil)
-			if err != nil {
-				return err
-			}
-			if len(p.Positional()) != 0 {
-				return errors.New("usage: mtm undo")
-			}
-			store, err := openStoreWithSeed(g)
-			if err != nil {
-				return err
-			}
-			defer store.Close()
-			cs, err := store.UndoLast(cliActor)
-			if err != nil {
-				return err
-			}
-			return printJSON(c.Stdout, cs)
-		},
-	}
-}
-
-func mtmRedoCommand(g globalOpts) oden.Command {
-	return oden.Command{
-		Name:     "redo",
-		Summary:  "redo the last undone CLI change",
-		Category: "Records",
-		Handle: func(c *oden.Ctx) error {
-			p, err := c.Parse(nil)
-			if err != nil {
-				return err
-			}
-			if len(p.Positional()) != 0 {
-				return errors.New("usage: mtm redo")
-			}
-			store, err := openStoreWithSeed(g)
-			if err != nil {
-				return err
-			}
-			defer store.Close()
-			cs, err := store.RedoLast(cliActor)
-			if err != nil {
-				return err
-			}
-			return printJSON(c.Stdout, cs)
 		},
 	}
 }

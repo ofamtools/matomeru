@@ -89,6 +89,7 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 		mtmBackupCommand(g),
 		mtmMigrateCommand(g),
 		mtmUndoCommand(g),
+		mtmChangeCommand(g),
 		mtmRedoCommand(g),
 		mtmTestFormatCommand(),
 	)
