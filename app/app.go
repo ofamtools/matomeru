@@ -557,8 +557,9 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		a.syncEscapeGuardModal(prevModal)
 		unreadNavTarget, hasUnreadNav := a.unreadNavTargetAt(s)
 		out, intercepted := a.interceptMissingRequiredArgs(s, c)
+		var logEntry *data.ActionLogEntry
 		if !intercepted {
-			out = a.executeAction(s, c, fn)
+			out, logEntry = a.executeAction(s, c, fn, actionDispatch{mode: prevMode, modal: prevModal})
 		}
 		focusChanged := a.focusTick(out.State, c)
 		acked := false
@@ -573,6 +574,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		skipGen := a.viewMemo.skipNextGen && !acked && !focusChanged && a.status == prevStatus
 		a.viewMemo.skipPostHandle = false
 		a.viewMemo.skipNextGen = false
+		logID := a.recordActionLog(logEntry, beforeRev)
 		if skipPost {
 			return out
 		}
@@ -583,6 +585,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		}
 		out.State = a.settle(out.State)
 		a.recordCommandUndoOrigins(beforeRev, out.State)
+		a.amendActionLogContext(logID, logEntry)
 		a.syncPath(out.State)
 		if len(a.effects) > 0 {
 			out.Effects = append(out.Effects, a.effects...)

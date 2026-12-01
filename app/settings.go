@@ -235,6 +235,7 @@ const (
 	DetachFocusRail                    = "rail"
 	DetachFocusStay                    = "stay"
 	SetActionLogEnabled                = "ui.actionLogEnabled"
+	SetActionLogDispatchFields         = "actionLog.dispatchFields"
 	SetProjectPortalOnP                = "project.portalOnP"
 	SetPagedNoteComposer               = "ui.pagedNoteComposer"
 	SetLivePointerChips                = "ui.livePointerChips"
@@ -459,6 +460,7 @@ func SettingSpecs() []core.ParamSpec {
 		enum(SetColorByRecency, views.RecencyCell, "color records by recency bucket (today/this week/last week/older): cell, row, or off", views.RecencyCell, views.RecencyRow, views.RecencyOff),
 		flag(SetStickyTreeBreadcrumbs, true, "pin scrolled-off ancestor breadcrumb lines at the top of deep tree views"),
 		flag(SetActionLogEnabled, true, "record executed actions, target, and context in the generic action log"),
+		flag(SetActionLogDispatchFields, true, "action log entries also keep the mode, modal, arguments, count, targets, actor, change sets and context chain the dispatch already held (off: key, verb, page, target and outcome only)"),
 		flag(SetFeaturesItemization, true, "show itemized schema props and page views and enable suggestions for them in Features"),
 		flag(SetFeaturesCaptureDocked, false, "restore the legacy docked bottom Quick Capture outline on the Features page instead of the inline Raw Captured Thoughts note box"),
 		flag(SetProjectPortalOnP, true, "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"),
