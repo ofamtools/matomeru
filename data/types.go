@@ -253,6 +253,7 @@ const (
 	ConflictUndo     = "undo"     // an undo or redo found a value changed since
 	ConflictMissing  = "missing"  // an undo or redo found its target gone, or already there
 	ConflictUnique   = "unique"   // a write repeated a value of one of the schema's UniqueFields
+	ConflictKept     = "kept"     // an undo or redo left a value a later change set wrote
 )
 
 // Conflict records that a write went ahead over something its caller had not

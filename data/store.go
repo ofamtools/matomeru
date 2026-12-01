@@ -1299,6 +1299,15 @@ func (s *Store) undoState() ([]ChangeSet, map[int64]int, map[int64]bool, error) 
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	undone, redone := UndoStateOf(history)
+	return history, undone, redone, nil
+}
+
+// UndoStateOf derives, from change sets listed newest first, how many undos
+// of each change set have not been redone and which undos were redone. The
+// state of a change set is complete when the list holds every change set
+// newer than it.
+func UndoStateOf(history []ChangeSet) (map[int64]int, map[int64]bool) {
 	undoTarget := map[int64]int64{} // undo change set -> the change set it undid
 	for _, cs := range history {
 		if cs.Action == "undo" {
@@ -1318,7 +1327,7 @@ func (s *Store) undoState() ([]ChangeSet, map[int64]int, map[int64]bool, error) 
 			}
 		}
 	}
-	return history, undone, redone, nil
+	return undone, redone
 }
 
 func sameActor(a, b core.Actor) bool { return a.Kind == b.Kind && a.ID == b.ID }
