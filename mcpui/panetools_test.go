@@ -137,7 +137,7 @@ func TestPaneSpawnSnapshotSendStatusCloseAndDataRelate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pane.close: %v", err)
 	}
-	if cl := closeOut.(PaneCloseResult); !cl.Closed || cl.Pane == nil || cl.Pane.Text("runStatus") != "exited" {
+	if cl := closeOut.(PaneCloseResult); !cl.Closed || cl.Pane == nil || cl.Pane.Text("runStatus") != "dead" {
 		t.Fatalf("unexpected pane.close: %+v", cl)
 	}
 

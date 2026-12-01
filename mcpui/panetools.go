@@ -704,7 +704,7 @@ func (p *PaneTools) Status(ctx context.Context, args PaneStatusArgs) (PaneStatus
 	return res, nil
 }
 
-// Close terminates a live PTY pane and marks its record exited.
+// Close terminates a live PTY pane and marks its record dead.
 func (p *PaneTools) Close(ctx context.Context, actor core.Actor, args PaneCloseArgs) (PaneCloseResult, error) {
 	id := strings.TrimSpace(args.Pane)
 	if id == "" {
