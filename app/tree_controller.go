@@ -54,7 +54,7 @@ type treeController struct {
 	expandedThreads    map[string]bool
 	threadsRev         int64
 	threadsCache       map[string][]data.Record
-	nodeCache          map[string]cachedRecordTree
+	nodeCache          map[string]cachedRecordTree // by kind|showArchived
 	syncCache          map[*tree.Model]treeSyncEntry
 	syncBuilds         uint64
 	outlineViews       map[string]string
@@ -296,30 +296,51 @@ func (a *App) taskNoteThreads() (map[string][]data.Record, error) {
 }
 
 func (a *App) recordTreeNodes(kind string) ([]data.TreeNode, error) {
+	return a.recordTreeNodesFor(kind, a.nav.showArchived)
+}
+
+// treeShowArchived reports whether the tree treeID lists archived records:
+// the archive status its table's query asks for (an index:<kind> page lists
+// active records only, archived:<kind> archived ones), else the global
+// archived toggle (A), which 2 Work and the other trees follow.
+func (a *App) treeShowArchived(treeID string) bool {
+	switch a.tableArchiveStatus(treeID) {
+	case data.ArchiveActive:
+		return false
+	case data.ArchiveArchived:
+		return true
+	}
+	return a.nav.showArchived
+}
+
+// recordTreeNodesFor is the record tree of kind, with or without its
+// archived records.
+func (a *App) recordTreeNodesFor(kind string, showArchived bool) ([]data.TreeNode, error) {
 	if a.isExternalKind(kind) {
 		recs, _ := a.externalRecords(kind)
 		parentField, orderField := "", ""
 		if h := a.schema(kind).EffectiveHierarchy(); h != nil {
 			parentField, orderField = h.ParentField, h.OrderField
 		}
-		return data.BuildTree(recs, parentField, orderField, a.nav.showArchived), nil
+		return data.BuildTree(recs, parentField, orderField, showArchived), nil
 	}
 	if a.Store == nil {
 		return nil, nil
 	}
 	rev := a.storeRev()
 	animKey := a.archiveAnimCacheKey()
+	cacheKey := fmt.Sprintf("%s|%t", kind, showArchived)
 	if a.trees != nil {
-		if c, ok := a.trees.nodeCache[kind]; ok && c.rev == rev && c.showArchived == a.nav.showArchived && c.animKey == animKey {
+		if c, ok := a.trees.nodeCache[cacheKey]; ok && c.rev == rev && c.showArchived == showArchived && c.animKey == animKey {
 			return c.nodes, nil
 		}
 	}
-	nodes, err := a.recordTreeNodesWithAnimating(kind)
+	nodes, err := a.recordTreeNodesWithAnimating(kind, showArchived)
 	if err == nil && a.trees != nil {
 		if a.trees.nodeCache == nil {
 			a.trees.nodeCache = map[string]cachedRecordTree{}
 		}
-		a.trees.nodeCache[kind] = cachedRecordTree{rev: rev, showArchived: a.nav.showArchived, animKey: animKey, nodes: nodes}
+		a.trees.nodeCache[cacheKey] = cachedRecordTree{rev: rev, showArchived: showArchived, animKey: animKey, nodes: nodes}
 	}
 	return nodes, err
 }
@@ -504,7 +525,7 @@ func (a *App) treeSyncKey(rev int64, kind, treeID string, cs *cleanSlateState) s
 		csFP = "1:" + cleanSlateSyncKey(cs)
 	}
 	csFP += a.focusOutlineKey(kind) + a.outlineViewSyncSuffix(treeID)
-	return fmt.Sprintf("%d|%s|%s|%v|%s|%s|%s|%v:%v:%v:%v:%v:%v:%s", rev, kind, treeID, a.nav.showArchived, a.archiveAnimCacheKey(), expFP, csFP, st.RowSemanticStyling, st.StatusIcons, gap, guides, wrap, a.outlineStartCollapsed(), a.outlineMarkdownMode())
+	return fmt.Sprintf("%d|%s|%s|%v|%s|%s|%s|%v:%v:%v:%v:%v:%v:%s", rev, kind, treeID, a.treeShowArchived(treeID), a.archiveAnimCacheKey(), expFP, csFP, st.RowSemanticStyling, st.StatusIcons, gap, guides, wrap, a.outlineStartCollapsed(), a.outlineMarkdownMode())
 }
 
 func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, []data.TreeNode) {
@@ -532,7 +553,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 			return schema, entry.nodes
 		}
 	}
-	allNodes, err := a.recordTreeNodes(kind)
+	allNodes, err := a.recordTreeNodesFor(kind, a.treeShowArchived(treeID))
 	if err != nil {
 		a.fail(kind, err)
 	}

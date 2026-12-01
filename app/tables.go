@@ -179,7 +179,7 @@ func (a *App) tableCandidatesFor(kind, archiveStatus string) []data.Record {
 	}
 	items := res.Items
 	if withArchived {
-		items = a.activeRecords(kind, items)
+		items = a.activeRecordsFor(kind, items, showArchived)
 	}
 	return archivedOnly(a.filterExtensionItems(kind, items), archiveStatus)
 }

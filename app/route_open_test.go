@@ -305,6 +305,67 @@ func TestNounIndexTreeView(t *testing.T) {
 	}
 }
 
+// An index page's tree lists what its table lists: index:lane is active
+// only even with the global archived toggle (A) on, so g t neither adds nor
+// drops archived rows; 2 Work's tree keeps following A.
+func TestNounIndexTreeFollowsPageArchiveStatus(t *testing.T) {
+	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false})
+	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
+	gone := mkRec(t, a, data.KindLane, map[string]any{"title": "Archived child lane", "parentLane": parent.Ref()})
+	if _, _, err := a.Store.Archive(gone.Ref(), User); err != nil {
+		t.Fatal(err)
+	}
+	a.nav.showArchived = true
+	id := openIndexPage(t, a, d, data.KindLane)
+	if a.treeShowArchived(id) || !a.treeShowArchived(workTable) {
+		t.Fatalf("treeShowArchived: index %v, work %v (A on)", a.treeShowArchived(id), a.treeShowArchived(workTable))
+	}
+	frame := d.Frame()
+	if !strings.Contains(frame, "Parent lane") || strings.Contains(frame, "Archived child lane") {
+		t.Fatalf("index:lane tree with A on shows archived records or not the active one:\n%s", frame)
+	}
+	for _, row := range a.nav.tables[id].Rows {
+		if data.Text(row.Cells["title"]) == "Archived child lane" {
+			t.Fatal("index:lane table lists the archived lane")
+		}
+	}
+	if panel := a.indexTreeView(id, data.KindLane, id+".tree"); slices.ContainsFunc(panel.Badges, func(b ui.Badge) bool { return b.Text == "archived" }) {
+		t.Fatalf("index:lane tree carries the archived badge: %+v", panel.Badges)
+	}
+}
+
+// route.open with a noun kind and no ref opens that noun's index page, as
+// pick=kinds with a kind does; g n counts follow the page, not A.
+func TestRouteOpenKindAndNounCounts(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	sendRouteOpen(d, map[string]any{"kind": data.KindTask})
+	if a.Space() != "index:task" {
+		t.Fatalf("route.open {kind: task}: on %q, status %q", a.Space(), a.Status())
+	}
+	sendRouteOpen(d, map[string]any{"kind": data.KindLane, "view": routes.ArchivedName})
+	if a.Space() != "archived:lane" {
+		t.Fatalf("route.open {kind: lane, view: archived}: on %q", a.Space())
+	}
+
+	routeTestRecord(t, a, data.KindLane, false)
+	routeTestRecord(t, a, data.KindLane, true)
+	total := func(archived bool) int {
+		res, err := a.Store.Query(data.Query{Kind: data.KindLane, IncludeArchived: archived, Limit: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Total
+	}
+	active, all := total(false), total(true)
+	a.nav.showArchived = true
+	if got := a.nounCount(data.KindLane, routeSchemeIndex); got != active {
+		t.Fatalf("index count with A on = %d, want the %d active lanes", got, active)
+	}
+	if got := a.nounCount(data.KindLane, routes.ArchivedName); got != all-active {
+		t.Fatalf("archived count = %d, want %d", got, all-active)
+	}
+}
+
 // g ' picks a noun and opens its Archived page.
 func TestArchivedKindsPickerKey(t *testing.T) {
 	a, d := newRouteApp(t, nil)

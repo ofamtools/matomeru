@@ -126,7 +126,7 @@ func (a *App) indexTreeView(id, kind, panelID string) ui.ViewNode {
 	if csActive {
 		extra = append(extra, ui.Badge{Text: "clean slate", Tone: "accent"})
 	}
-	if a.nav.showArchived {
+	if a.treeShowArchived(id) {
 		extra = append(extra, ui.Badge{Text: "archived", Tone: "muted"})
 	}
 	panel := views.TreeViewWith(schema, tm, panelID, id, views.ScopeIndex, a.stickyTreeBreadcrumbsEnabled(), extra...)

@@ -156,7 +156,7 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 		c.Args = routes.AliasArgs(alias, facts, c.Args)
 	}
 	pick := c.Arg("pick")
-	if pick == routePickKinds {
+	if pick == routePickKinds || namesKindOnly(c) {
 		return a.nounsPick(s, c)
 	}
 	if r, ok := a.appRoute(c); ok {
@@ -175,6 +175,13 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 		return core.Next(a.routePick(s, ref))
 	}
 	return core.Next(a.jumpRoute(s, ref, c.Arg("route")))
+}
+
+// namesKindOnly reports a route.open that names a noun "kind" and no
+// record ref: it opens that noun's page as pick=kinds with a kind does.
+func namesKindOnly(c core.Command) bool {
+	_, hasRef := c.Args["ref"]
+	return !hasRef && strings.TrimSpace(c.Arg("kind")) != ""
 }
 
 // appRoute is the app route (a page that needs no record) the command names

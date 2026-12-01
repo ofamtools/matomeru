@@ -16,7 +16,7 @@ var nounNamedTextParams = map[string]string{
 	"record.tag.tag":        "tag names, several separated by commas, created when new: not one tag record",
 	"record.untag.tag":      "tag names, several separated by commas: not one tag record",
 	"record.tag.toggle.tag": "tag names, several separated by commas, created when new: not one tag record",
-	"route.open.route":      "a route name or path (index, show, app.settings), not a route record",
+	"route.open.route":      "a route name or path (index, show, app.settings), not a route record; a tracked shrink target: the row goes once route gets a recordSource (c5bf1c5e) and the param becomes a ref",
 }
 
 // TestNounParamsAreRefs: a command param named after a registered noun kind,
