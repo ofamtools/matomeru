@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -99,16 +100,29 @@ func TestRefPickerFromHereAndEveryNoun(t *testing.T) {
 	if here := a.fromHereRefs(nil); len(here) != 0 {
 		t.Fatalf("fromHere off: still offers %v", here)
 	}
+	a.cfg.userSettings[SetRefPickerFromHere] = true
+	a.reloadSettings()
+	for !a.modals.Empty() {
+		a.popModal(a.State(), modal.CloseCancel)
+	}
+	if here := a.fromHereRefs(nil); len(here) != 0 {
+		t.Fatalf("with every overlay closed the left-over origin still offers %v", here)
+	}
 
 	if _, recs := a.queryRefPickerRecords([]string{data.KindTask}, `id == "`+focused.ID+`"`); len(recs) != 1 || recs[0].Ref() != focused {
 		t.Fatalf("sourceQuery kept %d records, want only %v", len(recs), focused)
 	}
 
-	a.ext.extCatalogs["w.item"] = "o-widget"
-	if a.ext.readCache == nil {
-		a.ext.readCache = data.NewReadCache()
-	}
+	a.RegisterRecordSource("o-widget", RecordSourceFuncs{
+		List: func(context.Context, string) ([]data.Record, error) { return nil, nil },
+		Rev:  func(string) int64 { return 1 },
+	})
+	a.bindKindSource("w.item", "o-widget")
 	a.ext.readCache.Put("w.item", []data.Record{{Kind: "w.item", ID: "w1", Fields: map[string]any{"name": "alpha"}}}, 1)
+	if a.ext.sourceRevs == nil {
+		a.ext.sourceRevs = map[string]int64{}
+	}
+	a.ext.sourceRevs["w.item"] = 1
 	if _, recs := a.queryRefPickerRecords([]string{"w.item"}, ""); len(recs) != 1 || recs[0].ID != "w1" {
 		t.Fatalf("extension noun records = %v, want [w1]", recs)
 	}

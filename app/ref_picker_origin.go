@@ -20,7 +20,9 @@ var fromHereBadge = ui.Badge{Text: "from here", Tone: "accent"}
 // selection, then the focused record's own ref fields (a task's pane, a
 // context item's task).
 func (a *App) fromHereRefs(kinds []string) []core.Ref {
-	if a.modalOrigin == nil || !a.refPickerFromHereEnabled() {
+	// The origin belongs to the overlays open now; with none open it is left
+	// over from an earlier one and says nothing about where the owner is.
+	if a.modalOrigin == nil || a.modals == nil || a.modals.Empty() || !a.refPickerFromHereEnabled() {
 		return nil
 	}
 	s := *a.modalOrigin

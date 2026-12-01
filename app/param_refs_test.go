@@ -10,7 +10,9 @@ import (
 // nounNamedTextParams are params whose name collides with a noun but whose
 // value is free text, not a record. Rows here only shrink.
 var nounNamedTextParams = map[string]string{
-	"code.open.note": "a free-text note on the source highlight, not a note record",
+	"code.open.note":       "a free-text note on the source highlight, not a note record",
+	"web.open.page":        "a page route or slug (built-in pages included), not a ui.page record",
+	"schema.prop.add.noun": "a noun kind typed into schemas.json, which may not be registered yet",
 }
 
 // TestNounParamsAreRefs: a command param named after a registered noun kind,
@@ -29,10 +31,12 @@ func TestNounParamsAreRefs(t *testing.T) {
 			}
 		}
 	}
-	for _, sp := range a.bind.specs {
+	for _, sp := range CommandSpecs() {
 		for _, p := range sp.Params {
 			kinds := want[p.Name]
-			if kinds == nil || nounNamedTextParams[sp.ID+"."+p.Name] != "" {
+			// A param with a closed set of words (fold's action, scope.set's
+			// mode) names an option, not a record.
+			if kinds == nil || len(p.Enum) > 0 || nounNamedTextParams[sp.ID+"."+p.Name] != "" {
 				continue
 			}
 			if p.Type != core.ParamRef {

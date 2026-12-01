@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"strings"
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
@@ -11,6 +10,10 @@ import (
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 )
+
+// harnessKind is the harness noun (data/nouns/harness.json), the kind
+// pane.rotate's harness argument refers to.
+const harnessKind = "harness"
 
 // Pane lifecycle from the palette: the deprecated state, the rolling handoff
 // document and one-shot rotation. The handlers only pick the pane and report;
@@ -24,7 +27,7 @@ const (
 )
 
 func paneRotationCommandSpecs() []core.CommandSpec {
-	pane := core.ParamSpec{Name: "pane", Type: core.ParamString, Description: "optional pane ID (defaults to focused or active pane)"}
+	pane := core.ParamSpec{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional pane (record, ID or title; defaults to focused or active pane)"}
 	meta := map[string]any{"record": true, "kinds": []string{data.KindPane}}
 	return []core.CommandSpec{
 		{ID: CmdPaneDeprecate, Description: "Mark the pane deprecated: still listed and readable, replaced by the pane that continues it", Params: []core.ParamSpec{pane}, Meta: meta},
@@ -34,7 +37,7 @@ func paneRotationCommandSpecs() []core.CommandSpec {
 			ID:          CmdPaneRotate,
 			Description: "Rotate the pane: refresh its handoff, deprecate it and start a fresh pane that continues from the handoff document",
 			Params: []core.ParamSpec{pane,
-				{Name: "harness", Type: core.ParamString, Description: "harness of the new pane (defaults to the old pane's)"}},
+				{Name: "harness", Type: core.ParamRef, RefKinds: []string{harnessKind}, Description: "harness of the new pane (record or ID; defaults to the old pane's)"}},
 			Meta: meta,
 		},
 	}
@@ -149,7 +152,7 @@ func (a *App) paneRotate(s core.State, c core.Command) core.StepResult {
 	tools := a.paneLifecycleTools()
 	args := mcpui.PaneRotateArgs{
 		Pane:      pane.ID,
-		Harness:   strings.TrimSpace(c.Arg("harness")),
+		Harness:   refArgID(c, "harness", harnessKind),
 		NoRefresh: true, // refreshed below, off the UI goroutine
 		NoLaunch:  tools.Runtime == nil,
 	}
