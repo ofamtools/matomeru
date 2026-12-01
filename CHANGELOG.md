@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.70.0
 
 - Routes: every noun has deep links. `route` records come from `defaults/routes/*.json`, a user `routes.json` and extensions, and `mtm route list` lists them. A route names a page template, page params (such as a Portal `section`), a record to focus, a `when` guard over record facts and a `fallback` chain. One verb, `route.open {ref, route, pick, kind, view}`, resolves and opens it and selects the record. CLI: `mtm route open`. MCP: `run route.open`. `mtm://kind/id` links resolve through it.
 - `@` (`record.jump`) opens the focused record at its default route: the `routes.default.<kind>` setting, else the route marked `isDefault`, else its Show page. `g @` (`record.jump.pick`) lists every route for the record's kind, marks the default (`D` sets it) and shows each guard. Choosing a route whose guard fails runs its fallback chain and says why. `ctrl+a @` and `ctrl+a g @` do the same in a live pane.
