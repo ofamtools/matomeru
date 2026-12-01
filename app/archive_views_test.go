@@ -12,6 +12,21 @@ import (
 	"ofam.dev/ochazuke/widgets/table"
 )
 
+func (a *App) recordByTitle(t *testing.T, kind, title string) core.Ref {
+	t.Helper()
+	res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range res.Items {
+		if r.Text("title") == title {
+			return r.Ref()
+		}
+	}
+	t.Fatalf("no %s %q", kind, title)
+	return core.Ref{}
+}
+
 func tableTitles(rows []table.Row) string {
 	var out []string
 	for _, r := range rows {
@@ -131,11 +146,11 @@ func TestArchiveFeedbackNamesRecordAndCursorLandsOnNeighbour(t *testing.T) {
 			for _, title := range []string{"ZZone", "ZZtwo", "ZZthree", "ZZfour", "ZZfive"} {
 				mkRec(t, a, data.KindNote, map[string]any{"title": title})
 			}
-			a.nav.browseKind = data.KindNote
-			d.Keys("2", "j")
-			rows := func() string { d.Frame(); return tableTitles(a.nav.tables[workTable].Filtered()) }
+			id := openIndexPage(t, a, d, data.KindNote)
+			d.Keys("j")
+			rows := func() string { d.Frame(); return tableTitles(a.nav.tables[id].Filtered()) }
 			focused := func() string {
-				row, _ := a.nav.tables[workTable].FocusedRow()
+				row, _ := a.nav.tables[id].FocusedRow()
 				return data.Text(row.Cells["title"])
 			}
 			if rows() != "ZZone,ZZtwo,ZZthree,ZZfour,ZZfive" || focused() != "ZZtwo" {
@@ -157,18 +172,18 @@ func TestArchiveFeedbackNamesRecordAndCursorLandsOnNeighbour(t *testing.T) {
 				t.Fatalf("after archiving: rows %q, focused %q; want the row gone and the cursor on ZZthree", got, focused())
 			}
 
-			d.Send(core.CommandEvent{Command: core.Command{ID: CmdArchivedToggle, Actor: User}})
-			if got := rows(); !strings.Contains(got, "ZZtwo") {
-				t.Fatalf("showArchived on: rows %q, want the archived note back", got)
+			// The archived page lists it, to restore.
+			d.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": "archived:note"}, Actor: User}})
+			d.Frame()
+			if !selectRow(a.nav.tables[a.Focus()], data.RefText(a.recordByTitle(t, data.KindNote, "ZZtwo"))) {
+				t.Fatalf("archived:note does not list ZZtwo (focus %q)", a.Focus())
 			}
-			for i := 0; i < 8 && focused() != "ZZtwo"; i++ {
-				d.Keys("k")
-			}
+			a.viewMemo.gen++
 			d.Keys("a")
 			if got, want := a.Status(), `restored note "ZZtwo" · u undoes`; got != want {
 				t.Fatalf("restore feedback = %q, want %q", got, want)
 			}
-			d.Send(core.CommandEvent{Command: core.Command{ID: CmdArchivedToggle, Actor: User}})
+			openIndexPage(t, a, d, data.KindNote)
 			if got := rows(); got != "ZZone,ZZtwo,ZZthree,ZZfour,ZZfive" {
 				t.Fatalf("after restoring: rows %q, want all five", got)
 			}
@@ -187,13 +202,13 @@ func TestArchiveLaneInWorkTreeFeedbackAndBatchNoun(t *testing.T) {
 	for _, title := range []string{"Lane one", "Lane two", "Lane three", "Lane four"} {
 		lanes = append(lanes, mkRec(t, a, data.KindLane, map[string]any{"title": title, "laneStatus": "running", "task": f.parentTask.Ref()}))
 	}
-	a.nav.browseKind = data.KindLane
-	d.Keys("2", "j", "d")
+	id := openIndexPage(t, a, d, data.KindLane)
+	d.Keys("j", "d")
 	if got, want := a.Status(), `archived lane "Lane two" · u undoes`; got != want {
 		t.Fatalf("archive feedback = %q, want %q", got, want)
 	}
 	d.Frame()
-	tm := a.trees.workModel(data.KindLane)
+	tm := a.trees.indexModel(id)
 	if _, still := findTreeNode(tm.Nodes, lanes[1].ID); still {
 		t.Fatal("the archived lane is still in the Work tree")
 	}

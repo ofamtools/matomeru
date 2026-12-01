@@ -83,9 +83,6 @@ func (a *App) editTreeID(meta *treeEditMeta) string {
 	if meta.treeID != "" {
 		return meta.treeID
 	}
-	if meta.isWorkTree {
-		return workTable
-	}
 	return outlineTree
 }
 
@@ -328,7 +325,7 @@ func (a *App) acceptOutlineSuggestion(tm *tree.Model, meta *treeEditMeta, treeID
 	delete(tm.Folded, match.ID)
 	a.saveTreeFolded(kind, treeID, tm)
 	if isWork {
-		a.syncWorkTreeToTable(kind, tm)
+		a.syncIndexTreeToTable(treeID, kind, tm)
 	}
 
 	tm.StartAdd(tree.EditAddChild, a.defaultEditPrefix(schema))

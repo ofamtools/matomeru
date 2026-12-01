@@ -301,11 +301,11 @@ func TestUniversalFilterEverySurface(t *testing.T) {
 
 	// 6. 2 Work tree: stays in tree mode (in-place tree filtering, NO shadow-table filter swap!).
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected 2 Work in tree mode")
 	}
 	assertSurfaceFilter("2 Work tree", "", "Token Rotator", "OAuth Gateway", "Solaris Archive", ModeNormal)
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("2 Work must remain in tree mode during and after in-place filtering")
 	}
 	if tbl := a.nav.tables[workTable]; tbl != nil && tbl.Query != "" {

@@ -78,7 +78,6 @@ func (a *App) registerPinnedAgents() {
 	a.handle(CmdPanePin, a.panePin)
 	a.handle(CmdPaneUnpin, a.paneUnpin)
 	a.handle(CmdPaneTogglePin, a.paneTogglePin)
-	a.handle(CmdPaneJumpPinned, a.paneJumpPinned)
 	a.handle(CmdPaneCyclePinnedNext, a.paneCyclePinned(1))
 	a.handle(CmdPaneCyclePinnedPrev, a.paneCyclePinned(-1))
 	a.handle(CmdPaneSendToPinned, a.paneSendToPinned)
@@ -221,17 +220,6 @@ func (a *App) paneTogglePin(s core.State, c core.Command) core.StepResult {
 	return core.Next(s)
 }
 
-func (a *App) paneJumpPinned(s core.State, _ core.Command) core.StepResult {
-	pane, idx, total := a.activePinnedPane()
-	if pane == nil {
-		a.say("no pinned agent · press p on any pane to pin")
-		return core.Next(s)
-	}
-	next := a.jumpToAgentPane(s, *pane)
-	a.say("★ jumped to %s (%d/%d)", views.Title(a.schema(data.KindPane), *pane), idx+1, total)
-	return core.Next(next)
-}
-
 func (a *App) paneCyclePinned(delta int) func(core.State, core.Command) core.StepResult {
 	return func(s core.State, _ core.Command) core.StepResult {
 		pinned := a.pinnedPanes()
@@ -248,7 +236,7 @@ func (a *App) paneCyclePinned(delta int) func(core.State, core.Command) core.Ste
 		if a.panes != nil {
 			a.panes.activePinnedPaneID = target.ID
 		}
-		next := a.jumpToAgentPane(s, target)
+		next := a.jumpRoute(a.dropModals(s), target.Ref(), "")
 		a.say("★ pinned agent %d/%d: %s", nextIdx+1, len(pinned), views.Title(a.schema(data.KindPane), target))
 		return core.Next(next)
 	}
@@ -274,47 +262,6 @@ func (a *App) paneSendToPinned(s core.State, _ core.Command) core.StepResult {
 		return a.openCaptureCompose(s, core.Command{})
 	}
 	return a.openCaptureCompose(s, core.Command{Args: map[string]any{"pane": pane.ID}})
-}
-
-// jumpToAgentPane navigates from anywhere directly into pane's live view:
-// inside its Project Portal tab when available, otherwise in 1 Panes.
-func (a *App) jumpToAgentPane(s core.State, pane data.Record) core.State {
-	s = a.dropModals(s)
-	a.panes.activePage[pane.ID] = views.ScreenPageID
-	if a.canOpenInProjectPortal(pane) {
-		return a.jumpToPaneInPortal(s, pane)
-	}
-	rail := a.rail()
-	selectRow(rail, data.RefText(pane.Ref()))
-	s = a.openSpace(s, SpacePanes)
-	s = withPage(s, SpacePanes, siteScreen, ModeNormal)
-	return a.enterScreen(s, pane)
-}
-
-func (a *App) canOpenInProjectPortal(pane data.Record) bool {
-	if !a.projectsDynamicTabsEnabled() || !a.projectWorkspaceEnabled() || !a.projectChildPaneViewEnabled() {
-		return false
-	}
-	_, projRef := a.resolvePaneProject(pane)
-	if projRef == nil || projRef.ID == "" {
-		return false
-	}
-	return !a.focusRefuseProject(projRef.ID)
-}
-
-func (a *App) jumpToPaneInPortal(s core.State, pane data.Record) core.State {
-	_, projRef := a.resolvePaneProject(pane)
-	a.ensureProjectTabOpen(projRef.ID)
-	tabID := projectTabID(projRef.ID)
-	pc := a.projectCtrl()
-	if pc.childPaneByProject == nil {
-		pc.childPaneByProject = map[string]string{}
-	}
-	pc.childPaneByProject[projRef.ID] = pane.ID
-	pc.setSection(projRef.ID, "panes")
-	s = a.openSpace(s, tabID)
-	s = withPage(s, tabID, siteScreen, ModeNormal)
-	return a.enterScreen(s, pane)
 }
 
 // --- Chrome & Rail indicators --------------------------------------------------

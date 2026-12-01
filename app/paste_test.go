@@ -217,18 +217,19 @@ func TestPasteLanesTreeCopyAndText(t *testing.T) {
 		"title": "Lane Two", "laneStatus": "running", "task": proj.Ref(),
 	}}, User)
 
-	// Browse to Lanes in 2 Work (defaults to tree view).
+	// Browse to Lanes: their index page (defaults to tree view).
 	d.Keys("2", "g", "n", "/")
 	d.Type("lanes")
 	d.Keys("enter")
-	if a.workKind() != data.KindLane || !a.inWorkTree(a.State()) {
-		t.Fatalf("expected Lanes tree in 2 Work, got kind=%q tree=%v", a.workKind(), a.inWorkTree(a.State()))
+	lanes, kind, _ := a.indexTree(a.State())
+	if kind != data.KindLane {
+		t.Fatalf("expected the Lanes tree on index:lane, got page %q tree kind %q", a.Space(), kind)
 	}
 
 	// Yank Lane One and paste into Lane Two (`g p`).
-	a.trees.workModel(data.KindLane).Reveal(l1.ID)
+	a.trees.indexModel(lanes).Reveal(l1.ID)
 	d.Keys("y", "y")
-	a.trees.workModel(data.KindLane).Reveal(l2.ID)
+	a.trees.indexModel(lanes).Reveal(l2.ID)
 	d.Keys("g", "p")
 
 	res, _ := store.Query(data.Query{Kind: data.KindLane})
@@ -253,7 +254,7 @@ func TestPasteLanesTreeCopyAndText(t *testing.T) {
 
 	// Text paste creates a child lane from text.
 	a.yank("Sub-lane from text", "text")
-	a.trees.workModel(data.KindLane).Reveal(l2.ID)
+	a.trees.indexModel(lanes).Reveal(l2.ID)
 	d.Keys("g", "p")
 	res, _ = store.Query(data.Query{Kind: data.KindLane})
 	found := false
@@ -429,11 +430,12 @@ func TestPasteUndoTakesBackCloneTextAndRelate(t *testing.T) {
 	d.Keys("2", "g", "n", "/")
 	d.Type("lanes")
 	d.Keys("enter")
+	lanes, _, _ := a.indexTree(a.State())
 
 	// Clone paste: the tag copy must not take the owner's undo slot.
-	a.trees.workModel(data.KindLane).Reveal(l1.ID)
+	a.trees.indexModel(lanes).Reveal(l1.ID)
 	d.Keys("y", "y")
-	a.trees.workModel(data.KindLane).Reveal(l2.ID)
+	a.trees.indexModel(lanes).Reveal(l2.ID)
 	d.Keys("g", "p")
 	if laneCount() != 3 || !strings.Contains(a.Status(), "u undoes") {
 		t.Fatalf("clone paste: lanes=%d status=%q", laneCount(), a.Status())
@@ -445,7 +447,7 @@ func TestPasteUndoTakesBackCloneTextAndRelate(t *testing.T) {
 
 	// Text paste.
 	a.yank("Lane from text", "text")
-	a.trees.workModel(data.KindLane).Reveal(l2.ID)
+	a.trees.indexModel(lanes).Reveal(l2.ID)
 	d.Keys("g", "p")
 	if laneCount() != 3 || !strings.Contains(a.Status(), "u undoes") {
 		t.Fatalf("text paste: lanes=%d status=%q", laneCount(), a.Status())

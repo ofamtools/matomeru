@@ -203,6 +203,16 @@ func (a *App) openCanvasRefPage(s core.State, pageID string) core.State {
 	if !inPane {
 		return s
 	}
+	return a.focusOpenedPage(s, pageID)
+}
+
+// focusOpenedPage enters page mode on pageID, shown on its site, with its
+// first widget focused (with panes.pageLockScroll off, the page's TOC entry in
+// normal mode). A page not shown on a site is left as it is.
+func (a *App) focusOpenedPage(s core.State, pageID string) core.State {
+	if pageID == "" || a.activeSitePageIDFor(s) != pageID {
+		return s
+	}
 	a.setPageScrollOffset(pageID, 0)
 	a.viewMemo.gen++
 	if a.cfg != nil && a.cfg.Settings != nil && a.cfg.Settings.Bool(SetPageLockScroll, true) {

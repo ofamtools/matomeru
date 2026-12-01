@@ -6,6 +6,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
+	"ofam.dev/matomeru/routes"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -64,19 +65,10 @@ var appSpacePickMeta = map[string]appPageEntry{
 	SpaceFeatures:   {title: "Features", subtitle: "Self-hosted Matomeru features, noun verbs, organized groups, and wishlist capture", keywords: []string{"app", "space", "features", "wishlist", "self-hosted"}},
 }
 
-var appOverlayPickEntries = []appPageEntry{
-	{id: pagePickAppPrefix + "space:" + SpaceReminders, title: "Reminders", subtitle: "Daily check-offs, scheduled notifications, and history log", key: "g M", keywords: []string{"app", "space", "reminders", "daily", "notifications", "alerts", "schedule"}},
-	{id: pagePickAppPrefix + "space:" + SpaceCaptures, title: "Captures", subtitle: "Persistent dictation & composed prompt capture log", key: "g L", keywords: []string{"app", "space", "captures", "dictation", "compose", "log"}},
-	{id: pagePickAppPrefix + "about", title: "About", subtitle: "Build versions, daemon PIDs, storage paths, and harnesses", key: "g A", keywords: []string{"app", "about", "diagnostics", "version"}},
-	{id: pagePickAppPrefix + "settings", title: "Settings", subtitle: "Theme, layout, confirmations, and preferences", key: "S", keywords: []string{"app", "settings", "config"}},
-	{id: pagePickAppPrefix + "bindings", title: "Bindings", subtitle: "Browse, filter, rebind, and reset key bindings", key: "B", keywords: []string{"app", "bindings", "keys", "keymap"}},
-	{id: pagePickAppPrefix + "outline", title: "Outline", subtitle: "Full task hierarchy outline overlay", key: "T", keywords: []string{"app", "outline", "tree"}},
-	{id: pagePickAppPrefix + "inspector", title: "Inspector", subtitle: "Inspect registered actions, parameters, and modes", key: ": inspect", keywords: []string{"app", "inspector", "actions", "modes"}},
-}
-
 func (a *App) pagesPickAppItems() []picker.Item {
 	tabs := a.topTabs()
-	items := make([]picker.Item, 0, len(tabs)+len(appOverlayPickEntries)+len(spaces))
+	appRoutes := a.routeSet().Of(routes.AppKind)
+	items := make([]picker.Item, 0, len(tabs)+len(appRoutes)+len(spaces))
 	listed := make(map[string]bool, len(tabs))
 	appendEntry := func(id, title, subtitle, badge, badgeTone string, keywords []string) {
 		badges := []ui.Badge{{Text: "[app]", Tone: "info"}}
@@ -93,11 +85,11 @@ func (a *App) pagesPickAppItems() []picker.Item {
 		meta := appSpacePickMeta[tb.id]
 		appendEntry(pagePickAppPrefix+"space:"+tb.id, firstNonEmpty(meta.title, tb.title), meta.subtitle, fmt.Sprint(i+1), "muted", meta.keywords)
 	}
-	for _, ap := range appOverlayPickEntries {
-		if listed[strings.TrimPrefix(ap.id, pagePickAppPrefix+"space:")] {
+	for _, r := range appRoutes { // an app route named like an open tab is that tab
+		if listed[r.Name] {
 			continue
 		}
-		appendEntry(ap.id, ap.title, ap.subtitle, ap.key, "muted", ap.keywords)
+		appendEntry(pagePickAppPrefix+r.Name, r.Title(), r.Description, a.routeVerbKeys(r), "muted", append(strings.Fields(r.Notes), r.Name, r.Path))
 	}
 	for _, sp := range a.spaceDefs() {
 		if listed[sp.id] {
@@ -240,24 +232,15 @@ func (a *App) jumpToUnifiedPage(s core.State, pickedID string) core.State {
 	switch {
 	case strings.HasPrefix(pickedID, pagePickAppPrefix):
 		target := strings.TrimPrefix(pickedID, pagePickAppPrefix)
-		switch {
-		case strings.HasPrefix(target, "space:"):
-			return a.openSpace(s, strings.TrimPrefix(target, "space:"))
-		case target == "about":
-			return a.aboutOpen(s, core.Command{}).State
-		case target == "settings":
-			return a.settingsOpen(s, core.Command{}).State
-		case target == "bindings":
-			return a.bindingsOpen(s, core.Command{}).State
-		case target == "outline":
-			tm := a.trees.outlineModel()
-			a.syncTreeModel(tm, data.KindTask, outlineTree)
-			return a.pushModal(a.dropModals(s), a.newOutlineModal())
-		case target == "inspector":
-			return a.inspectOpen(s, core.Command{Args: map[string]any{"what": InspectActions}}).State
+		if space, ok := strings.CutPrefix(target, "space:"); ok {
+			return a.openSpace(s, space)
 		}
+		if r, ok := a.routeSet().Find(routes.AppKind, target); ok {
+			return a.openRoute(a.dropModals(s), routeContext{}, r)
+		}
+		a.say("no app page %q (defaults/routes/app.json, routes.json)", target)
 	case strings.HasPrefix(pickedID, pagePickNounPrefix):
-		return a.browse(s, strings.TrimPrefix(pickedID, pagePickNounPrefix))
+		return a.openKindIndex(s, strings.TrimPrefix(pickedID, pagePickNounPrefix), routeSchemeIndex)
 	case strings.HasPrefix(pickedID, pagePickScreenPrefix):
 		paneID := strings.TrimPrefix(pickedID, pagePickScreenPrefix)
 		return a.jumpToPane(s, paneID, false)
@@ -267,4 +250,20 @@ func (a *App) jumpToUnifiedPage(s core.State, pickedID string) core.State {
 		return a.jumpToPage(s, pickedID)
 	}
 	return s
+}
+
+// routeVerbKeys are the keys bound to the verb a verb: route runs ("" for
+// any other route, or an unbound verb): the picker's key hint, from the
+// bindings.
+func (a *App) routeVerbKeys(r routes.Route) string {
+	verb, ok := strings.CutPrefix(r.PageTemplate, routeSchemeVerb+":")
+	if !ok {
+		return ""
+	}
+	for _, b := range a.bind.bindings {
+		if b.Command == verb && !b.Unbind && (b.Mode == "" || b.Mode == ModeNormal || b.Mode == ModeGlobal) {
+			return bindingKeys(b)
+		}
+	}
+	return ""
 }

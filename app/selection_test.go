@@ -52,23 +52,23 @@ func TestViewCycleParenthesesForwardAndBackward(t *testing.T) {
 	_ = a.nav.presets.Save(workTable, table.Preset{Name: "p2", Group: "workStatus"})
 
 	// Cycle: tree -> table(default) -> p1 -> p2 -> tree with ), and reverse with (.
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected Tasks to start in tree view")
 	}
 	d.Keys(")")
-	if a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "" {
-		t.Fatalf(") step 1: inTree=%v preset=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable])
+	if a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "" {
+		t.Fatalf(") step 1: inTree=%v preset=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable])
 	}
 	d.Keys(")")
 	if a.nav.activePreset[workTable] != "p1" {
 		t.Fatalf(") step 2: preset=%q, want p1", a.nav.activePreset[workTable])
 	}
 	d.Keys("(")
-	if a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "" {
-		t.Fatalf("( back to default table: inTree=%v preset=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable])
+	if a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "" {
+		t.Fatalf("( back to default table: inTree=%v preset=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable])
 	}
 	d.Keys("(")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("( back to tree failed")
 	}
 	d.Keys("(")
@@ -96,7 +96,7 @@ func TestSelectionVisualMarkAndEscUnwindTableAndTree(t *testing.T) {
 	a, d, tasks := newSelectionTestApp(t)
 
 	// --- 1. Tree view (2 Work Tasks Tree) ---
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	d.Keys("space") // mark Alpha
 	if len(tm.Marked) != 1 || !tm.Marked[tasks[0].ID] {
 		t.Fatalf("space did not mark Alpha in tree: marked=%v status=%q", tm.Marked, a.Status())
@@ -159,7 +159,7 @@ func TestSelectionVisualMarkAndEscUnwindTableAndTree(t *testing.T) {
 
 	// --- 3. Table view (toggle Work to table via g t) ---
 	d.Keys("g", "t", "g", "g")
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal("expected table view after g t")
 	}
 	tbl := a.nav.tables[workTable]
@@ -186,7 +186,7 @@ func TestBatchMutationsOverVisualAndMarked(t *testing.T) {
 
 	// 1. Visual range (Alpha..Gamma) -> `s` cycles status on all 3 and clears visual!
 	d.Keys("g", "g", "v", "j", "j", "s")
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	if tm.VisualActive {
 		t.Fatal("visual mode should clear after batch status cycle")
 	}
@@ -319,7 +319,7 @@ func TestSmartHLTreeAndGroupFoldAndOptOut(t *testing.T) {
 	d.Keys("2")
 
 	// Starts collapsed (outline.startCollapsed=true): `l` unfolds Root, second `l` steps into Child!
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	if !tm.Folded[root.ID] {
 		t.Fatal("expected Root to start folded")
 	}

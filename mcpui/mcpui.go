@@ -224,14 +224,18 @@ func PageRoot(page data.Record) (ui.ViewNode, error) {
 }
 
 // rootValue turns a tree into the plain value stored in the root field.
-func rootValue(root ui.ViewNode) (any, error) {
-	b, err := json.Marshal(root)
+func rootValue(root ui.ViewNode) (any, error) { return jsonValue(root) }
+
+// jsonValue is v as the plain JSON value (maps, lists, scalars) a record
+// field stores.
+func jsonValue(v any) (any, error) {
+	b, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	var v any
-	err = json.Unmarshal(b, &v)
-	return v, err
+	var out any
+	err = json.Unmarshal(b, &out)
+	return out, err
 }
 
 func walkNodes(n *ui.ViewNode, visit func(*ui.ViewNode)) {
@@ -339,6 +343,13 @@ func (r *Router) CreatePage(actor core.Actor, args CreatePageArgs) (*PageResult,
 	setContentBaseDir(fields, args.BaseDir, args.Cwd, "", pane)
 	if args.TabSetting != "" {
 		fields["tabSetting"] = args.TabSetting
+	}
+	if len(args.Routes) > 0 {
+		routes, err := jsonValue(args.Routes)
+		if err != nil {
+			return nil, err
+		}
+		fields["routes"] = routes
 	}
 	if args.Pane != "" {
 		fields["pane"] = paneRef(args.Pane)

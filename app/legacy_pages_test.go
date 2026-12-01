@@ -26,6 +26,19 @@ func demoLegacy(t *testing.T) (*App, *Driver) {
 	return a, d
 }
 
+// openIndexPage opens a noun's index page (index:<kind>) and returns its
+// index table's ID.
+func openIndexPage(t *testing.T, a *App, d *Driver, kind string) string {
+	t.Helper()
+	route := routeSchemeIndex + ":" + kind
+	d.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": route}, Actor: User}})
+	id, _, ok := a.pageIndexTable(route)
+	if a.Space() != route || !ok {
+		t.Fatalf("page.open %s: on %q (status %q)", route, a.Space(), a.Status())
+	}
+	return id
+}
+
 func topTabIDs(a *App) []string {
 	tabs := a.topTabs()
 	ids := make([]string, len(tabs))

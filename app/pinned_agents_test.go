@@ -106,6 +106,12 @@ func TestPinnedAgentJumpFallbackToPanesSpaceWhenUnassigned(t *testing.T) {
 	unassigned := f.mk(data.KindPane, map[string]any{"title": "solo-agent", "harness": "claude", "runStatus": "idle"})
 	f.host.sessions[unassigned.ID] = true
 
+	f.driver.Keys("2")
+	f.driver.Keys("g", "k")
+	if !strings.Contains(f.app.status, "no pinned agent") {
+		t.Fatalf("g k with no pinned agent said %q, want no pinned agent", f.app.status)
+	}
+
 	f.driver.Send(core.CommandEvent{Command: core.Command{ID: CmdPanePin, Args: map[string]any{"pane": unassigned.ID}, Actor: User}})
 	f.driver.Keys("2")
 	f.driver.Keys("g", "k")
@@ -115,5 +121,25 @@ func TestPinnedAgentJumpFallbackToPanesSpaceWhenUnassigned(t *testing.T) {
 	}
 	if p, ok := f.app.SelectedPane(); !ok || p.ID != unassigned.ID {
 		t.Fatalf("selected pane = %v (ok=%v), want %s", p, ok, unassigned.ID)
+	}
+}
+
+// A pinned jump into a focus-locked project is never refused: the Portal
+// routes' guard fails on projectFocusRefused and the fallback chain lands on
+// the Panes screen.
+func TestPinnedAgentJumpFocusLockedProjectFallsBackToPanes(t *testing.T) {
+	f := setupCaptureFixture(t)
+	f.driver.Send(core.CommandEvent{Command: core.Command{ID: CmdPanePin, Args: map[string]any{"pane": f.paneA.ID}, Actor: User}})
+	f.now = time.Date(2026, 11, 27, 16, 0, 0, 0, time.UTC)
+	cfg := f.app.focus.cfg
+	cfg.ActivePomodoro = &data.PomodoroSession{ID: "p1", AllowedProjectIDs: []string{"elsewhere"}, DurationMin: 25, StartedAt: f.now, EndsAt: f.now.Add(25 * time.Minute), Status: data.PomodoroRunning}
+	f.app.focusUpdate(cfg)
+	f.driver.Keys("2")
+	f.driver.Keys("g", "k")
+	if f.app.Space() != SpacePanes || f.app.Mode() != ModeTerminal || !strings.Contains(f.app.status, "→ Panes › Live terminal") {
+		t.Fatalf("locked-project jump landed on space=%q mode=%q status=%q, want panes/terminal", f.app.Space(), f.app.Mode(), f.app.status)
+	}
+	if p, ok := f.app.SelectedPane(); !ok || p.ID != f.paneA.ID {
+		t.Fatalf("selected pane = %v (ok=%v), want %s", p, ok, f.paneA.ID)
 	}
 }

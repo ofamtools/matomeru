@@ -2,9 +2,7 @@ package app
 
 import (
 	"slices"
-	"strings"
 
-	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
@@ -202,18 +200,11 @@ const (
 	workIndexModeTable = "table"
 )
 
-func workNounLabel(schema data.Schema, kind string) string {
-	if label := strings.ToLower(schema.Plural); label != "" {
-		return label
-	}
-	return kind
-}
-
-func (a *App) currentWorkIndexMode(s core.State, presets []table.Preset) string {
-	if a.inWorkTree(s) {
+func (a *App) currentWorkIndexMode(s core.State, id string, presets []table.Preset) string {
+	if a.inIndexTree(s) {
 		return workIndexModeTree
 	}
-	if cur := a.nav.activePreset[workTable]; cur != "" {
+	if cur := a.nav.activePreset[id]; cur != "" {
 		if slices.Contains(presetNames(presets), cur) {
 			return cur
 		}
@@ -221,71 +212,60 @@ func (a *App) currentWorkIndexMode(s core.State, presets []table.Preset) string 
 	return workIndexModeTable
 }
 
-func (a *App) applyWorkTreeIndexMode(kind, nounLabel string) {
-	var selID string
-	if tbl := a.nav.tables[workTable]; tbl != nil {
-		if row, ok := tbl.FocusedRow(); ok && row.Ref != nil && row.Ref.Kind == kind {
-			selID = row.Ref.ID
-		}
+func (a *App) applyWorkTreeIndexMode(id, kind, nounLabel string) {
+	selID := a.indexTableSelection(id, kind)
+	if tbl := a.nav.tables[id]; tbl != nil {
 		a.clearTableViewState(tbl)
 	}
-	a.setActivePreset(workTable, "")
-	a.trees.layoutOverride[kind] = WorkTasksLayoutTree
-	tm := a.trees.workModel(kind)
-	a.syncTreeModel(tm, kind, workTable)
-	if selID != "" {
-		tm.Reveal(selID)
-		a.trees.folded[kind] = tm.Folded
-		a.syncWorkTreeToTable(kind, tm)
-	}
+	a.setActivePreset(id, "")
+	a.showIndexAsTree(id, kind, selID)
 	a.say("%s: tree view", nounLabel)
 }
 
-func (a *App) applyWorkTableIndexMode(s core.State, kind, nounLabel, presetName string) {
+func (a *App) applyWorkTableIndexMode(s core.State, id, kind, nounLabel, presetName string) {
 	var selID string
-	if a.inWorkTree(s) {
-		selID = a.trees.workModel(kind).SelectedID
+	if a.inIndexTree(s) {
+		selID = a.trees.indexModel(id).SelectedID
 	}
 	a.trees.layoutOverride[kind] = WorkTasksLayoutTable
-	tbl := a.records(workTable, kind)
+	tbl := a.records(id, kind)
 	if presetName == "" {
 		a.clearTableViewState(tbl)
-		a.setActivePreset(workTable, "")
+		a.setActivePreset(id, "")
 		a.say("%s: table view (default)", nounLabel)
 	} else {
-		a.applyTablePreset(workTable, presetName)
+		a.applyTablePreset(id, presetName)
 		a.say("%s: preset %q", nounLabel, presetName)
 	}
-	if selID != "" {
-		refID := data.RefText(core.Ref{Kind: kind, ID: selID})
-		if selectRow(tbl, refID) {
-			a.trees.workTableRowID[kind] = refID
-		}
-	}
+	a.selectIndexRecord(id, kind, tbl, selID)
 }
 
+// cycleWorkIndexView cycles the page's noun index through tree, table and
+// its presets (a flat noun: its presets).
 func (a *App) cycleWorkIndexView(s core.State, c core.Command, dir int) core.StepResult {
-	kind := a.workKind()
-	schema := a.schema(kind)
-	if schema.EffectiveHierarchy() == nil {
-		a.cycleTablePreset(workTable, dir)
+	id, kind, ok := a.pageIndexTable(s.ActivePage)
+	if !ok {
 		return core.Next(s)
 	}
-	presets := a.tablePresets(workTable)
+	schema := a.schema(kind)
+	if schema.EffectiveHierarchy() == nil {
+		a.cycleTablePreset(id, dir)
+		return core.Next(s)
+	}
+	presets := a.tablePresets(id)
 	if len(presets) == 0 {
 		return a.workLayoutToggle(s, c)
 	}
 	nounLabel := workNounLabel(schema, kind)
 	modes := append([]string{workIndexModeTree, workIndexModeTable}, presetNames(presets)...)
-	cur := a.currentWorkIndexMode(s, presets)
-	nextMode, _ := traits.Cycle(modes, cur, dir, true)
+	nextMode, _ := traits.Cycle(modes, a.currentWorkIndexMode(s, id, presets), dir, true)
 	switch nextMode {
 	case workIndexModeTree:
-		a.applyWorkTreeIndexMode(kind, nounLabel)
+		a.applyWorkTreeIndexMode(id, kind, nounLabel)
 	case workIndexModeTable:
-		a.applyWorkTableIndexMode(s, kind, nounLabel, "")
+		a.applyWorkTableIndexMode(s, id, kind, nounLabel, "")
 	default:
-		a.applyWorkTableIndexMode(s, kind, nounLabel, nextMode)
+		a.applyWorkTableIndexMode(s, id, kind, nounLabel, nextMode)
 	}
 	return core.Next(s)
 }

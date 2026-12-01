@@ -320,7 +320,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("m stars", starred())
 	k.Keys("m")
 	k.check("m unstars", !starred())
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		k.Keys("d")
 	} else {
 		k.Keys("a")
@@ -349,7 +349,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("picking one groups the list: status", a.Modal() == "" && a.nav.tables[workTable].GroupField == "workStatus" && k.has("▾ active", "▾ done"))
 	k.Keys("g", "b", ")", "enter")
 	k.check("g b ) enter ungroups", a.nav.tables[workTable].GroupField == "")
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		k.Keys("o")
 		k.check("o in task tree opens inline sibling row in place", a.Mode() == ModeOutlineEdit && a.trees.editing() && a.Modal() == "")
 		k.Keys("esc", "g", "s", ")", "/")
@@ -432,13 +432,14 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("/")
 	k.Type("lanes")
 	k.Keys("enter")
-	k.check("picking Lanes opens their tree in Work by default", a.Modal() == "" && a.Space() == SpaceWork && a.nav.browseKind == data.KindLane && a.Focus() == workTable && a.inWorkTree(a.State()) && k.has("Lanes", "Matomeru v2 Step 2", "tree", "▸"))
+	lanesIndex, _, _ := a.pageIndexTable("index:" + data.KindLane)
+	k.check("picking Lanes opens their index page, a tree by default", a.Modal() == "" && a.Space() == "index:"+data.KindLane && a.Focus() == lanesIndex && a.inIndexTree(a.State()) && k.has("Lanes", "Matomeru v2 Step 2", "tree", "▸"))
 	k.Keys("z", "R")
 	k.keep("Lanes index")
 	k.Keys("g", "t")
-	k.check("g t toggles Lanes to table view", !a.inWorkTree(a.State()) && k.has("Lanes", "Status", "settings-worker", "binding-editor"))
+	k.check("g t toggles Lanes to table view", !a.inIndexTree(a.State()) && k.has("Lanes", "Status", "Matomeru v2 Step 2"))
 	k.Keys("g", "t")
-	k.check("g t toggles Lanes back to tree view", a.inWorkTree(a.State()) && k.has("Lanes", "tree", "└─"))
+	k.check("g t toggles Lanes back to tree view", a.inIndexTree(a.State()) && k.has("Lanes", "tree", "└─"))
 	k.Keys("n")
 	k.check("n makes a record of that noun", a.Modal() == "form" && k.has("New lane", "laneStatus", "worktree"))
 	k.Keys("esc", "esc", "e")
@@ -449,9 +450,9 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("l", "ctrl+s")
 	laneRec, _ := store.Get(laneRef)
 	k.check("changing starStatus in the form and submitting stars the record", a.Modal() == "" && laneRec != nil && laneRec.IsStarred() && strings.Contains(a.Status(), "saved lane"))
-	k.Keys("u", "H")
+	k.Keys("u", "2")
 	laneRec, _ = store.Get(laneRef)
-	k.check("u unstars; back from another noun's index is the tasks", laneRec != nil && !laneRec.IsStarred() && a.nav.browseKind == "" && k.has("Tasks", "ochazuke-v2"))
+	k.check("u unstars; 2 is the tasks again", laneRec != nil && !laneRec.IsStarred() && a.Space() == SpaceWork && k.has("Tasks", "ochazuke-v2"))
 	k.Keys("g", "g", "g", "m")
 	k.check("g m opens the tasks to move under, with (None / root)", a.Modal() == "assign" && k.has("Move ochazuke-v2 to", "(None / root)", "matomeru-v2"))
 	k.Keys("/")
@@ -514,8 +515,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("y y yanks the canonical ref into the registers and the clipboard", a.Modal() == "" && a.Register(core.RegUnnamed) == top.ID && a.Register(core.RegClipboard) == top.ID && a.rt.live.clipboard == top.ID)
 	k.check("\"% is the focused record", a.Register(core.RegPath) == top.ID)
 	workPos := func() int {
-		if a.inWorkTree(a.State()) {
-			return a.trees.workFocusedIndex(a.workKind())
+		if a.inIndexTree(a.State()) {
+			return a.trees.indexFocusedRow(workTable)
 		}
 		return a.nav.tables[workTable].SelectedIdx
 	}
@@ -552,7 +553,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("g", "n", "/")
 	k.Type("signals")
 	k.Keys("enter")
-	k.check("signals are a noun like any other", a.workKind() == data.KindSignal && k.has("Signals", "Bump trie to 1.2", "unreviewed", "R triage.rule.from-signal"))
+	k.check("signals are a noun like any other", a.Space() == "index:"+data.KindSignal && k.has("Signals", "Bump trie to 1.2", "unreviewed", "R triage.rule.from-signal"))
 	k.Keys("R")
 	k.check("R drafts a rule from the focused signal", a.Modal() == "launch" && k.has("Rule from Bump trie to 1.2", "dependabot[bot]", data.ActionMarkNoise))
 	k.keep("Rule from a signal")
@@ -567,7 +568,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("g", "n", "/")
 	k.Type("notes")
 	k.Keys("enter")
-	selectRow(a.nav.tables[workTable], data.RefText(guide.Ref()))
+	notesIndex, _, _ := a.pageIndexTable(a.Space())
+	selectRow(a.nav.tables[notesIndex], data.RefText(guide.Ref()))
 	a.viewMemo.gen++
 	k.Keys("o")
 	k.check("o opens the note's Markdown in the reader, with its contents", a.Modal() == "reader" && a.Mode() == ModeReader && k.has("Contents", "Reader guide", "Keys", "2 headings"))
@@ -588,7 +590,9 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("esc", "esc", "g", "n", "/")
 	k.Type("tasks")
 	k.Keys("enter")
-	k.check("and back to the tasks", a.Modal() == "" && a.workKind() == data.KindTask && a.Focus() == workTable)
+	tasksIndex, _, _ := a.pageIndexTable("index:" + data.KindTask)
+	k.check("and to the tasks' index page", a.Modal() == "" && a.Space() == "index:"+data.KindTask && a.Focus() == tasksIndex)
+	k.Keys("2")
 
 	k.section("10. the frame")
 	k.Send(resize(120, 36)) // a clean re-render: cached subtrees are reused
@@ -655,8 +659,8 @@ func smokeEnableLegacyTabs(k *smoke) {
 func (k *smoke) has2(part string) bool { return strings.Contains(k.Frame(), part) }
 
 func smokeWorkListed(a *App, project data.Record) bool {
-	if a.inWorkTree(a.State()) {
-		tm := a.trees.workModel(data.KindTask)
+	if a.inIndexTree(a.State()) {
+		tm := a.trees.indexModel(workTable)
 		return slices.ContainsFunc(tm.Flatten(), func(r tree.VisibleRow) bool {
 			return r.ID == project.ID || (r.Node.Ref != nil && *r.Node.Ref == project.Ref())
 		})
@@ -665,16 +669,16 @@ func smokeWorkListed(a *App, project data.Record) bool {
 }
 
 func smokeWorkFiltered(a *App, query string) bool {
-	if a.inWorkTree(a.State()) {
-		tm := a.trees.workModel(data.KindTask)
+	if a.inIndexTree(a.State()) {
+		tm := a.trees.indexModel(workTable)
 		return tm.FilterQuery() == query && len(tm.Flatten()) >= 1
 	}
 	return len(a.nav.tables[workTable].Filtered()) == 1
 }
 
 func smokeWorkCleared(a *App) bool {
-	if a.inWorkTree(a.State()) {
-		return !a.trees.workModel(data.KindTask).IsFiltered()
+	if a.inIndexTree(a.State()) {
+		return !a.trees.indexModel(workTable).IsFiltered()
 	}
 	return a.nav.tables[workTable].Query == ""
 }

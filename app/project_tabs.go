@@ -65,6 +65,27 @@ func projectTabID(projectID string) string {
 	return ProjectTabPrefix + strings.TrimSpace(projectID)
 }
 
+// projectSectionParam is the page param a route sets to open a Project Tab
+// at a section (routes' pageParams, e.g. {"section": "lanes"}).
+const projectSectionParam = "section"
+
+// focusProjectTabSection applies the section a route wrote in the tab's page
+// params, then clears it so it never overrides a later section change, and
+// focuses that section's nav node. A tab opened for the first time focuses
+// its active section's nav node too.
+func (a *App) focusProjectTabSection(s core.State, id string) core.State {
+	pid := projectIDFromTab(id)
+	pc := a.projectCtrl()
+	sec := a.PageParams(id)[projectSectionParam]
+	if sec != "" {
+		pc.setSection(pid, sec)
+		a.clearPageParam(id, projectSectionParam)
+	} else if s.Pages[id].ID != "" {
+		return s
+	}
+	return withPage(s, id, projectNavPrefix+pc.activeSection(pid), ModeNormal)
+}
+
 func (a *App) projectsTopNavTabEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectsTopNavTab, true)
 }
@@ -195,7 +216,7 @@ func (a *App) canStartOnSpace(id string) bool {
 	if slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }) {
 		return true
 	}
-	return standalonePages[id].render != nil
+	return standalonePages[id].render != nil || a.isTemplatePage(id)
 }
 
 func (a *App) resolveStartSpace() string {
@@ -217,6 +238,9 @@ func (a *App) visibleTabsForRender(activePage string) (tabs []topTabDef, active 
 			sp := defs[idx]
 			tabs = append(tabs, topTabDef{id: sp.id, title: sp.title, unlisted: true})
 			return tabs, len(tabs) - 1, nil
+		}
+		if tb, ok := a.templatePageTab(activePage); ok {
+			return append(tabs, tb), len(tabs), nil
 		}
 		active = 0
 	}

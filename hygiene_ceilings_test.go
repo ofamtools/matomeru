@@ -68,7 +68,7 @@ var specialCaseCeilings = map[string]int{
 	"app/schedules.go":              2,
 	"app/selection.go":              7,
 	"app/sessions_desk.go":          2,
-	"app/smoke.go":                  51,
+	"app/smoke.go":                  48,
 	"app/table_presets.go":          1,
 	"app/tables.go":                 1,
 	"app/task_lineage.go":           4,
@@ -77,7 +77,7 @@ var specialCaseCeilings = map[string]int{
 	"app/tree_controller.go":        11,
 	"app/tutorial.go":               3,
 	"app/ux_notes.go":               1,
-	"app/v2.go":                     9,
+	"app/v2.go":                     8,
 }
 
 // activePageCeilings ratchets .ActivePage and Space* dispatch branches in app/.
@@ -94,7 +94,7 @@ var activePageCeilings = map[string]int{
 	"app/list_target.go":        2,
 	"app/live.go":               2,
 	"app/live_visibility.go":    1,
-	"app/nav.go":                19,
+	"app/nav.go":                18,
 	"app/outline_hoist.go":      1,
 	"app/panes_hints.go":        1,
 	"app/panes_site.go":         2,
@@ -215,9 +215,9 @@ var cyclomaticCeilings = map[string]int{
 	"app/modals.go:(App).newPathPickerModalFor":                                 13,
 	"app/modals.go:(App).paletteEntries":                                        21,
 	"app/nav.go:(App).column":                                                   20,
-	"app/nav.go:(App).jumpTravel":                                               34,
+	"app/nav.go:(App).jumpTravel":                                               33,
 	"app/nav.go:(App).motion":                                                   39,
-	"app/nav.go:(App).openSpace":                                                17,
+	"app/nav.go:(App).openSpace":                                                16,
 	"app/nav.go:(App).showScrollMotion":                                         20,
 	"app/note_deck.go:(noteDeckModal).Handle":                                   25,
 	"app/open.go:(App).newPane":                                                 14,
@@ -321,7 +321,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/settings.go:(App).commitSetting":                                       36,
 	"app/settings.go:(App).loadConfig":                                          17,
 	"app/show_scroll.go:(App).showRegionJump":                                   16,
-	"app/smoke.go:RunSmoke":                                                     217,
+	"app/smoke.go:RunSmoke":                                                     216,
 	"app/sysstats.go:parseDarwinVMStat":                                         23,
 	"app/sysstats.go:parseProcMeminfo":                                          15,
 	"app/sysstats.go:visibleWidth":                                              16,
@@ -440,14 +440,12 @@ var handRolledListCeilings = map[string]int{
 // traitComplianceCeilings are the list/tree/table nodes each registered page
 // still renders without the filter trait. Keys are page registry ids.
 var traitComplianceCeilings = map[string]int{
-	"captures":   1,
-	"extensions": 1,
-	"focus":      1,
-	"ideas":      1,
-	"jobs":       2,
-	"reminders":  1,
-	"runs":       1,
-	"sessions":   1,
+	"captures":  1,
+	"focus":     1,
+	"ideas":     1,
+	"jobs":      2,
+	"reminders": 1,
+	"sessions":  1,
 }
 
 // codeDefinedInstanceCeilings are the instances still defined in Go, by
@@ -457,7 +455,7 @@ var codeDefinedInstanceCeilings = map[string]int{
 	instSpaceEntry:     4,
 	instStandalonePage: 8,
 	instViewsPageSpec:  5,
-	instBindingRow:     1063,
+	instBindingRow:     1062,
 }
 
 // actionHandlerCeilings are the Go command handler registrations each app/
@@ -496,7 +494,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/pane_rotation.go":          4,
 	"app/paste.go":                  3,
 	"app/picker_picker.go":          1,
-	"app/pinned_agents.go":          7,
+	"app/pinned_agents.go":          6,
 	"app/project_cycle.go":          2,
 	"app/project_home.go":           10,
 	"app/project_portal.go":         4,

@@ -163,7 +163,7 @@ func (a *App) openWorkExtraRow(s core.State, nd tree.Node) core.State {
 	paneID, _ := nd.Facts["paneID"].(string)
 	if nd.Facts["workExtraKind"] == views.WorkExtraKindLane && paneID != "" {
 		if pane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: paneID}); err == nil && pane != nil {
-			return a.jumpToAgentPane(s, *pane)
+			return a.jumpRoute(s, pane.Ref(), "")
 		}
 	}
 	if nd.Ref == nil {

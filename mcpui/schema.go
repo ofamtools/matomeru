@@ -47,6 +47,22 @@ func nodeSchema(desc string) props {
 	}
 }
 
+// routesSchema is a template page's routes (pageKind "template").
+func routesSchema() props {
+	return props{
+		"type":        "array",
+		"description": "template page: its routes, each a pattern whose {name} segments bind variables (\"index:{kind}\"), the params it adds and the instance title; {{name}} in the title and root expands to them",
+		"items": props{
+			"type": "object", "required": []string{"pattern"},
+			"properties": props{
+				"pattern": text("route pattern, e.g. index:{kind}"),
+				"params":  props{"type": "object", "description": "params the route adds (string values)", "additionalProperties": props{"type": "string"}},
+				"title":   text("instance title; {{name}} expands"),
+			},
+		},
+	}
+}
+
 func paramSpecSchema() props {
 	types := []string{}
 	for _, t := range []core.ParamType{core.ParamString, core.ParamInt, core.ParamFloat, core.ParamBool, core.ParamDuration,
@@ -86,6 +102,7 @@ func (r *Router) ToolSpecs() []ToolSpec {
 				"pageKind":   oneOf("what the page is for; default custom", pageKinds),
 				"pinned":     flag("keep at the top of the table of contents"),
 				"tabSetting": text("app page: boolean setting that, when off, leaves the page out of the top tabs (it still opens by verb and key)"),
+				"routes":     routesSchema(),
 				"baseDir":    text("base directory for relative Markdown links; defaults to the pane directory"),
 				"cwd":        text("alias for baseDir"),
 				"root":       nodeSchema("the page's ViewNode tree"),

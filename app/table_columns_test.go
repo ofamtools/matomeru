@@ -26,7 +26,7 @@ func columnsApp(t *testing.T, dir string) (*App, *Driver) {
 }
 
 func workColumns(a *App) []string {
-	return columnKeysOf(a.records(workTable, a.workKind()).Columns)
+	return columnKeysOf(a.records(workTable, a.kindOfTable(workTable)).Columns)
 }
 
 func run(d *Driver, id string, args map[string]any) {
@@ -194,14 +194,16 @@ func TestTableColumnsFlagsSetting(t *testing.T) {
 	}
 }
 
-// nouns.pick with a kind opens the index of every noun in the registry by kind or
-// title, and the rich header is a setting.
+// nouns.pick with a kind opens the index:<kind> page of every noun in the
+// registry by kind or title (through route.open), view=archived its archived
+// page; the page table carries the noun's custom columns, g , works on it,
+// and the rich header is a setting.
 func TestNounIndexOpen(t *testing.T) {
 	a, d := columnsApp(t, filepath.Join(t.TempDir(), "mtm-cfg"))
 	for _, schema := range a.Store.Registry().List() {
 		run(d, CmdNounsPick, map[string]any{"kind": schema.Kind})
-		if a.workKind() != schema.Kind || a.State().ActivePage != SpaceWork {
-			t.Fatalf("nouns.pick %s: kind %q page %q status %q", schema.Kind, a.workKind(), a.State().ActivePage, a.Status())
+		if want := "index:" + schema.Kind; a.State().ActivePage != want {
+			t.Fatalf("nouns.pick %s: page %q, want %q (status %q)", schema.Kind, a.State().ActivePage, want, a.Status())
 		}
 		if d.Frame() == "" {
 			t.Fatalf("nouns.pick %s drew nothing", schema.Kind)
@@ -210,12 +212,16 @@ func TestNounIndexOpen(t *testing.T) {
 
 	note := a.schema(data.KindNote)
 	run(d, CmdNounsPick, map[string]any{"kind": strings.ToUpper(note.Plural)})
-	if a.workKind() != data.KindNote {
-		t.Fatalf("open by plural title: %q", a.workKind())
+	if a.State().ActivePage != "index:"+data.KindNote {
+		t.Fatalf("open by plural title: %q", a.State().ActivePage)
 	}
 	run(d, CmdNounsPick, map[string]any{"kind": "no-such-noun"})
-	if a.workKind() != data.KindNote || !strings.Contains(a.Status(), "no noun") {
-		t.Fatalf("unknown noun: kind %q status %q", a.workKind(), a.Status())
+	if a.State().ActivePage != "index:"+data.KindNote || !strings.Contains(a.Status(), "no noun") {
+		t.Fatalf("unknown noun: page %q status %q", a.State().ActivePage, a.Status())
+	}
+	run(d, CmdNounsPick, map[string]any{"kind": data.KindNote, "view": "archived"})
+	if a.State().ActivePage != "archived:"+data.KindNote {
+		t.Fatalf("view=archived: page %q", a.State().ActivePage)
 	}
 	run(d, CmdNounsPick, nil)
 	if a.Modal() != "nouns" {
@@ -224,17 +230,32 @@ func TestNounIndexOpen(t *testing.T) {
 	d.Keys("esc")
 
 	run(d, CmdNounsPick, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTree})
-	if a.workKind() != data.KindTask || a.workLayoutFor(data.KindTask) != WorkTasksLayoutTree {
-		t.Fatalf("view=tree: kind %q layout %q", a.workKind(), a.workLayoutFor(data.KindTask))
+	if a.State().ActivePage != "index:"+data.KindTask || a.workLayoutFor(data.KindTask) != WorkTasksLayoutTree {
+		t.Fatalf("view=tree: page %q layout %q", a.State().ActivePage, a.workLayoutFor(data.KindTask))
 	}
 	run(d, CmdNounsPick, map[string]any{"kind": data.KindTask, "view": WorkTasksLayoutTable})
 
+	// The index:<kind> page table: the noun's custom columns, g , and the rich header.
+	run(d, CmdNounsPick, map[string]any{"kind": data.KindNote})
+	pageTable := "index:" + data.KindNote + "/noun.table"
+	run(d, CmdTableColumnsSet, map[string]any{"columns": "title,id", "kind": data.KindNote})
+	if got := columnKeysOf(a.records(pageTable, data.KindNote).Columns); !slices.Equal(got, []string{"title", "id"}) {
+		t.Fatalf("index:note page table columns: %v", got)
+	}
+	d.Keys("g", ",")
+	if a.Modal() != tableColumnsModalID {
+		t.Fatalf("g , on index:note did not open the columns picker: modal %q focus %q", a.Modal(), a.Focus())
+	}
+	d.Keys("esc")
 	hasColumnsHint := func() bool {
-		index := a.indexView(a.schema(data.KindTask), a.records(workTable, data.KindTask), SpaceWork, workTable)
+		index := a.indexView(a.schema(data.KindNote), a.records(pageTable, data.KindNote), "index:note/noun.index", pageTable)
 		return slices.ContainsFunc(index.Actions, func(h ui.ActionHint) bool { return h.Command == CmdTableColumnsPick && h.Key == "g ," })
 	}
 	if !hasColumnsHint() {
 		t.Fatal("the rich index header has no g , hint")
+	}
+	if !strings.Contains(d.Frame(), "cols 2/") {
+		t.Fatalf("the index:note page header has no columns badge:\n%s", d.Frame())
 	}
 	a.cfg.userSettings[SetNounIndexRichHeader] = false
 	a.reloadSettings()

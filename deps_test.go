@@ -98,6 +98,16 @@ var policies = map[string]policy{
 	mod + "/defaults/pages": {},
 	// Bundled catalogs (the verbs of mtm's own record sources): JSON only.
 	mod + "/defaults/catalogs": {},
+	// Bundled route definitions: embedded JSON only.
+	mod + "/defaults/routes": {},
+	// Bundled composed verbs: embedded JSON only.
+	mod + "/defaults/verbs": {},
+	// Routes: the navigation currency (load, record facts, resolve, expand)
+	// over the Data API and the expression language. No UI of any kind.
+	mod + "/routes": {
+		allow:      []string{mod + "/data", mod + "/defaults/routes", mod + "/defaults/verbs", ochazuke + "/core", ochazuke + "/expr"},
+		forbidDeps: noUI,
+	},
 	mod + "/internal/config": {
 		allow:      []string{mod + "/data", mod + "/defaults/pages", ochazuke + "/config", ochazuke + "/core", ochazuke + "/ui"},
 		forbidDeps: noTea,
@@ -199,7 +209,7 @@ var policies = map[string]policy{
 	mod + "/app": {
 		allow: []string{
 			mod + "/data", mod + "/mcpui", mod + "/views", mod + "/runs", mod + "/ext", mod + "/ptyhost", mod + "/handlers", mod + "/triage",
-			mod + "/internal/config",
+			mod + "/internal/config", mod + "/routes",
 			mod + "/daemon", mod + "/harness", mod + "/contextitems", mod + "/actions", mod + "/panesearch", bubbletea,
 			ochazuke + "/core", ochazuke + "/ui", ochazuke + "/layout", ochazuke + "/expr", ochazuke + "/config", ochazuke + "/tea", ochazuke + "/recorder", ochazuke + "/traits",
 			ochazuke + "/widgets/table", ochazuke + "/widgets/tree", ochazuke + "/widgets/form", ochazuke + "/widgets/picker", ochazuke + "/widgets/pathpicker",

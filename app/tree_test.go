@@ -58,12 +58,13 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 120, 32)
 
-	// 1. Browse Lanes in 2 Work -> defaults to tree view (collapsed initially), then z R reveals guides, icons, and top-level gap.
+	// 1. Browse Lanes: their index page -> defaults to tree view (collapsed initially), then z R reveals guides, icons, and top-level gap.
 	d.Keys("g", "n", "/")
 	d.Type("lanes")
 	d.Keys("enter")
-	if !a.inWorkTree(a.State()) || a.workKind() != data.KindLane {
-		t.Fatalf("Lanes should default to tree view: inWorkTree=%v workKind=%q", a.inWorkTree(a.State()), a.workKind())
+	lanes, kind, _ := a.indexTree(a.State())
+	if kind != data.KindLane {
+		t.Fatalf("Lanes should default to tree view: page %q tree kind %q", a.Space(), kind)
 	}
 	if !a.trees.folded[data.KindLane][root1.ID] {
 		t.Fatal("Lanes tree should start collapsed by default (outline.startCollapsed=true)")
@@ -155,30 +156,30 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	}
 
 	// 6. `g t` toggles Lanes between tree and table while preserving selection.
-	tm := a.trees.workModel(data.KindLane)
+	tm := a.trees.indexModel(lanes)
 	selBefore := tm.SelectedID
 	d.Keys("g", "t")
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal("g t did not toggle Lanes to table view")
 	}
-	if row, ok := a.nav.tables[workTable].FocusedRow(); !ok || row.Ref == nil || row.Ref.ID != selBefore {
+	if row, ok := a.nav.tables[lanes].FocusedRow(); !ok || row.Ref == nil || row.Ref.ID != selBefore {
 		t.Fatalf("table selection after g t = %+v, want %q", row, selBefore)
 	}
 	d.Keys("g", "t")
-	if !a.inWorkTree(a.State()) || tm.SelectedID != selBefore {
-		t.Fatalf("second g t did not restore tree view with selection %q (inWorkTree=%v sel=%q)", selBefore, a.inWorkTree(a.State()), tm.SelectedID)
+	if !a.inIndexTree(a.State()) || tm.SelectedID != selBefore {
+		t.Fatalf("second g t did not restore tree view with selection %q (inWorkTree=%v sel=%q)", selBefore, a.inIndexTree(a.State()), tm.SelectedID)
 	}
 
 	// 7. `g t` on a flat noun (Notes) refuses cleanly and stays in table view.
 	d.Keys("g", "n", "/")
 	d.Type("notes")
 	d.Keys("enter")
-	if a.inWorkTree(a.State()) || a.workKind() != data.KindNote {
-		t.Fatalf("Notes should be table view: inWorkTree=%v kind=%q", a.inWorkTree(a.State()), a.workKind())
+	if a.inIndexTree(a.State()) || a.Space() != "index:"+data.KindNote {
+		t.Fatalf("Notes should be table view: inTree=%v page=%q", a.inIndexTree(a.State()), a.Space())
 	}
 	d.Keys("g", "t")
-	if a.inWorkTree(a.State()) || !strings.Contains(a.Status(), "no hierarchy") {
-		t.Fatalf("g t on flat noun should refuse cleanly: inWorkTree=%v status=%q", a.inWorkTree(a.State()), a.Status())
+	if a.inIndexTree(a.State()) || !strings.Contains(a.Status(), "no hierarchy") {
+		t.Fatalf("g t on flat noun should refuse cleanly: inWorkTree=%v status=%q", a.inIndexTree(a.State()), a.Status())
 	}
 
 	// 8. Opt-outs: ui.treeTopLevelGap = false removes top-level blank lines; work.hierarchyLayout = "table" forces table.
@@ -192,11 +193,11 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	noGapFrame := d.Frame()
 	noGapLines := strings.Split(noGapFrame, "\n")
 	alphaChildIdx, betaIdx := -1, -1
-	for i, ln := range noGapLines {
-		if strings.Contains(ln, "Alpha Child") {
+	for i, ln := range noGapLines { // the first of each: the tree's row, not the detail panel's
+		if strings.Contains(ln, "Alpha Child") && alphaChildIdx < 0 {
 			alphaChildIdx = i
 		}
-		if strings.Contains(ln, "Wave Beta") {
+		if strings.Contains(ln, "Wave Beta") && betaIdx < 0 {
 			betaIdx = i
 		}
 	}
@@ -209,7 +210,7 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	a.cfg.userSettings[SetWorkHierarchyLayout] = WorkHierarchyLayoutTable
 	a.reloadSettings()
 	a.applySettings()
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal("work.hierarchyLayout=table should disable tree view for Lanes")
 	}
 	if a.workLayoutFor(data.KindTask) != WorkTasksLayoutTable {
@@ -228,7 +229,7 @@ func TestWorkTreeSlashFilterInitializesTable(t *testing.T) {
 
 	// Switch to 2 Work in tree view with filter.inPlaceTree=false (opt-out legacy table swap).
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected 2 Work to start in tree layout")
 	}
 	delete(a.nav.tables, workTable)
@@ -247,7 +248,7 @@ func TestWorkTreeSlashFilterInitializesTable(t *testing.T) {
 	if tbl.Query != "Pane rail" {
 		t.Fatalf("work.table query = %q, want %q", tbl.Query, "Pane rail")
 	}
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal("active filter query with filter.inPlaceTree=false should switch 2 Work to filtered table view")
 	}
 	if len(tbl.Filtered()) == 0 {
@@ -256,7 +257,7 @@ func TestWorkTreeSlashFilterInitializesTable(t *testing.T) {
 
 	// Esc clears filter and returns cleanly to the tree view.
 	d.Keys("esc")
-	if a.Mode() != ModeNormal || tbl.Query != "" || !a.inWorkTree(a.State()) {
-		t.Fatalf("esc after / filter: mode=%q query=%q inWorkTree=%v", a.Mode(), tbl.Query, a.inWorkTree(a.State()))
+	if a.Mode() != ModeNormal || tbl.Query != "" || !a.inIndexTree(a.State()) {
+		t.Fatalf("esc after / filter: mode=%q query=%q inWorkTree=%v", a.Mode(), tbl.Query, a.inIndexTree(a.State()))
 	}
 }

@@ -19,6 +19,11 @@ import (
 
 const AppPageKind = "app"
 
+// TemplatePageKind is a page whose routes are patterns ("index:{kind}"): one
+// definition opens a page per value bound in the pattern, its {{...}}
+// variables expanded in the page tree.
+const TemplatePageKind = "template"
+
 const (
 	RecordCardKind = "record.card"
 	RefCardKind    = "ref.card"
@@ -39,7 +44,16 @@ type PageDefinition struct {
 	// TabSetting names a boolean setting; when it is off the page is left
 	// out of the top tab strip (it still opens by verb, key and palette).
 	TabSetting string      `json:"tabSetting,omitempty"`
+	Routes     []PageRoute `json:"routes,omitempty"`
 	Root       ui.ViewNode `json:"root"`
+}
+
+// PageRoute is one route of a template page: a pattern whose {name}
+// segments bind variables, the params it adds, and the instance's title.
+type PageRoute struct {
+	Pattern string            `json:"pattern"`
+	Params  map[string]string `json:"params,omitempty"`
+	Title   string            `json:"title,omitempty"`
 }
 
 func (p *PageDefinition) UnmarshalJSON(raw []byte) error {
@@ -83,6 +97,15 @@ func PageFromRecord(record data.Record) (PageDefinition, error) {
 	if err := decodePageJSON(raw, &page.Root); err != nil {
 		return page, err
 	}
+	if routes, ok := record.Value("routes"); ok && routes != nil {
+		var decoded struct {
+			Routes []PageRoute `json:"routes"`
+		}
+		if err := decodePageProps(map[string]any{"routes": routes}, &decoded); err != nil {
+			return page, err
+		}
+		page.Routes = decoded.Routes
+	}
 	return page, page.Validate()
 }
 
@@ -123,6 +146,9 @@ func (p PageDefinition) Validate() error {
 	if p.PageKind != "" && !slices.Contains(pageKinds, p.PageKind) {
 		return fmt.Errorf("pageKind %q is not one of %s", p.PageKind, strings.Join(pageKinds, ", "))
 	}
+	if p.PageKind == TemplatePageKind && len(p.Routes) == 0 {
+		return errors.New("a template page needs routes (patterns such as \"index:{kind}\")")
+	}
 	return nil
 }
 
@@ -154,6 +180,23 @@ func (p PageDefinition) Route() string {
 type PageTableProps struct {
 	Noun    string            `json:"noun"`
 	Columns []PageTableColumn `json:"columns"`
+	Query   PageTableQuery    `json:"query"`
+	// Layout is hierarchy when the table is a noun's index: it shows as a
+	// tree when its noun has a hierarchy (work.hierarchyLayout, the schema's
+	// defaultView and g t choose), and as a table otherwise; any other value,
+	// or none, is always a table.
+	Layout string `json:"layout"`
+}
+
+// TableLayoutHierarchy is PageTableProps.Layout for a noun index that shows
+// its noun's hierarchy as a tree.
+const TableLayoutHierarchy = "hierarchy"
+
+// PageTableQuery narrows the records a bound table lists. ArchiveStatus is
+// active or archived (any other value, or none, follows the global archived
+// toggle).
+type PageTableQuery struct {
+	ArchiveStatus string `json:"archiveStatus"`
 }
 
 type PageTableColumn struct {
@@ -294,7 +337,7 @@ func (p PageDefinition) PropWarnings() []string {
 		var keys []string
 		switch {
 		case n.Kind == ui.KindTable && n.Props["noun"] != nil:
-			keys = []string{"noun", "columns", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
+			keys = []string{"noun", "columns", "query", "layout", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
 		case n.Kind == ui.KindTree && n.Props["noun"] != nil:
 			keys = slices.Clone(PageTreePropKeys)

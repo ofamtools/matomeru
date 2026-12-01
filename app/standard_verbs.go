@@ -123,7 +123,6 @@ func newStandardVerbRegistry() standardVerbRegistry {
 			byID: map[string]standardVerbHandler{
 				railTable:                    (*App).stdCycleRail,
 				standardTargetPanesRail:      (*App).stdCycleRail,
-				workTable:                    (*App).stdCycleWorkIndex,
 				standardTargetWorkPanel:      (*App).stdCycleWorkIndex,
 				projectContextTable:          (*App).stdCycleProjectContext,
 				standardTargetProjectContext: (*App).stdCycleProjectContext,
@@ -176,6 +175,7 @@ func newStandardVerbRegistry() standardVerbRegistry {
 			},
 			byKind: map[string]standardVerbHandler{
 				ui.KindTable: (*App).stdCycleTableNode,
+				ui.KindTree:  (*App).stdCycleIndexNode,
 			},
 		},
 		fold: standardVerbTable{
@@ -199,7 +199,6 @@ func newStandardVerbRegistry() standardVerbRegistry {
 		},
 		toggle: standardVerbTable{
 			byID: map[string]standardVerbHandler{
-				workTable:                       (*App).stdToggleWorkLayout,
 				standardTargetWorkPanel:         (*App).stdToggleWorkLayout,
 				standardTargetWorkLayout:        (*App).stdToggleWorkLayout,
 				railTable:                       (*App).stdTogglePanesGroup,
@@ -219,6 +218,10 @@ func newStandardVerbRegistry() standardVerbRegistry {
 				views.ScopeSite:       (*App).stdToggleSiteTOC,
 				views.ScopeTOC:        (*App).stdToggleSiteTOC,
 				views.ScopeProjectNav: (*App).stdToggleProjectNavNewItems,
+			},
+			byKind: map[string]standardVerbHandler{
+				ui.KindTable: (*App).stdToggleIndexNode,
+				ui.KindTree:  (*App).stdToggleIndexNode,
 			},
 		},
 	}
@@ -486,6 +489,9 @@ func (a *App) stdCycleTableByID(ctx standardVerbContext, nd *ui.ViewNode) (core.
 }
 
 func (a *App) stdCycleTableNode(ctx standardVerbContext, nd *ui.ViewNode) (core.StepResult, bool) {
+	if res, ok := a.stdCycleIndexNode(ctx, nd); ok {
+		return res, true
+	}
 	if nd == nil || nd.ID == "" || a.ensureTable(nd.ID) == nil {
 		return core.StepResult{}, false
 	}
@@ -599,6 +605,22 @@ func collapseAllTableGroups(tbl *table.Model) {
 }
 
 // --- toggle target handlers -----------------------------------------------------
+
+// stdCycleIndexNode cycles a noun index (table or tree) through its views.
+func (a *App) stdCycleIndexNode(ctx standardVerbContext, nd *ui.ViewNode) (core.StepResult, bool) {
+	if nd == nil || !a.isIndexTable(nd.ID) {
+		return core.StepResult{}, false
+	}
+	return a.cycleWorkIndexView(ctx.state, ctx.cmd, ctx.dir), true
+}
+
+// stdToggleIndexNode toggles a noun index between tree and table.
+func (a *App) stdToggleIndexNode(ctx standardVerbContext, nd *ui.ViewNode) (core.StepResult, bool) {
+	if nd == nil || !a.isIndexTable(nd.ID) {
+		return core.StepResult{}, false
+	}
+	return a.workLayoutToggle(ctx.state, ctx.cmd), true
+}
 
 func (a *App) stdToggleWorkLayout(ctx standardVerbContext, _ *ui.ViewNode) (core.StepResult, bool) {
 	return a.workLayoutToggle(ctx.state, ctx.cmd), true

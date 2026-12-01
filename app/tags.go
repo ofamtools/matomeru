@@ -272,7 +272,8 @@ func (a *App) recordTagPick(s core.State, c core.Command) core.StepResult {
 }
 
 // tagBrowse opens a picker of every tag with its usage count; picking one
-// opens the tag's Show page, which lists every record it tags.
+// opens the tag at its default route (route.open: the Show page, which lists
+// every record it tags, unless routes say otherwise).
 func (a *App) tagBrowse(s core.State, _ core.Command) core.StepResult {
 	all, err := a.Store.AllTags()
 	if err != nil {
@@ -302,7 +303,7 @@ func (a *App) tagBrowse(s core.State, _ core.Command) core.StepResult {
 				a.fail("open tag", err)
 				return modal.Result{Handled: true}
 			}
-			a.afterModal(func(st core.State) core.State { return a.show(st, rec.Ref()) })
+			a.afterModal(func(st core.State) core.State { return a.jumpRoute(st, rec.Ref(), "") })
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},
 	})

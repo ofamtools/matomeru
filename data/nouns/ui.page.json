@@ -28,9 +28,15 @@
         "outline",
         "signals",
         "app",
-        "pane"
+        "pane",
+        "template"
       ],
-      "description": "what the page is for; app is a built-in standard page, pane a page an agent pane made, custom a user or MCP page"
+      "description": "what the page is for; app is a built-in standard page, pane a page an agent pane made, custom a user or MCP page, template one definition that opens a page per route its routes' patterns match"
+    },
+    {
+      "name": "routes",
+      "type": "list",
+      "description": "a template page's routes: each a pattern whose {name} segments bind variables (\"index:{kind}\"), params it adds and the instance title; {{name}} in the title and root expands to them"
     },
     {
       "name": "pinned",

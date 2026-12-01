@@ -97,9 +97,9 @@ func TestStandardCycleDirectionWrappingAndTargeting(t *testing.T) {
 		}
 		for i, tc := range steps {
 			execCmd(d, CmdStandardCycle, map[string]any{"dir": tc.dir})
-			if a.inWorkTree(a.State()) != tc.wantTree || a.nav.activePreset[workTable] != tc.wantPreset {
+			if a.inIndexTree(a.State()) != tc.wantTree || a.nav.activePreset[workTable] != tc.wantPreset {
 				t.Fatalf("step %d (dir=%v): inTree=%v preset=%q, want inTree=%v preset=%q",
-					i, tc.dir, a.inWorkTree(a.State()), a.nav.activePreset[workTable], tc.wantTree, tc.wantPreset)
+					i, tc.dir, a.inIndexTree(a.State()), a.nav.activePreset[workTable], tc.wantTree, tc.wantPreset)
 			}
 		}
 
@@ -251,10 +251,10 @@ func TestStandardFoldTargetsFocusedAndExplicit(t *testing.T) {
 	t.Run("work tree fold actions", func(t *testing.T) {
 		a, d := demoLegacy(t)
 		d.Keys("2")
-		if !a.inWorkTree(a.State()) {
+		if !a.inIndexTree(a.State()) {
 			t.Fatal("expected work tree active")
 		}
-		tm := a.trees.workModel(a.workKind())
+		tm := a.trees.indexModel(workTable)
 		execCmd(d, CmdStandardFold, map[string]any{"target": workTable, "action": "open_all"})
 		if len(tm.Folded) != 0 {
 			t.Fatalf("fold open_all left folded nodes: %+v", tm.Folded)
@@ -367,15 +367,15 @@ func TestStandardToggleTargetsFocusedAndExplicit(t *testing.T) {
 
 	// 1. Work layout toggle (focused + targeted).
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected Tasks to start in tree layout")
 	}
 	execCmd(d, CmdStandardToggle, nil)
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal("focused toggle on work.table did not switch to table layout")
 	}
 	execCmd(d, CmdStandardToggle, map[string]any{"target": workTable})
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("toggle target=work.table did not switch back to tree layout")
 	}
 

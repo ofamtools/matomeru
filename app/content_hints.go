@@ -227,7 +227,7 @@ func (a *App) tryOpenHintRecordRef(s core.State, kind, value string) (core.State
 	if _, err := a.Store.Get(ref); err != nil {
 		return s, false
 	}
-	return a.show(s, ref), true
+	return a.jumpRoute(s, ref, ""), true // mtm://kind/id resolves through route.open
 }
 
 func parseHintRecordRef(raw string) (core.Ref, bool) {

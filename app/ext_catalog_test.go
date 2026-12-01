@@ -105,8 +105,8 @@ esac
 	d.Keys("g", "n", "/")
 	d.Type("bookmarks")
 	d.Keys("enter")
-	if a.workKind() != "links.bookmark" {
-		t.Fatalf("workKind = %q, want links.bookmark", a.workKind())
+	if a.Space() != "index:links.bookmark" {
+		t.Fatalf("on %q, want index:links.bookmark", a.Space())
 	}
 
 	// Wait for the background ReadCache fetch to populate and apply on the UI loop.

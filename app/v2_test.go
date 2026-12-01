@@ -106,7 +106,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetOutlineCleanSlateProjectPicker: true, SetActionsContextChainPicker: true, SetActionsContextRelationsLimit: defaultContextRelationsLimit, SetContextBudgetAlert: true, SetFilesBrowseShowHidden: false,
 		SetUndoOnLater: data.UndoOnLaterKeep, SetUndoPickerStaysOpen: true,
 		SetActionLogDispatchFields: true, SetActionLogPage: false, SetPageExportLive: true, SetPageExportDebounceMs: 500,
-		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true}
+		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
+		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}
@@ -361,8 +362,8 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 	d.Keys("esc", "esc", "g", "n", "/")
 	d.Type("links")
 	d.Keys("enter")
-	if a.nav.browseKind != "link" || a.Space() != SpaceWork || !strings.Contains(d.Frame(), "Links") {
-		t.Fatalf("browsing a custom noun: kind %q\n%s", a.nav.browseKind, d.Frame())
+	if a.Space() != "index:link" || a.kindOfTable(a.Focus()) != "link" || !strings.Contains(d.Frame(), "Links") {
+		t.Fatalf("browsing a custom noun: on %q focus %q\n%s", a.Space(), a.Focus(), d.Frame())
 	}
 	d.Keys("n", "i")
 	d.Type("Ochazuke")
@@ -435,10 +436,9 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 	if r := rec(); r.IsArchived() || r.IsStarred() || r.SnoozedUntil != nil {
 		t.Fatalf("u did not undo them: archived %v starred %v snoozed %v", r.IsArchived(), r.IsStarred(), r.SnoozedUntil)
 	}
-	// Back from another noun's index is the task index.
-	d.Keys("H")
-	if a.nav.browseKind != "" || !strings.Contains(d.Frame(), "ochazuke-v2") {
-		t.Fatalf("H from the notes index: kind %q", a.nav.browseKind)
+	// Each noun's index is its own page: Work keeps listing tasks.
+	if a.kindOfTable(workTable) != data.KindTask || a.Space() != "index:note" {
+		t.Fatalf("on %q, Work lists %q", a.Space(), a.kindOfTable(workTable))
 	}
 }
 

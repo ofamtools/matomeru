@@ -341,7 +341,7 @@ func TestPerfProjectsDirCacheAndInvalidation(t *testing.T) {
 func TestPerfTreeControllerCacheAndInvalidation(t *testing.T) {
 	f := setupPerfWorkspaceFixture(t)
 	a := f.app
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 
 	startCold := time.Now()
 	_, nodes := a.syncTreeModel(tm, data.KindTask, workTable)

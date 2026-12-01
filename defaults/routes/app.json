@@ -1,0 +1,16 @@
+[
+  {"path": "app.reminders", "subjectKind": "app", "name": "reminders", "label": "Reminders", "pageTemplate": "verb:reminders.open", "priority": 10,
+   "description": "Daily check-offs, scheduled notifications, and history log", "notes": "app space reminders daily notifications alerts schedule"},
+  {"path": "app.captures", "subjectKind": "app", "name": "captures", "label": "Captures", "pageTemplate": "verb:captures.open", "priority": 20,
+   "description": "Persistent dictation & composed prompt capture log", "notes": "app space captures dictation compose log"},
+  {"path": "app.about", "subjectKind": "app", "name": "about", "label": "About", "pageTemplate": "verb:app.about", "priority": 30,
+   "description": "Build versions, daemon PIDs, storage paths, and harnesses", "notes": "app about diagnostics version"},
+  {"path": "app.settings", "subjectKind": "app", "name": "settings", "label": "Settings", "pageTemplate": "verb:settings.open", "priority": 40,
+   "description": "Theme, layout, confirmations, and preferences", "notes": "app settings config"},
+  {"path": "app.bindings", "subjectKind": "app", "name": "bindings", "label": "Bindings", "pageTemplate": "verb:bindings.open", "priority": 50,
+   "description": "Browse, filter, rebind, and reset key bindings", "notes": "app bindings keys keymap"},
+  {"path": "app.outline", "subjectKind": "app", "name": "outline", "label": "Outline", "pageTemplate": "verb:outline.open", "priority": 60,
+   "description": "Full task hierarchy outline overlay", "notes": "app outline tree"},
+  {"path": "app.inspector", "subjectKind": "app", "name": "inspector", "label": "Inspector", "pageTemplate": "verb:inspect.open", "pageParams": {"what": "actions"}, "priority": 70,
+   "description": "Inspect registered actions, parameters, and modes", "notes": "app inspector actions modes"}
+]

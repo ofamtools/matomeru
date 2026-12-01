@@ -10,6 +10,78 @@
       "description": "route path a page opens at"
     },
     {
+      "name": "subjectKind",
+      "type": "string",
+      "description": "noun kind this route shows; * means every kind; app means none: a page of the app itself, opened by path"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "slug unique per subjectKind (show, index, archived, screen, site)"
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "label shown in the jump-to picker (g @)"
+    },
+    {
+      "name": "pageTemplate",
+      "type": "string",
+      "description": "page id to open, with {{ref}}, {{kind}}, {{id}}, {{field.<name>}}, {{project.id}} and {{settings.<key>}} templates"
+    },
+    {
+      "name": "pageParams",
+      "type": "object",
+      "description": "page params written before the page renders, e.g. {\"section\": \"lanes\"}"
+    },
+    {
+      "name": "component",
+      "type": "string",
+      "description": "container id the record is revealed in first; empty finds it by ref"
+    },
+    {
+      "name": "focusRef",
+      "type": "string",
+      "description": "template of what to select on the opened page: a record ref (selected in the table or tree that lists it) or a node id (focused); empty selects nothing"
+    },
+    {
+      "name": "mode",
+      "type": "enum",
+      "enum": [
+        "normal",
+        "screen",
+        "live",
+        "page"
+      ],
+      "default": "normal",
+      "description": "what happens once the page is open and the focus revealed: normal leaves it there; screen opens the selected record's screen (inline in a Project Portal when projects.childPaneView is on, else on the Panes page); live does the same and attaches its terminal; page enters page mode on the opened page with its first widget focused"
+    },
+    {
+      "name": "when",
+      "type": "string",
+      "description": "guard over record facts and settings (facts.archived, facts.has.<field>, settings.<key>), in the bindings when language"
+    },
+    {
+      "name": "fallback",
+      "type": "list",
+      "description": "route names tried in order when the guard fails; every chain ends at show"
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "description": "order in the jump-to picker (lower first)"
+    },
+    {
+      "name": "isDefault",
+      "type": "bool",
+      "description": "built-in default route for the kind; the routes.default.<kind> setting wins over it"
+    },
+    {
+      "name": "actDefault",
+      "type": "bool",
+      "description": "the route a record opens at when a surface acts on it (Needs Me, the Queue's J, a record card on a page); a kind with none opens at its default route, as @ does"
+    },
+    {
       "name": "page",
       "type": "ref",
       "refKinds": [
@@ -53,7 +125,9 @@
   ],
   "defaultColumns": [
     "path",
-    "page",
+    "subjectKind",
+    "name",
+    "pageTemplate",
     "source"
   ],
   "relations": [

@@ -46,15 +46,15 @@ func TestViewCycleWorkAndShow(t *testing.T) {
 
 	// 1. Hierarchical Work Index (Tasks) without presets: ) toggles tree <-> table.
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected Tasks in 2 Work to start in tree view")
 	}
 	d.Keys(")")
-	if a.inWorkTree(a.State()) {
+	if a.inIndexTree(a.State()) {
 		t.Fatal(") without presets did not switch Tasks to table view")
 	}
 	d.Keys(")")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("second ) without presets did not restore Tasks to tree view")
 	}
 
@@ -64,20 +64,20 @@ func TestViewCycleWorkAndShow(t *testing.T) {
 	_ = a.nav.presets.Save(workTable, table.Preset{Name: "p-grouped", Group: "workStatus"})
 
 	d.Keys(")")
-	if a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "" || a.nav.tables[workTable].Query != "" {
-		t.Fatalf("step 1 (table default): inTree=%v preset=%q query=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
+	if a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "" || a.nav.tables[workTable].Query != "" {
+		t.Fatalf("step 1 (table default): inTree=%v preset=%q query=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
 	}
 	d.Keys(")")
-	if a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "p-active" || a.nav.tables[workTable].Query != "tier" {
-		t.Fatalf("step 2 (preset 1): inTree=%v preset=%q query=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
+	if a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "p-active" || a.nav.tables[workTable].Query != "tier" {
+		t.Fatalf("step 2 (preset 1): inTree=%v preset=%q query=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
 	}
 	d.Keys(")")
-	if a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "p-grouped" || a.nav.tables[workTable].GroupField != "workStatus" {
-		t.Fatalf("step 3 (preset 2): inTree=%v preset=%q group=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].GroupField)
+	if a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "p-grouped" || a.nav.tables[workTable].GroupField != "workStatus" {
+		t.Fatalf("step 3 (preset 2): inTree=%v preset=%q group=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].GroupField)
 	}
 	d.Keys(")")
-	if !a.inWorkTree(a.State()) || a.nav.activePreset[workTable] != "" || a.nav.tables[workTable].GroupField != "" {
-		t.Fatalf("step 4 (wrap to tree): inTree=%v preset=%q group=%q", a.inWorkTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].GroupField)
+	if !a.inIndexTree(a.State()) || a.nav.activePreset[workTable] != "" || a.nav.tables[workTable].GroupField != "" {
+		t.Fatalf("step 4 (wrap to tree): inTree=%v preset=%q group=%q", a.inIndexTree(a.State()), a.nav.activePreset[workTable], a.nav.tables[workTable].GroupField)
 	}
 
 	// 3. Work Show page: ) toggles full <-> compact (hiding metadata & empty relations).
@@ -101,27 +101,26 @@ func TestViewCycleWorkAndShow(t *testing.T) {
 		t.Fatalf("second ) did not restore full Show page (compact=%v):\n%s", a.nav.showCompact, restoredFrame)
 	}
 
-	// 4. Flat noun in Work (Notes): cycles saved presets, or informs when none exist.
-	_ = a.nav.presets.Delete(workTable, "p-active")
-	_ = a.nav.presets.Delete(workTable, "p-grouped")
+	// 4. A flat noun's index page (Notes): cycles saved presets, or informs when none exist.
 	d.Keys("g", "n", "/")
 	d.Type("notes")
 	d.Keys("enter")
-	if a.workKind() != data.KindNote || a.inWorkTree(a.State()) {
-		t.Fatalf("expected Notes table in Work: kind=%q inTree=%v", a.workKind(), a.inWorkTree(a.State()))
+	notes, kind, _ := a.pageIndexTable(a.Space())
+	if kind != data.KindNote || a.inIndexTree(a.State()) {
+		t.Fatalf("expected the Notes table on index:note: page=%q inTree=%v", a.Space(), a.inIndexTree(a.State()))
 	}
 	d.Keys(")")
-	if !strings.Contains(a.Status(), "no saved presets for work.table · g v saves a preset") {
-		t.Fatalf("flat Work without presets status = %q", a.Status())
+	if !strings.Contains(a.Status(), "no saved presets for "+notes+" · g v saves a preset") {
+		t.Fatalf("flat index without presets status = %q", a.Status())
 	}
-	_ = a.nav.presets.Save(workTable, table.Preset{Name: "decisions", Filter: "decision"})
+	_ = a.nav.presets.Save(notes, table.Preset{Name: "decisions", Filter: "decision"})
 	d.Keys(")")
-	if a.nav.activePreset[workTable] != "decisions" || a.nav.tables[workTable].Query != "decision" {
-		t.Fatalf("flat Work preset 1: preset=%q query=%q", a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
+	if a.nav.activePreset[notes] != "decisions" || a.nav.tables[notes].Query != "decision" {
+		t.Fatalf("flat index preset 1: preset=%q query=%q", a.nav.activePreset[notes], a.nav.tables[notes].Query)
 	}
 	d.Keys(")")
-	if a.nav.activePreset[workTable] != "" || a.nav.tables[workTable].Query != "" {
-		t.Fatalf("flat Work wrap to default: preset=%q query=%q", a.nav.activePreset[workTable], a.nav.tables[workTable].Query)
+	if a.nav.activePreset[notes] != "" || a.nav.tables[notes].Query != "" {
+		t.Fatalf("flat index wrap to default: preset=%q query=%q", a.nav.activePreset[notes], a.nav.tables[notes].Query)
 	}
 }
 
@@ -313,10 +312,10 @@ func TestViewCycleModalFormDensityAndOptOuts(t *testing.T) {
 	a.cfg.userSettings[SetViewCycle] = false
 	a.reloadSettings()
 	a.applySettings()
-	wasTree := a.inWorkTree(a.State())
+	wasTree := a.inIndexTree(a.State())
 	d.Keys(")")
-	if a.inWorkTree(a.State()) != wasTree || a.Status() != "view cycling is disabled (ui.viewCycle)" {
-		t.Fatalf("ui.viewCycle=false failed: inTree=%v status=%q", a.inWorkTree(a.State()), a.Status())
+	if a.inIndexTree(a.State()) != wasTree || a.Status() != "view cycling is disabled (ui.viewCycle)" {
+		t.Fatalf("ui.viewCycle=false failed: inTree=%v status=%q", a.inIndexTree(a.State()), a.Status())
 	}
 
 	// 3. Opt-out: edit.reactiveFields = false sets ShowAllFields=true on forms.

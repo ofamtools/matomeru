@@ -147,10 +147,10 @@ func TestArchiveAnimWorkTreeAndUndoCancel(t *testing.T) {
 
 	// Switch to 2 Work (tree layout by default).
 	d.Keys("2")
-	if !a.inWorkTree(a.State()) {
+	if !a.inIndexTree(a.State()) {
 		t.Fatal("expected 2 Work in tree layout")
 	}
-	tm := a.trees.workModel(data.KindTask)
+	tm := a.trees.indexModel(workTable)
 	focused, ok := tm.Focused()
 	if !ok {
 		t.Fatal("expected focused task in Work tree")
@@ -162,7 +162,7 @@ func TestArchiveAnimWorkTreeAndUndoCancel(t *testing.T) {
 	d.Keys("d")
 	advance(1700 * time.Millisecond)
 	_ = d.Frame() // rebuilds Work tree view
-	nd, ok := findTreeNode(a.trees.workModel(data.KindTask).Nodes, taskID)
+	nd, ok := findTreeNode(a.trees.indexModel(workTable).Nodes, taskID)
 	if !ok {
 		t.Fatalf("expected dissolving task %s to remain visible in Work tree during Phase 2", taskID)
 	}
@@ -173,7 +173,7 @@ func TestArchiveAnimWorkTreeAndUndoCancel(t *testing.T) {
 	// Press 'u' (undo) -> cancels dissolve and restores full label immediately!
 	d.Keys("u")
 	_ = d.Frame()
-	ndRestored, ok := findTreeNode(a.trees.workModel(data.KindTask).Nodes, taskID)
+	ndRestored, ok := findTreeNode(a.trees.indexModel(workTable).Nodes, taskID)
 	if !ok {
 		t.Fatalf("expected undone task %s in Work tree", taskID)
 	}

@@ -249,7 +249,7 @@ func TestOutlineScopeStandaloneOutlineAndWorkTree(t *testing.T) {
 
 	// 2. 2 Work tree also supports `z i`, `z u`, and `_` (root jump).
 	d.Keys("2")
-	wt := a.trees.workModel(data.KindTask)
+	wt := a.trees.indexModel(workTable)
 	wt.SelectedID = subB.ID
 	d.Keys("z", "i")
 	if wt.HoistID() != subB.ID {

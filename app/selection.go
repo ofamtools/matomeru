@@ -29,9 +29,8 @@ func (a *App) activeSelectionTree(s core.State) (tm *tree.Model, kind, treeID st
 		}
 	}
 	focus := s.ActiveFrame().FocusID
-	if focus == workTable && a.inWorkTree(s) {
-		k := a.workKind()
-		return a.trees.workModel(k), k, workTable, true, true, true
+	if id, k, ok := a.indexTree(s); ok && focus == id {
+		return a.trees.indexModel(id), k, id, true, true, true
 	}
 	if tm, ok := a.projectSectionTree(focus); ok {
 		k := data.KindPane
@@ -52,7 +51,7 @@ func (a *App) activeSelectionTable(s core.State) (*table.Model, string, bool) {
 		return nil, "", false
 	}
 	focus := s.ActiveFrame().FocusID
-	if focus == workTable && a.inWorkTree(s) {
+	if id, _, ok := a.indexTree(s); ok && focus == id {
 		return nil, "", false
 	}
 	if tbl := a.nav.tables[focus]; tbl != nil {
@@ -519,7 +518,7 @@ func (a *App) treeSmartFoldCommand(cmdID string) func(core.State, core.Command) 
 			if acted {
 				a.saveTreeFolded(kind, treeID, tm)
 				if isWork {
-					a.syncWorkTreeToTable(kind, tm)
+					a.syncIndexTreeToTable(treeID, kind, tm)
 				}
 				if tm.VisualActive {
 					a.syncVisualStatus(s)

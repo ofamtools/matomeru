@@ -143,7 +143,7 @@ var featuresPagePropsCatalog = map[string]featuresPropsEntry{
 		Settings: []string{SetWorkTasksLayout, SetWorkHierarchyLayout, SetZeroFieldQueryDefault, SetFlagsColumn, SetMatchMode, SetViewCycle, SetEnterOpensShow, SetRowSemanticStyling, SetStatusIcons, SetColorByRecency},
 		Facts:    propFacts(scrollFacts, filterFacts, selectFacts, tableFacts, treeFacts, recordFacts),
 		Surfaces: []views.FeaturesPropRow{
-			propSurface(workTable, "table", "Records of the chosen noun, scope index"),
+			propSurface(workTable, "table", "Tasks, scope index (other nouns: their index:<kind> pages)"),
 			propSurface(views.ScopeShow, "scope", "Detail of one record"),
 			propSurface(views.ZeroFieldModalID, "modal", "One-key filter, sort and group overlay"),
 		},

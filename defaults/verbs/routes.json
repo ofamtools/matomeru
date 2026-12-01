@@ -1,0 +1,6 @@
+[
+  {"id": "nouns.pick", "composedOf": [{"verb": "route.open", "args": {"pick": "kinds"}}],
+   "description": "pick any noun: its index page opens (route.open with pick=kinds)"},
+  {"id": "pane.jumpPinned", "composedOf": [{"verb": "route.open", "args": {"ref": "$facts.pinnedPane", "noRecord": "no pinned agent · press p on any pane to pin"}}],
+   "description": "jump to the active pinned agent pane at its default route (route.open with ref=$facts.pinnedPane)"}
+]

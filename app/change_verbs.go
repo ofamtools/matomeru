@@ -49,7 +49,9 @@ func changeSpecs() []core.CommandSpec {
 // what it kept on the status line; show, open and list navigate.
 func (a *App) registerChangeVerbs() {
 	a.handle(CmdChangePick, a.changePick)
-	a.handle(CmdChangeList, func(s core.State, _ core.Command) core.StepResult { return core.Next(a.browse(s, KindChange)) })
+	a.handle(CmdChangeList, func(s core.State, _ core.Command) core.StepResult {
+		return core.Next(a.openKindIndex(s, KindChange, routeSchemeIndex))
+	})
 	a.handle(CmdChangeShow, a.withChange(func(s core.State, n int64) core.State {
 		return a.show(s, core.Ref{Kind: KindChange, ID: strconv.FormatInt(n, 10)})
 	}))

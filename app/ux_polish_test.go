@@ -237,11 +237,7 @@ func TestPanesTOCToggleAndReaderTOC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d.Keys("g", "n", "/")
-	d.Type("notes")
-	d.Keys("enter")
-	selectRow(a.nav.tables[workTable], data.RefText(guide.Ref()))
-	a.viewMemo.gen++
+	browseTo(t, a, d, *guide)
 	d.Keys("o")
 	if a.Modal() != "reader" || a.Mode() != ModeReader {
 		t.Fatalf("o did not open Markdown reader: modal=%q mode=%q", a.Modal(), a.Mode())

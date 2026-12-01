@@ -165,7 +165,7 @@ func TestTagPickerKeyTagsTheSelection(t *testing.T) {
 			t.Fatalf("task %d tags = %v, want %v", i, got, want)
 		}
 	}
-	if a.trees.workModel(data.KindTask).VisualActive {
+	if a.trees.indexModel(workTable).VisualActive {
 		t.Fatal("visual range still active after tagging it")
 	}
 

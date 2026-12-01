@@ -322,7 +322,7 @@ func (a *App) toggleTaskThread(tm *tree.Model, treeID string, isWork bool, taskI
 			}
 			a.syncTreeModel(tm, data.KindTask, treeID)
 			if isWork {
-				a.syncWorkTreeToTable(data.KindTask, tm)
+				a.syncIndexTreeToTable(treeID, data.KindTask, tm)
 			}
 		}
 		a.say("collapsed note thread for %s", a.title(core.Ref{Kind: data.KindTask, ID: taskID}))
@@ -341,7 +341,7 @@ func (a *App) toggleTaskThread(tm *tree.Model, treeID string, isWork bool, taskI
 		a.syncTreeModel(tm, data.KindTask, treeID)
 		a.saveTreeFolded(data.KindTask, treeID, tm)
 		if isWork {
-			a.syncWorkTreeToTable(data.KindTask, tm)
+			a.syncIndexTreeToTable(treeID, data.KindTask, tm)
 		}
 	}
 	if marked > 0 {
@@ -616,7 +616,7 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 					a.syncTreeModel(tm, kind, treeID)
 					a.saveTreeFolded(kind, treeID, tm)
 					if isWork {
-						a.syncWorkTreeToTable(kind, tm)
+						a.syncIndexTreeToTable(treeID, kind, tm)
 					}
 				}
 				msg := fmt.Sprintf("Added note to %q", taskTitle)

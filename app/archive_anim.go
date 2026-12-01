@@ -268,9 +268,9 @@ func (a *App) applyArchiveAnimToTreeNode(rec data.Record, nd *tree.Node) {
 	nd.Facts[data.ColArchiveStatus] = data.ArchiveArchived
 }
 
-func (a *App) recordTreeNodesWithAnimating(kind string) ([]data.TreeNode, error) {
-	if !a.hasAnimatingKind(kind) {
-		return a.Store.RecordTree(kind, a.nav.showArchived)
+func (a *App) recordTreeNodesWithAnimating(kind string, showArchived bool) ([]data.TreeNode, error) {
+	if showArchived || !a.hasAnimatingKind(kind) {
+		return a.Store.RecordTree(kind, showArchived)
 	}
 	full, err := a.Store.RecordTree(kind, true)
 	if err != nil {
@@ -303,7 +303,13 @@ func (a *App) recordTreeNodesWithAnimating(kind string) ([]data.TreeNode, error)
 // rows still dissolving. Trees, tables and the project sections share it, so
 // an archived lane and its sublanes leave every list (and its filter) alike.
 func (a *App) activeRecords(kind string, all []data.Record) []data.Record {
-	if a.nav.showArchived {
+	return a.activeRecordsFor(kind, all, a.nav.showArchived)
+}
+
+// activeRecordsFor is activeRecords for a list that shows archived records
+// or not by its own query (an index:<kind> page), not by the global toggle.
+func (a *App) activeRecordsFor(kind string, all []data.Record, showArchived bool) []data.Record {
+	if showArchived {
 		return all
 	}
 	parentField := ""

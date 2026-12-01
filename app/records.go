@@ -835,7 +835,7 @@ func (a *App) newHere(s core.State, c core.Command) core.StepResult {
 		}
 	}
 	// In Work, "new" makes a record of the noun the index lists.
-	c.Args = map[string]any{"kind": a.workKind()}
+	c.Args = map[string]any{"kind": a.kindOfTable(workTable)}
 	return a.create(s, c)
 }
 

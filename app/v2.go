@@ -40,22 +40,8 @@ func (a *App) rebuildKeymap() error {
 	return err
 }
 
-// --- browse any noun --------------------------------------------------------------
-
-// workKind is the noun the Work space's index lists: tasks, or the noun
-// picked with "g n".
-func (a *App) workKind() string {
-	if a.nav.browseKind != "" {
-		return a.nav.browseKind
-	}
-	return data.KindTask
-}
-
 // kindOfTable is the noun a table lists.
 func (a *App) kindOfTable(id string) string {
-	if id == workTable {
-		return a.workKind()
-	}
 	if props, ok := a.configuredTable(id); ok {
 		return props.Noun
 	}
@@ -65,87 +51,6 @@ func (a *App) kindOfTable(id string) string {
 		}
 	}
 	return tableKind(id)
-}
-
-func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
-	if name := strings.TrimSpace(c.Arg("kind")); name != "" {
-		return a.nounIndexOpen(s, name, strings.TrimSpace(c.Arg("view")))
-	}
-	var items []picker.Item
-	for _, schema := range a.Store.Registry().List() {
-		total := a.schemaCount(schema.Kind)
-		title := schema.Plural
-		if title == "" {
-			title = schema.Kind
-		}
-		item := picker.Item{ID: schema.Kind, Title: title, Subtitle: schema.Kind, Keywords: []string{schema.Title},
-			Badges: []ui.Badge{{Text: fmt.Sprint(total)}}}
-		if schema.Kind == a.workKind() {
-			item.Badges = append(item.Badges, ui.Badge{Text: "open", Tone: "accent"})
-		}
-		items = append(items, item)
-	}
-	// The registries the app runs on are browsed from here too.
-	for _, what := range []string{InspectActions, InspectModes} {
-		count := len(a.inspectItems(what))
-		items = append(items, picker.Item{ID: inspectPrefix + what, Title: strings.ToUpper(what[:1]) + what[1:], Subtitle: "inspect " + what,
-			Keywords: []string{"registry"}, Badges: []ui.Badge{{Text: fmt.Sprint(count)}, {Text: "inspect", Tone: "info"}}})
-	}
-	pm := picker.New("Nouns", items)
-	pm.Placeholder = "any noun: its index opens in Work"
-	m := a.newPickerModal(pm, modal.PickerOptions{
-		ID:       "nouns",
-		PageSize: 10,
-		OnConfirm: func(picked picker.Item) modal.Result {
-			if what, ok := strings.CutPrefix(picked.ID, inspectPrefix); ok {
-				return modal.Result{
-					Handled:     true,
-					Close:       true,
-					CloseReason: modal.CloseSubmit,
-					Emit: []core.Command{{
-						ID:     CmdInspectOpen,
-						Args:   map[string]any{"what": what},
-						Source: "nouns",
-						Actor:  User,
-					}},
-				}
-			}
-			kind := picked.ID
-			a.afterModal(func(st core.State) core.State {
-				return a.browse(st, kind)
-			})
-			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
-		},
-	})
-	return core.Next(a.pushModal(s, m))
-}
-
-// browse opens the index of a noun in the Work space.
-func (a *App) browse(s core.State, kind string) core.State {
-	from := a.currentJump(s)
-	s = a.dropModals(s)
-	if kind == data.KindTask {
-		kind = ""
-	}
-	if kind != a.nav.browseKind {
-		a.nav.browseKind = kind
-		delete(a.nav.tables, workTable) // another noun: its own filter, sort and group
-		a.setActivePreset(workTable, "")
-		if a.trees != nil {
-			delete(a.trees.workTableRowID, a.workKind())
-		}
-		a.nav.indexFocus = workTable
-	}
-	if a.nav.histPos >= 0 {
-		a.leave(s)
-		a.nav.histPos = -1
-	}
-	s.ActivePage = SpaceWork
-	schema := a.schema(a.workKind())
-	a.say("%s · E opens · e edits · n new · A archived", strings.ToLower(schema.Plural))
-	next := withPage(s, SpaceWork, workTable, ModeNormal)
-	a.recordJump(from, a.currentJump(next))
-	return next
 }
 
 // --- every field filters, sorts and groups ------------------------------------------

@@ -16,17 +16,18 @@ import (
 	"ofam.dev/ochazuke/widgets/input"
 )
 
-// browseTo opens the Work index of a record's noun and puts the selection
+// browseTo opens the index page of a record's noun and puts the selection
 // on the record, as "g n", the noun and j/k would.
 func browseTo(t *testing.T, a *App, d *Driver, rec data.Record) {
 	t.Helper()
 	d.Keys("g", "n", "/")
 	d.Type(strings.ToLower(a.schema(rec.Kind).Plural))
 	d.Keys("enter")
-	if a.Modal() != "" || a.workKind() != rec.Kind {
-		t.Fatalf("g n did not open %s (modal %q, noun %q)", rec.Kind, a.Modal(), a.workKind())
+	id, kind, ok := a.pageIndexTable(a.Space())
+	if a.Modal() != "" || !ok || kind != rec.Kind {
+		t.Fatalf("g n did not open %s (modal %q, page %q)", rec.Kind, a.Modal(), a.Space())
 	}
-	if !selectRow(a.nav.tables[workTable], data.RefText(rec.Ref())) {
+	if !selectRow(a.records(id, kind), data.RefText(rec.Ref())) {
 		t.Fatalf("%s is not in its index", data.RefText(rec.Ref()))
 	}
 	a.viewMemo.gen++
@@ -365,8 +366,8 @@ func TestOpenHandlersAndMarkdownReader(t *testing.T) {
 	a.reloadSettings()
 	browseTo(t, a, d, titled(t, a, data.KindTask, "ochazuke-v2"))
 	d.Keys("o")
-	if a.Modal() != "" || a.nav.tables[workTable].SortField != "title" {
-		t.Fatalf("o on a task: modal %q, sort %q", a.Modal(), a.nav.tables[workTable].SortField)
+	if a.Modal() != "" || a.nav.tables[a.Focus()].SortField != "title" {
+		t.Fatalf("o on a task: modal %q, sort %q", a.Modal(), a.nav.tables[a.Focus()].SortField)
 	}
 }
 
@@ -406,9 +407,10 @@ func TestHandlersConfig(t *testing.T) {
 	sdoc := mkRec(t, sa, data.KindDocument, map[string]any{"title": "Spec", "filePath": "/docs/spec.md"})
 	sd.Keys("2")
 	browseTo(t, sa, sd, sdoc)
+	docs := sa.Space()
 	sd.Keys("o")
-	if sa.Space() != SpaceWork {
-		t.Fatalf("shell handler switched space to %q, want %q", sa.Space(), SpaceWork)
+	if sa.Space() != docs {
+		t.Fatalf("shell handler switched space to %q, want %q", sa.Space(), docs)
 	}
 	if _, err := sa.Store.GetByField(data.KindPane, "command", "mdoc /docs/spec.md"); err == nil {
 		t.Fatal("shell handler unexpectedly created a terminal pane")
@@ -649,7 +651,7 @@ func TestRuleFromSignal(t *testing.T) {
 	if got, _ := a.Store.Get(human.Ref()); got.Text("triageState") != data.TriageUnreviewed || got.IsArchived() {
 		t.Fatal("a signal the rule does not hold for was changed")
 	}
-	if rows := a.nav.tables[workTable].Filtered(); len(rows) != 1 || !strings.Contains(d.Frame(), "Can you look?") || strings.Contains(d.Frame(), "Bump a") {
+	if rows := a.nav.tables[a.Focus()].Filtered(); len(rows) != 1 || !strings.Contains(d.Frame(), "Can you look?") || strings.Contains(d.Frame(), "Bump a") {
 		t.Fatalf("the index still lists the noise (%d rows):\n%s", len(rows), d.Frame())
 	}
 	// R anywhere else does nothing of the kind.
@@ -932,21 +934,21 @@ func TestReadlineBindingsAcrossInputs(t *testing.T) {
 		t.Fatalf("form commit after readline = %q (err=%v)", rec.Text("title"), err)
 	}
 
-	// 2. Work tree filter mode: ctrl+w kills word; with filterScrollMotions=false, ctrl+u kills line and ctrl+y yanks it back.
+	// 2. Index tree filter mode: ctrl+w kills word; with filterScrollMotions=false, ctrl+u kills line and ctrl+y yanks it back.
 	a.cfg.userSettings[SetInputFilterScrollMotions] = false
 	a.reloadSettings()
 	d.Keys("/")
 	d.Type("one two")
 	d.Keys("ctrl+w")
-	if got := a.trees.workModel(data.KindTask).Query; got != "one " {
+	if got := a.trees.indexModel(a.Focus()).Query; got != "one " {
 		t.Fatalf("filter ctrl+w -> %q", got)
 	}
 	d.Keys("ctrl+u")
-	if got := a.trees.workModel(data.KindTask).Query; got != "" {
+	if got := a.trees.indexModel(a.Focus()).Query; got != "" {
 		t.Fatalf("filter ctrl+u -> %q", got)
 	}
 	d.Keys("ctrl+y")
-	if got := a.trees.workModel(data.KindTask).Query; got != "one " {
+	if got := a.trees.indexModel(a.Focus()).Query; got != "one " {
 		t.Fatalf("filter ctrl+y -> %q", got)
 	}
 	d.Keys("esc")
