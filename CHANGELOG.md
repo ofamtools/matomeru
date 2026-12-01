@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Routes: every noun has deep links. `route` records come from `defaults/routes/*.json`, a user `routes.json` and extensions, and `mtm route list` lists them. A route names a page template, page params (such as a Portal `section`), a record to focus, a `when` guard over record facts and a `fallback` chain. One verb, `route.open {ref, route, pick, kind, view}`, resolves and opens it and selects the record. CLI: `mtm route open`. MCP: `run route.open`. `mtm://kind/id` links resolve through it.
+- `@` (`record.jump`) opens the focused record at its default route: the `routes.default.<kind>` setting, else the route marked `isDefault`, else its Show page. `g @` (`record.jump.pick`) lists every route for the record's kind, marks the default (`D` sets it) and shows each guard. Choosing a route whose guard fails runs its fallback chain and says why. `ctrl+a @` and `ctrl+a g @` do the same in a live pane.
+- Project Portal routes for task, page, context (curated, pinned, PRs), pane, lane, document, note, question, command and queue open the right Portal section with the record selected. A pane opens inline and live. A project the focus lock refuses falls back to the Panes screen.
+- Index and Archived pages for every noun: `index:<kind>` lists active records, `archived:<kind>` lists archived ones. One data template (`defaults/pages/noun_index.json`) serves every noun. Nouns with a parent default to a tree (`g t` toggles), with the rich header and per-noun columns (`g ,`). `g n` opens a noun's Index; `g '` opens its Archived page. `nouns.pick {kind, view}` opens either directly. `@` on an archived record lands on its Archived page.
+- App pages (Settings, Bindings, About, Outline, Inspector, Reminders, Captures) are routes in `defaults/routes/app.json`.
+- New settings: `routes.default.<kind>`, `routes.archivedFallback`, `routes.revealClearsFilter`, `routes.jumpStatusLine`.
+- Removed: `g n` no longer changes which noun 2 Work lists (Work lists tasks again; `browse` is gone). The `ui.nounIndexDynamic` setting is removed. `H`/backspace no longer goes from another noun's index back to tasks. The global `A` toggle no longer changes index and archived pages, which list by their own archive status.
+- Needs Me, record ref cards, queue attention (`J`), the page picker and the pinned-agent jump (`g k`) open records through routes. A question with no page opens Portal › Questions; a task-only queue item opens Portal › Tasks.
+
 ## v1.65.0
 
 - Selective undo: undo one change and keep the later ones. Setting `undo.onLater` (`keep` default, `overwrite`, `refuse`): with `keep`, a field (relation, record) a later change wrote again keeps its later value and is recorded on the undo as a `kept` conflict, shown on the status line and in a toast; the rest is taken back. A redo re-applies only what the undo took back. `u` and `ctrl+r` follow the setting, so `u` no longer refuses by default (`refuse` restores the old "cannot undo on this page").
