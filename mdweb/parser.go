@@ -700,6 +700,10 @@ func parseBlocks(lines []lineInfo, ctx *parseContext) []BlockNode {
 			continue
 		}
 
+		if block, next, ok := parseDetailsBlock(lines, i, ctx); ok {
+			blocks, i = append(blocks, block), next
+			continue
+		}
 		// Blockquote / GitHub Alert
 		if blockquoteRe.MatchString(line.text) {
 			var quoteLines []lineInfo
