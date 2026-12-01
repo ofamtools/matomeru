@@ -98,10 +98,12 @@ var policies = map[string]policy{
 	mod + "/defaults/pages": {},
 	// Bundled route definitions: embedded JSON only.
 	mod + "/defaults/routes": {},
+	// Bundled composed verbs: embedded JSON only.
+	mod + "/defaults/verbs": {},
 	// Routes: the navigation currency (load, record facts, resolve, expand)
 	// over the Data API and the expression language. No UI of any kind.
 	mod + "/routes": {
-		allow:      []string{mod + "/data", mod + "/defaults/routes", ochazuke + "/core", ochazuke + "/expr"},
+		allow:      []string{mod + "/data", mod + "/defaults/routes", mod + "/defaults/verbs", ochazuke + "/core", ochazuke + "/expr"},
 		forbidDeps: noUI,
 	},
 	mod + "/internal/config": {

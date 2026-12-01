@@ -259,7 +259,7 @@ func (a *App) jumpToUnifiedPage(s core.State, pickedID string) core.State {
 			return a.inspectOpen(s, core.Command{Args: map[string]any{"what": InspectActions}}).State
 		}
 	case strings.HasPrefix(pickedID, pagePickNounPrefix):
-		return a.browse(s, strings.TrimPrefix(pickedID, pagePickNounPrefix))
+		return a.openKindIndex(s, strings.TrimPrefix(pickedID, pagePickNounPrefix), routeSchemeIndex)
 	case strings.HasPrefix(pickedID, pagePickScreenPrefix):
 		paneID := strings.TrimPrefix(pickedID, pagePickScreenPrefix)
 		return a.jumpToPane(s, paneID, false)

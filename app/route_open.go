@@ -39,6 +39,36 @@ const (
 type routeState struct {
 	set        *routes.Set
 	pageParams map[string]map[string]string
+	aliases    map[string]routes.Verb
+}
+
+// factPinnedPane is the active pinned agent pane's ref ("" when none): the
+// ref pane.jumpPinned (defaults/verbs) opens.
+const factPinnedPane = "pinnedPane"
+
+// routeOpenIDs lists route.open and every alias of it (a composed verb in
+// defaults/verbs that runs one route.open step, e.g. nouns.pick and
+// pane.jumpPinned): each is registered as route.open under its own name.
+func (a *App) routeOpenIDs() []string {
+	verbs, err := routes.Aliases()
+	if err != nil {
+		a.warn("verbs: %v", err)
+	}
+	a.nav.routing.aliases = map[string]routes.Verb{}
+	ids := []string{CmdRouteOpen}
+	for _, v := range verbs {
+		a.nav.routing.aliases[v.ID] = v
+		ids = append(ids, v.ID)
+	}
+	return ids
+}
+
+// pinnedPaneFact is factPinnedPane's value.
+func (a *App) pinnedPaneFact() string {
+	if pane, _, _ := a.activePinnedPane(); pane != nil {
+		return data.RefText(pane.Ref())
+	}
+	return ""
 }
 
 func routeSettingSpecs() []core.ParamSpec {
@@ -49,7 +79,7 @@ func routeSettingSpecs() []core.ParamSpec {
 		flag(SetRoutesArchivedFallback, true, "@ on an archived record whose start route's guard fails tries the archived route before show, when that route declares no fallback (off: straight to show)"),
 		flag(SetRoutesRevealClearsFilter, true, "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"),
 		flag(SetRoutesJumpStatusLine, true, "after @ or g @, the status line says which route opened and which routes were skipped and why"),
-		flag(SetNounIndexDynamic, true, "g n opens a per-noun Dynamic Noun Index page (off: the legacy index inside 2 Work); until that page ships both open the legacy index"),
+		flag(SetNounIndexDynamic, true, "g n, g ', the page picker's nouns and the index and archived routes (@ on an archived record) open a per-noun Dynamic Noun Index page, index:<kind> or archived:<kind> (off: the legacy index inside 2 Work, with the global archived toggle turned on for archived records)"),
 	}
 }
 
@@ -116,13 +146,20 @@ func (a *App) settingsMap() map[string]any {
 
 // routeOpen handles route.open (and nouns.pick, its pick=kinds form).
 func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
+	if alias, ok := a.nav.routing.aliases[c.ID]; ok {
+		var facts map[string]any
+		if a.Shell != nil && a.Shell.AppFacts != nil {
+			facts = a.Shell.AppFacts(s)
+		}
+		c.Args = routes.AliasArgs(alias, facts, c.Args)
+	}
 	pick := c.Arg("pick")
-	if c.ID == CmdNounsPick || pick == routePickKinds {
+	if pick == routePickKinds {
 		return a.nounsPick(s, c)
 	}
 	ref, ok := a.routeSubject(s, c)
 	if !ok {
-		a.say("route.open: no record to jump from (pass ref=kind:id)")
+		a.say("%s: no record to jump from (pass ref=kind:id)", c.ID)
 		return core.Next(s)
 	}
 	if pick == routePickRoutes {
@@ -133,9 +170,11 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 
 // routeSubject is the record to jump from: the ref argument (kind:id or
 // mtm://kind/id), else the focused record.
+// A ref argument that is given but empty (an alias whose fact is unset, such
+// as no pinned pane) names no record: it never falls back to the focus.
 func (a *App) routeSubject(s core.State, c core.Command) (core.Ref, bool) {
-	if raw := strings.TrimSpace(c.Arg("ref")); raw != "" {
-		return parseHintRecordRef(raw)
+	if raw, given := c.Args["ref"]; given {
+		return parseHintRecordRef(strings.TrimSpace(fmt.Sprint(raw)))
 	}
 	return a.subject(s, c)
 }
@@ -243,11 +282,11 @@ var routePageOpeners = map[string]routePageOpener{
 		return a.revealRoute(a.jumpToPage(s, rest), focus, r)
 	},
 	"panes": openRoutePane,
-	"index": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
-		return a.openRouteIndex(s, rest, focus, r, false)
+	routeSchemeIndex: func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.openRouteIndex(s, routeSchemeIndex, rest, focus, r)
 	},
-	"archived": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
-		return a.openRouteIndex(s, rest, focus, r, true)
+	routes.ArchivedName: func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.openRouteIndex(s, routes.ArchivedName, rest, focus, r)
 	},
 }
 
@@ -309,16 +348,6 @@ func (a *App) openRouteShow(s core.State, rest string) core.State {
 // attaches its screen.
 func openRoutePane(a *App, s core.State, _ string, focus routeFocus, _ routes.Route) core.State {
 	return a.jumpToPane(withMode(s, ModeNormal), focus.ref.ID, false)
-}
-
-// openRouteIndex opens a noun's index with the focused record revealed. R2
-// opens the legacy index in Work (archived records shown for the archived
-// route); the Dynamic Noun Index pages replace it in R3.
-func (a *App) openRouteIndex(s core.State, kind string, focus routeFocus, r routes.Route, archived bool) core.State {
-	if archived && !a.nav.showArchived {
-		a.nav.showArchived = true
-	}
-	return a.revealRoute(a.browse(s, kind), focus, r)
 }
 
 // routePick lists every route for the record's kind (its own and the "*"

@@ -19,6 +19,11 @@ import (
 
 const AppPageKind = "app"
 
+// TemplatePageKind is a page whose routes are patterns ("index:{kind}"): one
+// definition opens a page per value bound in the pattern, its {{...}}
+// variables expanded in the page tree.
+const TemplatePageKind = "template"
+
 const (
 	RecordCardKind = "record.card"
 	RefCardKind    = "ref.card"
@@ -36,7 +41,16 @@ type PageDefinition struct {
 	Pinned   bool        `json:"pinned,omitempty"`
 	BaseDir  string      `json:"baseDir,omitempty"`
 	Cwd      string      `json:"cwd,omitempty"`
+	Routes   []PageRoute `json:"routes,omitempty"`
 	Root     ui.ViewNode `json:"root"`
+}
+
+// PageRoute is one route of a template page: a pattern whose {name}
+// segments bind variables, the params it adds, and the instance's title.
+type PageRoute struct {
+	Pattern string            `json:"pattern"`
+	Params  map[string]string `json:"params,omitempty"`
+	Title   string            `json:"title,omitempty"`
 }
 
 func (p *PageDefinition) UnmarshalJSON(raw []byte) error {
@@ -79,6 +93,15 @@ func PageFromRecord(record data.Record) (PageDefinition, error) {
 	if err := decodePageJSON(raw, &page.Root); err != nil {
 		return page, err
 	}
+	if routes, ok := record.Value("routes"); ok && routes != nil {
+		var decoded struct {
+			Routes []PageRoute `json:"routes"`
+		}
+		if err := decodePageProps(map[string]any{"routes": routes}, &decoded); err != nil {
+			return page, err
+		}
+		page.Routes = decoded.Routes
+	}
 	return page, page.Validate()
 }
 
@@ -119,6 +142,9 @@ func (p PageDefinition) Validate() error {
 	if p.PageKind != "" && !slices.Contains(pageKinds, p.PageKind) {
 		return fmt.Errorf("pageKind %q is not one of %s", p.PageKind, strings.Join(pageKinds, ", "))
 	}
+	if p.PageKind == TemplatePageKind && len(p.Routes) == 0 {
+		return errors.New("a template page needs routes (patterns such as \"index:{kind}\")")
+	}
 	return nil
 }
 
@@ -150,6 +176,14 @@ func (p PageDefinition) Route() string {
 type PageTableProps struct {
 	Noun    string            `json:"noun"`
 	Columns []PageTableColumn `json:"columns"`
+	Query   PageTableQuery    `json:"query"`
+}
+
+// PageTableQuery narrows the records a bound table lists. ArchiveStatus is
+// active or archived (any other value, or none, follows the global archived
+// toggle).
+type PageTableQuery struct {
+	ArchiveStatus string `json:"archiveStatus"`
 }
 
 type PageTableColumn struct {
@@ -287,7 +321,7 @@ func (p PageDefinition) PropWarnings() []string {
 		var keys []string
 		switch {
 		case n.Kind == ui.KindTable && n.Props["noun"] != nil:
-			keys = []string{"noun", "columns", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
+			keys = []string{"noun", "columns", "query", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
 		case n.Kind == ui.KindPanel && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
 			keys = []string{"summaryOf", "selectionOf"}

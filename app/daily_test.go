@@ -20,6 +20,7 @@ import (
 // on the record, as "g n", the noun and j/k would.
 func browseTo(t *testing.T, a *App, d *Driver, rec data.Record) {
 	t.Helper()
+	legacyNounIndex(a)
 	d.Keys("g", "n", "/")
 	d.Type(strings.ToLower(a.schema(rec.Kind).Plural))
 	d.Keys("enter")

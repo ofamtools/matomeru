@@ -67,60 +67,6 @@ func (a *App) kindOfTable(id string) string {
 	return tableKind(id)
 }
 
-func (a *App) nounsPick(s core.State, _ core.Command) core.StepResult {
-	var items []picker.Item
-	for _, schema := range a.Store.Registry().List() {
-		res, err := a.Store.Query(data.Query{Kind: schema.Kind, IncludeArchived: a.nav.showArchived, Limit: 1})
-		if err != nil {
-			a.fail("count "+schema.Kind, err)
-			continue
-		}
-		title := schema.Plural
-		if title == "" {
-			title = schema.Kind
-		}
-		item := picker.Item{ID: schema.Kind, Title: title, Subtitle: schema.Kind, Keywords: []string{schema.Title},
-			Badges: []ui.Badge{{Text: fmt.Sprint(res.Total)}}}
-		if schema.Kind == a.workKind() {
-			item.Badges = append(item.Badges, ui.Badge{Text: "open", Tone: "accent"})
-		}
-		items = append(items, item)
-	}
-	// The registries the app runs on are browsed from here too.
-	for _, what := range []string{InspectActions, InspectModes} {
-		count := len(a.inspectItems(what))
-		items = append(items, picker.Item{ID: inspectPrefix + what, Title: strings.ToUpper(what[:1]) + what[1:], Subtitle: "inspect " + what,
-			Keywords: []string{"registry"}, Badges: []ui.Badge{{Text: fmt.Sprint(count)}, {Text: "inspect", Tone: "info"}}})
-	}
-	pm := picker.New("Nouns", items)
-	pm.Placeholder = "any noun: its index opens in Work"
-	m := a.newPickerModal(pm, modal.PickerOptions{
-		ID:       "nouns",
-		PageSize: 10,
-		OnConfirm: func(picked picker.Item) modal.Result {
-			if what, ok := strings.CutPrefix(picked.ID, inspectPrefix); ok {
-				return modal.Result{
-					Handled:     true,
-					Close:       true,
-					CloseReason: modal.CloseSubmit,
-					Emit: []core.Command{{
-						ID:     CmdInspectOpen,
-						Args:   map[string]any{"what": what},
-						Source: "nouns",
-						Actor:  User,
-					}},
-				}
-			}
-			kind := picked.ID
-			a.afterModal(func(st core.State) core.State {
-				return a.browse(st, kind)
-			})
-			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
-		},
-	})
-	return core.Next(a.pushModal(s, m))
-}
-
 // browse opens the index of a noun in the Work space.
 func (a *App) browse(s core.State, kind string) core.State {
 	from := a.currentJump(s)

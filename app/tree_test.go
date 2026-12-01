@@ -57,6 +57,7 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	}
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 120, 32)
+	legacyNounIndex(a) // the Lanes tree lives in the legacy Work index (g n) until R4
 
 	// 1. Browse Lanes in 2 Work -> defaults to tree view (collapsed initially), then z R reveals guides, icons, and top-level gap.
 	d.Keys("g", "n", "/")

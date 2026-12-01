@@ -18,6 +18,8 @@ type pageData struct {
 	extensions map[string][]mtmconfig.PageDefinition
 	spaces     []spaceDef
 	pages      map[string]mtmconfig.PageDefinition
+	templates  []mtmconfig.PageDefinition
+	instances  map[string]bool // template routes opened so far, re-expanded on refresh
 	tables     map[string]mtmconfig.PageTableProps
 	warnings   map[string]bool
 	revision   int64
@@ -53,22 +55,36 @@ func (a *App) refreshPageData() {
 	catalog.spaces = spaceDefs(definitions)
 	catalog.pages = map[string]mtmconfig.PageDefinition{}
 	catalog.tables = map[string]mtmconfig.PageTableProps{}
+	catalog.templates = nil
 	for _, page := range definitions {
-		if page.PageKind != mtmconfig.AppPageKind {
+		if page.PageKind == mtmconfig.TemplatePageKind {
+			catalog.templates = append(catalog.templates, page)
 			continue
 		}
-		for _, warning := range page.PropWarnings() {
-			a.pageWarning(page.Slug + ": " + warning)
+		if page.PageKind == mtmconfig.AppPageKind {
+			a.addCatalogPage(page)
 		}
-		catalog.pages[page.Slug] = page
-		walkPageNodes(page.Root, func(n ui.ViewNode) {
-			if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
-				catalog.tables[n.ID] = props
-			}
-		})
+	}
+	for _, route := range slices.Sorted(maps.Keys(catalog.instances)) {
+		delete(catalog.instances, route)
+		a.templatePage(route)
 	}
 	catalog.revision, catalog.valid = rev, true
 	catalog.generation++
+}
+
+// addCatalogPage registers an app page (authored, or a template instance)
+// and its bound tables.
+func (a *App) addCatalogPage(page mtmconfig.PageDefinition) {
+	for _, warning := range page.PropWarnings() {
+		a.pageWarning(page.Slug + ": " + warning)
+	}
+	a.pageData.pages[page.Slug] = page
+	walkPageNodes(page.Root, func(n ui.ViewNode) {
+		if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
+			a.pageData.tables[n.ID] = props
+		}
+	})
 }
 
 func (a *App) pageWarning(message string) {
@@ -209,7 +225,9 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 	a.refreshPageData()
 	page, ok := a.pageData.pages[route]
 	if !ok {
-		return ui.ViewNode{}, false
+		if page, ok = a.templatePage(route); !ok {
+			return ui.ViewNode{}, false
+		}
 	}
 	tables := map[string]*table.Model{}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {

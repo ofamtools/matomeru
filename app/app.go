@@ -339,6 +339,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 			factTreeTarget:             a.treeTargetFact(),
 			factSelectTarget:           a.selectTargetFact(s),
 			factHasRef:                 a.hasRefFact(s),
+			factPinnedPane:             a.pinnedPaneFact(),
 		}
 	}
 	a.Shell.OnPassThrough = func(e core.PassToWidgetEffect) tea.Cmd {
@@ -543,10 +544,9 @@ func (a *App) canFinishSilentHandle(s core.State, out core.StepResult, prevStatu
 // handle registers fn as the handler of id. Every handler bumps the view
 // generation after running and is followed by settle, so the view never shows
 // stale data and the focus never points at a node that is gone.
-// registerRouteOpen registers route.open, the one navigation primitive, and
-// nouns.pick, which is route.open {pick: "kinds"}.
+// registerRouteOpen registers route.open and its aliases (routeOpenIDs).
 func (a *App) registerRouteOpen() {
-	for _, id := range []string{CmdRouteOpen, CmdNounsPick} {
+	for _, id := range a.routeOpenIDs() {
 		a.handle(id, a.routeOpen)
 	}
 }

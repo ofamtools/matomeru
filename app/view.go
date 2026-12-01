@@ -13,6 +13,7 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/expr"
 	"ofam.dev/ochazuke/layout"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/table"
@@ -943,7 +944,7 @@ func (a *App) detail(id string, schema data.Schema, rec data.Record) ui.ViewNode
 			rows = append(rows, []any{views.Label(f.Name), shown})
 		}
 	}
-	props := ui.ViewNode{ID: id + ".props", Kind: ui.KindTable, Box: layout.Constraints{FixedH: 2 + len(rows)}, Props: map[string]any{
+	props := ui.ViewNode{ID: id + ".props", Kind: ui.KindTable, Traits: []string{traits.TraitFilter}, Box: layout.Constraints{FixedH: 2 + len(rows)}, Props: map[string]any{
 		"columns": []any{map[string]any{"key": "field", "title": "Field", "width": 14}, map[string]any{"key": "value", "title": "Value"}},
 		"rows":    rows,
 	}}

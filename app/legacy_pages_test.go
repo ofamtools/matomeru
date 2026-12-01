@@ -23,7 +23,19 @@ func demoLegacy(t *testing.T) (*App, *Driver) {
 	t.Helper()
 	a, d := demo(t)
 	enableLegacyPagesForTest(a, SpacePanes)
+	legacyNounIndex(a)
 	return a, d
+}
+
+// legacyNounIndex turns ui.nounIndexDynamic off, so g n browses a noun in
+// the legacy index in 2 Work: for tests of the Work index's features (its
+// tree views, presets, workTable), kept until R4 removes that path.
+func legacyNounIndex(a *App) {
+	if a.cfg.userSettings == nil {
+		a.cfg.userSettings = map[string]any{}
+	}
+	a.cfg.userSettings[SetNounIndexDynamic] = false
+	a.reloadSettings()
 }
 
 func topTabIDs(a *App) []string {

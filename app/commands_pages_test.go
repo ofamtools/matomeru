@@ -114,11 +114,15 @@ func TestWaveD2UnifiedPagesPickerNeverEmptyAndNavigatesAllGroups(t *testing.T) {
 		t.Fatalf("missing unified picker groups: app=%v pane=%v screen=%v noun=%v ext=%v", hasApp, hasPane, hasScreen, hasNoun, hasExt)
 	}
 
-	// Pick mounted extension noun -> jumps directly to 2 Work browsing df.culprit!
+	// Pick mounted extension noun -> its Dynamic Noun Index page, index:df.culprit,
+	// with its table (bound to the extension noun) focused.
 	d.Type("culprits")
 	d.Keys("enter")
-	if a.Modal() != "" || a.Space() != SpaceWork || a.workKind() != "df.culprit" {
-		t.Fatalf("picking Culprits from ': modal=%q space=%q workKind=%q", a.Modal(), a.Space(), a.workKind())
+	if a.Modal() != "" || a.Space() != "index:df.culprit" || a.kindOfTable(a.Focus()) != "df.culprit" {
+		t.Fatalf("picking Culprits from ': modal=%q space=%q focus=%q", a.Modal(), a.Space(), a.Focus())
+	}
+	if frame := d.Frame(); !strings.Contains(frame, "Culprits") {
+		t.Fatalf("index:df.culprit frame:\n%s", frame)
 	}
 
 	// Pick [pane] Screen -> jumps to 1 Panes on Screen.

@@ -615,8 +615,8 @@ func TestWave2SchedulePauseResumeMatchesDaemonScheduler(t *testing.T) {
 	d.Keys("g", "n", "/")
 	d.Type("schedules")
 	d.Keys("enter")
-	if a.workKind() != data.KindSchedule {
-		t.Fatalf("workKind = %q, want schedule", a.workKind())
+	if a.Space() != "index:"+data.KindSchedule {
+		t.Fatalf("on %q, want index:schedule", a.Space())
 	}
 
 	// Press p -> schedule.pause.

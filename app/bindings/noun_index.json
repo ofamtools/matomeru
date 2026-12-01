@@ -1,0 +1,3 @@
+[
+  {"mode": "normal", "scope": "index", "keys": ["n"], "command": "record.new", "args": {"kind": "$facts.nounKind"}, "when": "facts.nounKind != null && !facts.hasFilter && !facts.hasSearch", "hint": "new"}
+]

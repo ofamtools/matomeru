@@ -206,6 +206,7 @@ func TestPasteOutlineCloneMoveChildAndText(t *testing.T) {
 
 func TestPasteLanesTreeCopyAndText(t *testing.T) {
 	a, d, store := newPasteTestApp(t)
+	legacyNounIndex(a) // the Lanes tree lives in the legacy Work index (g n) until R4
 	a.cfg.userSettings[SetOutlineStartCollapsed] = false
 	a.reloadSettings()
 
@@ -414,6 +415,7 @@ func TestPasteTerminalLeaderAndCaptureModalAndOptOut(t *testing.T) {
 
 func TestPasteUndoTakesBackCloneTextAndRelate(t *testing.T) {
 	a, d, store := newPasteTestApp(t)
+	legacyNounIndex(a) // the Lanes tree lives in the legacy Work index (g n) until R4
 	a.cfg.userSettings[SetOutlineStartCollapsed] = false
 	a.reloadSettings()
 

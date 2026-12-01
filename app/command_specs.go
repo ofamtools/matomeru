@@ -198,7 +198,7 @@ func CommandSpecs() []core.CommandSpec {
 		spec(CmdArchivedToggle, "Show or hide archived records"),
 		spec(CmdNewHere, "Create a record for the current space or section", "editing"),
 		recordSpec(CmdAssign, "Move the focused record to a task (a task: under another task, or to the root)", nil, "", "editing"),
-		spec(CmdNounsPick, "Browse any noun: pick one and its index opens in Work (route.open with pick=kinds)"),
+		spec(CmdNounsPick, "Browse any noun: pick one and its index page opens (route.open with pick=kinds; ui.nounIndexDynamic off: in Work)"),
 		{ID: CmdRouteOpen, Description: "Open a record at a route: its kind's default route, a named route, or a jump-to picker of every route", Params: []core.ParamSpec{
 			{Name: "ref", Type: core.ParamString, Description: "record as kind:id or mtm://kind/id (defaults to the focused record)"},
 			{Name: "route", Type: core.ParamString, Description: "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show)"},

@@ -194,7 +194,7 @@ func (a *App) canStartOnSpace(id string) bool {
 	if slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }) {
 		return true
 	}
-	return standalonePages[id].render != nil
+	return standalonePages[id].render != nil || a.isTemplatePage(id)
 }
 
 func (a *App) resolveStartSpace() string {
@@ -216,6 +216,9 @@ func (a *App) visibleTabsForRender(activePage string) (tabs []topTabDef, active 
 			sp := defs[idx]
 			tabs = append(tabs, topTabDef{id: sp.id, title: sp.title, unlisted: true})
 			return tabs, len(tabs) - 1, nil
+		}
+		if tb, ok := a.templatePageTab(activePage); ok {
+			return append(tabs, tb), len(tabs), nil
 		}
 		active = 0
 	}

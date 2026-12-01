@@ -138,10 +138,11 @@ func TestRouteRevealClearsFilterSetting(t *testing.T) {
 	for _, on := range []bool{true, false} {
 		a, _ := newRouteApp(t, map[string]any{SetRoutesRevealClearsFilter: on})
 		ref := routeTestRecord(t, a, data.KindNote, false)
-		a.Shell.State = a.browse(a.State(), data.KindNote)
-		a.records(workTable, a.workKind()).Query = "no row matches this"
+		a.Shell.State = a.openKindIndex(a.State(), data.KindNote, routeSchemeIndex)
+		const id = "index:note/noun.table"
+		a.records(id, data.KindNote).Query = "no row matches this"
 		a.Shell.State = a.jumpRoute(a.State(), ref, "index")
-		cleared := a.records(workTable, a.workKind()).Query == ""
+		cleared := a.records(id, data.KindNote).Query == ""
 		if cleared != on {
 			t.Errorf("revealClearsFilter=%v: filter cleared %v (status %q)", on, cleared, a.Status())
 		}
@@ -238,20 +239,75 @@ func TestRouteOpenPaneInlineLiveInPortal(t *testing.T) {
 	}
 }
 
-// An archived lane fails the Portal guard and falls back off the Portal, to
-// the archived index.
-func TestRouteOpenArchivedLaneFallsBackOffPortal(t *testing.T) {
+// An archived lane fails the Portal guard and falls back to its noun's
+// Archived page (archived:lane), selected there, with the global archived
+// toggle left alone.
+func TestRouteOpenArchivedLaneLandsOnArchivedLanes(t *testing.T) {
 	a, d := newRouteApp(t, nil)
 	_, lane := routeProjectRecord(t, a, data.KindLane)
+	_, active := routeProjectRecord(t, a, data.KindLane)
 	if _, _, err := a.Store.Archive(lane, User); err != nil {
 		t.Fatal(err)
 	}
 	sendRouteOpen(d, map[string]any{"ref": data.RefText(lane)})
-	if a.State().ActivePage != SpaceWork || !strings.Contains(a.Status(), "→ Archived") || !strings.Contains(a.Status(), "skipped portal") {
+	if a.State().ActivePage != "archived:lane" || !strings.Contains(a.Status(), "→ Archived") || !strings.Contains(a.Status(), "skipped portal") {
 		t.Fatalf("on %q, status %q", a.State().ActivePage, a.Status())
 	}
-	if got, _ := a.subject(a.State(), core.Command{}); got != lane {
-		t.Errorf("selected %v, want %v", got, lane)
+	if got, _ := a.subject(a.State(), core.Command{}); got != lane || a.Focus() != "archived:lane/noun.table" {
+		t.Errorf("selected %v in %q, want %v", got, a.Focus(), lane)
+	}
+	if a.nav.showArchived || selectTableRef(a.records(a.Focus(), data.KindLane), active) {
+		t.Errorf("showArchived %v; the archived page lists an active lane", a.nav.showArchived)
+	}
+}
+
+// One template page opens every noun's index: a built-in noun, a meta-noun
+// (route) and its archived page, each table bound to the kind with its own
+// state and the schema's default columns.
+func TestNounIndexTemplatePages(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	for route, kind := range map[string]string{"index:task": data.KindTask, "index:route": "route", "archived:lane": data.KindLane} {
+		d.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": route}, Actor: User}})
+		table := route + "/noun.table"
+		if a.Space() != route || a.kindOfTable(table) != kind {
+			t.Fatalf("page.open %s: on %q, table kind %q (status %q)", route, a.Space(), a.kindOfTable(table), a.Status())
+		}
+		if title := nounPlural(a.schema(kind)); !strings.Contains(d.Frame(), title) {
+			t.Errorf("%s does not show %q:\n%s", route, title, d.Frame())
+		}
+	}
+	if _, ok := a.templatePage("index:no.such.noun"); ok {
+		t.Error("a pattern bound to an unregistered kind opened a page")
+	}
+}
+
+// ui.nounIndexDynamic: g n opens the picked noun's index page (on) or the
+// legacy index in 2 Work (off).
+func TestNounIndexDynamicSetting(t *testing.T) {
+	for on, want := range map[bool]string{true: "index:note", false: SpaceWork} {
+		a, d := newRouteApp(t, map[string]any{SetNounIndexDynamic: on})
+		d.Keys("g", "n", "/")
+		d.Type("notes")
+		d.Keys("enter")
+		if a.Space() != want || a.kindOfTable(a.Focus()) != data.KindNote {
+			t.Errorf("nounIndexDynamic=%v: on %q focus %q, want %q", on, a.Space(), a.Focus(), want)
+		}
+	}
+}
+
+// g ' picks a noun and opens its Archived page.
+func TestArchivedKindsPickerKey(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	routeTestRecord(t, a, data.KindLane, true)
+	d.Keys("g", "'")
+	if a.Modal() != "nouns" || !strings.Contains(d.Frame(), "archived:lane") {
+		t.Fatalf("g ': modal %q\n%s", a.Modal(), d.Frame())
+	}
+	d.Keys("/")
+	d.Type("lanes")
+	d.Keys("enter")
+	if a.Space() != "archived:lane" {
+		t.Fatalf("on %q, status %q", a.Space(), a.Status())
 	}
 }
 

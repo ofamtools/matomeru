@@ -673,7 +673,7 @@ func (a *App) recordJump(from, to jumpEntry) {
 
 func (a *App) openSpace(s core.State, id string) core.State {
 	switch {
-	case id == SpaceJobs || slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id):
+	case id == SpaceJobs || slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id), a.isTemplatePage(id):
 	case id == SpaceProjects:
 		if !a.projectsTopNavTabEnabled() {
 			a.say("Projects tab is disabled (projects.topNavTab.enabled=false)")

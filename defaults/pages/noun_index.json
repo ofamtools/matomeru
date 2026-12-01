@@ -1,0 +1,46 @@
+{
+  "id": "noun.index",
+  "slug": "noun.index",
+  "title": "Noun Index",
+  "pageKind": "template",
+  "routes": [
+    {"pattern": "index:{kind}", "params": {"archiveStatus": "active"}, "title": "{{schema.plural}}"},
+    {"pattern": "archived:{kind}", "params": {"archiveStatus": "archived"}, "title": "Archived {{schema.plural}}"}
+  ],
+  "root": {
+    "id": "{{route}}/noun.split",
+    "kind": "split",
+    "ratio": 0.55,
+    "gap": 1,
+    "children": [
+      {
+        "id": "{{route}}/noun.index",
+        "kind": "panel",
+        "scope": "index",
+        "title": "{{title}}",
+        "facts": {"nounKind": "{{kind}}"},
+        "border": true,
+        "props": {"summaryOf": "{{route}}/noun.table"},
+        "children": [
+          {
+            "id": "{{route}}/noun.table",
+            "kind": "table",
+            "focusable": true,
+            "traits": ["nav", "scroll", "filter", "select"],
+            "props": {"noun": "{{kind}}", "query": {"archiveStatus": "{{archiveStatus}}"}}
+          }
+        ]
+      },
+      {
+        "id": "{{route}}/noun.detail",
+        "kind": "panel",
+        "title": "Nothing selected",
+        "border": true,
+        "props": {"selectionOf": "{{route}}/noun.table"},
+        "children": [
+          {"kind": "text", "tone": "muted", "props": {"text": "Nothing is selected."}}
+        ]
+      }
+    ]
+  }
+}

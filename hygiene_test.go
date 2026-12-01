@@ -1558,9 +1558,15 @@ func renderRegisteredSurfaces(t *testing.T) []renderedSurface {
 		if len(pending) == 0 && !openedProjectTab {
 			// Dynamic tabs register a page when opened: open the seeded
 			// project's tab from the Projects directory, then keep going.
+			// Template pages (the Dynamic Noun Index) register a page per
+			// route opened: open a built-in noun's index, an archived index
+			// and a meta-noun's index.
 			openedProjectTab = true
 			open(core.CmdPageOpen, map[string]any{"id": app.SpaceProjects})
 			open(app.CmdProjectTabOpen, nil)
+			for _, route := range []string{"index:task", "archived:lane", "index:route"} {
+				open(core.CmdPageOpen, map[string]any{"id": route})
+			}
 			continue
 		}
 		if len(pending) == 0 {

@@ -61,7 +61,7 @@ func (a *App) records(id, kind string) *table.Model {
 	styleOpts := a.styleOptions()
 	if _, isExt := a.ext.extCatalogs[kind]; !isExt && a.Store != nil {
 		rev := a.storeRev()
-		key := fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.nav.showArchived, a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
+		key := fmt.Sprintf("%s|%d|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
 		key += a.pageColumnsCacheKey(id)
 		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
 			a.pageSize(a.nav.tables[id], id)
@@ -76,7 +76,7 @@ func (a *App) records(id, kind string) *table.Model {
 		}()
 	}
 	schema := a.schema(kind)
-	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidates(kind)))
+	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
 	fresh := views.TableFromRecordsWith(schema, items, styleOpts)
 	// A reference shows the record it points at, not its ID.
 	names := a.refCellLabels(schema, items)
@@ -130,18 +130,45 @@ func (a *App) records(id, kind string) *table.Model {
 // archive and hierarchy rules. The Zero-Field preview counts over this same
 // collection, so its count is the row count the table will have.
 func (a *App) tableCandidates(kind string) []data.Record {
+	return a.tableCandidatesFor(kind, "")
+}
+
+// tableArchiveStatus is the archive status a table's query asks for (its
+// page's props.query.archiveStatus: active or archived), "" when it follows
+// the global archived toggle (A).
+func (a *App) tableArchiveStatus(id string) string {
+	props, _ := a.configuredTable(id)
+	switch props.Query.ArchiveStatus {
+	case data.ArchiveActive, data.ArchiveArchived:
+		return props.Query.ArchiveStatus
+	}
+	return ""
+}
+
+func (a *App) tableArchiveKey(id string) string {
+	return fmt.Sprintf("%s/%t", a.tableArchiveStatus(id), a.nav.showArchived)
+}
+
+// tableCandidatesFor is tableCandidates under an archive status: active
+// lists the unarchived records and archived only the archived ones, whatever
+// the global toggle says; "" follows the toggle.
+func (a *App) tableCandidatesFor(kind, archiveStatus string) []data.Record {
 	if extItems, ok := a.externalRecords(kind); ok {
-		return a.filterExtensionItems(kind, extItems)
+		return archivedOnly(a.filterExtensionItems(kind, extItems), archiveStatus)
 	}
 	if a.Store == nil || kind == "" {
 		return nil
+	}
+	showArchived := a.nav.showArchived
+	if archiveStatus != "" {
+		showArchived = archiveStatus == data.ArchiveArchived
 	}
 	// A kind with a hierarchy reads its archived records too, so the table
 	// hides what its tree hides: everything under an archived one. A flat
 	// kind does while one of its rows dissolves, so that row keeps its place
 	// and the cursor lands on its neighbour when it leaves.
-	withArchived := !a.nav.showArchived && (a.schema(kind).EffectiveHierarchy() != nil || a.hasAnimatingKind(kind))
-	res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: a.nav.showArchived || withArchived})
+	withArchived := !showArchived && (a.schema(kind).EffectiveHierarchy() != nil || a.hasAnimatingKind(kind))
+	res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: showArchived || withArchived})
 	if err != nil {
 		a.fail("read "+kind, err)
 	}
@@ -149,7 +176,15 @@ func (a *App) tableCandidates(kind string) []data.Record {
 	if withArchived {
 		items = a.activeRecords(kind, items)
 	}
-	return a.filterExtensionItems(kind, items)
+	return archivedOnly(a.filterExtensionItems(kind, items), archiveStatus)
+}
+
+// archivedOnly keeps the archived records when archiveStatus is archived.
+func archivedOnly(items []data.Record, archiveStatus string) []data.Record {
+	if archiveStatus != data.ArchiveArchived {
+		return items
+	}
+	return slices.DeleteFunc(slices.Clone(items), func(r data.Record) bool { return !r.IsArchived() })
 }
 
 // tableQuery compiles the Zero-Field query applied to a table (none applied

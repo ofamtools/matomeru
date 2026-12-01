@@ -427,6 +427,10 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("ctrl+a L opens the pane's lane: its timeline and sublanes",
 		isViewTabID(a.Space()) && laneRef.Kind == data.KindLane && k.has("Matomeru v2 Step 2", "Timeline", "◇ decision", "◆ milestone", "Sublanes", "lane-schema"))
 	k.keep("Lane Show page")
+	// This walk is the legacy index in 2 Work (its Lanes tree, g t, g m):
+	// ui.nounIndexDynamic off until R4 moves it to the noun index pages.
+	a.cfg.userSettings[SetNounIndexDynamic] = false
+	a.reloadSettings()
 	k.Keys("g", "n")
 	k.check("g n lists every noun with its count", a.Modal() == "nouns" && k.has("Nouns", "Tasks", "Lanes", "Panes", "Pages", "Notes", "Documents", "Schedules", "Occurrences", "Runs", "Extensions"))
 	k.Keys("/")
