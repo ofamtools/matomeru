@@ -40,7 +40,7 @@ func (d *ServerQueueDispatcher) DispatchQueue(ctx context.Context, sched data.Re
 		return d.emitWaitingSignal(ctx, sched, items, waitReason)
 	}
 
-	if err := d.srv.host.Write(targetID, bracketedPastePrompt(prompt)); err != nil {
+	if err := d.srv.deliverPrompt(targetID, targetHarness, prompt); err != nil {
 		return "", fmt.Errorf("daemon: write agent queue prompt to pane %s: %w", targetID, err)
 	}
 	if d.srv.cfg.Store != nil {
@@ -285,11 +285,6 @@ func (d *ServerQueueDispatcher) emitWaitingSignal(ctx context.Context, sched dat
 		_ = d.srv.cfg.Notifier.Notify(ctx, sigTitle, sigBody)
 	}
 	return fmt.Sprintf("%s; emitted signal", sigTitle), nil
-}
-
-func bracketedPastePrompt(prompt string) []byte {
-	safe := strings.ReplaceAll(prompt, "\x1b[201~", "")
-	return []byte("\x1b[200~" + safe + "\x1b[201~\r")
 }
 
 func isPaneAvailableForDispatch(pt *PaneTelemetry, rec *data.Record) bool {

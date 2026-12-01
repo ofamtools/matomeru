@@ -13,6 +13,7 @@ import (
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/harness"
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/oden"
@@ -548,8 +549,16 @@ func mtmTaskDispatchSubcmd(g globalOpts) oden.Command {
 						return fmt.Errorf("multiple live daemon panes (%s); pass --pane ID", strings.Join(live, ", "))
 					}
 				}
-				payload := "\x1b[200~" + prompt + "\x1b[201~\r"
-				if err := client.Write(c.Context, paneID, []byte(payload)); err != nil {
+				var hcfg harness.FileConfig
+				if loaded, lerr := harness.LoadFile(filepath.Join(configDir(), "harnesses.json")); lerr == nil {
+					hcfg = loaded
+				}
+				hid := ""
+				if rec, gerr := store.Get(core.Ref{Kind: data.KindPane, ID: paneID}); gerr == nil && rec != nil {
+					hid = rec.Text("harness")
+				}
+				write := func(b []byte) error { return client.Write(c.Context, paneID, b) }
+				if err := harness.DeliverPrompt(write, time.Sleep, prompt, harness.SubmitDelayFor(hid, hcfg)); err != nil {
 					return fmt.Errorf("deliver prompt to pane %s: %w", paneID, err)
 				}
 				ids := make([]string, 0, len(items))

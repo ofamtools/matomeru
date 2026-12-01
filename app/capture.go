@@ -357,7 +357,7 @@ func (a *App) deliverCaptureToPane(pane data.Record, payload string) error {
 		}
 	}
 	if a.panes.Host != nil && a.hasSession(pane.ID) {
-		if err := a.panes.Host.Write(pane.ID, bracketedPasteBytes(payload)); err != nil {
+		if err := a.sendPrompt(pane, payload); err != nil {
 			return err
 		}
 		_, _, _ = a.Store.RecordPaneInput(pane.Ref(), prompter)

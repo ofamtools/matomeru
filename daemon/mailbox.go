@@ -190,7 +190,7 @@ func (s *Server) flushWake(pane string) {
 	if w == nil {
 		return
 	}
-	if err := s.host.Write(pane, bracketedPastePrompt(wakeText(w))); err != nil {
+	if err := s.deliverPrompt(pane, s.paneHarnessID(pane), wakeText(w)); err != nil {
 		s.wakes.hold(w.last)
 	}
 }
