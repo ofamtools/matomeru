@@ -121,7 +121,7 @@ func TestPaneDeprecateAndUndeprecate(t *testing.T) {
 	// Sending to it is never refused; the result only carries a notice.
 	var sent PaneSendResult
 	f.call(t, ToolPaneSend, map[string]any{"pane": f.pane.ID, "text": "hi"}, &sent)
-	if string(f.rt.written[f.pane.ID]) != "hi\r" || !strings.Contains(sent.Notice, "deprecated") {
+	if string(f.rt.written[f.pane.ID]) != "\x1b[200~hi\x1b[201~\r" || !strings.Contains(sent.Notice, "deprecated") {
 		t.Fatalf("send to deprecated pane: wrote %q, notice %q", f.rt.written[f.pane.ID], sent.Notice)
 	}
 
@@ -228,7 +228,7 @@ func TestPaneRotateHandsOffToAFreshPane(t *testing.T) {
 		t.Fatalf("opened = %+v", f.rt.opened)
 	}
 	prompt := string(f.rt.written[fresh.ID])
-	if !strings.Contains(prompt, wantPath) || !strings.Contains(prompt, f.pane.ID) || prompt != res.Prompt+"\r" {
+	if !strings.Contains(prompt, wantPath) || !strings.Contains(prompt, f.pane.ID) || prompt != "\x1b[200~"+res.Prompt+"\x1b[201~\r" {
 		t.Fatalf("continuation prompt = %q", prompt)
 	}
 }

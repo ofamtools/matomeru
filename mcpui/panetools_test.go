@@ -95,8 +95,8 @@ func TestPaneSpawnSnapshotSendStatusCloseAndDataRelate(t *testing.T) {
 	if len(rt.opened) != 1 || rt.opened[0].Cwd != "/tmp/portal-repo" || rt.opened[0].Env[EnvPaneID] != res.Pane.ID || rt.opened[0].Env[EnvTaskID] != proj.ID {
 		t.Fatalf("unexpected PTY open req: %+v", rt.opened)
 	}
-	if got := string(rt.written[res.Pane.ID]); got != "hello worker\r" {
-		t.Fatalf("initial prompt written = %q, want %q", got, "hello worker\r")
+	if got := string(rt.written[res.Pane.ID]); got != "\x1b[200~hello worker\x1b[201~\r" {
+		t.Fatalf("initial prompt written = %q, want %q", got, "\x1b[200~hello worker\x1b[201~\r")
 	}
 	// Lane inherited project task automatically.
 	updatedLane, _ := store.Get(lane.Ref())
@@ -119,7 +119,7 @@ func TestPaneSpawnSnapshotSendStatusCloseAndDataRelate(t *testing.T) {
 	if _, err := box.Call(context.Background(), actor, ToolPaneSend, sendRaw); err != nil {
 		t.Fatalf("pane.send: %v", err)
 	}
-	if !strings.Contains(string(rt.written[res.Pane.ID]), "next step\r") {
+	if !strings.Contains(string(rt.written[res.Pane.ID]), "\x1b[200~next step\x1b[201~\r") {
 		t.Fatalf("pane.send did not write text: %q", string(rt.written[res.Pane.ID]))
 	}
 
@@ -221,7 +221,7 @@ func TestPaneSpawnPromptDeliveryViaResolveLaunchWithPrompt(t *testing.T) {
 		{harness: "codex", cmd: "codex test", inCmd: true, wantWritten: ""},
 		{harness: "agy", cmd: "agy -i test", inCmd: true, wantWritten: ""},
 		{harness: "omp", cmd: "omp test", inCmd: true, wantWritten: ""},
-		{harness: "zsh", cmd: "zsh", inCmd: false, wantWritten: "test\r"},
+		{harness: "zsh", cmd: "zsh", inCmd: false, wantWritten: "\x1b[200~test\x1b[201~\r"},
 	}
 
 	for _, tc := range cases {

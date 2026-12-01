@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/harness"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -106,6 +108,9 @@ type PaneTools struct {
 	ResolveLaunch           func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error)
 	ResolveLaunchWithPrompt func(harnessID, mcpURL, paneID, customCmd, prompt string) (PaneLaunchSpec, error)
 	MCPURL                  func(paneID string) string
+	// HarnessConfigDir holds harnesses.json, read for each harness's
+	// submitDelayMs when a prompt is submitted to a pane.
+	HarnessConfigDir string
 	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
 	// CLI give it a summarizer runner.
 	Handoffs *HandoffManager
@@ -580,8 +585,31 @@ func (p *PaneTools) deliverInitialStdinPrompt(ctx context.Context, paneID, promp
 			return ctx.Err()
 		}
 	}
-	_ = p.Runtime.Write(ctx, paneID, []byte(prompt+"\r"))
-	return nil
+	return p.deliverPrompt(ctx, paneID, prompt)
+}
+
+// deliverPrompt submits text to a live pane through harness.DeliverPrompt
+// (paste, the pane harness's submit delay, then Enter alone).
+func (p *PaneTools) deliverPrompt(ctx context.Context, paneID, text string) error {
+	var cfg harness.FileConfig
+	if p.HarnessConfigDir != "" {
+		if loaded, err := harness.LoadFile(filepath.Join(p.HarnessConfigDir, "harnesses.json")); err == nil {
+			cfg = loaded
+		}
+	}
+	hid := ""
+	if p.store != nil {
+		if rec, err := p.store.Get(core.Ref{Kind: data.KindPane, ID: paneID}); err == nil && rec != nil {
+			hid = rec.Text("harness")
+		}
+	}
+	sleep := func(d time.Duration) {
+		select {
+		case <-time.After(d):
+		case <-ctx.Done():
+		}
+	}
+	return harness.DeliverPrompt(func(b []byte) error { return p.Runtime.Write(ctx, paneID, b) }, sleep, text, harness.SubmitDelayFor(hid, cfg))
 }
 
 func hasNonBlankLine(lines []string) bool {
@@ -660,7 +688,10 @@ func (p *PaneTools) Send(ctx context.Context, args PaneSendArgs) (PaneSendResult
 	payload := args.Text
 	addEnter := args.Enter == nil || *args.Enter
 	if addEnter {
-		payload += "\r"
+		if err := p.deliverPrompt(ctx, id, args.Text); err != nil {
+			return PaneSendResult{}, err
+		}
+		return PaneSendResult{PaneID: id, Sent: len(args.Text) + 1, Notice: p.deprecatedNotice(id)}, nil
 	}
 	if err := p.Runtime.Write(ctx, id, []byte(payload)); err != nil {
 		return PaneSendResult{}, err
