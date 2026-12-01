@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.64.0
 
 - ochazuke v1.27.0. Key aliases: the default keymap ends with `config.DefaultAliases()`: `ctrl+[` = esc, the arrows = h/j/k/l, `ctrl+h` = backspace, `ctrl+i` = tab, `ctrl+m` = enter. An alias row is `{"keys":["K"],"as":"T"}` (optional `widget`) in `bindings.json`; an explicit row for K wins; an `unbind` row on the alias key removes the alias. `mtm binding list` shows alias rows as `= T`, `mtm inspect actions` lists alias keys on the actions their target reaches, and the binding noun has the fields `as` and `widget`. The 53 arrow rows that an alias now resolves identically (same mode, scope, when, command and args as their h/j/k/l row) are dropped; arrow rows that differ (text inputs, history, path picker, search) stay.
 - Outline rows render inline Markdown (bold, italics, code, links; markers hidden); the row being edited shows raw text. Setting `outline.markdown`: `rendered` (default), `raw-on-cursor` (the selected row shows raw text) or `off` (raw everywhere). Italic text is now real italic as well as coloured, and bold text in a dimmed (done) row stays dim (ochazuke v1.27.0 theme).
