@@ -60,21 +60,34 @@ func (t *txn) lineagePlacement(sources []Record, opts LineageOptions) (lineagePl
 		}
 	}
 	ordered := outlineSorted(roots, sources)
-	place := lineagePlace{fields: map[string]any{}}
-	base := ordered[0]
-	if len(sources) > 1 && opts.JoinPlacement == JoinPlacementShared {
-		place.fields = taskLineagePlacement(sources)
-	} else {
-		for _, name := range []string{"parent", "project"} {
-			if value, ok := base.Value(name); ok {
-				place.fields[name] = value
-			}
+	shared := len(sources) > 1 && opts.JoinPlacement == JoinPlacementShared
+	place := lineagePlace{fields: lineageFields(ordered[0], sources, shared)}
+	if opts.PlaceAtSource {
+		place.anchor = lineageAnchor(ordered, place.fields, shared)
+	}
+	return place, nil
+}
+
+// lineageFields returns the parent and project fields new tasks take: the
+// ones all sources share when shared, else the first source's.
+func lineageFields(base Record, sources []Record, shared bool) map[string]any {
+	if shared {
+		return taskLineagePlacement(sources)
+	}
+	fields := map[string]any{}
+	for _, name := range []string{"parent", "project"} {
+		if value, ok := base.Value(name); ok {
+			fields[name] = value
 		}
 	}
-	if !opts.PlaceAtSource {
-		return place, nil
-	}
-	parent, hasParent := place.fields["parent"]
+	return fields
+}
+
+// lineageAnchor returns the first source sharing the placed parent, or the
+// zero Ref when shared sources sit under different parents.
+func lineageAnchor(ordered []Record, fields map[string]any, shared bool) core.Ref {
+	var anchor core.Ref
+	parent, hasParent := fields["parent"]
 	matches := 0
 	for _, source := range ordered {
 		value, ok := source.Value("parent")
@@ -82,14 +95,14 @@ func (t *txn) lineagePlacement(sources []Record, opts LineageOptions) (lineagePl
 			continue
 		}
 		if matches == 0 {
-			place.anchor = source.Ref()
+			anchor = source.Ref()
 		}
 		matches++
 	}
-	if len(sources) > 1 && opts.JoinPlacement == JoinPlacementShared && matches != len(sources) {
-		place.anchor = core.Ref{} // sources under different parents: no one place
+	if shared && matches != len(ordered) {
+		return core.Ref{}
 	}
-	return place, nil
+	return anchor
 }
 
 // taskOutline returns every task, archived ones too, as the outline tree.
@@ -156,6 +169,16 @@ func (t *txn) insertSiblings(anchor core.Ref, refs []core.Ref) error {
 	if !ok {
 		return nil
 	}
+	ordered, err := t.siblingOrder(siblings, anchor, refs)
+	if err != nil {
+		return err
+	}
+	return t.renumberOrder(ordered)
+}
+
+// siblingOrder returns the siblings with refs (loaded) placed before anchor
+// and any sibling already among refs left out of its old place.
+func (t *txn) siblingOrder(siblings []TreeNode, anchor core.Ref, refs []core.Ref) ([]Record, error) {
 	isNew := make(map[core.Ref]bool, len(refs))
 	for _, ref := range refs {
 		isNew[ref] = true
@@ -167,16 +190,32 @@ func (t *txn) insertSiblings(anchor core.Ref, refs []core.Ref) error {
 			continue
 		}
 		if ref == anchor {
-			for _, newRef := range refs {
-				rec, err := t.s.loadRecord(t.tx, newRef)
-				if err != nil {
-					return err
-				}
-				ordered = append(ordered, *rec)
+			added, err := t.loadRecords(refs)
+			if err != nil {
+				return nil, err
 			}
+			ordered = append(ordered, added...)
 		}
 		ordered = append(ordered, sib.Record)
 	}
+	return ordered, nil
+}
+
+func (t *txn) loadRecords(refs []core.Ref) ([]Record, error) {
+	out := make([]Record, 0, len(refs))
+	for _, ref := range refs {
+		rec, err := t.s.loadRecord(t.tx, ref)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *rec)
+	}
+	return out, nil
+}
+
+// renumberOrder sets each record's order field to its 1-based position where
+// it differs.
+func (t *txn) renumberOrder(ordered []Record) error {
 	for i, rec := range ordered {
 		want := int64(i + 1)
 		if have, ok := rec.Value("order"); ok {
