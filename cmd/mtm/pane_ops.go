@@ -218,7 +218,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 		},
 		{
 			Name:    "close",
-			Summary: "close a live PTY pane and mark its record exited",
+			Summary: "close a live PTY pane and mark its record dead",
 			Usage:   "<pane-id>",
 			Handle: func(c *oden.Ctx) error {
 				p, err := c.Parse(nil)
