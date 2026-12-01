@@ -842,7 +842,7 @@ func (a *App) workSpace(s core.State) ui.ViewNode {
 		if a.inWorkTree(s) {
 			return a.workTreeView()
 		}
-		return views.IndexView(a.schema(kind), a.records(workTable, kind), SpaceWork)
+		return a.indexView(a.schema(kind), a.records(workTable, kind), SpaceWork, workTable)
 	}
 	crumbs := []string{a.schema(kind).Plural}
 	for _, h := range a.nav.history[:a.nav.histPos+1] {
@@ -887,7 +887,7 @@ func (a *App) showPage(ref core.Ref, focusID string) ui.ViewNode {
 func (a *App) listSpace(sp spaceDef) ui.ViewNode {
 	schema := a.schema(sp.kind)
 	tbl := a.records(sp.table, sp.kind)
-	index := views.IndexView(schema, tbl, sp.id)
+	index := a.indexView(schema, tbl, sp.id, sp.table)
 	detail := ui.ViewNode{ID: sp.id + ".detail", Kind: ui.KindPanel, Border: true, Title: "No " + strings.ToLower(schema.Title),
 		Children: []ui.ViewNode{text("", "Nothing is selected.", "muted")}}
 	if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {

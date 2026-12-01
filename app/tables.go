@@ -62,7 +62,7 @@ func (a *App) records(id, kind string) *table.Model {
 	if !a.isExternalKind(kind) && a.Store != nil {
 		rev := a.storeRev()
 		key := fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.nav.showArchived, a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
-		key += a.pageColumnsCacheKey(id)
+		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind)
 		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
@@ -77,7 +77,10 @@ func (a *App) records(id, kind string) *table.Model {
 	}
 	schema := a.schema(kind)
 	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidates(kind)))
-	fresh := views.TableFromRecordsWith(schema, items, styleOpts)
+	custom := a.customColumns(kind)
+	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
+	// The columns the table has without the user's choice: what a reset returns to.
+	fresh.Columns = views.DefaultColumns(schema, styleOpts)
 	// A reference shows the record it points at, not its ID.
 	names := a.refCellLabels(schema, items)
 	for _, f := range schema.Fields {
@@ -114,6 +117,8 @@ func (a *App) records(id, kind string) *table.Model {
 	if !a.cfg.Settings.Bool(SetFlagsColumn, true) {
 		fresh.Columns = slices.DeleteFunc(slices.Clone(fresh.Columns), func(c table.Column) bool { return c.Key == views.FlagsField })
 	}
+	a.noteBaseColumns(id, fresh.Columns)
+	fresh.Columns = a.applyCustomColumns(kind, schema, fresh.Columns)
 	tbl := keep(a.nav.tables[id], fresh)
 	if a.nav.tables[id] == nil {
 		tbl.MatchMode = a.matchMode()

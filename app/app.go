@@ -282,6 +282,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.initReminders()
 	a.initIdeas()
 	a.loadPresets()
+	a.loadCustomColumns()
 	a.initToasts()
 	a.loadHandlers(opts.ConfigDir)
 	a.loadHarnesses(opts.ConfigDir)
@@ -593,6 +594,13 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 	})
 }
 
+// handleAll registers a catalog of handlers by command ID.
+func (a *App) handleAll(handlers map[string]func(core.State, core.Command) core.StepResult) {
+	for id, fn := range handlers {
+		a.handle(id, fn)
+	}
+}
+
 func (a *App) register() {
 	a.registerSchemaCommands()
 	a.registerJobsHandlers()
@@ -879,14 +887,7 @@ func (a *App) register() {
 	a.handle(core.CmdAppQuit, a.appQuit)
 	a.handle(modal.CmdConfirmAccept, a.handleModal)
 	a.handle(modal.CmdConfirmCancel, a.handleModal)
-	a.handle(CmdTablePresetPick, a.tablePresetPick)
-	a.handle(CmdTablePresetSave, a.tablePresetSave)
-	a.handle(CmdTablePresetApply, a.tablePresetApply)
-	a.handle(CmdTablePresetDefault, a.tablePresetDefault)
-	a.handle(CmdTablePresetDelete, a.tablePresetDelete)
-	a.handle(CmdPresetPickerSave, a.handleModal)
-	a.handle(CmdPresetPickerDefault, a.handleModal)
-	a.handle(CmdPresetPickerDelete, a.handleModal)
+	a.handleAll(a.tableViewHandlers())
 	a.handle(CmdFocusHints, a.focusHints)
 	a.handle(CmdAppAbout, a.aboutOpen)
 	a.handle(CmdPaneAssociate, a.paneAssociate)

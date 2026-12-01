@@ -88,6 +88,7 @@ func CommandSpecs() []core.CommandSpec {
 	base = append(base, clipboardExchangeSpecs()...)
 	base = append(base, repoSyncSpecs()...)
 	base = append(base, zeroFieldSpecs()...)
+	base = append(base, tableColumnsSpecs()...)
 	base = append(base, pickerPickerSpecs()...)
 	base = append(base, projectCycleSpecs()...)
 	base = append(base, contentHintsSpecs()...)

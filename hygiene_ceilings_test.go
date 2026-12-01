@@ -428,9 +428,7 @@ var cyclomaticCeilings = map[string]int{
 	"views/tree.go:StickyAncestorChain":                                         14,
 	"views/tree.go:TreeFromNodes":                                               54,
 	"views/tree.go:TreeViewWith":                                                17,
-	"views/views.go:IndexView":                                                  13,
 	"views/views.go:StatusBadges":                                               13,
-	"views/views.go:TableFromRecordsWith":                                       23,
 }
 
 // handRolledListCeilings are the hand-rolled lists (a stack or scroll of more
@@ -466,7 +464,7 @@ var codeDefinedInstanceCeilings = map[string]int{
 // actionHandlerCeilings are the Go command handler registrations each app/
 // file still holds.
 var actionHandlerCeilings = map[string]int{
-	"app/app.go":                    201,
+	"app/app.go":                    194,
 	"app/bindings_keyboard.go":      1,
 	"app/capture.go":                4,
 	"app/capture_page.go":           7,

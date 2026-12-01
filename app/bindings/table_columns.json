@@ -1,0 +1,10 @@
+[
+  {"mode": "normal", "keys": ["g", ","], "command": "table.columns.pick", "when": "facts.listTarget", "hint": "columns"},
+  {"mode": "picker", "scope": "table.columns", "keys": ["space"], "command": "picker.confirm", "hint": "show/hide column"},
+  {"mode": "picker", "scope": "table.columns", "keys": ["J"], "command": "table.columns.picker.move_down", "hint": "move column later"},
+  {"mode": "picker", "scope": "table.columns", "keys": ["K"], "command": "table.columns.picker.move_up", "hint": "move column earlier"},
+  {"mode": "picker", "scope": "table.columns", "keys": ["r"], "command": "table.columns.picker.reset", "hint": "default columns"},
+  {"mode": "picker-filter", "scope": "table.columns", "keys": ["J"], "command": "table.columns.picker.move_down", "when": "facts.query == \"\"", "hint": "move column later"},
+  {"mode": "picker-filter", "scope": "table.columns", "keys": ["K"], "command": "table.columns.picker.move_up", "when": "facts.query == \"\"", "hint": "move column earlier"},
+  {"mode": "picker-filter", "scope": "table.columns", "keys": ["r"], "command": "table.columns.picker.reset", "when": "facts.query == \"\"", "hint": "default columns"}
+]
