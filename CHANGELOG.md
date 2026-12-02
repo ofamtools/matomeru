@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.84.0
 
 - **Branch and pull request nouns**: `branch` (name, repo, head, upstream, ahead/behind, lastCommitAt, merged; keyed by repo + name) and `pr` (url key, number, title, state open/merged/closed, draft, author, head/base branch, owner, repo, checks passing/failing/pending/none, lastActivityAt). Lanes (`branch`) and worktrees (`branch`) link to branch records, creating them; pull requests link to their repo and head branch; lanes (`summary`, `description`), tasks (`description`), notes (`body`) and context items (`value`) link to every GitHub PR URL they hold, creating the pr record (owner, repo and number read from the URL). Merged branches and merged or closed pull requests show dimmed; pr state and checks are badges and cell tones from the noun file.
 - **Link rules gain `extract` and `scope`**: `extract` is a regular expression whose every match in the field is one value (named groups fill a created target's fields); `scope` names a relation kind the record and the target must share (a branch name matches only the branch of the same repo; a created target joins the record's scope). `mtm record derive-links` backfills the new rules.
