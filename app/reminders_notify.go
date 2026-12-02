@@ -38,27 +38,6 @@ func reminderAlertCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func reminderAlertBindings() []core.Binding {
-	m := ModeReminderAlerts
-	return []core.Binding{
-		// Global binding (also leader-mirrored via ctrl+a g N inside live terminal).
-		bind(ModeNormal, "", "g N", CmdRemindersAlertFocus, "focus notifications"),
-
-		// Scoped actions inside the focused top-right persistent alerts overlay.
-		bind(m, "", "j", "motion.down", "next alert"),
-		bind(m, "", "k", "motion.up", "previous alert"),
-		hidden(bind(m, "", "g g", "motion.top", "first alert")),
-		hidden(bind(m, "", "G", "motion.bottom", "last alert")),
-		bind(m, "", "enter", CmdRemindersAlertAck, "acknowledge"),
-		bind(m, "", "space", CmdRemindersAlertAck, "acknowledge"),
-		bind(m, "", "a", CmdRemindersAlertAck, "acknowledge"),
-		bind(m, "", "A", CmdRemindersAlertAckAll, "acknowledge all"),
-		bind(m, "", "o", CmdRemindersAlertOpenPage, "open reminders"),
-		bind(m, "", "esc", CmdModalCancel, "return"),
-		hidden(bind(m, "", "q", CmdModalCancel, "return")),
-	}
-}
-
 func (a *App) registerReminderAlertHandlers() {
 	a.handle(CmdRemindersAlertFocus, a.remindersAlertFocus)
 	a.handle(CmdRemindersAlertAck, a.handleModal)

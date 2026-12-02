@@ -1,0 +1,6 @@
+[
+  {"mode": "composer", "keys": ["ctrl+g"], "command": "composer.context.toggle", "hint": "toggle project context"},
+  {"mode": "composer", "keys": ["alt+o"], "command": "composer.context.pick", "hint": "pick project context"},
+  {"mode": "composer", "keys": ["ctrl+o"], "command": "composer.context.pick", "when": "!facts.readlinePriority", "hint": "pick project context"},
+  {"mode": "picker", "scope": "composer.context", "keys": ["space"], "command": "picker.confirm", "hint": "toggle context item"}
+]

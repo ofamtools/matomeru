@@ -66,17 +66,6 @@ func fdSearchSpecs() []core.CommandSpec {
 	}
 }
 
-func fdSearchBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeNormal, "", "g F", CmdFDSearch, "search files (fd)"),
-		bind(ModePicker, fdResultsModalID, "y", CmdFDResultYank, "yank path"),
-		bind(ModePicker, fdResultsModalID, "o", CmdFDResultOpenWith, "open with"),
-		bind(ModePicker, fdResultsModalID, "a", CmdFDResultAttach, "attach to record"),
-		bind(ModePicker, fdResultsModalID, "r", CmdFDResultRefine, "refine search"),
-		hidden(bind(ModePicker, fdResultsModalID, "e", CmdFDResultRefine, "refine search")),
-	}
-}
-
 // ResolveFDBinary locates the fd/fdfind executable using configured override
 // (tools.fdBinary) or PATH lookup (fd, then fdfind).
 func ResolveFDBinary(configured string, lookPath func(string) (string, error)) (string, error) {

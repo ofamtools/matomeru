@@ -69,24 +69,6 @@ func featuresNoteSpecs() []core.CommandSpec {
 	}
 }
 
-func featuresNoteBindings() []core.Binding {
-	m, all := ModeFeaturesNote, ""
-	return []core.Binding{
-		{Mode: m, Class: core.ClassPrintable, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}},
-		{Mode: m, Class: core.ClassPaste, Command: CmdFeaturesNoteInsert, Args: map[string]any{"text": "$text"}},
-		bind(m, all, "backspace", CmdFeaturesNoteBackspace, "erase"),
-		hidden(bind(m, all, "shift+backspace", CmdFeaturesNoteBackspace, "erase")),
-		bind(m, all, "enter", CmdFeaturesNoteNewline, "newline"),
-		bind(m, all, "up", CmdFeaturesNoteUp, "up"),
-		bind(m, all, "down", CmdFeaturesNoteDown, "down"),
-		bind(m, all, "ctrl+s", CmdFeaturesNoteSubmit, "save note"),
-		hidden(bind(m, all, "ctrl+enter", CmdFeaturesNoteSubmit, "save note")),
-		bind(m, all, "esc", CmdFeaturesNoteCommit, "save & exit"),
-		bind(m, all, "ctrl+c", CmdFeaturesNoteCancel, "cancel"),
-		bind(m, all, "ctrl+g", CmdFeaturesNoteExpand, "bigger modal"),
-	}
-}
-
 func (a *App) registerFeaturesNoteHandlers() {
 	a.handle(CmdFeaturesCaptureModal, a.featuresCaptureModal)
 	a.handle(CmdFeaturesNoteEdit, a.featuresNoteEdit)

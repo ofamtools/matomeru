@@ -1,0 +1,20 @@
+[
+  {"mode": "composer", "class": "printable", "command": "composer.insert", "args": {"text":"$text"}},
+  {"mode": "composer", "class": "paste", "command": "composer.insert", "args": {"text":"$text"}},
+  {"mode": "composer", "keys": ["enter"], "command": "composer.enter", "hint": "newline / accept"},
+  {"mode": "composer", "keys": ["esc"], "command": "composer.cancel", "hint": "close & save draft"},
+  {"mode": "composer", "keys": ["ctrl+s"], "command": "composer.submit", "hint": "submit prompt"},
+  {"mode": "composer", "keys": ["ctrl+enter"], "command": "composer.submit"},
+  {"mode": "composer", "keys": ["tab"], "command": "composer.complete", "hint": "complete / delivery mode"},
+  {"mode": "composer", "keys": ["shift+tab"], "command": "composer.mode.cycle", "hint": "cycle delivery mode"},
+  {"mode": "composer", "keys": ["up"], "command": "composer.up", "hint": "up"},
+  {"mode": "composer", "keys": ["down"], "command": "composer.down", "hint": "down"},
+  {"mode": "composer", "keys": ["ctrl+p"], "command": "composer.draft.prev", "hint": "previous draft / completion"},
+  {"mode": "composer", "keys": ["ctrl+n"], "command": "composer.draft.next", "hint": "next draft / completion"},
+  {"mode": "composer", "keys": ["ctrl+v"], "command": "composer.attach.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "composer", "keys": ["alt+i"], "command": "composer.attach.file", "hint": "attach file"},
+  {"mode": "composer", "keys": ["ctrl+f"], "command": "composer.attach.file", "when": "!facts.readlinePriority", "hint": "attach file"},
+  {"mode": "composer", "keys": ["ctrl+x"], "command": "composer.attach.remove", "hint": "remove last attachment"},
+  {"mode": "composer", "keys": ["backspace"], "command": "composer.backspace", "hint": "erase"},
+  {"mode": "composer", "keys": ["shift+backspace"], "command": "composer.backspace"}
+]

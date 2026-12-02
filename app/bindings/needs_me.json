@@ -1,0 +1,3 @@
+[
+  {"mode": "normal", "keys": ["g","e"], "command": "work.needs_me.next", "hint": "next item needing you"}
+]

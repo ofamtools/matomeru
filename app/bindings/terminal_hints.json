@@ -1,0 +1,11 @@
+[
+  {"mode": "composer", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "form-edit", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "filter", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "search", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "commandline", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "outline-edit", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "features-note", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "threads-compose", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"},
+  {"mode": "picker-filter", "keys": ["alt+h"], "command": "pane.hints", "args": {"action":"insert"}, "hint": "paste terminal hint"}
+]

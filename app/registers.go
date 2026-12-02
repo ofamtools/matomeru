@@ -528,24 +528,3 @@ func (a *App) macroReplay(s core.State, c core.Command) core.StepResult {
 	}
 	return res
 }
-
-// macroBindings are the keys of the macro recorder: q and a letter records,
-// q stops, @ and a letter (or @) replays. Recording starts only from the
-// normal mode itself: a mode based on it (the outline) keeps q for closing,
-// with no prefix to wait on.
-func macroBindings() []core.Binding {
-	out := []core.Binding{
-		when(bind(ModeNormal, "", "q", CmdMacroStop, "stop recording"), "facts.recording"),
-		hidden(with(bind(ModeNormal, "", "@ @", CmdMacroReplay, "replay the last macro"), map[string]any{"reg": "@"})),
-	}
-	for r := 'a'; r <= 'z'; r++ {
-		rec := when(with(bind(ModeNormal, "", "q "+string(r), CmdMacroRecord, "record a macro"), map[string]any{"reg": string(r)}), "!facts.recording && !facts.closableTab && mode == \"normal\"")
-		play := with(bind(ModeNormal, "", "@ "+string(r), CmdMacroReplay, "replay a macro"), map[string]any{"reg": string(r)})
-		// One row of each shows in the footer and the help; the rest are the same.
-		if r != 'a' {
-			rec.Hint, play.Hint = "", ""
-		}
-		out = append(out, rec, play)
-	}
-	return out
-}

@@ -1,0 +1,13 @@
+[
+  {"mode": "normal", "keys": ["g","j"], "command": "jobs.open", "hint": "background jobs"},
+  {"mode": "normal", "scope": "jobs", "keys": ["tab"], "command": "jobs.tab.cycle", "args": {"delta":1}, "hint": "next jobs tab"},
+  {"mode": "normal", "scope": "jobs", "keys": ["]"], "command": "jobs.tab.cycle", "args": {"delta":1}},
+  {"mode": "normal", "scope": "jobs", "keys": ["["], "command": "jobs.tab.cycle", "args": {"delta":-1}, "hint": "previous jobs tab"},
+  {"mode": "normal", "scope": "jobs", "keys": ["j"], "command": "motion.jobs.move", "args": {"delta":1}},
+  {"mode": "normal", "scope": "jobs", "keys": ["k"], "command": "motion.jobs.move", "args": {"delta":-1}},
+  {"mode": "normal", "scope": "jobs", "keys": ["down"], "command": "motion.jobs.move", "args": {"delta":1}},
+  {"mode": "normal", "scope": "jobs", "keys": ["up"], "command": "motion.jobs.move", "args": {"delta":-1}},
+  {"mode": "normal", "scope": "jobs", "keys": ["r"], "command": "jobs.refresh", "hint": "refresh jobs"},
+  {"mode": "normal", "scope": "jobs", "keys": ["y"], "command": "jobs.yank", "hint": "yank job summary"},
+  {"mode": "normal", "scope": "jobs", "keys": ["c"], "command": "jobs.actions.clear", "when": "facts.jobsTab == \"actions\"", "hint": "clear action log"}
+]

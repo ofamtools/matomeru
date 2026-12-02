@@ -1,0 +1,3 @@
+[
+  {"mode": "normal", "scope": "project.content", "keys": ["b"], "command": "work.grouping.cycle", "args": {"dir":"next"}, "when": "facts.workSection && facts.workGroupable", "hint": "group work"}
+]

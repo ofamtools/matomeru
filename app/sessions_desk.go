@@ -231,21 +231,6 @@ func sessionsCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func sessionsBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeSessionsDesk
-	return []core.Binding{
-		bind(n, "", "g S", CmdSessionsOpen, "AI sessions desk"),
-		when(bind(n, scope, "c", cmdSessionsCompose, "prompt session"), "facts.hasSelection"),
-		when(hidden(bind(n, scope, "enter", cmdSessionsCompose, "prompt session")), "facts.hasSelection"),
-		bind(n, scope, "n", cmdSessionsNew, "new session"),
-		when(bind(n, scope, "o", cmdSessionsOpenPane, "open terminal"), "facts.hasSelection"),
-		bind(n, scope, "b", cmdSessionsGroupCycle, "group sessions"),
-		bind(n, scope, "s", cmdSessionsSortCycle, "sort sessions"),
-		with(bind(n, scope, "j", cmdSessionsRowsMove, "next session"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdSessionsRowsMove, "previous session"), map[string]any{"direction": "up"}),
-	}
-}
-
 func (a *App) registerSessions() {
 	a.handle(CmdSessionsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceSessions))

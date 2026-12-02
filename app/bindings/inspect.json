@@ -1,0 +1,14 @@
+[
+  {"mode": "inspect", "keys": ["j"], "command": "motion.down"},
+  {"mode": "inspect", "keys": ["k"], "command": "motion.up"},
+  {"mode": "inspect", "keys": ["g","g"], "command": "motion.top"},
+  {"mode": "inspect", "keys": ["G"], "command": "motion.bottom"},
+  {"mode": "inspect", "keys": ["ctrl+d"], "command": "motion.half.down"},
+  {"mode": "inspect", "keys": ["ctrl+u"], "command": "motion.half.up"},
+  {"mode": "inspect", "keys": ["ctrl+e"], "command": "motion.scroll.down"},
+  {"mode": "inspect", "keys": ["ctrl+y"], "command": "motion.scroll.up"},
+  {"mode": "inspect", "keys": ["/"], "command": "inspect.filter.start", "hint": "filter"},
+  {"mode": "inspect", "keys": ["a"], "command": "inspect.bind", "when": "facts.inspecting == \"actions\"", "hint": "bind to a free key"},
+  {"mode": "inspect", "keys": ["esc"], "command": "modal.cancel", "args": {"via":"esc"}, "hint": "close"},
+  {"mode": "inspect", "keys": ["q"], "command": "modal.cancel", "hint": "close"}
+]

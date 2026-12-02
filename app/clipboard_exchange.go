@@ -47,13 +47,6 @@ func clipboardExchangeSpecs() []core.CommandSpec {
 	}
 }
 
-func clipboardExchangeBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeNormal, "", "g y", CmdClipboardOpen, "shared clipboard"),
-		bind(ModeNormal, "", "g Y", CmdClipboardPush, "push yank to shared clipboard"),
-	}
-}
-
 func (a *App) registerClipboardExchangeHandlers() {
 	a.handle(CmdClipboardOpen, a.clipboardOpen)
 	a.handle(CmdClipboardPush, a.clipboardPush)

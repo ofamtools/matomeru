@@ -254,21 +254,6 @@ func threadsCommandSpecs() []core.CommandSpec {
 	return append(base, threadsChatSpecs()...)
 }
 
-func threadsBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeThreads
-	base := []core.Binding{
-		bind(n, "", "g T", CmdThreadsOpen, "threads"),
-		when(bind(n, scope, "r", cmdThreadsReply, "reply"), "!facts.threadsIndexShow && facts.hasSelection"),
-		bind(n, scope, "n", cmdThreadsNew, "new thread"),
-		when(bind(n, scope, "d", cmdThreadsDispatch, "dispatch to agent"), "facts.hasSelection"),
-		when(bind(n, scope, "m", cmdThreadsMarkRead, "mark read"), "facts.hasSelection"),
-		when(hidden(bind(n, scope, "enter", cmdThreadsMarkRead, "open thread")), "!facts.threadsIndexShow && facts.hasSelection"),
-		when(with(bind(n, scope, "j", cmdThreadsRowsMove, "next thread"), map[string]any{"direction": "down"}), "!facts.threadsIndexShow"),
-		when(with(bind(n, scope, "k", cmdThreadsRowsMove, "previous thread"), map[string]any{"direction": "up"}), "!facts.threadsIndexShow"),
-	}
-	return append(base, threadsChatBindings()...)
-}
-
 func (a *App) registerThreads() {
 	a.handle(CmdThreadsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceThreads))

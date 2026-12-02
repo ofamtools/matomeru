@@ -208,28 +208,6 @@ func focusCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func focusBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeFocusCenter
-	sel := "facts.hasSelection"
-	return []core.Binding{
-		bind(n, "", "g Z", CmdFocusCenterOpen, "productivity & focus"),
-		when(bind(n, scope, "space", cmdFocusPriorityToggle, "priority today"), sel),
-		when(hidden(bind(n, scope, "p", cmdFocusPriorityToggle, "priority today")), sel),
-		when(bind(n, scope, "s", cmdFocusPomodoroStart, "start Pomodoro"), sel),
-		when(bind(n, scope, "x", cmdFocusPomodoroStop, "stop Pomodoro"), "facts.pomodoroActive"),
-		when(bind(n, scope, "b", cmdFocusBudgetEdit, "time budget"), sel),
-		when(bind(n, scope, "w", cmdFocusWindowEdit, "focus window"), sel),
-		when(bind(n, scope, "W", cmdFocusWindowToggle, "window on/off"), "facts.hasWindow"),
-		bind(n, scope, "c", CmdFocusCaptureBucket, "capture"),
-		when(hidden(bind(n, scope, "enter", cmdFocusProjectOpen, "open project")), sel),
-		with(bind(n, scope, "j", cmdFocusRowsMove, "next project"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdFocusRowsMove, "previous project"), map[string]any{"direction": "up"}),
-		bind(ModeFormEdit, focusCaptureFormID, "enter", form.CmdSubmit, "capture"),
-		bind(ModeForm, focusCaptureFormID, "enter", form.CmdSubmit, "capture"),
-		bind(ModeFormEdit, focusCaptureFormID, "esc", CmdModalCancel, "cancel"),
-	}
-}
-
 func (a *App) registerFocus() {
 	a.handle(CmdFocusCenterOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceFocus))

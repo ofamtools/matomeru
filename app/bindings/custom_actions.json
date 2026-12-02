@@ -1,0 +1,4 @@
+[
+  {"mode": "global", "keys": ["g","a"], "command": "actions.pick", "hint": "custom actions"},
+  {"mode": "form", "scope": "custom.action.single", "keys": ["enter"], "command": "form.submit", "hint": "run"}
+]

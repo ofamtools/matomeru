@@ -150,7 +150,7 @@ func TestFocusCenterOpensOnGZAndTogglesPriorityProjects(t *testing.T) {
 func TestFocusBindingsAndCommandSpecs(t *testing.T) {
 	var gZ []core.Binding
 	for _, b := range DefaultBindings() {
-		if b.Mode == ModeNormal && slices.Equal(b.Keys, keys("g Z")) {
+		if b.Mode == ModeNormal && slices.Equal(b.Keys, strings.Fields("g Z")) {
 			gZ = append(gZ, b)
 		}
 	}
@@ -162,7 +162,7 @@ func TestFocusBindingsAndCommandSpecs(t *testing.T) {
 		ids[sp.ID] = true
 	}
 	bound := map[string]string{}
-	for _, b := range focusBindings() {
+	for _, b := range bindingFile("focus_page.json") {
 		if !ids[b.Command] {
 			t.Errorf("binding %v runs %q, which has no command spec", b.Keys, b.Command)
 		}

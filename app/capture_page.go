@@ -61,28 +61,6 @@ func captureCommandSpecs() []core.CommandSpec {
 	)
 }
 
-func captureBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeCaptures
-	sel := "facts.hasSelection"
-	out := captureModalBindings()
-	return append(out,
-		// Global binding to open Captures Review page (also leader-mirrored via ctrl+a g L).
-		bind(n, "", "g L", CmdCapturesOpen, "captures log"),
-
-		// Scoped actions on the Captures Review page.
-		with(bind(n, scope, "j", cmdCaptureRowsMove, "next capture"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdCaptureRowsMove, "previous capture"), map[string]any{"direction": "up"}),
-		when(bind(n, scope, "enter", CmdCaptureEdit, "view/edit capture"), sel),
-		when(bind(n, scope, "o", CmdCaptureEdit, "view/edit capture"), sel),
-		when(bind(n, scope, "s", CmdCaptureSendSelected, "send to pinned agent"), sel),
-		when(bind(n, scope, "S", CmdCapturePickSendSelected, "pick agent & send"), sel),
-		when(bind(n, scope, "d", CmdCaptureArchiveSelected, "archive/restore"), sel),
-		when(bind(n, scope, "y", CmdCaptureYankSelected, "yank body"), sel),
-		bind(n, scope, "n", CmdCaptureCompose, "new capture"),
-		hidden(bind(n, scope, "c", CmdCaptureCompose, "new capture")),
-	)
-}
-
 func (a *App) registerCaptures() {
 	a.registerCaptureModal()
 	a.handle(CmdCapturesOpen, func(s core.State, _ core.Command) core.StepResult {

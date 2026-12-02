@@ -336,10 +336,6 @@ func gitHubSpecs() []core.CommandSpec {
 	return specs
 }
 
-func gitHubBindings() []core.Binding {
-	return []core.Binding{bind(ModeNormal, "", "g G", CmdGitHubActions, "Git and GitHub actions")}
-}
-
 func (a *App) registerGitHubHandlers() {
 	a.handle(CmdGitHubActions, a.gitHubActions)
 	for _, action := range gitActions {

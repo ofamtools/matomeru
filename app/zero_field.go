@@ -71,22 +71,6 @@ func zeroFieldSpecs() []core.CommandSpec {
 	}
 }
 
-func zeroFieldBindings() []core.Binding {
-	n, m := ModeNormal, ModeZeroField
-	return []core.Binding{
-		when(bind(n, "", "g z", CmdZeroFieldOpen, "zero-field filter/group/sort"), "facts.queryTarget"),
-		{Mode: m, Class: core.ClassPrintable, Command: CmdZeroFieldKey, Args: map[string]any{"text": "$text"}},
-		bind(m, "", "esc", CmdZeroFieldApply, "apply & close"),
-		bind(m, "", "enter", CmdZeroFieldApply, "apply & close"),
-		bind(m, "", ")", CmdZeroFieldCycle, "classic picker view"),
-		hidden(bind(m, "", "(", CmdZeroFieldCycle, "classic picker view")),
-		bind(m, "", "ctrl+s", CmdPresetSave, "save preset"),
-		// Allow cycling from the classic "field" picker straight into Zero-Field view too.
-		bind(ModePicker, "field", ")", CmdZeroFieldCycle, "zero-field view"),
-		hidden(bind(ModePicker, "field", "(", CmdZeroFieldCycle, "zero-field view")),
-	}
-}
-
 func (a *App) registerZeroFieldHandlers() {
 	a.handle(CmdZeroFieldOpen, func(s core.State, c core.Command) core.StepResult {
 		mode := strings.TrimSpace(c.Arg("mode"))

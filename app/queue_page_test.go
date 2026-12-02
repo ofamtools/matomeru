@@ -168,7 +168,7 @@ func TestQueuePageOpensOnGQAndNavigatesNamedQueues(t *testing.T) {
 func TestQueueBindingsLeaveExistingKeysAlone(t *testing.T) {
 	var gq []core.Binding
 	for _, b := range DefaultBindings() {
-		if b.Mode == ModeNormal && slices.Equal(b.Keys, keys("g q")) {
+		if b.Mode == ModeNormal && slices.Equal(b.Keys, strings.Fields("g q")) {
 			gq = append(gq, b)
 		}
 	}
@@ -177,7 +177,7 @@ func TestQueueBindingsLeaveExistingKeysAlone(t *testing.T) {
 	}
 	// The page scope must not be the noun's: the Show page scopes sections of
 	// queue records by kind, and the page's j/k must not fire there.
-	for _, b := range queueBindings() {
+	for _, b := range bindingFile("queue.json") {
 		if b.Scope == data.KindQueue {
 			t.Errorf("binding %v (%s) is scoped to the queue noun, not the Queue Page", b.Keys, b.Command)
 		}
@@ -186,7 +186,7 @@ func TestQueueBindingsLeaveExistingKeysAlone(t *testing.T) {
 	for _, sp := range CommandSpecs() {
 		ids[sp.ID] = true
 	}
-	for _, b := range queueBindings() {
+	for _, b := range bindingFile("queue.json") {
 		if !ids[b.Command] {
 			t.Errorf("binding %v runs %q, which has no command spec", b.Keys, b.Command)
 		}

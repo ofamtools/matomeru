@@ -27,10 +27,6 @@ func needsMeCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func needsMeBindings() []core.Binding {
-	return []core.Binding{bind(ModeNormal, "", WorkNeedsMeKey, CmdWorkNeedsMeNext, "next item needing you")}
-}
-
 func (a *App) registerNeedsMe() {
 	// This cursor belongs to this app instance, not the store or a global. Keeping
 	// the reference survives entries being inserted, removed, or reordered.

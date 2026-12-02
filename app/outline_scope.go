@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/widgets/tree"
 )
@@ -38,21 +37,6 @@ func outlineScopeCommandSpecs() []core.CommandSpec {
 		},
 		spec(CmdOutlineScopeUp, "Step the outline scope root up one parent level"),
 		spec(CmdOutlineScopeRoot, "Jump the outline scope back to its default root (active Project or full outline)"),
-	}
-}
-
-func outlineScopeBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		hidden(when(bind(n, views.ScopeIndex, "z i", CmdOutlineScopeInto, "scope into item"), "facts.isTree && facts.outlineRescoping")),
-		hidden(when(bind(n, views.ScopeIndex, "z u", CmdOutlineScopeUp, "scope up one level"), "facts.isTree && facts.hoisted && facts.outlineRescoping")),
-		hidden(when(bind(n, views.ScopeIndex, "z r", CmdOutlineScopeRoot, "jump to root"), "facts.isTree && facts.hoisted && facts.outlineRescoping")),
-		hidden(when(bind(n, views.ScopeIndex, "_", CmdOutlineScopeRoot, "jump to root"), "facts.isTree && facts.hoisted && facts.outlineRescoping")),
-
-		when(bind(ModeOutline, all, "z i", CmdOutlineScopeInto, "scope into item"), "facts.outlineRescoping"),
-		when(bind(ModeOutline, all, "z u", CmdOutlineScopeUp, "scope up one level"), "facts.hoisted && facts.outlineRescoping"),
-		when(bind(ModeOutline, all, "z r", CmdOutlineScopeRoot, "jump to root"), "facts.hoisted && facts.outlineRescoping"),
-		hidden(when(bind(ModeOutline, all, "_", CmdOutlineScopeRoot, "jump to root"), "facts.hoisted && facts.outlineRescoping")),
 	}
 }
 

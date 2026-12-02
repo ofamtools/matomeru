@@ -1,0 +1,3 @@
+[
+  {"mode": "normal", "keys": ["g","G"], "command": "git.actions", "hint": "Git and GitHub actions"}
+]

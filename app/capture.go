@@ -48,20 +48,6 @@ func captureModalCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func captureModalBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		// Global anywhere triggers (g i automatically mirrors via ctrl+a g i in live terminal/editor).
-		bind(n, all, "g i", CmdCaptureCompose, "dictation / capture"),
-		bind(ModeGlobal, all, "alt+c", CmdCaptureCompose, "dictation / capture"),
-
-		// Scoped actions inside the Capture Compose modal (reusing ModeComposer).
-		bind(ModeComposer, ScopeCaptureCompose, "alt+s", CmdCaptureSave, "save to log"),
-		bind(ModeComposer, ScopeCaptureCompose, "alt+g", CmdCaptureSendPinned, "send to pinned agent"),
-		bind(ModeComposer, ScopeCaptureCompose, "alt+a", CmdCapturePickSend, "pick agent & send"),
-	}
-}
-
 func (a *App) registerCaptureModal() {
 	a.handle(CmdCaptureCompose, a.openCaptureCompose)
 	a.handle(CmdCaptureSave, a.handleModal)

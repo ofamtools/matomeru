@@ -39,13 +39,6 @@ func contentHintsSpecs() []core.CommandSpec {
 	}
 }
 
-func contentHintsBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeGlobal, "", ",", CmdContentHints, "content hints"),
-		with(bind(ModeHints, "", "space", CmdHintsActionSet, "pick action menu"), map[string]any{"action": HintsActionPick}),
-	}
-}
-
 func (a *App) registerContentHintsHandlers() {
 	a.handle(CmdContentHints, a.contentHints)
 }

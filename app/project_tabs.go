@@ -300,35 +300,6 @@ func projectTabsSpecs() []core.CommandSpec {
 	}
 }
 
-// projectTabsBindings returns key bindings for 5-9 tab switching, 5 Projects,
-// dynamic Project Tabs, inline child pane exit, and project quick add-note.
-func projectTabsBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		with(bind(n, all, "5", core.CmdPageOpen, "tab 5"), map[string]any{"slot": 5}),
-		with(bind(n, all, "6", core.CmdPageOpen, "tab 6"), map[string]any{"slot": 6}),
-		with(bind(n, all, "7", core.CmdPageOpen, "tab 7"), map[string]any{"slot": 7}),
-		with(bind(n, all, "8", core.CmdPageOpen, "tab 8"), map[string]any{"slot": 8}),
-		with(bind(n, all, "9", core.CmdPageOpen, "tab 9"), map[string]any{"slot": 9}),
-
-		bind(n, views.ScopeProjectsDir, "enter", CmdProjectTabOpen, "open project tab"),
-
-		when(bind(n, views.ScopeProjectTab, "x", CmdProjectTabClose, "close tab"), "facts.canCloseTab && !facts.inChildPaneView && !facts.queuePageActive && !facts.workSection"),
-		hidden(when(bind(n, views.ScopeProjectTab, "W", CmdProjectTabClose, "close tab"), "facts.canCloseTab && !facts.inChildPaneView")),
-
-		when(bind(n, views.ScopeProjectContent, "esc", CmdProjectChildPaneClose, "back to panes"), "facts.inChildPaneView && !facts.visualActive && !(facts.markedCount > 0)"),
-		when(bind(n, views.ScopeTOC, "h", CmdProjectChildPaneClose, "back to panes"), "facts.inChildPaneView"),
-
-		when(bind(n, views.ScopeProjectOverview, "n", CmdProjectAddNote, "add note"), "(facts.section == \"home\" || facts.section == \"notes\") && !facts.inChildPaneView"),
-		when(bind(n, views.ScopeProjectOverview, "r", CmdProjectAddNote, "add note"), "facts.section == \"home\" && !facts.inChildPaneView && !facts.unread"),
-
-		when(bind(n, views.ScopeProjectTab, "c", CmdPaneCompose, "compose prompt"), "facts.inChildPaneView"),
-		when(bind(n, views.ScopeProjectTab, "t", CmdSiteTOCToggle, "toggle pages"), "layer == nil && facts.inChildPaneView"),
-		when(bind(n, views.ScopeProjectTab, "Y", CmdPaneApprove, "approve"), "facts.inChildPaneView && facts.hasPendingApproval"),
-		when(bind(n, views.ScopeProjectTab, "D", CmdPaneDeny, "deny"), "facts.inChildPaneView && facts.hasPendingApproval"),
-	}
-}
-
 func (a *App) registerProjectTabsHandlers() {
 	a.handle(CmdProjectTabOpen, a.projectTabOpen)
 	a.handle(CmdProjectTabClose, a.projectTabClose)

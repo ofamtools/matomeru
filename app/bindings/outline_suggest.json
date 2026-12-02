@@ -1,0 +1,6 @@
+[
+  {"mode": "outline-edit", "keys": ["ctrl+n"], "command": "outline.suggest.next", "hint": "next suggestion"},
+  {"mode": "outline-edit", "keys": ["ctrl+p"], "command": "outline.suggest.prev", "hint": "prev suggestion"},
+  {"mode": "outline-edit", "keys": ["down"], "command": "outline.suggest.next"},
+  {"mode": "outline-edit", "keys": ["up"], "command": "outline.suggest.prev"}
+]

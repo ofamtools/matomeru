@@ -1,0 +1,11 @@
+[
+  {"mode": "normal", "keys": ["g","z"], "command": "query.zerofield.open", "when": "facts.queryTarget", "hint": "zero-field filter/group/sort"},
+  {"mode": "zero-field", "class": "printable", "command": "query.zerofield.key", "args": {"text":"$text"}},
+  {"mode": "zero-field", "keys": ["esc"], "command": "query.zerofield.apply", "hint": "apply & close"},
+  {"mode": "zero-field", "keys": ["enter"], "command": "query.zerofield.apply", "hint": "apply & close"},
+  {"mode": "zero-field", "keys": [")"], "command": "query.zerofield.cycle", "hint": "classic picker view"},
+  {"mode": "zero-field", "keys": ["("], "command": "query.zerofield.cycle"},
+  {"mode": "zero-field", "keys": ["ctrl+s"], "command": "preset.save", "hint": "save preset"},
+  {"mode": "picker", "scope": "field", "keys": [")"], "command": "query.zerofield.cycle", "hint": "zero-field view"},
+  {"mode": "picker", "scope": "field", "keys": ["("], "command": "query.zerofield.cycle"}
+]

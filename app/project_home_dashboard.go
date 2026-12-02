@@ -34,18 +34,6 @@ type projectHomeTarget struct {
 	OpenQ       bool
 }
 
-// projectHomeDashboardBindings returns data-driven key bindings for interactive
-// items inside the Project Page Home dashboard.
-func projectHomeDashboardBindings() []core.Binding {
-	n := ModeNormal
-	return []core.Binding{
-		when(bind(n, views.ScopeProjectContent, "enter", CmdProjectContentOpen, "open item"), "facts.homeItem"),
-		when(bind(n, views.ScopeProjectContent, "a", CmdAnswer, "answer decision"), "facts.homeItem && facts.openQuestion"),
-		when(bind(n, views.ScopeProjectContent, "r", CmdProjectNavMarkRead, "mark read"), "facts.homeItem && facts.unread"),
-		when(bind(n, views.ScopeProjectContent, "R", CmdProjectNavMarkSectionRead, "mark all read"), "facts.section == \"home\" && facts.projectUnread"),
-	}
-}
-
 func (a *App) isProjectHomeFocus(focusID string) bool {
 	return strings.HasPrefix(focusID, views.ProjectHomeItemPrefix)
 }

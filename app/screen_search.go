@@ -71,33 +71,6 @@ func screenSearchSpecs() []core.CommandSpec {
 	}
 }
 
-func screenSearchBindings() []core.Binding {
-	all := ""
-	return []core.Binding{
-		bind(ModeGlobal, all, "\\", CmdSearchStart, "search page"),
-		when(bind(ModeNormal, all, "n", CmdSearchNext, "next search match"), "facts.hasSearch && !facts.hasFilter"),
-		when(bind(ModeNormal, all, "N", CmdSearchPrev, "prev search match"), "facts.hasSearch && !facts.hasFilter"),
-		when(bind(ModeNormal, all, "esc", CmdSearchClear, "clear search"), "facts.hasSearch && !facts.visualActive && !(facts.markedCount > 0)"),
-		when(bind(ModePage, all, "n", CmdSearchNext, "next search match"), "facts.hasSearch"),
-		when(bind(ModePage, all, "N", CmdSearchPrev, "prev search match"), "facts.hasSearch"),
-		when(bind(ModeReader, all, "n", CmdSearchNext, "next search match"), "facts.hasSearch"),
-		when(bind(ModeReader, all, "N", CmdSearchPrev, "prev search match"), "facts.hasSearch"),
-
-		{Mode: ModeSearch, Class: core.ClassPrintable, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}},
-		{Mode: ModeSearch, Class: core.ClassPaste, Command: CmdSearchInsert, Args: map[string]any{"text": "$text"}},
-		bind(ModeSearch, all, "backspace", CmdSearchBackspace, "erase"),
-		hidden(bind(ModeSearch, all, "shift+backspace", CmdSearchBackspace, "erase")),
-		bind(ModeSearch, all, "enter", CmdSearchAccept, "keep search"),
-		bind(ModeSearch, all, "esc", CmdSearchCancel, "cancel"),
-		bind(ModeSearch, all, "ctrl+x", CmdSearchClear, "clear"),
-		bind(ModeSearch, all, "tab", CmdSearchModeCycle, "match mode"),
-		bind(ModeSearch, all, "down", CmdSearchNext, "next match"),
-		bind(ModeSearch, all, "up", CmdSearchPrev, "prev match"),
-		hidden(bind(ModeSearch, all, "ctrl+n", CmdSearchNext, "next match")),
-		hidden(bind(ModeSearch, all, "ctrl+p", CmdSearchPrev, "prev match")),
-	}
-}
-
 func (a *App) registerScreenSearchHandlers() {
 	a.handle(CmdSearchStart, a.searchStart)
 	a.handle(CmdSearchInsert, a.searchEdit)

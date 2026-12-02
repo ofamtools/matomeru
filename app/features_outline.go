@@ -93,22 +93,6 @@ func featuresOutlineSpecs() []core.CommandSpec {
 	}
 }
 
-func featuresOutlineBindings() []core.Binding {
-	n, active := ModeNormal, "facts.featuresPageActive && facts.featuresOutline"
-	return []core.Binding{
-		when(bind(n, views.ScopeFeaturesContent, "o", CmdFeaturesOutlineAdd, "add inline idea"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesContent, "O", CmdFeaturesOutlineAdd, "add inline idea"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesContent, "a", CmdFeaturesOutlineAdd, "add inline idea"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesContent, "i", CmdFeaturesOutlineAdd, "add inline idea"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesNav, "o", CmdFeaturesOutlineAdd, "add inline idea"), active),
-		when(bind(n, views.ScopeFeaturesNav, "O", CmdFeaturesOutlineAdd, "add inline idea"), active),
-		when(bind(n, views.ScopeFeaturesNav, "a", CmdFeaturesOutlineAdd, "add inline idea"), active),
-		when(bind(n, views.ScopeFeaturesNav, "i", CmdFeaturesOutlineAdd, "add inline idea"), active),
-		when(bind(n, views.ScopeIndex, "r", CmdFeaturesOutlineComment, "comment / note"), active+" && facts.isTree"),
-		when(bind(n, views.ScopeIndex, "t", CmdFeaturesOutlineToggleThread, "toggle comments"), active+" && facts.isTree"),
-	}
-}
-
 func (a *App) registerFeaturesOutlineHandlers() {
 	a.handle(CmdFeaturesOutlineAdd, a.featuresOutlineAddCmd)
 	a.handle(CmdFeaturesOutlineComment, a.featuresOutlineCommentCmd)

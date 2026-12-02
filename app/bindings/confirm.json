@@ -1,0 +1,8 @@
+[
+  {"mode": "confirm", "keys": ["y"], "command": "confirm.accept", "hint": "confirm"},
+  {"mode": "confirm", "keys": ["enter"], "command": "confirm.accept", "hint": "confirm"},
+  {"mode": "confirm", "keys": ["n"], "command": "confirm.cancel", "hint": "cancel"},
+  {"mode": "confirm", "keys": ["esc"], "command": "confirm.cancel", "hint": "cancel"},
+  {"mode": "confirm", "keys": ["q"], "command": "confirm.cancel"},
+  {"mode": "confirm", "keys": ["ctrl+c"], "command": "confirm.cancel"}
+]

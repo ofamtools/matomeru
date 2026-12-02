@@ -32,10 +32,6 @@ func (a *App) cleanSlateProjectPickerEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetOutlineCleanSlateProjectPicker, true)
 }
 
-func cleanSlatePickerBindings() []core.Binding {
-	return nestedPickerBindings(cleanSlatePickerID, "drill into project", "back to projects")
-}
-
 // cleanSlateProjectPick opens the nested picker the Outline clean slate starts
 // from: Level 1 lists the projects (enter roots the slate at one; l / tab
 // drills into it), Level 2 lists that project's items. It reports false, and

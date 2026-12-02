@@ -34,15 +34,6 @@ func chipSpecs() []core.CommandSpec {
 	}
 }
 
-func chipBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeNormal, views.ScopePointerChip, "enter", CmdChipInspect, "inspect pointer"),
-		bind(ModeNormal, views.ScopePointerChip, ".", CmdChipAct, "pointer actions"),
-		with(when(bind(ModeNormal, "", "g X", core.CmdFocusTo, "focus pointer chip"),
-			"facts."+chipFocusFact), map[string]any{"id": "$facts." + chipFocusFact}),
-	}
-}
-
 func (a *App) registerChipHandlers() {
 	a.handle(CmdChipInspect, a.openChipActions)
 	a.handle(CmdChipAct, a.openChipActions)

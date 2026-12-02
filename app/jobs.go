@@ -65,29 +65,6 @@ func jobsSpecs() []core.CommandSpec {
 	}
 }
 
-func jobsBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeJobs
-	tab := func(key, hint string, delta int) core.Binding {
-		return with(bind(n, scope, key, CmdJobsTab, hint), map[string]any{"delta": delta})
-	}
-	move := func(key, hint string, delta int) core.Binding {
-		return with(bind(n, scope, key, CmdJobsMove, hint), map[string]any{"delta": delta})
-	}
-	return []core.Binding{
-		bind(n, "", "g j", CmdJobsOpen, "background jobs"),
-		tab("tab", "next jobs tab", 1),
-		hidden(tab("]", "next jobs tab", 1)),
-		tab("[", "previous jobs tab", -1),
-		move("j", "next job", 1),
-		move("k", "previous job", -1),
-		hidden(move("down", "next job", 1)),
-		hidden(move("up", "previous job", -1)),
-		bind(n, scope, "r", CmdJobsRefresh, "refresh jobs"),
-		bind(n, scope, "y", CmdJobsYank, "yank job summary"),
-		when(bind(n, scope, "c", CmdJobsClear, "clear action log"), `facts.jobsTab == "actions"`),
-	}
-}
-
 func (a *App) registerJobsHandlers() {
 	a.handle(CmdJobsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceJobs))

@@ -189,42 +189,6 @@ func featuresPageSpecs() []core.CommandSpec {
 	}, append(featuresNoteSpecs(), featuresOutlineSpecs()...)...)
 }
 
-func featuresPageBindings() []core.Binding {
-	n, active := ModeNormal, "facts.featuresPageActive"
-	legacyNote := active + " && !facts.featuresCaptureDocked && !facts.featuresOutline"
-	return append([]core.Binding{
-		when(bind(n, views.ScopeFeaturesNav, "enter", CmdFeaturesNavSelect, "open / toggle"), active),
-		when(bind(n, views.ScopeFeaturesNav, "space", CmdFeaturesNavGroupToggle, "toggle group"), active),
-		when(bind(n, views.ScopeFeaturesPage, "n", CmdFeaturesQuickCapture, "quick capture"), active+" && !facts.hasFilter"),
-		when(bind(n, views.ScopeFeaturesPage, "N", CmdFeaturesCaptureModal, "capture modal"), active+" && !facts.hasFilter"),
-		when(bind(n, views.ScopeFeaturesContent, "enter", CmdFeaturesNoteEdit, "type raw note"), active+" && facts.featuresThoughtBox"),
-		when(bind(n, views.ScopeFeaturesContent, "enter", CmdFeaturesViewInCode, "view in code"), active+" && facts.hasCodeLocation"),
-		when(bind(n, views.ScopeFeaturesContent, "C", CmdFeaturesViewInCode, "view in code"), active+" && facts.hasCodeLocation"),
-		when(bind(n, views.ScopeFeaturesContent, "enter", CmdFeaturesItemOpen, "open item"), active+" && !facts.featuresThoughtBox && !facts.isTree && !facts.hasCodeLocation"),
-		when(bind(n, views.ScopeFeaturesContent, "o", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesContent, "O", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesContent, "a", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesContent, "i", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesNav, "o", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesNav, "O", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesNav, "a", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesNav, "i", CmdFeaturesNoteEdit, "add raw note"), legacyNote),
-		when(bind(n, views.ScopeFeaturesNav, "o", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesNav, "a", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesNav, "i", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesContent, "o", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesContent, "a", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesContent, "i", CmdFeaturesQuickCapture, "quick capture"), active+" && facts.featuresCaptureDocked"),
-		when(bind(n, views.ScopeFeaturesCapture, "o", CmdFeaturesQuickCapture, "quick capture"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesCapture, "a", CmdFeaturesQuickCapture, "quick capture"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesCapture, "i", CmdFeaturesQuickCapture, "quick capture"), active+" && !facts.isTree"),
-		when(bind(n, views.ScopeFeaturesNav, "c", CmdFeaturesCaptureFocus, "focus capture"), active),
-		when(bind(n, views.ScopeFeaturesContent, "c", CmdFeaturesCaptureFocus, "focus capture"), active),
-		when(bind(n, views.ScopeFeaturesCapture, "c", CmdStatusCycle, "cycle status"), active+" && facts.hasStatus"),
-		when(bind(n, views.ScopeFeaturesPage, "z", CmdFeaturesCaptureToggle, "expand capture"), active+" && !facts.isTree"),
-	}, append(featuresNoteBindings(), featuresOutlineBindings()...)...)
-}
-
 func (a *App) registerFeaturesPageHandlers() {
 	a.handle(CmdFeaturesNavSelect, a.featuresNavSelect)
 	a.handle(CmdFeaturesNavGroupToggle, a.featuresNavGroupToggle)

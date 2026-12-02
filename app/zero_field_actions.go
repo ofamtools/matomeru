@@ -349,7 +349,7 @@ func chips(rows []zeroFieldAction, row string) []views.ZeroFieldChip {
 func boundChips() []views.ZeroFieldChip {
 	seen := map[string]bool{}
 	var out []views.ZeroFieldChip
-	for _, b := range zeroFieldBindings() {
+	for _, b := range bindingFile("zero_field.json") {
 		if b.Mode != ModeZeroField || b.Hint == "" || len(b.Keys) == 0 || seen[b.Command] {
 			continue
 		}

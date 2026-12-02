@@ -113,35 +113,6 @@ func remindersCommandSpecs() []core.CommandSpec {
 	return append(out, reminderAlertCommandSpecs()...)
 }
 
-func remindersBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeReminders
-	sel := "facts.hasSelection"
-	canEdit := "facts.canEdit"
-	out := []core.Binding{
-		// Global binding to open Reminders (auto-mirrored via ctrl+a g M in live terminal).
-		bind(n, "", "g M", CmdRemindersOpen, "reminders"),
-
-		// Scoped navigation and actions on the Reminders page.
-		with(bind(n, scope, "j", cmdRemindersMove, "next reminder"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdRemindersMove, "previous reminder"), map[string]any{"direction": "up"}),
-		hidden(with(bind(n, scope, "g g", cmdRemindersMove, "first reminder"), map[string]any{"direction": "top"})),
-		hidden(with(bind(n, scope, "G", cmdRemindersMove, "last reminder"), map[string]any{"direction": "bottom"})),
-
-		when(bind(n, scope, "space", CmdRemindersToggle, "check-off / ack"), "facts.canToggle"),
-		when(bind(n, scope, "x", CmdRemindersToggle, "check-off / ack"), "facts.canToggle"),
-		when(bind(n, scope, "a", CmdRemindersAck, "acknowledge alert"), "facts.pendingCount > 0"),
-		when(bind(n, scope, "A", CmdRemindersAckAll, "acknowledge all"), "facts.pendingCount > 0"),
-		when(bind(n, scope, "n", CmdRemindersNew, "new reminder"), "!facts.hasFilter && !facts.hasSearch"),
-		bind(n, scope, "c", CmdRemindersNew, "new reminder"),
-		when(bind(n, scope, "e", CmdRemindersEdit, "edit reminder"), canEdit),
-		when(bind(n, scope, "p", CmdRemindersPauseToggle, "pause/resume"), canEdit),
-		when(bind(n, scope, "t", CmdRemindersTestFire, "test-fire notify"), "facts.canTestFire"),
-		with(bind(n, scope, "v", CmdRemindersViewCycle, "cycle view"), map[string]any{"dir": 1}),
-		when(bind(n, scope, "d", CmdRemindersArchive, "archive/restore"), sel),
-	}
-	return append(out, reminderAlertBindings()...)
-}
-
 func (a *App) registerReminders() {
 	a.handle(CmdRemindersOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceReminders))

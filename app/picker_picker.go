@@ -26,12 +26,6 @@ func pickerPickerSpecs() []core.CommandSpec {
 	}
 }
 
-func pickerPickerBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeNormal, "", "g V", CmdPickerPicker, "picker-picker (noun/verb)"),
-	}
-}
-
 func (a *App) registerPickerPickerHandlers() {
 	a.handle(CmdPickerPicker, a.openPickerPicker)
 }

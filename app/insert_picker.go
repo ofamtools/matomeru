@@ -95,29 +95,6 @@ func insertPickerSpecs() []core.CommandSpec {
 	}
 }
 
-func insertPickerBindings() []core.Binding {
-	var out []core.Binding
-	for _, mode := range []string{ModeOutlineEdit, ModeFormEdit} {
-		out = append(out,
-			bind(mode, "", "alt+i", CmdInsertPickerFile, "file picker"),
-			bind(mode, "", "alt+p", CmdInsertPickerOpen, "insert picker"),
-			when(bind(mode, "", "ctrl+f", CmdInsertPickerFile, "file picker"), "!facts.readlinePriority"),
-			when(bind(mode, "", "ctrl+l", CmdInsertPickerOpen, "insert picker"), "!facts.readlinePriority"),
-		)
-	}
-	out = append(out,
-		bind(ModeComposer, "", "alt+p", CmdInsertPickerOpen, "insert picker"),
-		when(bind(ModeComposer, "", "ctrl+l", CmdInsertPickerOpen, "insert picker"), "!facts.readlinePriority"),
-	)
-	for _, mode := range []string{ModePicker, ModePickerFilter} {
-		out = append(out,
-			when(bind(mode, "", "ctrl+l", CmdInsertPickerSwitch, "switch picker"), "facts.insertPicker"),
-			hidden(when(bind(mode, "", "alt+p", CmdInsertPickerSwitch, "switch picker"), "facts.insertPicker")),
-		)
-	}
-	return out
-}
-
 func (a *App) registerInsertPickerHandlers() {
 	a.handle(CmdInsertPickerFile, a.insertPickerFile)
 	a.handle(CmdInsertPickerOpen, a.insertPickerOpen)

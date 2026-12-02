@@ -438,19 +438,6 @@ func viewTabsSpecs() []core.CommandSpec {
 	}
 }
 
-func viewTabsBindings() []core.Binding {
-	n := ModeNormal
-	return []core.Binding{
-		when(bind(n, ScopeViewTab, "q", CmdViewTabClose, "close tab"), "facts.closableTab && !facts.recording"),
-		when(bind(n, ScopeViewTab, "x", CmdViewTabClose, "close tab"), "facts.closableTab"),
-		hidden(when(bind(n, ScopeViewTab, "ctrl+w c", CmdViewTabClose, "close tab"), "facts.closableTab")),
-		when(bind(n, ScopeViewTab, "n", CmdNewHere, "new"), "!facts.hasFilter && !facts.hasSearch"),
-		with(bind(n, ScopeViewTab, "backspace", CmdHistoryBack, "back"), map[string]any{"scope": "work"}),
-		with(bind(n, ScopeViewTab, "H", CmdHistoryBack, "back"), map[string]any{"scope": "work"}),
-		with(bind(n, ScopeViewTab, "L", CmdHistoryForward, "forward"), map[string]any{"scope": "work"}),
-	}
-}
-
 func (a *App) registerViewTabsHandlers() {
 	a.handle(CmdViewTabClose, a.viewTabClose)
 }

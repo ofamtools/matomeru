@@ -35,19 +35,6 @@ var refinerReviewActions = []struct{ key, command, label string }{
 	{refinerDenyKey, cmdRefinerDeny, "Deny"},
 }
 
-func refinerModalBindings() []core.Binding {
-	out := []core.Binding{
-		with(bind(ModeForm, refinerReviewScope, "ctrl+n", cmdRefinerReviewMove, "next proposal"), map[string]any{"dir": "next"}),
-		with(bind(ModeForm, refinerReviewScope, "ctrl+p", cmdRefinerReviewMove, "previous proposal"), map[string]any{"dir": "prev"}),
-		when(with(bind(ModeFormEdit, refinerReviewScope, "shift+enter", form.CmdInsert, "insert line break"), map[string]any{"text": "\n"}), `facts.field == "description"`),
-		with(bind(ModeFormEdit, refinerPromptScope, "shift+enter", form.CmdInsert, "insert line break"), map[string]any{"text": "\n"}),
-	}
-	for _, action := range refinerReviewActions {
-		out = append(out, when(bind(ModeForm, refinerReviewScope, action.key, action.command, action.label), "facts.hasCheckedProposals"))
-	}
-	return out
-}
-
 type refinerReviewIndex struct {
 	revision int64
 	err      error

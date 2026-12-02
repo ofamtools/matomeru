@@ -1,0 +1,10 @@
+[
+  {"mode": "normal", "scope": "project.overview", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1}, "hint": "next project pane"},
+  {"mode": "normal", "scope": "project.overview", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1}, "hint": "prev project pane"},
+  {"mode": "normal", "scope": "project.overview", "keys": ["g","]"], "command": "project.section.cycle", "args": {"dir":1}, "hint": "next project section"},
+  {"mode": "normal", "scope": "project.overview", "keys": ["g","["], "command": "project.section.cycle", "args": {"dir":-1}, "hint": "prev project section"},
+  {"mode": "page", "scope": "project.overview", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1}, "hint": "next project pane"},
+  {"mode": "page", "scope": "project.overview", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1}, "hint": "prev project pane"},
+  {"mode": "page", "scope": "project.overview", "keys": ["g","]"], "command": "project.section.cycle", "args": {"dir":1}, "hint": "next project section"},
+  {"mode": "page", "scope": "project.overview", "keys": ["g","["], "command": "project.section.cycle", "args": {"dir":-1}, "hint": "prev project section"}
+]

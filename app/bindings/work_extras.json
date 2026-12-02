@@ -1,0 +1,4 @@
+[
+  {"mode": "normal", "scope": "index", "keys": ["enter"], "command": "work.extra.open", "when": "facts.isTree && facts.workExtra && facts.workExtraKind != \"header\""},
+  {"mode": "outline", "keys": ["enter"], "command": "work.extra.open", "when": "facts.workExtra && facts.workExtraKind != \"header\"", "hint": "open"}
+]

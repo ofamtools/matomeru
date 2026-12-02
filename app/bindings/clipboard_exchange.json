@@ -1,0 +1,4 @@
+[
+  {"mode": "normal", "keys": ["g","y"], "command": "clipboard.open", "hint": "shared clipboard"},
+  {"mode": "normal", "keys": ["g","Y"], "command": "clipboard.push", "hint": "push yank to shared clipboard"}
+]

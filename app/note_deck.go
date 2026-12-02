@@ -63,26 +63,6 @@ func noteDeckSpecs() []core.CommandSpec {
 	}
 }
 
-func noteDeckBindings() []core.Binding {
-	m := ModeNoteDeck
-	return []core.Binding{
-		{Mode: m, Class: core.ClassPrintable, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}},
-		{Mode: m, Class: core.ClassPaste, Command: CmdNoteDeckInsert, Args: map[string]any{"text": "$text"}},
-		bind(m, "", "backspace", CmdNoteDeckBack, "erase"),
-		hidden(bind(m, "", "shift+backspace", CmdNoteDeckBack, "erase")),
-		bind(m, "", "enter", CmdNoteDeckNewline, "newline"),
-		bind(m, "", "ctrl+p", CmdNoteDeckPrev, "prev page"),
-		hidden(bind(m, "", "alt+[", CmdNoteDeckPrev, "prev page")),
-		bind(m, "", "ctrl+n", CmdNoteDeckNext, "next page"),
-		hidden(bind(m, "", "alt+]", CmdNoteDeckNext, "next page")),
-		bind(m, "", "ctrl+m", CmdNoteDeckMark, "mark page"),
-		bind(m, "", "ctrl+a", CmdNoteDeckMarkAll, "mark all"),
-		bind(m, "", "ctrl+s", CmdNoteDeckSave, "save"),
-		bind(m, "", "ctrl+d", CmdNoteDeckDispatch, "dispatch marked"),
-		bind(m, "", "esc", CmdNoteDeckClose, "save & close"),
-	}
-}
-
 func (a *App) registerNoteDeckHandlers() {
 	a.handle(CmdNoteDeckOpen, a.openNoteDeckForFocus)
 	for _, id := range []string{

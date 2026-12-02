@@ -236,7 +236,7 @@ func TestTagCellOnEveryNounTable(t *testing.T) {
 }
 
 func TestTagBindingsAreDataAndCheckClean(t *testing.T) {
-	rows := dataBindings()
+	rows := DefaultBindings()
 	for keys, cmd := range map[string]string{"#": CmdRecordTagPick, "g #": CmdTagBrowse} {
 		if !slices.ContainsFunc(rows, func(b core.Binding) bool {
 			return b.Mode == ModeNormal && strings.Join(b.Keys, " ") == keys && b.Command == cmd

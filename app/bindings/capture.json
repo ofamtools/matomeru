@@ -1,0 +1,18 @@
+[
+  {"mode": "normal", "keys": ["g","i"], "command": "capture.compose", "hint": "dictation / capture"},
+  {"mode": "global", "keys": ["alt+c"], "command": "capture.compose", "hint": "dictation / capture"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+s"], "command": "capture.save", "hint": "save to log"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+g"], "command": "capture.send.pinned", "hint": "send to pinned agent"},
+  {"mode": "composer", "scope": "capture.compose", "keys": ["alt+a"], "command": "capture.send.pick", "hint": "pick agent & send"},
+  {"mode": "normal", "keys": ["g","L"], "command": "captures.open", "hint": "captures log"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["j"], "command": "captures.rows.move", "args": {"direction":"down"}, "hint": "next capture"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["k"], "command": "captures.rows.move", "args": {"direction":"up"}, "hint": "previous capture"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["enter"], "command": "captures.edit", "when": "facts.hasSelection", "hint": "view/edit capture"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["o"], "command": "captures.edit", "when": "facts.hasSelection", "hint": "view/edit capture"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["s"], "command": "captures.send", "when": "facts.hasSelection", "hint": "send to pinned agent"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["S"], "command": "captures.send.pick", "when": "facts.hasSelection", "hint": "pick agent & send"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["d"], "command": "captures.archive", "when": "facts.hasSelection", "hint": "archive/restore"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["y"], "command": "captures.yank", "when": "facts.hasSelection", "hint": "yank body"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["n"], "command": "capture.compose", "hint": "new capture"},
+  {"mode": "normal", "scope": "captures.review", "keys": ["c"], "command": "capture.compose"}
+]

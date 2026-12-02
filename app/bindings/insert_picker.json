@@ -1,0 +1,16 @@
+[
+  {"mode": "outline-edit", "keys": ["alt+i"], "command": "input.picker.file", "hint": "file picker"},
+  {"mode": "outline-edit", "keys": ["alt+p"], "command": "input.picker.open", "hint": "insert picker"},
+  {"mode": "outline-edit", "keys": ["ctrl+f"], "command": "input.picker.file", "when": "!facts.readlinePriority", "hint": "file picker"},
+  {"mode": "outline-edit", "keys": ["ctrl+l"], "command": "input.picker.open", "when": "!facts.readlinePriority", "hint": "insert picker"},
+  {"mode": "form-edit", "keys": ["alt+i"], "command": "input.picker.file", "hint": "file picker"},
+  {"mode": "form-edit", "keys": ["alt+p"], "command": "input.picker.open", "hint": "insert picker"},
+  {"mode": "form-edit", "keys": ["ctrl+f"], "command": "input.picker.file", "when": "!facts.readlinePriority", "hint": "file picker"},
+  {"mode": "form-edit", "keys": ["ctrl+l"], "command": "input.picker.open", "when": "!facts.readlinePriority", "hint": "insert picker"},
+  {"mode": "composer", "keys": ["alt+p"], "command": "input.picker.open", "hint": "insert picker"},
+  {"mode": "composer", "keys": ["ctrl+l"], "command": "input.picker.open", "when": "!facts.readlinePriority", "hint": "insert picker"},
+  {"mode": "picker", "keys": ["ctrl+l"], "command": "input.picker.switch", "when": "facts.insertPicker", "hint": "switch picker"},
+  {"mode": "picker", "keys": ["alt+p"], "command": "input.picker.switch", "when": "facts.insertPicker"},
+  {"mode": "picker-filter", "keys": ["ctrl+l"], "command": "input.picker.switch", "when": "facts.insertPicker", "hint": "switch picker"},
+  {"mode": "picker-filter", "keys": ["alt+p"], "command": "input.picker.switch", "when": "facts.insertPicker"}
+]

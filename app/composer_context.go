@@ -34,15 +34,6 @@ func composerContextSpecs() []core.CommandSpec {
 	}
 }
 
-func composerContextBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeComposer, "", "ctrl+g", CmdComposerContextToggle, "toggle project context"),
-		bind(ModeComposer, "", "alt+o", CmdComposerContextPick, "pick project context"),
-		when(bind(ModeComposer, "", "ctrl+o", CmdComposerContextPick, "pick project context"), "!facts.readlinePriority"),
-		bind(ModePicker, composerContextPickerID, "space", picker.CmdConfirm, "toggle context item"),
-	}
-}
-
 func (a *App) registerComposerContextHandlers() {
 	for _, id := range []string{CmdComposerContextToggle, CmdComposerContextPick} {
 		a.handle(id, a.handleModal)

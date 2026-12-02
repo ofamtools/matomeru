@@ -152,7 +152,7 @@ func TestRouteRevealClearsFilterSetting(t *testing.T) {
 // @ and g @ are data rows guarded on facts.hasRef, with no motion or
 // editing tag on route.open, so the ctrl+a leader mirrors them in live panes.
 func TestRouteBindingsAreDataRows(t *testing.T) {
-	rows := dataBindings()
+	rows := DefaultBindings()
 	for _, keys := range [][]string{{"@"}, {"g", "@"}} {
 		if !slices.ContainsFunc(rows, func(b core.Binding) bool {
 			return slices.Equal(b.Keys, keys) && b.Command == CmdRouteOpen && b.When == "facts.hasRef"

@@ -1,0 +1,18 @@
+[
+  {"mode": "normal", "keys": ["5"], "command": "page.open", "args": {"slot":5}},
+  {"mode": "normal", "keys": ["6"], "command": "page.open", "args": {"slot":6}},
+  {"mode": "normal", "keys": ["7"], "command": "page.open", "args": {"slot":7}},
+  {"mode": "normal", "keys": ["8"], "command": "page.open", "args": {"slot":8}},
+  {"mode": "normal", "keys": ["9"], "command": "page.open", "args": {"slot":9}},
+  {"mode": "normal", "scope": "projects.dir", "keys": ["enter"], "command": "project.tab.open", "hint": "open project tab"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["x"], "command": "project.tab.close", "when": "facts.canCloseTab && !facts.inChildPaneView && !facts.queuePageActive && !facts.workSection", "hint": "close tab"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["W"], "command": "project.tab.close", "when": "facts.canCloseTab && !facts.inChildPaneView"},
+  {"mode": "normal", "scope": "project.content", "keys": ["esc"], "command": "project.child_pane.close", "when": "facts.inChildPaneView && !facts.visualActive && !(facts.markedCount > 0)", "hint": "back to panes"},
+  {"mode": "normal", "scope": "toc", "keys": ["h"], "command": "project.child_pane.close", "when": "facts.inChildPaneView", "hint": "back to panes"},
+  {"mode": "normal", "scope": "project.overview", "keys": ["n"], "command": "project.note.add", "when": "(facts.section == \"home\" || facts.section == \"notes\") && !facts.inChildPaneView", "hint": "add note"},
+  {"mode": "normal", "scope": "project.overview", "keys": ["r"], "command": "project.note.add", "when": "facts.section == \"home\" && !facts.inChildPaneView && !facts.unread", "hint": "add note"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["c"], "command": "pane.compose", "when": "facts.inChildPaneView", "hint": "compose prompt"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["t"], "command": "site.toc.toggle", "when": "layer == nil && facts.inChildPaneView", "hint": "toggle pages"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["Y"], "command": "pane.approve", "when": "facts.inChildPaneView && facts.hasPendingApproval", "hint": "approve"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["D"], "command": "pane.deny", "when": "facts.inChildPaneView && facts.hasPendingApproval", "hint": "deny"}
+]

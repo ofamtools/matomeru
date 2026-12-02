@@ -39,20 +39,6 @@ func projectCycleSpecs() []core.CommandSpec {
 	}
 }
 
-func projectCycleBindings() []core.Binding {
-	scope := views.ScopeProjectOverview
-	return []core.Binding{
-		with(bind(ModeNormal, scope, "`", CmdProjectPaneCycle, "next project pane"), map[string]any{"dir": 1}),
-		with(bind(ModeNormal, scope, "~", CmdProjectPaneCycle, "prev project pane"), map[string]any{"dir": -1}),
-		with(bind(ModeNormal, scope, "g ]", CmdProjectSectionCycle, "next project section"), map[string]any{"dir": 1}),
-		with(bind(ModeNormal, scope, "g [", CmdProjectSectionCycle, "prev project section"), map[string]any{"dir": -1}),
-		with(bind(ModePage, scope, "`", CmdProjectPaneCycle, "next project pane"), map[string]any{"dir": 1}),
-		with(bind(ModePage, scope, "~", CmdProjectPaneCycle, "prev project pane"), map[string]any{"dir": -1}),
-		with(bind(ModePage, scope, "g ]", CmdProjectSectionCycle, "next project section"), map[string]any{"dir": 1}),
-		with(bind(ModePage, scope, "g [", CmdProjectSectionCycle, "prev project section"), map[string]any{"dir": -1}),
-	}
-}
-
 func (a *App) registerProjectCycleHandlers() {
 	a.handle(CmdProjectPaneCycle, a.projectPaneCycle)
 	a.handle(CmdProjectSectionCycle, a.projectSectionCycle)
