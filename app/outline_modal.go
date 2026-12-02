@@ -467,10 +467,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	h := schema.EffectiveHierarchy()
 	workGroup := a.workGroupAddTarget(tm, &res)
 	fields := map[string]any{field: title}
-	if res.ParentID != "" && h != nil && h.ParentField != "" {
-		fields[h.ParentField] = core.Ref{Kind: meta.kind, ID: res.ParentID}
-	}
-	applyGroupValues(fields, schema, groupValues)
+	a.setNewTreeRecordPlace(fields, schema, res, groupValues)
 	a.setOutlineCaptureReadiness(fields, meta.kind, a.editTreeID(meta), title)
 	created, cs, err := a.Store.Create(data.CreateInput{Kind: meta.kind, Fields: fields}, User)
 	if err != nil {

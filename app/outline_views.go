@@ -373,7 +373,7 @@ func (a *App) outlineViewBadgesFor(treeID string, tm *tree.Model) []ui.Badge {
 	if len(badges) == 0 {
 		return nil
 	}
-	if tm != nil {
+	if tm != nil && (mode != OutlineViewAll || a.treeQueryFilters(treeID)) {
 		matched, total := views.CountTreeFilterMatches(tm)
 		if total > matched {
 			badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d matched · %d ctx", matched, total-matched), Tone: "muted"})

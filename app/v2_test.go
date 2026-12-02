@@ -15,6 +15,7 @@ import (
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 // configured is a demo app reading and writing a configuration directory.
@@ -107,7 +108,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetUndoOnLater: data.UndoOnLaterKeep, SetUndoPickerStaysOpen: true,
 		SetActionLogDispatchFields: true, SetActionLogPage: false, SetPageExportLive: true, SetPageExportDebounceMs: 500,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
-		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true}
+		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true,
+		SetQueryTreeGroupPlacement: tree.GroupPlaceParent}
 	for _, sp := range workSettingSpecs() {
 		want[sp.Name] = sp.Default
 	}

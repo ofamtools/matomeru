@@ -61,26 +61,45 @@ type QueryExtras struct {
 // records' parent references (a record whose parent is not among records is
 // its own root).
 func (st *Store) QueryExtrasFor(s Schema, records []Record) QueryExtras {
-	ex := QueryExtras{Relations: map[string]map[string][]string{}, Root: map[string]string{}}
-	if h := s.EffectiveHierarchy(); h != nil && h.ParentField != "" {
-		parent := make(map[string]string, len(records))
-		for _, rec := range records {
-			if ref, ok := AsRef(rec.Fields[h.ParentField]); ok && ref.ID != "" {
-				parent[rec.ID] = ref.ID
-			}
-		}
-		for _, rec := range records {
-			top, seen := rec.ID, map[string]bool{}
-			for p, ok := parent[top]; ok && !seen[p]; p, ok = parent[top] {
-				seen[top] = true
-				top = p
-			}
-			ex.Root[rec.ID] = RefText(core.Ref{Kind: rec.Kind, ID: top})
+	return QueryExtras{Relations: st.relationValues(s, records), Root: queryRoots(s, records)}
+}
+
+// queryRoots maps each record to its top ancestor through the hierarchy's
+// parent field, as kind:id (empty for a noun with no hierarchy).
+func queryRoots(s Schema, records []Record) map[string]string {
+	out := map[string]string{}
+	h := s.EffectiveHierarchy()
+	if h == nil || h.ParentField == "" {
+		return out
+	}
+	parent := make(map[string]string, len(records))
+	for _, rec := range records {
+		if ref, ok := AsRef(rec.Fields[h.ParentField]); ok && ref.ID != "" {
+			parent[rec.ID] = ref.ID
 		}
 	}
-	if st == nil || len(s.Relations) == 0 || len(records) == 0 {
-		return ex
+	for _, rec := range records {
+		out[rec.ID] = RefText(core.Ref{Kind: rec.Kind, ID: topAncestor(rec.ID, parent)})
 	}
+	return out
+}
+
+// topAncestor follows parent from id to the top, stopping on a cycle.
+func topAncestor(id string, parent map[string]string) string {
+	seen := map[string]bool{}
+	for {
+		p, ok := parent[id]
+		if !ok || seen[p] {
+			return id
+		}
+		seen[id] = true
+		id = p
+	}
+}
+
+// relationDirections maps each relation kind s declares to its direction
+// (outgoing when unset), in declaration order.
+func relationDirections(s Schema) ([]string, map[string]string) {
 	dirs := map[string]string{}
 	var kinds []string
 	for _, r := range s.Relations {
@@ -89,37 +108,46 @@ func (st *Store) QueryExtrasFor(s Schema, records []Record) QueryExtras {
 		}
 		dirs[r.Kind] = cmpOr(r.Direction, "outgoing")
 	}
+	return kinds, dirs
+}
+
+// relationValues maps each record to the other ends of its declared
+// relations, by relation kind, as kind:id; one relation read.
+func (st *Store) relationValues(s Schema, records []Record) map[string]map[string][]string {
+	out := map[string]map[string][]string{}
+	if st == nil || len(s.Relations) == 0 || len(records) == 0 {
+		return out
+	}
+	kinds, dirs := relationDirections(s)
 	rels, err := st.RelationsOfKinds(kinds...)
 	if err != nil {
-		return ex
+		return out
 	}
 	ids := make(map[core.Ref]bool, len(records))
 	for _, rec := range records {
 		ids[core.Ref{Kind: rec.Kind, ID: rec.ID}] = true
 	}
-	put := func(self core.Ref, kind string, other core.Ref) {
-		if !ids[self] {
-			return
-		}
-		m := ex.Relations[self.ID]
-		if m == nil {
-			m = map[string][]string{}
-			ex.Relations[self.ID] = m
-		}
-		if t := RefText(other); !slices.Contains(m[kind], t) {
-			m[kind] = append(m[kind], t)
-		}
-	}
 	for _, r := range rels {
 		dir := dirs[r.Kind]
-		if dir != "incoming" {
-			put(r.From, r.Kind, r.To)
+		if dir != "incoming" && ids[r.From] {
+			addRelationValue(out, r.From.ID, r.Kind, r.To)
 		}
-		if dir != "outgoing" {
-			put(r.To, r.Kind, r.From)
+		if dir != "outgoing" && ids[r.To] {
+			addRelationValue(out, r.To.ID, r.Kind, r.From)
 		}
 	}
-	return ex
+	return out
+}
+
+func addRelationValue(out map[string]map[string][]string, id, kind string, other core.Ref) {
+	m := out[id]
+	if m == nil {
+		m = map[string][]string{}
+		out[id] = m
+	}
+	if t := RefText(other); !slices.Contains(m[kind], t) {
+		m[kind] = append(m[kind], t)
+	}
 }
 
 // WithQueryExtras returns copies of records whose Fields also hold their

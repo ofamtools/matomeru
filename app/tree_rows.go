@@ -195,3 +195,35 @@ func revealTreeRecord(tm *tree.Model, id string) bool {
 	}
 	return true
 }
+
+// inheritSiblingParent gives a record added beside a sibling inside a
+// top-level group (root placement lists records flat, away from their
+// parents) the sibling's own parent, so adding below a task under "todo"
+// adds a sibling task, not a new top-level record.
+func (a *App) inheritSiblingParent(fields map[string]any, kind, parentField string, res tree.EditResult) {
+	sib := firstNonEmpty(res.AfterID, res.BeforeID, res.TargetID)
+	if sib == "" || a.Store == nil {
+		return
+	}
+	rec, err := a.Store.Get(core.Ref{Kind: kind, ID: sib})
+	if err != nil || rec == nil {
+		return
+	}
+	if p, ok := rec.RefField(parentField); ok && p.ID != "" {
+		fields[parentField] = p
+	}
+}
+
+// setNewTreeRecordPlace sets a record added inline in a tree: its parent
+// (the edit's parent record, or beside a sibling inside a top-level group,
+// the sibling's parent) and the values of the groups it was added under.
+func (a *App) setNewTreeRecordPlace(fields map[string]any, schema data.Schema, res tree.EditResult, groupValues map[string]string) {
+	if h := schema.EffectiveHierarchy(); h != nil && h.ParentField != "" {
+		if res.ParentID != "" {
+			fields[h.ParentField] = core.Ref{Kind: schema.Kind, ID: res.ParentID}
+		} else if len(groupValues) > 0 {
+			a.inheritSiblingParent(fields, schema.Kind, h.ParentField, res)
+		}
+	}
+	applyGroupValues(fields, schema, groupValues)
+}

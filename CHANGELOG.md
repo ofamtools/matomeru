@@ -6,6 +6,8 @@
 - New setting `query.treeGroupPlacement`: `parent` (default; each parent's children grouped under it) or `root` (groups at the top, each record with its path). `query.treeGroupPlacement.<tree id>` overrides it for one tree. `filter.inPlaceTree=false` still turns in-place tree queries off.
 - One field set per noun (`data.QueryFieldSet`): schema fields, the record envelope, the hierarchy's parent field, one multi-valued field per declared relation (named by the relation kind: `tag`, `claim`, `about`, `context`, ...) and the derived `root` (the top ancestor; for a task, its project). Filter, Group and Sort offer it in the Zero-Field modal and the classic picker, trees fill node `Fields` from it, and table filters match relation and root clauses (relations read once per rebuild). A clause on a list field matches when any element does; value chips list each element. Replaces the v1.71.0 `queryFieldDefs` workaround's missing relations.
 - Acting on a grouped tree never acts on a group node: focus-, mark- and visual-range verbs skip group nodes, a record drawn in a second group (a multi-valued field) acts on the record, and adding a task under a group adds it under the group's parent with the group's value set (for example its `workStatus`). `@`, routes and other reveals open folded group nodes above the target.
+- Adding a task below another inside a top-level group (`root` placement) keeps the sibling's parent. A grouped tree with no filter no longer shows a `0 matched` badge.
+- `data` and `app` may import `ochazuke/query` (deps_test allowlists): the field set, values and spec map onto the library's query types (plan Q5).
 
 ## v1.72.0
 

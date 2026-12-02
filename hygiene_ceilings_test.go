@@ -225,7 +225,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/outline_modal.go:(App).outlineIndent":                                  18,
 	"app/outline_modal.go:(App).outlineMoveSibling":                             13,
 	"app/outline_modal.go:(App).outlineOutdent":                                 25,
-	"app/outline_modal.go:(App).runOutlineEditCommit":                           25,
+	"app/outline_modal.go:(App).runOutlineEditCommit":                           22,
 	"app/outline_modal.go:(App).runOutlineEditNewline":                          19,
 	"app/outline_modal.go:(App).taskAddRelative":                                17,
 	"app/outline_modal.go:(outlineModal).Handle":                                32,
