@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.74.0
+
+- **All default bindings, modes, settings, and verb specs moved out of Go into JSON data (Law 3):**
+  - All 1,062 Go-defined default binding rows across 57 `app/*.go` files moved into 71 manifest-ordered domain JSON files under `app/bindings/` (`app/bindings/manifest.json`), and all 30 modes moved into `app/modes.json` (#126).
+  - All 212 Settings definitions + 9 config defaults moved into `defaults/settings/*.json`, and all 629 built-in `CommandSpec` verb definitions moved into `defaults/verbs/*.json` (#128).
+  - Hygiene ceilings locked to **`0`**: `instBindingRow=0`, `instModeLiteral=0`, `instSettingSpec=0`, `instCommandSpec=0`.
+- **Direct access to all packaged defaults and user overrides (#127):**
+  - New CLI commands: `mtm config defaults [--kind KIND] [--dir DIR] [--json]` (dump or materialize all packaged default JSON files to disk), `mtm config sources [--json]` (list all 23 config/data domains, default counts, and user override paths), and `mtm config edit <kind> [--path]`.
+  - Drop-in user bindings directory: `~/.config/matomeru/bindings/*.json` (and `.jsonc`) loaded in lexical order alongside `~/.config/matomeru/bindings.json`.
+  - Read-only MCP parity: `config.sources` and `config.defaults`.
+- **`ochazuke v1.29.1`:** fixes `z` fold commands (`z M`, `z c`, `z o`, `z a`, `z R`, `h`, `l`) when a tree has an active `/` or Zero-Field filter (via `narrowingFolds` overlay without corrupting pre-filter fold state), and moves Ochazuke's 5 built-in themes (`ui/themes/*.json`) and Readline bindings (`widgets/input/readline_bindings.json`) into embedded JSON.
+
 ## v1.73.0
 
 - ochazuke v1.29.0. Zero-Field filter, sort and group draw in place in every record tree through ochazuke's tree query (plan "Search vs filter" Q3/Q5, tree slice), replacing the v1.71.0 app-side tree filter and sibling sort (`data.RefilterTree`, `data.SortTreeSiblings`, `applyTreeQuery` removed). Grouping a tree now draws group nodes in the tree (the 2 Work tree, the Portal outline, index trees, Portal section trees, the Features outline): a grouped index tree no longer switches to its table. Group nodes show the value (a reference by its target's title), the field and a count, and fold like any node.
