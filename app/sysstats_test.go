@@ -430,3 +430,122 @@ func TestChromeSysStatsAppIntegrationAndOptOut(t *testing.T) {
 		t.Fatalf("expected chrome stats hidden when %s=false, got: %q", SetChromeSystemStats, gotOff)
 	}
 }
+
+func TestDarwinVMStatActivityMonitorFormulaAndSwap(t *testing.T) {
+	// Real macOS vm_stat with large inactive anonymous heap (~19.3G anonymous, 3.6G wired, 4.5G compressor on 32G RAM).
+	vmOut := strings.Join([]string{
+		"Mach Virtual Memory Statistics: (page size of 16384 bytes)",
+		"Pages free:                               50645.",
+		"Pages active:                            741170.",
+		"Pages inactive:                          735349.",
+		"Pages speculative:                         4844.",
+		"Pages wired down:                        233990.",
+		"Pages purgeable:                           4815.",
+		"File-backed pages:                       213694.",
+		"Anonymous pages:                        1267669.",
+		"Pages stored in compressor:             1575177.",
+		"Pages occupied by compressor:            294934.",
+	}, "\n")
+	total32G := uint64(32) * 1024 * 1024 * 1024
+	pct, ok := parseDarwinVMStat(vmOut, total32G, 4096)
+	if !ok || pct < 85.0 || pct > 86.0 {
+		t.Fatalf("parseDarwinVMStat(with Anonymous pages) = %.2f%%, %v; want ~85.4%%", pct, ok)
+	}
+
+	// Swap usage binary decode (32-byte xsw_usage).
+	raw := make([]byte, 32)
+	const MiB = uint64(1024 * 1024)
+	totalSwap := 9216 * MiB
+	usedSwap := 7500 * MiB
+	for i := range 8 {
+		raw[i] = byte(totalSwap >> (8 * i))
+		raw[16+i] = byte(usedSwap >> (8 * i))
+	}
+	gotUsed, gotTotal, ok := parseDarwinSwapUsage(raw)
+	if !ok || gotUsed != usedSwap || gotTotal != totalSwap {
+		t.Fatalf("parseDarwinSwapUsage = (%d, %d, %v), want (%d, %d, true)", gotUsed, gotTotal, ok, usedSwap, totalSwap)
+	}
+}
+
+func TestDarwinPSProcessesAndChromeSeverityTones(t *testing.T) {
+	psOut := strings.Join([]string{
+		"  100     1   4.0  204800 /Users/u/bin/mtm",
+		"  200    50  12.0  512000 mtm",
+		"  301   100  20.0 1048576 /opt/bin/claude",
+		"  302   301   4.0  524288 /bin/zsh",
+		"  303   302   0.0   10240 mtm",
+		"  999     1  40.0 2097152 /Applications/Browser",
+	}, "\n")
+	got, ok := parseDarwinPSProcesses(psOut, 200, 4)
+	if !ok || !got.hasMTM || !got.hasPanes {
+		t.Fatalf("parseDarwinPSProcesses = %+v, ok=%v", got, ok)
+	}
+	// System CPU: (4+12+20+4+0+40)/4 = 20%
+	if math.Abs(got.sysCPUPct-20.0) > 0.01 {
+		t.Fatalf("sysCPUPct = %.2f, want 20.0", got.sysCPUPct)
+	}
+	// Matomeru CPU: (4+12+0)/4 = 4%, RAM: (204800+512000+10240)*1024
+	if math.Abs(got.mtmCPUPct-4.0) > 0.01 {
+		t.Fatalf("mtmCPUPct = %.2f, want 4.0", got.mtmCPUPct)
+	}
+	wantMtmRAM := uint64(204800+512000+10240) * 1024
+	if got.mtmRAMBytes != wantMtmRAM {
+		t.Fatalf("mtmRAMBytes = %d, want %d", got.mtmRAMBytes, wantMtmRAM)
+	}
+	// Panes CPU: (20+4)/4 = 6%, RAM: (1048576+524288)*1024 (excludes nested mtm pid 303)
+	if math.Abs(got.paneCPUPct-6.0) > 0.01 {
+		t.Fatalf("paneCPUPct = %.2f, want 6.0", got.paneCPUPct)
+	}
+	wantPaneRAM := uint64(1048576+524288) * 1024
+	if got.paneRAMBytes != wantPaneRAM {
+		t.Fatalf("paneRAMBytes = %d, want %d", got.paneRAMBytes, wantPaneRAM)
+	}
+
+	// Formatting + warning/error severity tones when system is under pressure.
+	const GiB = uint64(1024 * 1024 * 1024)
+	const MiB = uint64(1024 * 1024)
+	st := SysStats{
+		Ready:          true,
+		ProcCPUPct:     2,
+		HasProcCPU:     true,
+		SysCPUPct:      31,
+		HasSysCPU:      true,
+		ProcRAMBytes:   780 * MiB,
+		HasProcRAM:     true,
+		RAMUsedPct:     85.4,
+		RAMTotalBytes:  32 * GiB,
+		HasRAM:         true,
+		SwapUsedBytes:  7500 * MiB,
+		SwapTotalBytes: 9216 * MiB,
+		HasSwap:        true,
+		ProcDiskBytes:  663 * MiB,
+		HasProcDisk:    true,
+		DiskFreeBytes:  9 * GiB,
+		DiskTotalBytes: 460 * GiB,
+		HasDisk:        true,
+		PaneRAMBytes:   16 * GiB,
+		HasPaneTree:    true,
+	}
+	segs := FormatChromeSysStatsSegments(st, 120)
+	text := joinSysStatsSegments(segs)
+	want := "cpu 2%/31% · ram 780M/85% · swp 7.3G · disk 663M/9.0G free · panes 16G"
+	if text != want {
+		t.Fatalf("FormatChromeSysStats = %q, want %q", text, want)
+	}
+	if len(segs) != 5 || segs[0].Tone != "" || segs[1].Tone != "warn" || segs[2].Tone != "error" || segs[3].Tone != "error" || segs[4].Tone != "error" {
+		t.Fatalf("unexpected segment tones: %+v", segs)
+	}
+	spans := buildChromeSepSpans(" "+text+" ── panes [NORMAL] ", "panes [NORMAL]", segs)
+	hasWarn, hasError := false, false
+	for _, sp := range spans {
+		if sp.Tone == "warn" {
+			hasWarn = true
+		}
+		if sp.Tone == "error" {
+			hasError = true
+		}
+	}
+	if !hasWarn || !hasError {
+		t.Fatalf("expected warn and error spans in chrome.sep, got %+v", spans)
+	}
+}

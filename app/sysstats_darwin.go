@@ -19,13 +19,16 @@ type darwinSysStatsReader struct {
 	prevProcCPUNanos int64
 	prevProcWall     time.Time
 
-	// The last subprocess readings and when they were taken (see sysCPUSampleDue).
-	sysCPUPct  float64
+	// Cached subprocess readings and timestamps (see sysCPUSampleDue).
+	psStats    darwinPSProcessStats
 	sysCPUAt   time.Time
 	sysCPULoad float64
 	ramUsedPct float64
 	ramTotal   uint64
 	ramAt      time.Time
+	procDisk   uint64
+	hasProcDsk bool
+	procDiskAt time.Time
 }
 
 func newPlatformSysStatsReader() sysStatsReader {
@@ -44,19 +47,46 @@ func (r *darwinSysStatsReader) Read(ctx context.Context, diskPath string) SysSta
 	}
 
 	now := time.Now()
+	r.samplePSMetrics(ctx, now, &out)
+	r.sampleMemoryMetrics(ctx, now, &out)
+	r.sampleDiskMetrics(now, diskPath, &out)
+	r.sampleSelfCPU(&out)
+
+	if out.HasProcCPU || out.HasSysCPU || out.HasRAM || out.HasDisk || out.HasProcRAM {
+		out.Ready = true
+		out.SampledAt = time.Now()
+	}
+	return out
+}
+
+func (r *darwinSysStatsReader) samplePSMetrics(ctx context.Context, now time.Time, out *SysStats) {
 	load, haveLoad := readDarwinLoadAvg()
 	if r.sysCPUAt.IsZero() || sysCPUSampleDue(now.Sub(r.sysCPUAt), r.sysCPULoad, load, haveLoad) {
-		if pct, ok := readDarwinSysCPU(ctx); ok {
-			r.sysCPUPct, r.sysCPUAt, r.sysCPULoad = pct, now, load
+		if stats, ok := readDarwinPSProcesses(ctx); ok {
+			r.psStats, r.sysCPUAt, r.sysCPULoad = stats, now, load
 		} else {
 			r.sysCPUAt = time.Time{}
 		}
 	}
-	if !r.sysCPUAt.IsZero() {
-		out.SysCPUPct = r.sysCPUPct
-		out.HasSysCPU = true
+	if r.sysCPUAt.IsZero() {
+		return
 	}
+	out.SysCPUPct = r.psStats.sysCPUPct
+	out.HasSysCPU = true
+	if r.psStats.hasMTM {
+		out.ProcCPUPct = r.psStats.mtmCPUPct
+		out.HasProcCPU = true
+		out.ProcRAMBytes = r.psStats.mtmRAMBytes
+		out.HasProcRAM = true
+	}
+	if r.psStats.hasPanes {
+		out.PaneCPUPct = r.psStats.paneCPUPct
+		out.PaneRAMBytes = r.psStats.paneRAMBytes
+		out.HasPaneTree = true
+	}
+}
 
+func (r *darwinSysStatsReader) sampleMemoryMetrics(ctx context.Context, now time.Time, out *SysStats) {
 	if r.ramAt.IsZero() || now.Sub(r.ramAt) >= sysRAMSampleTTL {
 		if usedPct, totalBytes, ok := readDarwinRAM(ctx); ok {
 			r.ramUsedPct, r.ramTotal, r.ramAt = usedPct, totalBytes, now
@@ -69,31 +99,46 @@ func (r *darwinSysStatsReader) Read(ctx context.Context, diskPath string) SysSta
 		out.RAMTotalBytes = r.ramTotal
 		out.HasRAM = true
 	}
+	if swapUsed, swapTotal, ok := readDarwinSwap(); ok {
+		out.SwapUsedBytes = swapUsed
+		out.SwapTotalBytes = swapTotal
+		out.HasSwap = true
+	}
+}
 
+func (r *darwinSysStatsReader) sampleDiskMetrics(now time.Time, diskPath string, out *SysStats) {
 	if freeBytes, totalBytes, ok := readDarwinDisk(diskPath); ok {
 		out.DiskFreeBytes = freeBytes
 		out.DiskTotalBytes = totalBytes
 		out.HasDisk = true
 	}
-
-	if curCPUNanos, ok := readProcCPUNanos(); ok {
-		now := time.Now()
-		if r.hasPrevProc {
-			if pct, valid := procCPUPercent(r.prevProcCPUNanos, curCPUNanos, now.Sub(r.prevProcWall), runtime.NumCPU()); valid {
-				out.ProcCPUPct = pct
-				out.HasProcCPU = true
-			}
+	if r.procDiskAt.IsZero() || now.Sub(r.procDiskAt) >= mtmDiskSampleTTL {
+		if bytes, ok := readDirTreeBytes(matomeruDiskDirs()); ok {
+			r.procDisk, r.hasProcDsk = bytes, true
 		}
-		r.prevProcCPUNanos = curCPUNanos
-		r.prevProcWall = now
-		r.hasPrevProc = true
+		r.procDiskAt = now
 	}
+	if r.hasProcDsk {
+		out.ProcDiskBytes = r.procDisk
+		out.HasProcDisk = true
+	}
+}
 
-	if out.HasProcCPU || out.HasSysCPU || out.HasRAM || out.HasDisk {
-		out.Ready = true
-		out.SampledAt = time.Now()
+func (r *darwinSysStatsReader) sampleSelfCPU(out *SysStats) {
+	curCPUNanos, ok := readProcCPUNanos()
+	if !ok {
+		return
 	}
-	return out
+	now := time.Now()
+	if r.hasPrevProc && !out.HasProcCPU {
+		if pct, valid := procCPUPercent(r.prevProcCPUNanos, curCPUNanos, now.Sub(r.prevProcWall), runtime.NumCPU()); valid {
+			out.ProcCPUPct = pct
+			out.HasProcCPU = true
+		}
+	}
+	r.prevProcCPUNanos = curCPUNanos
+	r.prevProcWall = now
+	r.hasPrevProc = true
 }
 
 func readProcCPUNanos() (int64, bool) {
@@ -104,14 +149,14 @@ func readProcCPUNanos() (int64, bool) {
 	return ru.Utime.Nano() + ru.Stime.Nano(), true
 }
 
-func readDarwinSysCPU(ctx context.Context) (float64, bool) {
+func readDarwinPSProcesses(ctx context.Context) (darwinPSProcessStats, bool) {
 	subCtx, cancel := context.WithTimeout(ctx, darwinCmdTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(subCtx, "ps", "-A", "-o", "%cpu=").Output()
+	out, err := exec.CommandContext(subCtx, "ps", "-A", "-o", "pid=,ppid=,%cpu=,rss=,comm=").Output()
 	if err != nil {
-		return 0, false
+		return darwinPSProcessStats{}, false
 	}
-	return parseDarwinPSCPU(string(out), runtime.NumCPU())
+	return parseDarwinPSProcesses(string(out), os.Getpid(), runtime.NumCPU())
 }
 
 // readDarwinLoadAvg reads the 1-minute load average from the vm.loadavg
@@ -143,6 +188,16 @@ func readDarwinMemTotal() (uint64, bool) {
 		return 0, false
 	}
 	return total, true
+}
+
+func readDarwinSwap() (usedBytes, totalBytes uint64, ok bool) {
+	raw, err := syscall.Sysctl("vm.swapusage")
+	if err != nil || len(raw) < 24 {
+		return 0, 0, false
+	}
+	var buf [32]byte
+	copy(buf[:], raw)
+	return parseDarwinSwapUsage(buf[:])
 }
 
 func readDarwinRAM(ctx context.Context) (usedPct float64, totalBytes uint64, ok bool) {

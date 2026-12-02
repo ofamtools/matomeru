@@ -18,7 +18,11 @@ const CmdProjectSectionPick = "project.section.pick"
 // right, connected by a subtle horizontal hairline.
 func (a *App) chromeSeparatorNode(s core.State, chain []core.ContextFrame, w int) ui.ViewNode {
 	right := strings.TrimSpace(a.chromeContextAndMode(s, chain))
-	left := a.chromeStats(max(w/2, 24))
+	maxLeft := max(w/2, 24)
+	if w > 0 {
+		maxLeft = max(w-visibleWidth(right)-6, 24)
+	}
+	left, statSegs := a.chromeStatsWithSegments(maxLeft)
 	var text string
 	switch {
 	case left != "" && right != "" && w > 0:
@@ -51,16 +55,7 @@ func (a *App) chromeSeparatorNode(s core.State, chain []core.ContextFrame, w int
 	if w > 0 {
 		text = clip(text, w)
 	}
-	spans := []ui.ToneSpan{{From: 0, Tone: "muted"}}
-	if right != "" {
-		if idx := strings.LastIndex(text, right); idx >= 0 {
-			from := len([]rune(text[:idx]))
-			spans = []ui.ToneSpan{
-				{From: 0, To: from, Tone: "muted"},
-				{From: from, Tone: "accent"},
-			}
-		}
-	}
+	spans := buildChromeSepSpans(text, right, statSegs)
 	sep := ui.ViewNode{
 		ID:    "chrome.sep",
 		Kind:  ui.KindText,
@@ -84,17 +79,24 @@ func (a *App) chromeSeparatorNode(s core.State, chain []core.ContextFrame, w int
 // chromeStats is the chrome's live strip: the active pinned agent chip, the
 // Pomodoro countdown chip, and the system stats, as far as they fit in maxWidth.
 func (a *App) chromeStats(maxWidth int) string {
+	text, _ := a.chromeStatsWithSegments(maxWidth)
+	return text
+}
+
+func (a *App) chromeStatsWithSegments(maxWidth int) (string, []chromeSysStatsSegment) {
 	chip := a.chromeChips()
 	if !a.chromeSystemStatsEnabled() || a.rt == nil || a.rt.live.sysStats == nil {
-		return chip
+		return chip, nil
 	}
 	if chip == "" {
-		return FormatChromeSysStats(a.rt.live.sysStats.Snapshot(), maxWidth)
+		segs := FormatChromeSysStatsSegments(a.rt.live.sysStats.Snapshot(), maxWidth)
+		return joinSysStatsSegments(segs), segs
 	}
-	if stats := FormatChromeSysStats(a.rt.live.sysStats.Snapshot(), maxWidth-visibleWidth(chip)-3); stats != "" {
-		return chip + " · " + stats
+	segs := FormatChromeSysStatsSegments(a.rt.live.sysStats.Snapshot(), maxWidth-visibleWidth(chip)-3)
+	if stats := joinSysStatsSegments(segs); stats != "" {
+		return chip + " · " + stats, segs
 	}
-	return chip
+	return chip, nil
 }
 
 func (a *App) chromeChips() string {

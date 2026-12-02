@@ -23,9 +23,19 @@ type SysStats struct {
 	HasProcCPU     bool
 	SysCPUPct      float64 // whole machine busy CPU % (0..100)
 	HasSysCPU      bool
+	ProcRAMBytes   uint64 // mtm process (client + daemon) resident memory bytes
+	HasProcRAM     bool
+	PaneRAMBytes   uint64  // aggregate resident memory bytes of mtm-managed pane descendants
+	PaneCPUPct     float64 // aggregate CPU % of mtm-managed pane descendants
+	HasPaneTree    bool
 	RAMUsedPct     float64 // % of total RAM used (0..100)
 	RAMTotalBytes  uint64  // total installed RAM bytes
 	HasRAM         bool
+	SwapUsedBytes  uint64 // system swap used bytes
+	SwapTotalBytes uint64 // system swap total bytes
+	HasSwap        bool
+	ProcDiskBytes  uint64 // matomeru data/state/config disk usage bytes
+	HasProcDisk    bool
 	DiskFreeBytes  uint64 // user-available free disk bytes
 	DiskTotalBytes uint64 // total disk bytes
 	HasDisk        bool
@@ -185,26 +195,7 @@ func FormatBytesCompact(b uint64) string {
 // Unavailable segments are omitted, and trailing segments are dropped when
 // maxWidth is narrow so the output never wraps or exceeds maxWidth.
 func FormatChromeSysStats(s SysStats, maxWidth int) string {
-	if !s.Ready || maxWidth <= 0 {
-		return ""
-	}
-	segs := make([]string, 0, 3)
-	if cpuSeg := formatCPUSegment(s); cpuSeg != "" {
-		segs = append(segs, cpuSeg)
-	}
-	if s.HasRAM && s.RAMTotalBytes > 0 {
-		segs = append(segs, fmt.Sprintf("ram %d%%/%s", roundPct(s.RAMUsedPct), FormatBytesCompact(s.RAMTotalBytes)))
-	}
-	if s.HasDisk && s.DiskTotalBytes > 0 {
-		segs = append(segs, fmt.Sprintf("disk %s/%s", FormatBytesCompact(s.DiskFreeBytes), FormatBytesCompact(s.DiskTotalBytes)))
-	}
-	for n := len(segs); n >= 1; n-- {
-		cand := strings.Join(segs[:n], " · ")
-		if visibleWidth(cand) <= maxWidth {
-			return cand
-		}
-	}
-	return ""
+	return joinSysStatsSegments(FormatChromeSysStatsSegments(s, maxWidth))
 }
 
 func formatCPUSegment(s SysStats) string {
@@ -414,12 +405,7 @@ func parseDarwinVMStat(out string, totalBytes uint64, fallbackPageSize uint64) (
 	if pageSize == 0 {
 		pageSize = 4096
 	}
-	var (
-		active, wired, compressed              uint64
-		free, inactive, speculative, purgeable uint64
-		hasActive, hasWired, hasCompressed     bool
-		hasFree, hasInactive                   bool
-	)
+	var p darwinVMStatPages
 	for line := range strings.SplitSeq(out, "\n") {
 		if idx := strings.Index(line, "page size of "); idx >= 0 {
 			rest := line[idx+len("page size of "):]
@@ -434,40 +420,32 @@ func parseDarwinVMStat(out string, totalBytes uint64, fallbackPageSize uint64) (
 		if !ok {
 			continue
 		}
-		key = strings.TrimSpace(key)
-		valStr = strings.TrimRight(strings.TrimSpace(valStr), ".")
-		val, err := strconv.ParseUint(valStr, 10, 64)
+		val, err := strconv.ParseUint(strings.TrimRight(strings.TrimSpace(valStr), "."), 10, 64)
 		if err != nil {
 			continue
 		}
-		switch key {
+		switch strings.TrimSpace(key) {
+		case "Anonymous pages":
+			p.anon, p.hasAnon = val, true
 		case "Pages active":
-			active, hasActive = val, true
+			p.active, p.hasActive = val, true
 		case "Pages wired down":
-			wired, hasWired = val, true
+			p.wired, p.hasWired = val, true
 		case "Pages occupied by compressor":
-			compressed, hasCompressed = val, true
+			p.compressed, p.hasCompressed = val, true
 		case "Pages free":
-			free, hasFree = val, true
+			p.free, p.hasFree = val, true
 		case "Pages inactive":
-			inactive, hasInactive = val, true
+			p.inactive, p.hasInactive = val, true
 		case "Pages speculative":
-			speculative = val
+			p.speculative = val
 		case "Pages purgeable":
-			purgeable = val
+			p.purgeable = val
 		}
 	}
 
-	var usedBytes uint64
-	switch {
-	case hasCompressed && (hasActive || hasWired):
-		usedBytes = (active + wired + compressed) * pageSize
-	case hasFree || hasInactive:
-		availBytes := (free + inactive + speculative + purgeable) * pageSize
-		if availBytes < totalBytes {
-			usedBytes = totalBytes - availBytes
-		}
-	default:
+	usedBytes, ok := darwinVMStatUsedBytes(p, totalBytes, pageSize)
+	if !ok {
 		return 0, false
 	}
 	return clampPct(float64(usedBytes) / float64(totalBytes) * 100), true

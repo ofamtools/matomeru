@@ -17,6 +17,10 @@ type linuxSysStatsReader struct {
 
 	hasPrevTicks bool
 	prevTicks    cpuTicks
+
+	procDisk   uint64
+	hasProcDsk bool
+	procDiskAt time.Time
 }
 
 func newPlatformSysStatsReader() sysStatsReader {
@@ -26,6 +30,24 @@ func newPlatformSysStatsReader() sysStatsReader {
 func (r *linuxSysStatsReader) Read(_ context.Context, diskPath string) SysStats {
 	var out SysStats
 
+	r.sampleLinuxCPU(&out)
+	r.sampleLinuxMemory(&out)
+	r.sampleLinuxProcExtras(&out)
+
+	if freeBytes, totalBytes, ok := readLinuxDisk(diskPath); ok {
+		out.DiskFreeBytes = freeBytes
+		out.DiskTotalBytes = totalBytes
+		out.HasDisk = true
+	}
+
+	if out.HasProcCPU || out.HasSysCPU || out.HasRAM || out.HasDisk || out.HasProcRAM {
+		out.Ready = true
+		out.SampledAt = time.Now()
+	}
+	return out
+}
+
+func (r *linuxSysStatsReader) sampleLinuxCPU(out *SysStats) {
 	if curCPUNanos, ok := readProcCPUNanos(); ok {
 		now := time.Now()
 		if r.hasPrevProc {
@@ -38,7 +60,6 @@ func (r *linuxSysStatsReader) Read(_ context.Context, diskPath string) SysStats 
 		r.prevProcWall = now
 		r.hasPrevProc = true
 	}
-
 	if raw, err := os.ReadFile("/proc/stat"); err == nil {
 		if ticks, ok := parseProcStatCPUTicks(string(raw)); ok {
 			if r.hasPrevTicks {
@@ -49,26 +70,44 @@ func (r *linuxSysStatsReader) Read(_ context.Context, diskPath string) SysStats 
 			r.hasPrevTicks = true
 		}
 	}
+}
 
-	if raw, err := os.ReadFile("/proc/meminfo"); err == nil {
-		if usedPct, totalBytes, ok := parseProcMeminfo(string(raw)); ok {
-			out.RAMUsedPct = usedPct
-			out.RAMTotalBytes = totalBytes
-			out.HasRAM = true
+func (r *linuxSysStatsReader) sampleLinuxMemory(out *SysStats) {
+	raw, err := os.ReadFile("/proc/meminfo")
+	if err != nil {
+		return
+	}
+	content := string(raw)
+	if usedPct, totalBytes, ok := parseProcMeminfo(content); ok {
+		out.RAMUsedPct = usedPct
+		out.RAMTotalBytes = totalBytes
+		out.HasRAM = true
+	}
+	if swapUsed, swapTotal, ok := parseProcMeminfoSwap(content); ok {
+		out.SwapUsedBytes = swapUsed
+		out.SwapTotalBytes = swapTotal
+		out.HasSwap = true
+	}
+}
+
+func (r *linuxSysStatsReader) sampleLinuxProcExtras(out *SysStats) {
+	if raw, err := os.ReadFile("/proc/self/status"); err == nil {
+		if rss, ok := parseProcStatusRSS(string(raw)); ok {
+			out.ProcRAMBytes = rss
+			out.HasProcRAM = true
 		}
 	}
-
-	if freeBytes, totalBytes, ok := readLinuxDisk(diskPath); ok {
-		out.DiskFreeBytes = freeBytes
-		out.DiskTotalBytes = totalBytes
-		out.HasDisk = true
+	now := time.Now()
+	if r.procDiskAt.IsZero() || now.Sub(r.procDiskAt) >= mtmDiskSampleTTL {
+		if bytes, ok := readDirTreeBytes(matomeruDiskDirs()); ok {
+			r.procDisk, r.hasProcDsk = bytes, true
+		}
+		r.procDiskAt = now
 	}
-
-	if out.HasProcCPU || out.HasSysCPU || out.HasRAM || out.HasDisk {
-		out.Ready = true
-		out.SampledAt = time.Now()
+	if r.hasProcDsk {
+		out.ProcDiskBytes = r.procDisk
+		out.HasProcDisk = true
 	}
-	return out
 }
 
 func readProcCPUNanos() (int64, bool) {
