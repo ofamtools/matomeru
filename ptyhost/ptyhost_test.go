@@ -79,7 +79,9 @@ func TestOutputExitAndChanges(t *testing.T) {
 
 func TestWriteEchoAndResize(t *testing.T) {
 	h := newHost(t)
-	if err := h.Open("sh", "/bin/sh", "", 60, 10); err != nil {
+	// Fix the prompt: macOS /bin/sh is bash in sh mode and prompts "sh-3.2$",
+	// while dash and others prompt "$". The checks below look for a bare "$".
+	if err := h.Open("sh", "PS1='$ ' exec /bin/sh", "", 60, 10); err != nil {
 		t.Fatal(err)
 	}
 	// Type only once the shell has drawn its prompt, or the tty echo of the
