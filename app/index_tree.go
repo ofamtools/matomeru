@@ -57,17 +57,25 @@ func (a *App) isIndexTable(id string) bool {
 // tableShowsTree reports whether an index table of kind shows as a tree: its
 // noun resolves to tree layout and no table filter, sort or group the tree
 // cannot draw is active. With filter.inPlaceTree (the default) the tree draws
-// a `/` filter and a Zero-Field filter and sort itself; a group, or a sort
-// set on the table alone (o, O), still shows the table.
+// a `/` filter and a Zero-Field filter, sort and group itself (ochazuke's
+// tree query: group nodes under each parent or at the root); a group or a
+// sort set on the table alone (o, O, the classic pickers), still shows the
+// table.
 func (a *App) tableShowsTree(id, kind string) bool {
 	if a.workLayoutFor(kind) != WorkTasksLayoutTree {
 		return false
 	}
 	inPlace := a.inPlaceTreeFilterEnabled()
-	if tbl := a.nav.tables[id]; tbl != nil && (tbl.GroupField != "" || (tbl.SortField != "" && !(inPlace && a.queryOwnsSort(id, tbl))) || (tbl.Query != "" && !inPlace)) {
+	if tbl := a.nav.tables[id]; tbl != nil && ((tbl.GroupField != "" && !(inPlace && a.queryOwnsGroup(id, tbl))) || (tbl.SortField != "" && !(inPlace && a.queryOwnsSort(id, tbl))) || (tbl.Query != "" && !inPlace)) {
 		return false
 	}
 	return inPlace || !a.hasActiveZeroFieldFilter(id)
+}
+
+// queryOwnsGroup reports whether tbl's group is the one its Zero-Field
+// query applied, which the tree draws as group nodes.
+func (a *App) queryOwnsGroup(id string, tbl *table.Model) bool {
+	return tbl.GroupField == a.zeroFieldSpecs[id].GroupBy
 }
 
 // queryOwnsSort reports whether tbl's sort is the one its Zero-Field query
@@ -110,7 +118,7 @@ func (a *App) syncIndexTreeSelectionIntoTable(id, kind string, tbl *table.Model,
 	if tbl == nil {
 		return
 	}
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft || row.ID == "" {
 		return
 	}
@@ -214,7 +222,7 @@ func (a *App) showIndexAsTree(id, kind, selID string) {
 	tm := a.trees.indexModel(id)
 	a.syncTreeModel(tm, kind, id)
 	if selID != "" {
-		tm.Reveal(selID)
+		revealTreeRecord(tm, selID)
 		a.trees.folded[kind] = tm.Folded
 		a.syncIndexTreeToTable(id, kind, tm)
 	}

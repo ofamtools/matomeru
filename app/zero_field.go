@@ -158,6 +158,9 @@ func (a *App) openZeroFieldModalFor(s core.State, startMode string, tbl *table.M
 		records, fields = a.zeroFieldSource(tableID, kind, tbl)
 	}
 	schema := a.schema(kind)
+	if tbl != nil && kind != "" {
+		records = data.WithQueryExtras(records, a.Store.QueryExtrasFor(schema, records))
+	}
 	refs := a.Store.ResolveRefsFor(data.QueryRefs(schema, records))
 	refs.Presentations = a.presentations()
 	m := &zeroFieldModal{
@@ -209,17 +212,15 @@ func (a *App) zeroFieldSource(tableID, kind string, tbl *table.Model) ([]data.Re
 }
 
 // queryFieldDefs is the one field list Filter, Group and Sort offer for a
-// target, in every mode and on every page: every field of the noun's schema
-// and of the record envelope (data.SchemaFieldDefs), then every other key
+// target, in every mode and on every page: the noun's field set
+// (data.QueryFieldSet: schema fields, the record envelope, the parent
+// field, one field per relation and the derived root), then every other key
 // the table's columns and rows carry. No field is left out for its type or
-// for how many values it has.
-//
-// Workaround: plan "Search vs filter" lane Q5 turns this into a registered
-// field set per noun (query.RegisterFieldSet) and adds relation fields.
+// for how many values it has. Trees draw the same set (query_tree_fields.go).
 func (a *App) queryFieldDefs(kind, tableID string, tbl *table.Model) []data.QueryFieldDef {
 	var defs []data.QueryFieldDef
 	if kind != "" {
-		defs = data.SchemaFieldDefs(a.schema(kind))
+		defs = data.QueryFieldSet(a.schema(kind))
 	} else {
 		defs = queryFieldDefsFromColumns(tbl)
 	}

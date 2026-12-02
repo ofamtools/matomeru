@@ -88,7 +88,7 @@ func (m *outlineModal) Handle(cmd core.Command) modal.Result {
 	case CmdOutlineJump:
 		tm := m.a.trees.outlineModel()
 		m.a.syncTreeModel(tm, data.KindTask, outlineTree)
-		row, ok := tm.Focused()
+		row, ok := focusedRecordRow(tm)
 		if !ok || row.Draft || row.ID == "" {
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		}
@@ -174,7 +174,7 @@ func (m *outlineModal) Handle(cmd core.Command) modal.Result {
 
 func (a *App) runTreeStartEdit(tm *tree.Model, kind, treeID string, isWork bool, returnMode string, atEnd bool) bool {
 	a.syncTreeModel(tm, kind, treeID)
-	row, has := tm.Focused()
+	row, has := focusedRecordRow(tm)
 	if !has || row.Draft {
 		a.say("no item selected")
 		return false
@@ -406,6 +406,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	if !committed {
 		return ret, true
 	}
+	res, groupValues := treeEditRecordIDs(tm, res)
 
 	title := strings.TrimSpace(res.Value)
 	schema := a.schema(meta.kind)
@@ -469,6 +470,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	if res.ParentID != "" && h != nil && h.ParentField != "" {
 		fields[h.ParentField] = core.Ref{Kind: meta.kind, ID: res.ParentID}
 	}
+	applyGroupValues(fields, schema, groupValues)
 	a.setOutlineCaptureReadiness(fields, meta.kind, a.editTreeID(meta), title)
 	created, cs, err := a.Store.Create(data.CreateInput{Kind: meta.kind, Fields: fields}, User)
 	if err != nil {
@@ -488,7 +490,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	}
 
 	a.syncTreeModel(tm, meta.kind, treeID)
-	tm.Reveal(created.ID)
+	revealTreeRecord(tm, created.ID)
 	a.saveTreeFolded(meta.kind, treeID, tm)
 	if meta.isWorkTree {
 		a.syncIndexTreeToTable(treeID, meta.kind, tm)
@@ -679,11 +681,11 @@ func (a *App) outlineIndent(s core.State, _ core.Command) core.StepResult {
 	if tm, kind, treeID, _, ok := a.activeTree(s); ok {
 		schema, _ := a.syncTreeModel(tm, kind, treeID)
 		if tm.VisualActive {
-			if ids := tm.VisualIDs(); len(ids) > 0 {
+			if ids := treeRecordIDs(tm, tm.VisualIDs()); len(ids) > 0 {
 				return a.outlineBatchIndent(s, tm, kind, treeID, schema, ids)
 			}
 		} else if len(tm.Marked) > 0 {
-			if ids := tm.MarkedIDs(); len(ids) > 0 {
+			if ids := treeRecordIDs(tm, tm.MarkedIDs()); len(ids) > 0 {
 				return a.outlineBatchIndent(s, tm, kind, treeID, schema, ids)
 			}
 		}
@@ -737,11 +739,11 @@ func (a *App) outlineOutdent(s core.State, _ core.Command) core.StepResult {
 	if tm, kind, treeID, _, ok := a.activeTree(s); ok {
 		schema, _ := a.syncTreeModel(tm, kind, treeID)
 		if tm.VisualActive {
-			if ids := tm.VisualIDs(); len(ids) > 0 {
+			if ids := treeRecordIDs(tm, tm.VisualIDs()); len(ids) > 0 {
 				return a.outlineBatchOutdent(s, tm, kind, treeID, schema, ids)
 			}
 		} else if len(tm.Marked) > 0 {
-			if ids := tm.MarkedIDs(); len(ids) > 0 {
+			if ids := treeRecordIDs(tm, tm.MarkedIDs()); len(ids) > 0 {
 				return a.outlineBatchOutdent(s, tm, kind, treeID, schema, ids)
 			}
 		}
@@ -822,7 +824,7 @@ func (a *App) outlineRename(s core.State, _ core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	schema, _ := a.syncTreeModel(tm, kind, treeID)
-	row, has := tm.Focused()
+	row, has := focusedRecordRow(tm)
 	if !has || row.Draft || row.ID == "" {
 		a.say("no item selected in tree")
 		return core.Next(s)
@@ -855,7 +857,7 @@ func (a *App) taskAddRelative(child bool) func(core.State, core.Command) core.St
 			return core.Next(s)
 		}
 		schema, _ := a.syncTreeModel(tm, kind, treeID)
-		row, has := tm.Focused()
+		row, has := focusedRecordRow(tm)
 		if !has || row.Draft || row.ID == "" {
 			a.say("no item selected")
 			return core.Next(s)

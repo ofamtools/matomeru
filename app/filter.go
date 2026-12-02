@@ -203,6 +203,7 @@ func (a *App) registerTreeFilterable(id string, tm *tree.Model) {
 	if tm.MatchMode == "" {
 		tm.MatchMode = a.matchMode()
 	}
+	a.applyTreeQuerySpec(id, tm)
 	a.registerFilterable(id, tm)
 }
 

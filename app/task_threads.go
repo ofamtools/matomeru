@@ -358,7 +358,7 @@ func (a *App) handleLeafTaskFoldThread(tm *tree.Model, treeID string, isWork boo
 	if tm == nil || !a.inlineNoteThreadsEnabled() {
 		return false
 	}
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft || row.ID == "" || isTaskDrawerRow(row) {
 		return false
 	}
@@ -540,7 +540,7 @@ func (a *App) taskThreadToggle(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	a.syncTreeModel(tm, kind, treeID)
-	row, has := tm.Focused()
+	row, has := focusedRecordRow(tm)
 	if !has || row.Draft || row.ID == "" {
 		a.say("no task selected")
 		return core.Next(s)

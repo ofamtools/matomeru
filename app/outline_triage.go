@@ -292,7 +292,7 @@ func (a *App) outlineTriage(s core.State, c core.Command) core.StepResult {
 	)
 	if tm, k, treeID, _, ok := a.activeTree(s); ok {
 		a.syncTreeModel(tm, k, treeID)
-		row, has := tm.Focused()
+		row, has := focusedRecordRow(tm)
 		if !has || row.Draft || row.ID == "" {
 			a.say("no outline item selected")
 			return core.Next(s)

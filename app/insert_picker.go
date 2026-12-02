@@ -195,7 +195,7 @@ func (a *App) treeInsertSession(tm *tree.Model, meta *treeEditMeta) *insertPicke
 			taskID = firstNonEmpty(ed.TargetID, ed.ParentID)
 		}
 		if taskID == "" {
-			if row, ok := tm.Focused(); ok && !row.Draft {
+			if row, ok := focusedRecordRow(tm); ok && !row.Draft {
 				taskID = row.ID
 			}
 		}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- ochazuke v1.29.0. Zero-Field filter, sort and group draw in place in every record tree through ochazuke's tree query (plan "Search vs filter" Q3/Q5, tree slice), replacing the v1.71.0 app-side tree filter and sibling sort (`data.RefilterTree`, `data.SortTreeSiblings`, `applyTreeQuery` removed). Grouping a tree now draws group nodes in the tree (the 2 Work tree, the Portal outline, index trees, Portal section trees, the Features outline): a grouped index tree no longer switches to its table. Group nodes show the value (a reference by its target's title), the field and a count, and fold like any node.
+- New setting `query.treeGroupPlacement`: `parent` (default; each parent's children grouped under it) or `root` (groups at the top, each record with its path). `query.treeGroupPlacement.<tree id>` overrides it for one tree. `filter.inPlaceTree=false` still turns in-place tree queries off.
+- One field set per noun (`data.QueryFieldSet`): schema fields, the record envelope, the hierarchy's parent field, one multi-valued field per declared relation (named by the relation kind: `tag`, `claim`, `about`, `context`, ...) and the derived `root` (the top ancestor; for a task, its project). Filter, Group and Sort offer it in the Zero-Field modal and the classic picker, trees fill node `Fields` from it, and table filters match relation and root clauses (relations read once per rebuild). A clause on a list field matches when any element does; value chips list each element. Replaces the v1.71.0 `queryFieldDefs` workaround's missing relations.
+- Acting on a grouped tree never acts on a group node: focus-, mark- and visual-range verbs skip group nodes, a record drawn in a second group (a multi-valued field) acts on the record, and adding a task under a group adds it under the group's parent with the group's value set (for example its `workStatus`). `@`, routes and other reveals open folded group nodes above the target.
+
 ## v1.72.0
 
 - Focus hints (`g f`) label every focusable thing in one press: panels, focus stops, and the rows, entries and fields inside them (ochazuke v1.28.0 `hints.TargetsFromView`). A pick focuses that exact node and selects the row; a capital label also presses enter. Before, picking a panel ended hints without labelling its rows.

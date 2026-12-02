@@ -185,12 +185,12 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 			a.syncTreeModel(tm, kind, treeID)
 		}
 		if tm.VisualActive {
-			if refs := treeRefsForIDs(tm.Nodes, kind, tm.VisualIDs()); len(refs) > 0 {
+			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.VisualIDs())); len(refs) > 0 {
 				return refs, true
 			}
 		}
 		if len(tm.Marked) > 0 {
-			if refs := treeRefsForIDs(tm.Nodes, kind, tm.MarkedIDs()); len(refs) > 0 {
+			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.MarkedIDs())); len(refs) > 0 {
 				return refs, true
 			}
 		}

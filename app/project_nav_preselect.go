@@ -61,7 +61,7 @@ func (a *App) selectProjectTask(ws projectWorkspaceData, taskID string) bool {
 		if row, ok := tm.Focused(); ok && row.ID == taskID {
 			return false
 		}
-		if !tm.Reveal(taskID) {
+		if !revealTreeRecord(tm, taskID) {
 			return false
 		}
 		// Folds live in the tree controller: keep the unfolded way to the task.

@@ -75,7 +75,7 @@ func (a *App) records(id, kind string) *table.Model {
 		}()
 	}
 	schema := a.schema(kind)
-	items := a.scopeTableRecords(schema, a.tableQuery(id, schema).Filter(a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
+	items := a.scopeTableRecords(schema, a.filterByTableQuery(id, schema, a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
 	custom := a.customColumns(kind)
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
 	a.applyTagCells(fresh, items)
@@ -197,6 +197,17 @@ func archivedOnly(items []data.Record, archiveStatus string) []data.Record {
 // or the applied query changes, so this runs once per rebuild, never per row.
 func (a *App) tableQuery(id string, schema data.Schema) data.CompiledQuery {
 	return a.zeroFieldSpecs[id].Compile(schema)
+}
+
+// filterByTableQuery keeps the records of recs that table id's query
+// matches, each answering the whole field set (relations and root read in
+// one pass, only when the query filters).
+func (a *App) filterByTableQuery(id string, schema data.Schema, recs []data.Record) []data.Record {
+	c := a.tableQuery(id, schema)
+	if !c.HasFilter() {
+		return recs
+	}
+	return c.FilterWith(recs, a.Store.QueryExtrasFor(schema, recs))
 }
 
 // attention reports whether a pane has something for the owner: an unread

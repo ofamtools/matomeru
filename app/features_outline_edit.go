@@ -26,7 +26,7 @@ func (a *App) featuresOutlineTreeMove(c core.Command) {
 
 func (a *App) featuresOutlineStartEdit(atEnd bool) bool {
 	tm := a.resyncActiveFeaturesOutline()
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft {
 		a.say("no item selected")
 		return false
@@ -113,6 +113,7 @@ func (a *App) commitFeaturesOutlineEdit() (string, bool) {
 	if !committed {
 		return ret, true
 	}
+	res, _ = treeEditRecordIDs(tm, res)
 	title := strings.TrimSpace(res.Value)
 	if res.Kind == tree.EditRename {
 		return a.commitFeaturesOutlineRename(res, meta, title, ret)
@@ -197,7 +198,7 @@ func (a *App) finishFeaturesOutlineCreate(rec *data.Record, title string, err er
 		fo.cleanSlate.roots[rec.ID] = true
 	}
 	tm := a.resyncActiveFeaturesOutline()
-	tm.Reveal(rec.ID)
+	revealTreeRecord(tm, rec.ID)
 	a.viewMemo.gen++
 	a.say("added %s", title)
 	return ret, true
@@ -299,7 +300,7 @@ func (a *App) featuresOutlineNewline() (string, bool) {
 
 func (a *App) featuresOutlineToggleThreadCmd(s core.State, c core.Command) core.StepResult {
 	tm := a.resyncActiveFeaturesOutline()
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft {
 		a.say("no item selected")
 		return core.Next(s)
@@ -322,7 +323,7 @@ func (a *App) featuresOutlineToggleThreadCmd(s core.State, c core.Command) core.
 
 func (a *App) featuresOutlineCommentCmd(s core.State, c core.Command) core.StepResult {
 	tm := a.resyncActiveFeaturesOutline()
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft {
 		a.say("no item selected to comment on")
 		return core.Next(s)

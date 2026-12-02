@@ -111,7 +111,7 @@ func (a *App) exitCleanSlate(tm *tree.Model, kind, treeID string, isWork bool) b
 	if tm != nil {
 		a.syncTreeModel(tm, kind, treeID)
 		if focusID != "" {
-			tm.Reveal(focusID)
+			revealTreeRecord(tm, focusID)
 			a.saveTreeFolded(kind, treeID, tm)
 		}
 		if isWork {

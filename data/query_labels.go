@@ -20,12 +20,8 @@ type ClauseLabels struct {
 // fields, to be named through refs.
 func NewClauseLabels(s Schema, records []Record, refs ResolvedRefs) ClauseLabels {
 	l := ClauseLabels{schema: s, refs: refs, byText: map[string]core.Ref{}}
-	for _, field := range s.RefFieldNames() {
-		for _, rec := range records {
-			if ref, ok := AsRef(rec.Fields[field]); ok {
-				l.byText[RefText(ref)] = ref
-			}
-		}
+	for _, ref := range QueryRefs(s, records) {
+		l.byText[RefText(ref)] = ref
 	}
 	for ref := range refs.Records {
 		l.byText[RefText(ref)] = ref
@@ -49,11 +45,17 @@ func (s Schema) RefFieldNames() []string {
 func QueryRefs(s Schema, records []Record) []core.Ref {
 	seen := map[core.Ref]bool{}
 	var out []core.Ref
-	for _, field := range s.RefFieldNames() {
-		for _, ref := range FieldRefs(records, field) {
-			if !seen[ref] {
-				seen[ref] = true
-				out = append(out, ref)
+	for _, fd := range QueryFieldSet(s) {
+		if !isRefDef(fd) {
+			continue
+		}
+		for _, rec := range records {
+			for _, t := range RecordFieldTexts(rec, fd.Name) {
+				kind, id, ok := strings.Cut(t, ":")
+				if ref := (core.Ref{Kind: kind, ID: id}); ok && kind != "" && id != "" && !seen[ref] {
+					seen[ref] = true
+					out = append(out, ref)
+				}
 			}
 		}
 	}
@@ -65,9 +67,9 @@ func (l ClauseLabels) Refs() ResolvedRefs { return l.refs }
 
 // isRefField reports whether field holds references.
 func (l ClauseLabels) isRefField(field string) bool {
-	for _, f := range l.schema.Fields {
-		if f.Name == field {
-			return f.Type == core.ParamRef
+	for _, fd := range QueryFieldSet(l.schema) {
+		if fd.Name == field {
+			return isRefDef(fd)
 		}
 	}
 	return false

@@ -931,7 +931,7 @@ func (a *App) activeTreeLoc(s core.State) (*tree.Model, string, string, data.Sch
 		return nil, "", "", data.Schema{}, treeNodeLoc{}, false
 	}
 	schema, nodes := a.syncTreeModel(tm, kind, treeID)
-	row, has := tm.Focused()
+	row, has := focusedRecordRow(tm)
 	if !has || row.Draft || row.ID == "" {
 		return tm, kind, treeID, schema, treeNodeLoc{}, false
 	}

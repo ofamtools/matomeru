@@ -21,6 +21,7 @@ import (
 	"ofam.dev/ochazuke/widgets/form"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/table"
+	"ofam.dev/ochazuke/widgets/tree"
 )
 
 // ConfigController owns user settings, theme overlay, file/URL handlers, and
@@ -452,6 +453,7 @@ func SettingSpecs() []core.ParamSpec {
 		flag(SetProjectHomeDashboard, true, "show interactive Project Page Home dashboard with decisions, new items, panes, recent prompts, and recent questions"),
 		flag(SetPanesCompactTopArea, true, "render a concise, prominent lane progress bar and trim verbose top-area chrome above live panes"),
 		flag(SetFilterInPlaceTree, true, "filter task/pane/lane/outline trees in place as a tree instead of swapping 2 Work to a flat table"),
+		enum(SetQueryTreeGroupPlacement, tree.GroupPlaceParent, "where a grouped tree draws its group nodes: parent (each parent's children grouped under it) or root (groups at the top, items with their path); query.treeGroupPlacement.<tree id> overrides it for one tree", tree.GroupPlaceParent, tree.GroupPlaceRoot),
 		flag(SetAttachmentsEnabled, true, "paste clipboard images/files as @path attachments on ctrl+v in any text input"),
 		{Name: SetAttachmentsDir, Type: core.ParamString, Default: "", Description: "directory for pasted attachments (empty = XDG data dir matomeru/attachments)"},
 		flag(SetProjectsNavSurfaceContextUnread, false, "surface unread context items underneath the collapsed Context section in the Project left nav"),

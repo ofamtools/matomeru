@@ -282,11 +282,12 @@ func (a *App) filterViewStyleOptions(mode, recordScope string) views.FilterViewS
 func (a *App) buildFilteredTreeNodes(schema data.Schema, kind, treeID string, raw []data.TreeNode) ([]data.TreeNode, []tree.Node, views.TreeOptions) {
 	a.noteQueryTree(treeID, kind, raw)
 	mode := a.outlineViewMode(treeID)
-	filtered, queried := a.applyTreeQuery(treeID, schema, a.filterOutlineNodes(raw, schema, mode))
+	filtered := a.filterOutlineNodes(raw, schema, mode)
 	plain := data.FilteredToTreeNodes(filtered)
 	builtNodes, opts := a.buildTreeNodes(schema, kind, plain)
-	if mode != OutlineViewAll || queried {
-		views.ApplyFilterViewStyling(builtNodes, data.CollectContextOnlyIDs(filtered), a.treeFilterStyle(treeID, mode, schema.Kind))
+	a.fillTreeQueryFields(treeID, builtNodes)
+	if mode != OutlineViewAll || a.treeQueryFilters(treeID) {
+		a.styleTreeQueryContext(treeID, builtNodes, data.CollectContextOnlyIDs(filtered), a.treeFilterStyle(treeID, mode, schema.Kind))
 	}
 	return plain, builtNodes, opts
 }
@@ -294,80 +295,62 @@ func (a *App) buildFilteredTreeNodes(schema data.Schema, kind, treeID string, ra
 func (a *App) buildProjectFilteredTreeNodes(schema data.Schema, kind, treeID string, rootNodes []data.TreeNode) ([]data.TreeNode, []tree.Node, views.TreeOptions) {
 	a.noteQueryTree(treeID, kind, rootNodes)
 	mode := a.outlineViewMode(treeID)
-	if (mode == OutlineViewAll && !a.treeQueryActive(treeID)) || len(rootNodes) == 0 {
+	if mode == OutlineViewAll || len(rootNodes) == 0 {
 		builtNodes, opts := a.buildTreeNodes(schema, kind, rootNodes)
+		a.fillTreeQueryFields(treeID, builtNodes)
+		if a.treeQueryFilters(treeID) {
+			a.styleTreeQueryContext(treeID, builtNodes, nil, a.treeFilterStyle(treeID, mode, schema.Kind))
+		}
 		return rootNodes, builtNodes, opts
 	}
 	root := rootNodes[0]
-	filteredKids, _ := a.applyTreeQuery(treeID, schema, a.filterOutlineNodes(root.Children, schema, mode))
+	filteredKids := a.filterOutlineNodes(root.Children, schema, mode)
 	// The project root stays drawn (the outline is hoisted onto it); it is
 	// context unless it matches the view itself.
 	wrapped := []data.FilteredTreeNode{{
 		Record:      root.Record,
 		Depth:       root.Depth,
-		ContextOnly: !a.recordMatchesOutlineView(schema, root.Record, mode) || !a.treeQueryMatches(treeID, schema, root.Record),
+		ContextOnly: !a.recordMatchesOutlineView(schema, root.Record, mode),
 		Children:    filteredKids,
 	}}
 	plain := data.FilteredToTreeNodes(wrapped)
 	builtNodes, opts := a.buildTreeNodes(schema, kind, plain)
-	views.ApplyFilterViewStyling(builtNodes, data.CollectContextOnlyIDs(wrapped), a.treeFilterStyle(treeID, mode, schema.Kind))
+	a.fillTreeQueryFields(treeID, builtNodes)
+	a.styleTreeQueryContext(treeID, builtNodes, data.CollectContextOnlyIDs(wrapped), a.treeFilterStyle(treeID, mode, schema.Kind))
 	return plain, builtNodes, opts
 }
 
 func (a *App) buildProjectSectionFilteredTree(schema data.Schema, treeID string, nodes []data.TreeNode, opts views.TreeOptions) *tree.Model {
 	a.noteQueryTree(treeID, schema.Kind, nodes)
 	mode := a.outlineViewMode(treeID)
-	if mode == OutlineViewAll && !a.treeQueryActive(treeID) {
-		return views.TreeFromNodes(schema, nodes, opts)
+	if mode == OutlineViewAll && !a.treeQueryFilters(treeID) {
+		tm := views.TreeFromNodes(schema, nodes, opts)
+		a.fillTreeQueryFields(treeID, tm.Nodes)
+		return tm
 	}
-	filtered, _ := a.applyTreeQuery(treeID, schema, a.filterOutlineNodes(nodes, schema, mode))
-	return views.TreeFromFilteredNodes(schema, filtered, opts, a.treeFilterStyle(treeID, mode, schema.Kind))
+	filtered := a.filterOutlineNodes(nodes, schema, mode)
+	tm := views.TreeFromNodes(schema, data.FilteredToTreeNodes(filtered), opts)
+	a.fillTreeQueryFields(treeID, tm.Nodes)
+	a.styleTreeQueryContext(treeID, tm.Nodes, data.CollectContextOnlyIDs(filtered), a.treeFilterStyle(treeID, mode, schema.Kind))
+	tm.Clamp()
+	return tm
 }
 
 // treeFilterStyle is filterViewStyleOptions for a tree that may also draw a
-// Zero-Field query: a queried tree is filtered (its context rows dim) even
-// with the outline view on All.
+// Zero-Field filter: a tree whose query filters is filtered (its context
+// rows dim) even with the outline view on All.
 func (a *App) treeFilterStyle(treeID, mode, recordScope string) views.FilterViewStyleOptions {
 	opts := a.filterViewStyleOptions(mode, recordScope)
-	opts.Filtered = opts.Filtered || a.treeQueryActive(treeID)
+	opts.Filtered = opts.Filtered || a.treeQueryFilters(treeID)
 	return opts
 }
 
-// treeQueryActive reports whether treeID draws a Zero-Field query: a filter
-// or a sort is applied and trees honour queries (filter.inPlaceTree).
-func (a *App) treeQueryActive(treeID string) bool {
-	if !a.inPlaceTreeFilterEnabled() || a.zeroFieldSpecs == nil {
-		return false
-	}
-	q, ok := a.zeroFieldSpecs[treeID]
-	return ok && (q.HasFilter() || len(q.SortKeys()) > 0)
-}
+// treeQueryActive reports whether treeID draws a Zero-Field query (a
+// filter, a sort or a group) in place (filter.inPlaceTree).
+func (a *App) treeQueryActive(treeID string) bool { return !a.treeLibrarySpec(treeID).IsEmpty() }
 
-// applyTreeQuery narrows nodes by treeID's Zero-Field filter (matches and
-// their ancestors, the ancestors as context) and orders siblings by its
-// sort keys. queried reports whether a query was applied.
-//
-// Workaround: plan "Search vs filter" lane Q3 does this in ochazuke's tree
-// widget (FilterForest, sibling sort, group nodes); grouping a tree is not
-// drawn here (a grouped index tree switches to its table).
-func (a *App) applyTreeQuery(treeID string, schema data.Schema, nodes []data.FilteredTreeNode) ([]data.FilteredTreeNode, bool) {
-	if !a.treeQueryActive(treeID) {
-		return nodes, false
-	}
-	q := a.zeroFieldSpecs[treeID]
-	if c := q.Compile(schema); c.HasFilter() {
-		nodes = data.RefilterTree(nodes, c.Matches)
-	}
-	return data.SortTreeSiblings(nodes, q.SortKeys()), true
-}
-
-// treeQueryMatches reports whether rec passes treeID's Zero-Field filter.
-func (a *App) treeQueryMatches(treeID string, schema data.Schema, rec data.Record) bool {
-	if !a.treeQueryActive(treeID) {
-		return true
-	}
-	return a.zeroFieldSpecs[treeID].Compile(schema).Matches(rec)
-}
+// treeQueryFilters reports whether treeID's drawn query narrows its rows.
+func (a *App) treeQueryFilters(treeID string) bool { return a.treeLibrarySpec(treeID).HasFilter() }
 
 func (a *App) outlineViewBadgesFor(treeID string, tm *tree.Model) []ui.Badge {
 	mode := a.outlineViewMode(treeID)
@@ -381,6 +364,9 @@ func (a *App) outlineViewBadgesFor(treeID string, tm *tree.Model) []ui.Badge {
 		text := q.FilterSummary()
 		if keys := q.SortKeys(); len(keys) > 0 {
 			text = strings.TrimSpace(text + " ↕" + keys[0].Field)
+		}
+		if q.GroupBy != "" {
+			text = strings.TrimSpace(text + " " + tree.GroupIcon + q.GroupBy)
 		}
 		badges = append(badges, ui.Badge{Text: text, Tone: "accent"})
 	}

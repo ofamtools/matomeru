@@ -121,20 +121,31 @@ func promoteMatchedFinalNode(nd *tree.Node) {
 	}
 }
 
-// CountTreeFilterMatches counts nodes carrying FactMatchesViewFilter in tm.
+// CountTreeFilterMatches counts nodes carrying FactMatchesViewFilter in tm:
+// over the rows drawn when tm's own query filters (the nodes it narrows
+// away are not counted), else over every node.
 func CountTreeFilterMatches(tm *tree.Model) (matched, total int) {
 	if tm == nil {
 		return 0, 0
 	}
+	count := func(nd tree.Node) {
+		if m, has := nd.Facts[FactMatchesViewFilter].(bool); has {
+			total++
+			if m {
+				matched++
+			}
+		}
+	}
+	if tm.Spec.HasFilter() {
+		for _, r := range tm.Flatten() {
+			count(r.Node)
+		}
+		return matched, total
+	}
 	var walk func(ns []tree.Node)
 	walk = func(ns []tree.Node) {
 		for _, nd := range ns {
-			if m, has := nd.Facts[FactMatchesViewFilter].(bool); has {
-				total++
-				if m {
-					matched++
-				}
-			}
+			count(nd)
 			walk(nd.Children)
 		}
 	}

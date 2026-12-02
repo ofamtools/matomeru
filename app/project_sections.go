@@ -532,7 +532,7 @@ func (a *App) filterProjectRecords(tableID, kind string, recs []data.Record) []d
 	if !a.hasActiveZeroFieldFilter(tableID) {
 		return recs
 	}
-	return a.tableQuery(tableID, a.schema(kind)).Filter(recs)
+	return a.filterByTableQuery(tableID, a.schema(kind), recs)
 }
 
 func (a *App) projectRecordPanel(panelID, tableID, kind, section, title, panelScope string, ws projectWorkspaceData, recs []data.Record, badges []ui.Badge) ui.ViewNode {

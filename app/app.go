@@ -759,7 +759,7 @@ func (a *App) register() {
 		tm := a.trees.outlineModel()
 		a.syncTreeModel(tm, data.KindTask, outlineTree)
 		if ref, ok := a.subject(s, c); ok && ref.Kind == data.KindTask {
-			tm.Reveal(ref.ID)
+			revealTreeRecord(tm, ref.ID)
 			a.trees.folded[data.KindTask] = tm.Folded
 		}
 		return core.Next(a.pushModal(s, a.newOutlineModal()))

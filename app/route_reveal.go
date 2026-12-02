@@ -171,7 +171,7 @@ func selectTreeRef(tm *tree.Model, ref core.Ref) bool {
 		return false
 	}
 	id, ok := treeNodeIDByRef(tm.Nodes, ref)
-	return ok && tm.Reveal(id)
+	return ok && revealTreeRecord(tm, id)
 }
 
 func treeNodeIDByRef(nodes []tree.Node, ref core.Ref) (string, bool) {

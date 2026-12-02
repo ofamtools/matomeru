@@ -151,7 +151,7 @@ func (a *App) workExtraOpen(s core.State, _ core.Command) core.StepResult {
 	if !ok {
 		return core.Next(s)
 	}
-	row, has := tm.Focused()
+	row, has := focusedRecordRow(tm)
 	if !has || !isWorkExtraRow(row) {
 		a.say("focus an Extras row")
 		return core.Next(s)

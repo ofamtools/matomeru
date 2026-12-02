@@ -8,6 +8,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/query"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/palette"
 )
@@ -42,11 +43,15 @@ const (
 	queryTargetAlias = "table"
 )
 
-// queryTreeTarget is a record tree a query can act on: its noun and every
-// record it holds before any filter.
+// queryTreeTarget is a record tree a query can act on: its noun, every
+// record it holds before any filter (each answering its relations and
+// root), each record's field values, and the field set as ochazuke query
+// fields (query_tree_fields.go).
 type queryTreeTarget struct {
 	kind    string
 	records []data.Record
+	values  map[string]map[string]any
+	lib     []query.FieldDef
 }
 
 // queryTargetParamSpec is the required target param of the query verbs.
@@ -70,7 +75,7 @@ func (a *App) noteQueryTree(treeID, kind string, nodes []data.TreeNode) {
 	if a.trees.queryTrees == nil {
 		a.trees.queryTrees = map[string]queryTreeTarget{}
 	}
-	a.trees.queryTrees[treeID] = queryTreeTarget{kind: kind, records: data.TreeRecords(nodes)}
+	a.trees.queryTrees[treeID] = a.queryTreeFields(kind, data.TreeRecords(nodes))
 }
 
 func (a *App) queryTree(id string) (queryTreeTarget, bool) {

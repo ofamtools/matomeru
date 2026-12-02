@@ -339,7 +339,7 @@ func filterRefsByKind(refs []core.Ref, kind string) []core.Ref {
 }
 
 func (a *App) resolveTreePasteAnchor(tgt treePasteTarget, h *data.HierarchySpec, placement pastePlacement) treePasteAnchor {
-	row, has := tgt.tm.Focused()
+	row, has := focusedRecordRow(tgt.tm)
 	if !has || row.Draft || row.ID == "" {
 		return a.hoistedTreeAnchor(tgt)
 	}
@@ -674,7 +674,7 @@ func (a *App) finishTreePaste(tgt treePasteTarget, refs []core.Ref) {
 	}
 	if tgt.syncable {
 		a.syncTreeModel(tgt.tm, tgt.kind, tgt.treeID)
-		tgt.tm.Reveal(refs[0].ID)
+		revealTreeRecord(tgt.tm, refs[0].ID)
 		a.saveTreeFolded(tgt.kind, tgt.treeID, tgt.tm)
 		if tgt.isWorkTree {
 			a.syncIndexTreeToTable(tgt.treeID, tgt.kind, tgt.tm)

@@ -321,7 +321,7 @@ func (a *App) acceptOutlineSuggestion(tm *tree.Model, meta *treeEditMeta, treeID
 	}
 
 	schema, _ := a.syncTreeModel(tm, kind, treeID)
-	tm.Reveal(match.ID)
+	revealTreeRecord(tm, match.ID)
 	delete(tm.Folded, match.ID)
 	a.saveTreeFolded(kind, treeID, tm)
 	if isWork {

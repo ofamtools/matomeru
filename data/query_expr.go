@@ -101,6 +101,7 @@ type QueryFieldDef struct {
 	Type      string
 	Options   []string
 	Substring bool
+	Multi     bool // a list value (relation targets): matches when any element does
 }
 
 // Groupable reports whether records fall into a useful number of groups by
@@ -178,7 +179,7 @@ func FieldOptions(s Schema, field string, records []Record, limit int) []string 
 		seen[v] = true
 		out = append(out, v)
 	}
-	for _, fd := range SchemaFieldDefs(s) {
+	for _, fd := range QueryFieldSet(s) {
 		if fd.Name == field {
 			for _, opt := range fd.Options {
 				add(opt)
@@ -189,10 +190,11 @@ func FieldOptions(s Schema, field string, records []Record, limit int) []string 
 	var live []string
 	liveSeen := map[string]bool{}
 	for _, rec := range records {
-		v := strings.TrimSpace(RecordFieldText(rec, field))
-		if v != "" && !seen[v] && !liveSeen[v] {
-			liveSeen[v] = true
-			live = append(live, v)
+		for _, v := range RecordFieldTexts(rec, field) {
+			if !seen[v] && !liveSeen[v] {
+				liveSeen[v] = true
+				live = append(live, v)
+			}
 		}
 	}
 	sort.Strings(live)
@@ -291,7 +293,7 @@ type CompiledQuery struct {
 // Compile parses q's filter tokens against s's field definitions.
 func (q QuerySpec) Compile(s Schema) CompiledQuery {
 	fields := map[string]QueryFieldDef{}
-	for _, fd := range SchemaFieldDefs(s) {
+	for _, fd := range QueryFieldSet(s) {
 		fields[fd.Name] = fd
 	}
 	p := exprParser{fields: fields}
@@ -460,12 +462,18 @@ func clausePredicate(tok ExprToken, fd QueryFieldDef) recordPredicate {
 		values[i] = strings.ToLower(v)
 	}
 	return func(rec Record) bool {
-		text := strings.ToLower(RecordFieldText(rec, field))
+		texts := RecordFieldTexts(rec, field)
+		if len(texts) == 0 {
+			texts = []string{""}
+		}
 		matchOne := func(v string) bool {
-			if substring {
-				return strings.Contains(text, v)
-			}
-			return text == v
+			return slices.ContainsFunc(texts, func(t string) bool {
+				t = strings.ToLower(t)
+				if substring {
+					return strings.Contains(t, v)
+				}
+				return t == v
+			})
 		}
 		matched := slices.ContainsFunc(values, matchOne)
 		if all {

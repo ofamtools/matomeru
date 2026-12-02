@@ -196,7 +196,7 @@ func (a *App) anchorCleanSlate(tm *tree.Model, cs *cleanSlateState, path []strin
 	}
 	target := path[len(path)-1]
 	schema, _ := a.syncTreeModel(tm, kind, treeID)
-	tm.Reveal(target)
+	revealTreeRecord(tm, target)
 	delete(tm.Folded, target)
 	a.saveTreeFolded(kind, treeID, tm)
 	tm.StartAdd(tree.EditAddChild, a.defaultEditPrefix(schema))

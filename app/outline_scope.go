@@ -204,7 +204,7 @@ func resolveOutlineScopeTargetID(tm *tree.Model, rawID string) string {
 		}
 		return id
 	}
-	row, ok := tm.Focused()
+	row, ok := focusedRecordRow(tm)
 	if !ok || row.Draft || row.ID == "" {
 		return ""
 	}
@@ -275,7 +275,7 @@ func stepUpOutlineScope(tm *tree.Model, baseRootID string) (changed bool, atBase
 	if top := tm.HoistID(); top != "" {
 		delete(tm.Folded, top)
 	}
-	tm.Reveal(prevID)
+	revealTreeRecord(tm, prevID)
 	tm.Clamp()
 	return true, false
 }
@@ -291,7 +291,7 @@ func resetOutlineScopeToRoot(tm *tree.Model, baseRootID string) bool {
 	tm.HoistStack = []string{baseRootID}
 	delete(tm.Folded, baseRootID)
 	if prevID != "" {
-		tm.Reveal(prevID)
+		revealTreeRecord(tm, prevID)
 	}
 	tm.Clamp()
 	return true
