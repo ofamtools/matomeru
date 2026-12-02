@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.71.0
 
 - `norm {keys}` (palette; also `key.feed`, and `macro.replay {keys}`): presses a key string through the keymap as if typed, so bindings, modes and guards apply. `"g z"` presses g then z; `<esc>`, `<enter>`, `<c-x>` forms work; other words are typed one key per character (`jjk<enter>`). CLI and MCP reach it.
 - Zero-Field filter, sort and group act on trees: the 2 Work tree (its default layout) and the Project Portal outline (`project.tasks.tree`) draw an applied filter in place, keeping the ancestors of each match as dimmed context rows, and order siblings by the sort; a badge on the tree names the query. Every record tree built through the outline builders (index pages, Portal section trees, the Features outline) is a query target the same way. Grouping a tree is not drawn in the tree: a grouped index tree still shows its table. `filter.inPlaceTree=false` turns this off (the tree switches to its table while queried, as before). Workaround until plan "Search vs filter" lane Q3/Q5 moves tree filter, sort and group into ochazuke's query trait.
