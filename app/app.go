@@ -671,6 +671,7 @@ func (a *App) register() {
 	a.handle(CmdRedo, a.undo(true))
 	a.registerContextualUndoHandlers()
 	a.registerChangeVerbs()
+	a.registerRecordRetype()
 	a.handle(CmdRunRerun, a.rerun)
 	a.handle(CmdRunCancel, a.runCancel)
 	a.handle(CmdRunNew, a.runNew)

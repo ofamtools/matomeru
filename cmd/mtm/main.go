@@ -537,6 +537,7 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 				},
 			},
 			mtmDeriveLinksVerb("", g),
+			mtmRecordRetypeCommand(g),
 		},
 	}
 }

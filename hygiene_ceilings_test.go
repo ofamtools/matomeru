@@ -503,6 +503,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/project_section_picker.go": 2,
 	"app/project_tabs.go":           4,
 	"app/queue_page.go":             13,
+	"app/record_retype.go":          1,
 	"app/refiner.go":                8,
 	"app/reminders.go":              11,
 	"app/reminders_notify.go":       4,

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Change a record's type** (`record.retype {kind, ref}`, `g t` on a Show page, palette; CLI `mtm record retype <kind:id> <new-kind>` and `mtm <noun> retype <id> <new-kind>`; MCP `data.retype {ref, kind}`; `data.Store.Retype`). The record keeps its ID, values (props the new kind does not declare stay as extra props), local overrides, star/archive/snooze and creation time; declared props of the new kind it lacks get their declared default (a prop with no default stays unset, as on create). Relations in both directions, `{kind, id}` references in other records' fields and local overrides (at any depth), and the record's history index follow it; the new kind's link rules run as on create. One change set: `u` gives the record its old kind back. A record of a served kind (config-file or registry nouns), or a retype into one, answers that its record source cannot change a record's type; a taken ID in the new kind answers "already exists".
+
 ## v1.80.0
 
 - **Link rules: relations derived from fields, as data.** A relation in a noun file can carry `linkFrom` rules: `{"field", "match", "mode": "equal"|"within", "create", "copy", "values"}`. On every create and every patch of the field the store relates the record to the target whose `match` field equals the value (or, `within`, the deepest target whose path holds it), creates the target when `create` is set and none matches, and removes the relation it derived earlier when the value changes (derived relations carry `meta.derivedBy` = `kind.field:match`; relations made by hand are never removed). One engine (`data/link_rules.go`), no noun names in Go; user and extension nouns get it through `schemas.json` too. Setting `relations.autoLink` (default on) turns it off.

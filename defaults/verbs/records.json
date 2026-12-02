@@ -454,6 +454,32 @@
     }
   },
   {
+    "id": "record.retype",
+    "description": "Change the type (kind) of the focused record or the selection: it keeps its ID, values and relations, and gains the new kind's defaults",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "required": true,
+        "description": "The record's new kind"
+      },
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to act on (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "kind": "nounKinds"
+    }
+  },
+  {
     "id": "schedule.pause",
     "description": "Pause the focused schedule so the daemon stops firing it",
     "tags": [
