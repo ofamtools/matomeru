@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.80.0
 
 - **Link rules: relations derived from fields, as data.** A relation in a noun file can carry `linkFrom` rules: `{"field", "match", "mode": "equal"|"within", "create", "copy", "values"}`. On every create and every patch of the field the store relates the record to the target whose `match` field equals the value (or, `within`, the deepest target whose path holds it), creates the target when `create` is set and none matches, and removes the relation it derived earlier when the value changes (derived relations carry `meta.derivedBy` = `kind.field:match`; relations made by hand are never removed). One engine (`data/link_rules.go`), no noun names in Go; user and extension nouns get it through `schemas.json` too. Setting `relations.autoLink` (default on) turns it off.
 - **`worktree` noun** (`data/nouns/worktree.json`): `path` (key), `branch`, `head`, and `exists`, computed from disk each time it is shown through a new field property `derive: {probe, from}` (`data/field_derive.go`, probe `path.exists`); a gone path is dimmed with a `gone` badge, never archived or deleted. Rules: lane `worktree` (creates the record, copies `branch`), task `defaultDir` (creates), pane `cwd` (inside the path) link to it; a worktree links to the repo whose path holds it. Lane and task `repo` text links to the `repo` record by name or path; pane `cwd` links to its repo. The Features page lists the noun as live.
