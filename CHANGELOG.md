@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.75.0
 
 - **Daily outline (`g .` / `ctrl+a g .`):** fixed top-level `Daily` project with `YYYYMMDD` date subtasks auto-created on demand, opening the Outline modal hoisted onto today's outline (even under active focus/scope filters). Configurable via `dailyOutline.enabled` (opt-out), `dailyOutline.projectTitle` (default `"Daily"`), and `dailyOutline.dateFormat` (default `"20060102"`).
 - **Accurate macOS RAM & Matomeru vs System chrome telemetry:** fix `parseDarwinVMStat` to use macOS Activity Monitor's `(Anonymous - Purgeable) + Wired + Compressed` formula plus zero-subprocess `vm.swapusage` sysctl; show both Matomeru and system CPU, RAM, swap, disk, and managed pane RAM in the chrome bar with `warn`/`error` theme tones when system resources run hot.
