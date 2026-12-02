@@ -388,7 +388,7 @@ func (a *App) populateDurableLanes(snap *projectDurableSnapshot, scope data.Proj
 func (a *App) populateDurableWorktrees(snap *projectDurableSnapshot, scope data.ProjectScope) {
 	snap.worktrees = nil
 	if snap.projectID != "" && a.Store != nil {
-		snap.worktrees = a.Store.ProjectScopeWorktrees(scope, snap.allLanes)
+		snap.worktrees = a.Store.ProjectScopeWorktreesWith(scope, snap.allLanes, a.projectWorktreeOptions())
 	}
 }
 

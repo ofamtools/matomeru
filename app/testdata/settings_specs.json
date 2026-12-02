@@ -845,6 +845,18 @@
     "description": "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"
   },
   {
+    "name": "project.worktreeRecords",
+    "type": "bool",
+    "default": true,
+    "description": "the Project Portal's Worktrees section lists worktree records linked to the project's lanes, tasks and panes (plain lane/task paths not linked yet still show); false lists only the plain paths"
+  },
+  {
+    "name": "relations.autoLink",
+    "type": "bool",
+    "default": true,
+    "description": "a record's link rules (linkFrom in its noun file) relate it to the record its fields name on every create and edit, creating the target when the rule says so; false leaves relations to people and the relations derive verb"
+  },
+  {
     "name": "ui.pagedNoteComposer",
     "type": "bool",
     "default": true,

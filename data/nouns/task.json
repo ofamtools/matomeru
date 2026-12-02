@@ -301,12 +301,37 @@
       "inForm": true,
       "formField": "repos",
       "formAddLabel": "repo",
-      "formDescription": "linked repositories"
+      "formDescription": "linked repositories",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "name"
+        },
+        {
+          "field": "repo",
+          "match": "path"
+        }
+      ]
     },
     {
       "kind": "directory",
       "title": "Directories",
       "direction": "outgoing"
+    },
+    {
+      "kind": "worktree",
+      "title": "Worktree",
+      "targetKinds": [
+        "worktree"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "defaultDir",
+          "match": "path",
+          "create": true
+        }
+      ]
     },
     {
       "kind": "derived_from",

@@ -234,6 +234,7 @@ func openStore(path string) (*data.Store, error) {
 	store, err := data.Open(path)
 	if err == nil {
 		configsources.Install(store, configDir()) // served nouns' edits write their config files
+		store.SetAutoLink(cliAutoLink())
 	}
 	return store, err
 }
@@ -535,6 +536,7 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 					return printJSON(c.Stdout, cs)
 				},
 			},
+			mtmDeriveLinksVerb("", g),
 		},
 	}
 }

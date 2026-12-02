@@ -265,6 +265,36 @@
       "direction": "incoming"
     },
     {
+      "kind": "worktree",
+      "title": "Worktree",
+      "targetKinds": [
+        "worktree"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "cwd",
+          "match": "path",
+          "mode": "within"
+        }
+      ]
+    },
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "cwd",
+          "match": "path",
+          "mode": "within"
+        }
+      ]
+    },
+    {
       "kind": "handoff",
       "title": "Handoff",
       "targetKinds": [

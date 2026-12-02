@@ -462,6 +462,7 @@ func (a *App) applySettings() {
 		a.Shell.Theme = theme
 	}
 	a.syncSessionRecorder()
+	a.syncStoreLinkSettings()
 	a.nav.recCacheKeys = map[string]string{}
 	a.panes.railCacheKey = ""
 	a.viewMemo.tabsKey = ""

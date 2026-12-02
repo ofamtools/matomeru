@@ -52,7 +52,7 @@ func TestChipProjectWorktreeFocusAndInheritedPicker(t *testing.T) {
 	for _, row := range contents.Children {
 		details = append(details, row.Props["text"].(string))
 	}
-	if joined := strings.Join(details, "\n"); !strings.Contains(joined, "worktree → dir") || !strings.Contains(joined, "task → Apollo") {
+	if joined := strings.Join(details, "\n"); !strings.Contains(joined, "worktree → dir") || !strings.Contains(joined, "Workspace Wave") {
 		t.Fatalf("worktree preview = %v", details)
 	}
 	d.Keys("esc", "esc", "tab", ".")

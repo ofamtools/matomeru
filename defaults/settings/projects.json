@@ -102,6 +102,12 @@
     "description": "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"
   },
   {
+    "name": "project.worktreeRecords",
+    "type": "bool",
+    "default": true,
+    "description": "the Project Portal's Worktrees section lists worktree records linked to the project's lanes, tasks and panes (plain lane/task paths not linked yet still show); false lists only the plain paths"
+  },
+  {
     "name": "projects.homeQueueProgress",
     "type": "bool",
     "default": true,

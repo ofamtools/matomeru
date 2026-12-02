@@ -125,6 +125,7 @@ func EvalExpr(src string, env map[string]any) (bool, error) {
 // columns, and every field listed in schema.FactFields (defaulting missing
 // boolean fields to false).
 func RecordFacts(schema data.Schema, rec data.Record, now time.Time) map[string]any {
+	rec = data.WithDerivedFields(schema, rec)
 	_, _, hasStatus := schema.PrimaryStatusField()
 	facts := map[string]any{
 		data.ColArchiveStatus: rec.ArchiveStatus,
@@ -163,6 +164,7 @@ func RecordFacts(schema data.Schema, rec data.Record, now time.Time) map[string]
 
 // RecordExprEnv builds the expression evaluation environment for a record.
 func RecordExprEnv(schema data.Schema, rec data.Record, now time.Time) map[string]any {
+	rec = data.WithDerivedFields(schema, rec)
 	fields := rec.MergedFields()
 	if fields == nil {
 		fields = map[string]any{}

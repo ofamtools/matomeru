@@ -36,7 +36,7 @@ func TestFeaturesCatalogContainsAllPagesAnd16Plus3Nouns(t *testing.T) {
 		"run", "signal", "triage.rule", "directory", "extension", "question",
 		"command", "context", "ui.page", "tag",
 	}
-	plannedNouns := []string{"pr", "worktree"}
+	plannedNouns := []string{"pr", "branch"}
 
 	for _, kind := range currentNouns {
 		entry, ok := lookupFeaturesNounCatalog(kind)
@@ -131,8 +131,8 @@ func TestFeaturesNounCatalogStatuses(t *testing.T) {
 		}
 	}
 	planned := byStatus[NounStatusPlanned]
-	if len(planned) < 3 || !slices.Equal(planned[:2], []string{"pr", "worktree"}) {
-		t.Fatalf("planned nouns must start with pr, worktree and add more: %v", planned)
+	if len(planned) < 3 || !slices.Equal(planned[:2], []string{"pr", "branch"}) {
+		t.Fatalf("planned nouns must start with pr, branch and add more: %v", planned)
 	}
 	for _, kind := range planned[2:] {
 		if entry, _ := lookupFeaturesNounCatalog(kind); len(entry.Sources) == 0 {

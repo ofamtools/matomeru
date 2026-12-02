@@ -108,6 +108,7 @@ type Store struct {
 	lastWrittenRev atomic.Int64
 	external       atomic.Pointer[externalReaderBox] // see store_external.go
 	writers        atomic.Pointer[recordWritersBox]  // see store_writers.go
+	autoLinkOff    atomic.Bool                       // see link_rules.go
 
 	wmu  sync.Mutex
 	last time.Time
@@ -445,6 +446,9 @@ type txn struct {
 	conflicts      []Conflict
 	touched        map[core.Ref]bool // true when the record's content changed
 	explicitReadAt map[core.Ref]bool // true when caller explicitly wrote readAt
+	actor          core.Actor        // who writes; link rules create targets as them
+	linkDepth      int               // created link targets deep (link_rules.go)
+	forceLinks     bool              // DeriveLinks: run link rules though autoLink is off
 }
 
 func (t *txn) touch(ref core.Ref, content bool) { t.touched[ref] = t.touched[ref] || content }
@@ -730,7 +734,7 @@ func (s *Store) write(actor core.Actor, action, summary string, undoOf int64, ch
 	}
 	defer tx.Rollback() //nolint:errcheck // no-op after Commit
 
-	t := &txn{s: s, tx: tx, now: now, check: check, touched: map[core.Ref]bool{}}
+	t := &txn{s: s, tx: tx, now: now, check: check, touched: map[core.Ref]bool{}, actor: actor}
 	if err := tx.QueryRow("SELECT COALESCE(MAX(number), 0) + 1 FROM change_sets").Scan(&t.num); err != nil {
 		return nil, err
 	}
@@ -914,7 +918,7 @@ func (t *txn) patch(in PatchInput) error {
 			return err
 		}
 	}
-	return nil
+	return t.deriveLinks(in.Ref, keys)
 }
 
 // Delete removes a record, its local overrides and its relations in one

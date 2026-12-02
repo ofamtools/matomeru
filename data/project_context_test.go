@@ -409,13 +409,29 @@ func TestProjectWorktreesAggregation(t *testing.T) {
 	if len(wts) != 3 {
 		t.Fatalf("worktrees len = %d, want 3: %+v", len(wts), wts)
 	}
-	if wts[0].Path != "/Users/dev/proj/matomeru" || wts[0].Repo != "ofam/matomeru" {
+	// The task's defaultDir and the lane's worktree are worktree records
+	// (their link rules made them); the directory relation has none and
+	// shows as its plain path. None of the paths is on disk.
+	if wts[0].Path != "/Users/dev/proj/matomeru" || wts[0].Repo != "ofam/matomeru" || wts[0].Source != "worktree" || wts[0].Ref.Kind != "worktree" || !wts[0].Gone {
 		t.Fatalf("wts[0] = %+v", wts[0])
 	}
-	if wts[1].Path != "/Users/dev/proj/matomeru/.worktrees/stage1" || wts[1].Branch != "feat/project-context" || wts[1].Source != "lane" {
+	if wts[1].Path != "/Users/dev/proj/matomeru/.worktrees/stage1" || wts[1].Branch != "feat/project-context" || wts[1].Source != "worktree" {
 		t.Fatalf("wts[1] = %+v", wts[1])
 	}
 	if wts[2].Path != "/Users/dev/proj/ochazuke" || wts[2].Source != "directory" {
 		t.Fatalf("wts[2] = %+v", wts[2])
 	}
+	plain := s.ProjectScopeWorktreesWith(scopeOf(t, s, proj.ID), nil, ProjectWorktreeOptions{})
+	if len(plain) == 0 || plain[0].Source == "worktree" {
+		t.Fatalf("Records off still lists records: %+v", plain)
+	}
+}
+
+func scopeOf(t *testing.T, s *Store, projectID string) ProjectScope {
+	t.Helper()
+	scope, err := s.ProjectScope(projectID, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return scope
 }

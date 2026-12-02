@@ -579,7 +579,10 @@ func (a *App) projectSectionWorktrees(ws projectWorkspaceData) ui.ViewNode {
 					"path": wt.Path, "branch": wt.Branch, "repo": wt.Repo, "source": wt.Source,
 					views.AnyField: strings.Join([]string{wt.Path, wt.Branch, wt.Repo, wt.Source}, " "),
 				},
-				Facts: map[string]any{"section": "worktrees", "path": wt.Path, factOpenable: true},
+				Facts: map[string]any{"section": "worktrees", "path": wt.Path, "gone": wt.Gone, factOpenable: true},
+			}
+			if wt.Gone {
+				rows[i].Tone, rows[i].Badges = worktreeGoneTone, []ui.Badge{{Text: "gone", Tone: "muted"}}
 			}
 		}
 		tbl = a.keepProjectTable(projectWorktreesTable, table.New(cols, rows))

@@ -122,6 +122,8 @@
     "features.itemization",
     "features.captureDocked",
     "project.portalOnP",
+    "project.worktreeRecords",
+    "relations.autoLink",
     "ui.pagedNoteComposer",
     "ui.livePointerChips",
     "runs.compactTestOutput",

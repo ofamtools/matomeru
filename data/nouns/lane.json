@@ -206,7 +206,35 @@
       "inForm": true,
       "formField": "repos",
       "formAddLabel": "repo",
-      "formDescription": "linked repositories"
+      "formDescription": "linked repositories",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "name"
+        },
+        {
+          "field": "repo",
+          "match": "path"
+        }
+      ]
+    },
+    {
+      "kind": "worktree",
+      "title": "Worktree",
+      "targetKinds": [
+        "worktree"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "worktree",
+          "match": "path",
+          "create": true,
+          "copy": {
+            "branch": "branch"
+          }
+        }
+      ]
     },
     {
       "kind": "claim",

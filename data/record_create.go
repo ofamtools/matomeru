@@ -26,5 +26,8 @@ func (t *txn) createRecord(ref core.Ref, in CreateInput, actor core.Actor) error
 	}
 	t.prepareCreateReadState(ref, actor, in.Fields, fields)
 	rec := Record{Kind: ref.Kind, ID: ref.ID, Fields: fields, ReadOnly: in.ReadOnly, CreatedAt: t.now}
-	return t.apply(FieldChange{Ref: ref, Op: OpCreate, New: rec})
+	if err := t.apply(FieldChange{Ref: ref, Op: OpCreate, New: rec}); err != nil {
+		return err
+	}
+	return t.deriveLinks(ref, nil)
 }

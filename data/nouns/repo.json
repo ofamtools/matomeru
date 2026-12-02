@@ -47,10 +47,12 @@
   "relations": [
     {
       "kind": "repo",
-      "title": "Linked tasks & lanes",
+      "title": "Linked tasks, lanes, worktrees & panes",
       "targetKinds": [
         "task",
-        "lane"
+        "lane",
+        "worktree",
+        "pane"
       ],
       "direction": "incoming"
     },

@@ -1,0 +1,108 @@
+{
+  "kind": "worktree",
+  "title": "Worktree",
+  "plural": "Worktrees",
+  "icon": "⌘",
+  "fields": [
+    {
+      "name": "path",
+      "type": "path",
+      "required": true,
+      "description": "worktree directory (the key lanes, tasks and panes link by)"
+    },
+    {
+      "name": "branch",
+      "type": "string",
+      "description": "branch checked out in the worktree"
+    },
+    {
+      "name": "head",
+      "type": "string",
+      "description": "commit the worktree was last seen at"
+    },
+    {
+      "name": "exists",
+      "type": "bool",
+      "derive": {
+        "probe": "path.exists",
+        "from": "path"
+      },
+      "description": "the path is on disk now (read from disk each time it is shown; never stored as truth)"
+    }
+  ],
+  "defaultColumns": [
+    "path",
+    "branch",
+    "exists"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "path",
+          "match": "path",
+          "mode": "within"
+        }
+      ]
+    },
+    {
+      "kind": "worktree",
+      "title": "Used by",
+      "targetKinds": [
+        "lane",
+        "task",
+        "pane"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "path",
+  "position": 185,
+  "uniqueFields": [
+    "path"
+  ],
+  "factFields": [
+    "exists"
+  ],
+  "badgeRules": [
+    {
+      "when": "!fields.exists",
+      "text": "gone",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "!fields.exists",
+      "target": "row",
+      "tone": "row.dim"
+    }
+  ]
+}

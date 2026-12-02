@@ -154,6 +154,9 @@ type FieldSpec struct {
 	VisibleWhen         string         `json:"visibleWhen,omitempty"`
 	Repeatable          bool           `json:"repeatable,omitempty"`
 	AddLabel            string         `json:"addLabel,omitempty"`
+	// Derive computes the field at read time from another field through a
+	// named probe (see field_derive.go); the stored value is never truth.
+	Derive *FieldDerive `json:"derive,omitempty"`
 }
 
 // EffectiveRole returns the field's declared role, falling back cleanly from
@@ -276,6 +279,9 @@ type RelationSpec struct {
 	FormField       string   `json:"formField,omitempty"`
 	FormAddLabel    string   `json:"formAddLabel,omitempty"`
 	FormDescription string   `json:"formDescription,omitempty"`
+	// LinkFrom derives this relation from the record's own fields (see
+	// LinkRule in link_rules.go).
+	LinkFrom []LinkRule `json:"linkFrom,omitempty"`
 }
 
 // Schema declares one noun.

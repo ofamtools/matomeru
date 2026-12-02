@@ -337,6 +337,7 @@ func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []str
 	now := time.Now()
 	rows := make([]table.Row, len(recs))
 	for i, rec := range recs {
+		rec = data.WithDerivedFields(schema, rec)
 		ref := rec.Ref()
 		cells := recordCells(rec)
 		st := ResolveRecordStyle(schema, rec, opts)

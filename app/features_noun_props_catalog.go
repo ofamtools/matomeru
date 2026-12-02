@@ -179,14 +179,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("reviewState", "enum", "approved, changes requested or waiting"),
 		nprop("lane", "ref", "Lane the pull request belongs to"),
 	},
-	"worktree": {
-		nprop("path", "path", "Directory of the worktree"),
-		nprop("repo", "ref", "Repository it belongs to"),
-		nprop("branch", "string", "Checked-out branch"),
-		nprop("baseCommit", "string", "Commit the branch started from"),
-		nprop("dirty", "bool", "Whether there are uncommitted changes"),
-		nprop("lane", "ref", "Lane working in it"),
-	},
 	"branch": {
 		nprop("name", "string", "Branch name"),
 		nprop("repo", "ref", "Repository the branch is in"),

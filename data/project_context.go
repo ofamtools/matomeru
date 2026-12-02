@@ -42,6 +42,8 @@ type ProjectWorktree struct {
 	Repo   string   `json:"repo,omitempty"`
 	Source string   `json:"source"`
 	Ref    core.Ref `json:"ref"`
+	// Gone is true when the path is not on disk (checked when listed).
+	Gone bool `json:"gone,omitempty"`
 }
 
 // ProjectContextOverrides controls how ResolveProjectContextBundle resolves
@@ -530,7 +532,7 @@ func (s *Store) ProjectWorktrees(projectID string) ([]ProjectWorktree, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.ProjectScopeWorktrees(scope, lanes), nil
+	return s.ProjectScopeWorktreesWith(scope, lanes, ProjectWorktreeOptions{Records: true}), nil
 }
 
 // ProjectScopeWorktrees returns the worktrees attached to the scoped lanes and tasks.

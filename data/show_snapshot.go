@@ -233,8 +233,9 @@ func (s *Store) LoadShowSnapshot(ref core.Ref) (ShowSnapshot, error) {
 	if err != nil {
 		return ShowSnapshot{}, err
 	}
-	rec := *cur
-	snap := ShowSnapshot{Record: rec, Schema: s.reg.schemaOrBare(ref.Kind), FieldLinks: s.showFieldLinks(rec)}
+	schema := s.reg.schemaOrBare(ref.Kind)
+	rec := WithDerivedFields(schema, *cur)
+	snap := ShowSnapshot{Record: rec, Schema: schema, FieldLinks: s.showFieldLinks(rec)}
 	snap.Presentation = s.Presentations().Resolve(rec, snap.Schema, FormDetail)
 
 	sections := showSections{store: s, seen: map[core.Ref]bool{ref: true}}

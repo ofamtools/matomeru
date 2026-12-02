@@ -235,13 +235,13 @@ func TestFeaturesPageLeftNavDynamicDiscoveryAndCollapse(t *testing.T) {
 		t.Fatalf("nav group keys = %v, want %v", keys, want)
 	}
 
-	// Dynamic schema, planned nouns (pr, worktree) and the tag noun must appear in By Noun.
-	for _, wantKey := range []string{"noun:blueprint", "noun:pr", "noun:worktree", "noun:tag", "group:" + groupTask.ID} {
+	// Dynamic schema, planned nouns (pr, branch) and the tag noun must appear in By Noun.
+	for _, wantKey := range []string{"noun:blueprint", "noun:pr", "noun:branch", "noun:tag", "group:" + groupTask.ID} {
 		if !valid[wantKey] {
 			t.Fatalf("nav missing expected key %q", wantKey)
 		}
 	}
-	for _, plannedKind := range []string{"pr", "worktree"} {
+	for _, plannedKind := range []string{"pr", "branch"} {
 		idx := slices.IndexFunc(navGroups[1].Items, func(it views.FeaturesNavItem) bool { return it.Key == "noun:"+plannedKind })
 		if idx < 0 || !navGroups[1].Items[idx].Planned {
 			t.Fatalf("expected planned noun %q to have Planned=true", plannedKind)
@@ -329,8 +329,8 @@ func TestFeaturesPageByNounDomainVerbFiltering(t *testing.T) {
 		}
 	}
 
-	// Planned nouns (pr, worktree) list planned verbs separately and zero implemented chrome.
-	for _, kind := range []string{"pr", "worktree"} {
+	// Planned nouns (pr, branch) list planned verbs separately and zero implemented chrome.
+	for _, kind := range []string{"pr", "branch"} {
 		det := a.buildFeaturesDetail(snap, "noun:"+kind)
 		if len(det.PlannedVerbs) == 0 {
 			t.Fatalf("expected planned verbs for %q", kind)
@@ -369,7 +369,7 @@ func TestFeaturesPageByNounExistingAndPlannedStatuses(t *testing.T) {
 			t.Fatalf("existing noun %q nav item = %+v", kind, it)
 		}
 	}
-	for _, kind := range []string{"pr", "worktree", "idea", "host", "mark"} {
+	for _, kind := range []string{"pr", "branch", "idea", "host", "mark"} {
 		it := byKey["noun:"+kind]
 		if it.Badge != "planned" || it.Tone != "warning" || !it.Planned || it.Status != NounStatusPlanned {
 			t.Fatalf("planned noun %q nav item = %+v", kind, it)
