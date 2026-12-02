@@ -100,21 +100,22 @@
       "description": "what the route shows"
     },
     {
-      "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
+      "name": "subject",
+      "type": "ref",
+      "refKinds": [
+        "noun"
       ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "description": "noun the route shows, when subjectKind names one"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -155,5 +156,6 @@
   ],
   "summaryField": "path",
   "icon": "↪",
-  "position": 370
+  "position": 370,
+  "recordSource": "registry:routes"
 }

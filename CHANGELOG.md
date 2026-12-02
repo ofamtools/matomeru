@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Nouns, Fields, Verbs, Bindings, Modes, Routes and Settings list the live registries (plan "concept nouns served", lane A1). Each noun file names its registry (`"recordSource": "registry:nouns"`, `registry:fields`, `registry:verbs`, `registry:bindings`, `registry:modes`, `registry:routes`, `registry:settings`); one generic source serves them, listing a registry again on the UI goroutine only when it changes, so a binding added while mtm runs is listed at once. Star, archive, notes and tags work on every definition through the store's shadow, and survive a restart.
+- Every definition record carries its D3 provenance: `source` (`builtin`, `extension:<id>`, `user-config` or `store`) and `definedIn` (the noun file, `defaults/...` file, the user's config file, the extension's binary, or the Go package that still defines it in code). The `source` field of the seven noun files is now text in that vocabulary (it was an enum of `builtin`, `user`, `extension`, `mcp`), and a route read from `routes.json` says `user-config` (it said `user`).
+- The definition nouns declare every key their registry has: a noun's full definition and `fieldCount`; a field's `default`, `showFormat`, `visibleWhen` and the rest (the field noun's `enumValues` is now `enum`, as noun files spell it); a verb's `keys`, `bound`, `params`, `tags`, `when`, `internal` and `mode`; a binding's `class`, `unbind`, `phase`, `layer` and `trait`; a mode's `base`, `passthrough` and `bindingCount`; a route's `subject`; a setting's `declared`. Single references are `{kind, id}` (field.noun, verb.noun, verb.mode, binding.verb, binding.mode, binding.trait, mode.base, route.subject).
+- `data.Registry.Revision()` moves on every schema registration and overlay replace; `data.RecordSourceStore` (`"store"`) names the store explicitly in a noun file.
+
 ## v1.73.0
 
 - ochazuke v1.29.0. Zero-Field filter, sort and group draw in place in every record tree through ochazuke's tree query (plan "Search vs filter" Q3/Q5, tree slice), replacing the v1.71.0 app-side tree filter and sibling sort (`data.RefilterTree`, `data.SortTreeSiblings`, `applyTreeQuery` removed). Grouping a tree now draws group nodes in the tree (the 2 Work tree, the Portal outline, index trees, Portal section trees, the Features outline): a grouped index tree no longer switches to its table. Group nodes show the value (a reference by its target's title), the field and a count, and fold like any node.

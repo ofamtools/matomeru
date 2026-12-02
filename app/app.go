@@ -257,6 +257,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.registerHarnessSource()
 	a.registerChangeSource()
 	a.registerActionSource()
+	a.registerDefinitionSources()
 	a.mountBuiltinCatalogs()
 
 	if dir := opts.ConfigDir; dir != "" {
