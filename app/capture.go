@@ -30,24 +30,6 @@ func (a *App) captureComposeEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetCaptureComposeEnabled, true)
 }
 
-func captureModalCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdCaptureCompose,
-			Description: "Open the global Dictation / Compose Capture modal from anywhere",
-			Params: []core.ParamSpec{
-				{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional target agent pane (defaults to active pinned agent)"},
-				{Name: "captureId", Type: core.ParamString, Description: "optional existing capture ID to view or edit"},
-				{Name: "source", Type: core.ParamString, Enum: data.CaptureSources, Default: data.CaptureSourceCompose, Description: "capture source (compose or dictation)"},
-				{Name: "initialText", Type: core.ParamString, Description: "optional initial text to pre-fill"},
-			},
-		},
-		{ID: CmdCaptureSave, Description: "Save capture to the persistent Captures log", Meta: map[string]any{"internal": true}},
-		{ID: CmdCaptureSendPinned, Description: "Send capture to the active pinned agent and log it", Meta: map[string]any{"internal": true}},
-		{ID: CmdCapturePickSend, Description: "Pick an agent pane, send capture, and log it", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerCaptureModal() {
 	a.handle(CmdCaptureCompose, a.openCaptureCompose)
 	a.handle(CmdCaptureSave, a.handleModal)

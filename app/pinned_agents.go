@@ -27,34 +27,6 @@ func (a *App) pinnedAgentChromeEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetPinnedAgentChrome, true)
 }
 
-func pinnedAgentsCommandSpecs() []core.CommandSpec {
-	paneParam := []core.ParamSpec{{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional pane (defaults to focused or active pane)"}}
-	return []core.CommandSpec{
-		{
-			ID:          CmdPanePin,
-			Description: "Pin/bookmark the focused or active agent pane as the active pinned agent",
-			Params:      paneParam,
-			Meta:        map[string]any{"record": true, "kinds": []string{data.KindPane}},
-		},
-		{
-			ID:          CmdPaneUnpin,
-			Description: "Unpin the focused or active agent pane",
-			Params:      paneParam,
-			Meta:        map[string]any{"record": true, "kinds": []string{data.KindPane}},
-		},
-		{
-			ID:          CmdPaneTogglePin,
-			Description: "Toggle pin/bookmark state on the focused or active agent pane",
-			Params:      paneParam,
-			Meta:        map[string]any{"record": true, "kinds": []string{data.KindPane}},
-		},
-		spec(CmdPaneJumpPinned, "Jump straight to the active pinned agent pane from anywhere"),
-		spec(CmdPaneCyclePinnedNext, "Cycle forward to the next pinned agent pane and jump to it"),
-		spec(CmdPaneCyclePinnedPrev, "Cycle backward to the previous pinned agent pane and jump to it"),
-		spec(CmdPaneSendToPinned, "Open the Capture/Compose modal pre-targeted at the active pinned agent"),
-	}
-}
-
 func (a *App) registerPinnedAgents() {
 	a.handle(CmdPanePin, a.panePin)
 	a.handle(CmdPaneUnpin, a.paneUnpin)

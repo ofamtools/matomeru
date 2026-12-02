@@ -1,0 +1,73 @@
+[
+  {
+    "id": "paste.after",
+    "description": "Contextually paste the register after/at the focused item (clones or moves outline/lane items, relates on Show, enqueues in Queue, or inserts into terminal/input)",
+    "params": [
+      {
+        "name": "reg",
+        "type": "string",
+        "description": "register name (default unnamed register \")"
+      }
+    ]
+  },
+  {
+    "id": "paste.before",
+    "description": "Contextually paste the register before the focused item",
+    "params": [
+      {
+        "name": "reg",
+        "type": "string",
+        "description": "register name (default unnamed register \")"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "paste.into",
+    "description": "Contextually paste the register inside/as a child of the focused item",
+    "params": [
+      {
+        "name": "reg",
+        "type": "string",
+        "description": "register name (default unnamed register \")"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "clipboard.open",
+    "description": "Open the shared clipboard: copy what agents and the owner shared"
+  },
+  {
+    "id": "clipboard.push",
+    "description": "Push the last yank (or the system clipboard) to the shared clipboard for agents",
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "description": "text to share (default: the unnamed register, then the system clipboard)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "yank.pick",
+    "description": "Yank from the focused record: pick any of its values, each shown as it will be copied",
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "yank.primary",
+    "description": "Yank the focused record's main value (its title, URL or file) at once",
+    "meta": {
+      "record": true
+    }
+  }
+]

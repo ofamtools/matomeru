@@ -14,18 +14,6 @@ import (
 // CmdViewCycle cycles the focused component's view, layout, density, or saved presets.
 const CmdViewCycle = "view.cycle"
 
-func viewCycleSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdViewCycle,
-			Description: "Cycle the focused component's view, layout, density, or saved presets",
-			Params: []core.ParamSpec{
-				{Name: "dir", Type: core.ParamInt, Default: 1, Description: "cycle direction: 1 (forward) or -1 (backward)"},
-			},
-		},
-	}
-}
-
 func (a *App) hasOpenModal() bool {
 	return a.modals != nil && a.modals.Top() != nil
 }

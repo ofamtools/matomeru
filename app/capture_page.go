@@ -43,24 +43,6 @@ func (a *App) initCaptures() {
 	a.registerFilterable(views.CapturesListID, list)
 }
 
-func captureCommandSpecs() []core.CommandSpec {
-	out := captureModalCommandSpecs()
-	return append(out,
-		spec(CmdCapturesOpen, "Open the Captures Review log page"),
-		core.CommandSpec{
-			ID:          cmdCaptureRowsMove,
-			Description: "Move selection in the Captures Review log",
-			Params:      []core.ParamSpec{{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}}},
-			Meta:        map[string]any{"internal": true},
-		},
-		spec(CmdCaptureEdit, "View or edit the selected capture in the Capture Compose modal"),
-		spec(CmdCaptureSendSelected, "Send or re-send the selected capture to the active pinned agent (or pick an agent)"),
-		spec(CmdCapturePickSendSelected, "Pick an agent pane and send the selected capture"),
-		spec(CmdCaptureArchiveSelected, "Archive or restore the selected capture"),
-		spec(CmdCaptureYankSelected, "Yank the selected capture's full body to the clipboard"),
-	)
-}
-
 func (a *App) registerCaptures() {
 	a.registerCaptureModal()
 	a.handle(CmdCapturesOpen, func(s core.State, _ core.Command) core.StepResult {

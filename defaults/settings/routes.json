@@ -1,0 +1,20 @@
+[
+  {
+    "name": "routes.archivedFallback",
+    "type": "bool",
+    "default": true,
+    "description": "@ on an archived record whose start route's guard fails tries the archived route before show, when that route declares no fallback (off: straight to show)"
+  },
+  {
+    "name": "routes.revealClearsFilter",
+    "type": "bool",
+    "default": true,
+    "description": "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"
+  },
+  {
+    "name": "routes.jumpStatusLine",
+    "type": "bool",
+    "default": true,
+    "description": "after @ or g @, the status line says which route opened and which routes were skipped and why"
+  }
+]

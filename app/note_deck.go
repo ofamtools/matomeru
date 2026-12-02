@@ -46,23 +46,6 @@ func (a *App) initNoteDeck() {
 	a.noteDeck = data.NewNoteDeckStore(path)
 }
 
-func noteDeckSpecs() []core.CommandSpec {
-	text := []core.ParamSpec{{Name: "text", Type: core.ParamString}}
-	return []core.CommandSpec{
-		spec(CmdNoteDeckOpen, "Open the floating paged Note Composer deck for the focused item"),
-		{ID: CmdNoteDeckInsert, Description: "Type into the note deck composer", Params: text, Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckBack, Description: "Erase in the note deck composer", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckNewline, Description: "Insert newline in the note deck composer", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckPrev, Description: "Previous page in the note deck", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckNext, Description: "Next page in the note deck", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckMark, Description: "Toggle dispatch mark on the current note page", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckMarkAll, Description: "Toggle mark-all across the note deck", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckSave, Description: "Save the current note deck page", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckDispatch, Description: "Dispatch marked note pages to the active project agent", Meta: map[string]any{"internal": true}},
-		{ID: CmdNoteDeckClose, Description: "Save draft and close the note deck", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerNoteDeckHandlers() {
 	a.handle(CmdNoteDeckOpen, a.openNoteDeckForFocus)
 	for _, id := range []string{

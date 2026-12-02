@@ -212,7 +212,9 @@ func (a *App) recordActionItems(s core.State, ref core.Ref) []picker.Item {
 				payload:  recordActionPayload{},
 				keyHint:  a.recordBindingKeys(CmdNewHere, SpaceWork, nil),
 			}
-			candidates = append(candidates, specWithCandidate(core.CommandSpec{ID: CmdNewHere, Description: label}, cand, ref.Kind))
+			sp, _ := a.lookupCommandSpec(CmdNewHere)
+			sp.Description = label
+			candidates = append(candidates, specWithCandidate(sp, cand, ref.Kind))
 		}
 	}
 
@@ -249,8 +251,10 @@ func (a *App) recordActionItems(s core.State, ref core.Ref) []picker.Item {
 	// Contextual create actions attached to this record.
 	noteArgs := map[string]any{"kind": data.KindNote}
 	noteSub := "Create a note about this " + strings.ToLower(a.schema(ref.Kind).Title)
+	newSpec, _ := a.lookupCommandSpec(views.CmdNew)
+	newSpec.Description = noteSub
 	candidates = append(candidates, specWithCandidate(
-		core.CommandSpec{ID: views.CmdNew, Description: noteSub},
+		newSpec,
 		recordActionCandidate{
 			title:    views.CmdNew + " note",
 			subtitle: noteSub,
@@ -264,8 +268,9 @@ func (a *App) recordActionItems(s core.State, ref core.Ref) []picker.Item {
 	if ref.Kind == data.KindTask {
 		subArgs := map[string]any{"kind": data.KindTask}
 		subDesc := "Create a subtask under this task"
+		newSpec.Description = subDesc
 		candidates = append(candidates, specWithCandidate(
-			core.CommandSpec{ID: views.CmdNew, Description: subDesc},
+			newSpec,
 			recordActionCandidate{
 				title:    views.CmdNew + " subtask",
 				subtitle: subDesc,

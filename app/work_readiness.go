@@ -12,15 +12,6 @@ import (
 // so ; on a task offers it without opening the edit form.
 const CmdWorkReadinessCycle = "work.readiness.cycle"
 
-func workReadinessCommandSpec() core.CommandSpec {
-	cmd := recordSpec(CmdWorkReadinessCycle, "Step the selected tasks' readiness: refined, raw, idea (or set one with readiness)", []string{data.KindTask}, "", "editing")
-	cmd.Params = append(workTaskParams(), core.ParamSpec{
-		Name: "readiness", Type: core.ParamString, Enum: []string{data.ReadinessIdea, data.ReadinessRaw, data.ReadinessProposed, data.ReadinessRefined},
-		Description: "readiness to set; omitted steps to the next of refined, raw, idea",
-	})
-	return cmd
-}
-
 func (a *App) registerWorkReadiness() {
 	a.handle(CmdWorkReadinessCycle, func(s core.State, c core.Command) core.StepResult {
 		refs, selected, err := a.workTaskTargets(s, c)

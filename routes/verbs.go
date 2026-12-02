@@ -1,11 +1,6 @@
 package routes
 
 import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-	"io/fs"
-	"slices"
 	"strings"
 
 	verbdefaults "ofam.dev/matomeru/defaults/verbs"
@@ -23,35 +18,18 @@ type Verb struct {
 }
 
 // VerbStep is one verb a composed verb runs.
-type VerbStep struct {
-	Verb string         `json:"verb"`
-	Args map[string]any `json:"args,omitempty"`
-}
+type VerbStep = verbdefaults.Step
 
-// Aliases reads the bundled composed verbs (defaults/verbs/*.json) that run
-// one route.open step: each is route.open under its own name with its args.
+// Aliases returns the bundled composed verbs that run one route.open step.
 func Aliases() ([]Verb, error) {
-	names, err := fs.Glob(verbdefaults.Files, "*.json")
+	rows, err := verbdefaults.Load()
 	if err != nil {
 		return nil, err
 	}
-	slices.Sort(names)
 	var out []Verb
-	for _, name := range names {
-		b, err := fs.ReadFile(verbdefaults.Files, name)
-		if err != nil {
-			return nil, err
-		}
-		dec := json.NewDecoder(bytes.NewReader(b))
-		dec.DisallowUnknownFields()
-		var verbs []Verb
-		if err := dec.Decode(&verbs); err != nil {
-			return nil, fmt.Errorf("defaults/verbs/%s: %w", name, err)
-		}
-		for _, v := range verbs {
-			if len(v.ComposedOf) == 1 && v.ComposedOf[0].Verb == OpenVerb && strings.TrimSpace(v.ID) != "" {
-				out = append(out, v)
-			}
+	for _, v := range rows {
+		if len(v.ComposedOf) == 1 && v.ComposedOf[0].Verb == OpenVerb && strings.TrimSpace(v.ID) != "" {
+			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: v.ComposedOf})
 		}
 	}
 	return out, nil

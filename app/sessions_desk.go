@@ -217,20 +217,6 @@ func (a *App) sessionsSpace() ui.ViewNode {
 
 // --- specs, bindings, handlers ----------------------------------------------------
 
-func sessionsCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdSessionsOpen, "AI sessions desk"),
-		{ID: cmdSessionsRowsMove, Description: "Move the AI sessions desk selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: map[string]any{"internal": true}},
-		spec(cmdSessionsCompose, "Compose a prompt for the selected AI session without leaving the desk"),
-		spec(cmdSessionsNew, "Start a new AI session (new or existing agent) from the desk"),
-		spec(cmdSessionsOpenPane, "Open the selected AI session's live terminal pane"),
-		spec(cmdSessionsGroupCycle, "Cycle the AI sessions desk grouping (none, status, project, harness)"),
-		spec(cmdSessionsSortCycle, "Cycle the AI sessions desk order (attention, recent, project, title)"),
-	}
-}
-
 func (a *App) registerSessions() {
 	a.handle(CmdSessionsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceSessions))

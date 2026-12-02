@@ -1,0 +1,273 @@
+[
+  {
+    "id": "scope.cycle",
+    "description": "Cycle active scope mode (global -> today -> pinned project)"
+  },
+  {
+    "id": "scope.set",
+    "description": "Set active scope mode (global, today, or project)",
+    "params": [
+      {
+        "name": "mode",
+        "type": "string",
+        "required": true,
+        "enum": [
+          "global",
+          "today",
+          "project"
+        ],
+        "description": "Target scope mode (global, today, or project)"
+      }
+    ]
+  },
+  {
+    "id": "scope.toggleProject",
+    "description": "Toggle between Pinned Project scope mode and Global scope mode"
+  },
+  {
+    "id": "project.pin",
+    "description": "Pin the focused/active project (or pick a project to pin)",
+    "params": [
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "optional project task (defaults to focused or active project)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "project.unpin",
+    "description": "Unpin the currently pinned project"
+  },
+  {
+    "id": "project.togglePin",
+    "description": "Toggle pin on the focused/active project (or open the project pin picker)",
+    "params": [
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "optional project task (defaults to focused or active project)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "project.pin.pick",
+    "description": "Pick a project to pin from all top-level projects"
+  },
+  {
+    "id": "project.jumpPinned",
+    "description": "Jump directly to the pinned project's Portal tab"
+  },
+  {
+    "id": "project.pane.cycle",
+    "description": "Cycle to the next or previous pane anywhere inside the active Project Portal (ctrl+a mirror in live terminals)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "int",
+        "default": 1,
+        "description": "cycle direction: 1 for next, -1 for previous"
+      }
+    ]
+  },
+  {
+    "id": "project.section.cycle",
+    "description": "Cycle to the next or previous left-nav section anywhere inside the active Project Portal (ctrl+a mirror in live terminals)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "int",
+        "default": 1,
+        "description": "cycle direction: 1 for next, -1 for previous"
+      }
+    ]
+  },
+  {
+    "id": "project.page.open",
+    "description": "Open the assigned top-level Project Show page"
+  },
+  {
+    "id": "project.context.open",
+    "description": "Open the focused project context item with its matching handler"
+  },
+  {
+    "id": "project.context.yank",
+    "description": "Yank the focused project context item"
+  },
+  {
+    "id": "project.context.star",
+    "description": "Star or unstar the focused project context item"
+  },
+  {
+    "id": "project.context.attach",
+    "description": "Attach the focused project context item via context relation",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "project.section.select",
+    "description": "Select a Project Page left-navigation section and focus its content",
+    "params": [
+      {
+        "name": "section",
+        "type": "string",
+        "description": "section key (home, tasks, pages, context, ...)"
+      }
+    ]
+  },
+  {
+    "id": "project.nav.toggle",
+    "description": "Expand or collapse the focused Project Page left-nav section or tree node"
+  },
+  {
+    "id": "project.page.back",
+    "description": "Return from an open project page to the Pages index or Project nav"
+  },
+  {
+    "id": "project.content.open",
+    "description": "Open the focused item inside the Project Page content area"
+  },
+  {
+    "id": "project.section.pick",
+    "description": "Pick a section or drill down into any item of the active Project Portal workspace",
+    "params": [
+      {
+        "name": "section",
+        "type": "string",
+        "description": "optional section key to open directly at item level"
+      },
+      {
+        "name": "mode",
+        "type": "string",
+        "enum": [
+          "default",
+          "nested",
+          "flat"
+        ],
+        "description": "picker mode (default, nested, or flat)"
+      }
+    ]
+  },
+  {
+    "id": "project.nav.mark_read",
+    "description": "Mark the focused Project Page left-nav item (or section) as read"
+  },
+  {
+    "id": "project.nav.mark_section_read",
+    "description": "Mark all unread items in the focused Project Page left-nav section (or project) as read"
+  },
+  {
+    "id": "project.nav.new_items.toggle",
+    "description": "Turn the Project left nav's listing of new (unread) items on or off (projects.navShowNewItems); unread counts stay"
+  },
+  {
+    "id": "project.section.pick.drill",
+    "description": "Drill down into items of the focused Project Portal section",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "project.section.pick.back",
+    "description": "Step back to Project Portal sections inside the picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "project.tab.open",
+    "description": "Open or focus the selected project as a dynamic top-bar Project Tab",
+    "params": [
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "optional project task"
+      }
+    ]
+  },
+  {
+    "id": "project.tab.close",
+    "description": "Close the active dynamic Project Tab and return to 5 Projects",
+    "params": [
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "optional project task"
+      }
+    ]
+  },
+  {
+    "id": "project.child_pane.close",
+    "description": "Close the inline child pane view and return to the Project Tab's Panes list"
+  },
+  {
+    "id": "project.note.add",
+    "description": "Compose and attach a quick note directly onto the active project",
+    "params": [
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "optional project task"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "project.context.default.edit",
+    "description": "Edit the project's default context Markdown prose (auto-injected into agent panes)",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "project.dir.pick",
+    "description": "Pick and set the project's default/base directory",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "project.theme.pick",
+    "description": "Pick an optional theme override for this project portal",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "project.agent.spawn",
+    "description": "Start a new agent pane in this project portal with its default context injected",
+    "tags": [
+      "editing"
+    ]
+  }
+]

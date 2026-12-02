@@ -46,31 +46,6 @@ func (a *App) initGenericPresets() {
 	a.genericPresets = data.NewPresetStore(path)
 }
 
-func zeroFieldSpecs() []core.CommandSpec {
-	text := []core.ParamSpec{{Name: "text", Type: core.ParamString}}
-	return []core.CommandSpec{
-		{ID: CmdZeroFieldOpen, Description: "Open the unified Zero-Field Filter / Group / Sort chip modal", Params: []core.ParamSpec{
-			{Name: "mode", Type: core.ParamString, Enum: []string{data.QueryModeFilter, data.QueryModeGroup, data.QueryModeSort}, Default: data.QueryModeFilter,
-				Description: "section the modal starts in: filter (narrow rows by field values), group (one group per value of a field) or sort (order by a field); f / g / s switch inside the modal"},
-			queryTargetParamSpec(),
-			queryTargetAliasSpec(),
-		}},
-		{ID: CmdZeroFieldKey, Description: "Process a Zero-Field hint key", Params: text, Meta: map[string]any{"internal": true}},
-		{ID: CmdZeroFieldApply, Description: "Apply Zero-Field query and close modal without discarding edits", Meta: map[string]any{"internal": true}},
-		{ID: CmdZeroFieldCycle, Description: "Cycle between Zero-Field view and classic field picker view", Meta: map[string]any{"internal": true}},
-		{ID: CmdPresetSave, Description: "Save the current query or form as a reusable generic preset", Params: []core.ParamSpec{
-			{Name: "name", Type: core.ParamString, Required: true},
-			{Name: "kind", Type: core.ParamString, Default: data.PresetKindQuery},
-			{Name: "scope", Type: core.ParamString},
-		}},
-		{ID: CmdPresetApply, Description: "Apply a saved generic preset by name", Params: []core.ParamSpec{
-			{Name: "name", Type: core.ParamString, Required: true},
-			{Name: "kind", Type: core.ParamString, Default: data.PresetKindQuery},
-		}},
-		spec(CmdPresetList, "Pick and apply a saved generic preset"),
-	}
-}
-
 func (a *App) registerZeroFieldHandlers() {
 	a.handle(CmdZeroFieldOpen, func(s core.State, c core.Command) core.StepResult {
 		mode := strings.TrimSpace(c.Arg("mode"))

@@ -1,8 +1,7 @@
-// Package verbs holds the bundled composed verbs: verb records whose
-// composedOf names the verb and args they run.
+// Package verbs holds the bundled verb records, including composed verbs.
 package verbs
 
 import "embed"
 
-//go:embed *.json
+//go:embed *.json catalog/*.json
 var Files embed.FS

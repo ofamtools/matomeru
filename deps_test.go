@@ -87,7 +87,7 @@ var policies = map[string]policy{
 	mod: {allow: []string{mod + "/app", mod + "/data", ochazuke + "/core", ochazuke + "/traits", ochazuke + "/ui"}},
 	// The Data API: no UI of any kind, direct or transitive.
 	mod + "/data": {
-		allow:      []string{sqlite, ochazuke + "/core", ochazuke + "/query"},
+		allow:      []string{sqlite, mod + "/defaults/settings", ochazuke + "/core", ochazuke + "/query"},
 		forbidDeps: noUI,
 	},
 	// Authored ViewNode decoding is shared by MCP and the pure presenters.
@@ -100,8 +100,10 @@ var policies = map[string]policy{
 	mod + "/defaults/catalogs": {},
 	// Bundled route definitions: embedded JSON only.
 	mod + "/defaults/routes": {},
-	// Bundled composed verbs: embedded JSON only.
-	mod + "/defaults/verbs": {},
+	// Bundled instance loaders use the core specs without UI dependencies.
+	mod + "/defaults":          {allow: []string{ochazuke + "/core"}, forbidDeps: noUI},
+	mod + "/defaults/settings": {allow: []string{mod + "/defaults", ochazuke + "/core"}, forbidDeps: noUI},
+	mod + "/defaults/verbs":    {allow: []string{mod + "/defaults", ochazuke + "/core"}, forbidDeps: noUI},
 	// Routes: the navigation currency (load, record facts, resolve, expand)
 	// over the Data API and the expression language. No UI of any kind.
 	mod + "/routes": {
@@ -210,7 +212,7 @@ var policies = map[string]policy{
 		allow: []string{
 			mod + "/data", mod + "/mcpui", mod + "/views", mod + "/runs", mod + "/ext", mod + "/ptyhost", mod + "/handlers", mod + "/triage",
 			mod + "/internal/config", mod + "/routes",
-			mod + "/defaults/catalogs", mod + "/defaults/pages", mod + "/defaults/routes", mod + "/defaults/verbs",
+			mod + "/defaults", mod + "/defaults/catalogs", mod + "/defaults/pages", mod + "/defaults/routes", mod + "/defaults/settings", mod + "/defaults/verbs",
 			mod + "/daemon", mod + "/harness", mod + "/contextitems", mod + "/actions", mod + "/panesearch", bubbletea,
 			ochazuke + "/core", ochazuke + "/ui", ochazuke + "/layout", ochazuke + "/expr", ochazuke + "/config", ochazuke + "/tea", ochazuke + "/recorder", ochazuke + "/traits", ochazuke + "/query",
 			ochazuke + "/widgets/table", ochazuke + "/widgets/tree", ochazuke + "/widgets/form", ochazuke + "/widgets/picker", ochazuke + "/widgets/pathpicker",

@@ -47,24 +47,6 @@ type jobRecords struct {
 	occurrences []data.Record
 }
 
-func jobsSpecs() []core.CommandSpec {
-	local := func(id, description string, params ...core.ParamSpec) core.CommandSpec {
-		return core.CommandSpec{
-			ID: id, Description: description, Params: params,
-			Meta: map[string]any{"internal": true, "actionLog": false},
-		}
-	}
-	delta := core.ParamSpec{Name: "delta", Type: core.ParamInt, Default: 1}
-	return []core.CommandSpec{
-		spec(CmdJobsOpen, "Open Background Jobs"),
-		local(CmdJobsTab, "Cycle Jobs tabs", delta),
-		local(CmdJobsMove, "Move Jobs selection", delta),
-		local(CmdJobsRefresh, "Refresh background jobs"),
-		local(CmdJobsYank, "Yank the selected job summary"),
-		local(CmdJobsClear, "Clear the action log"),
-	}
-}
-
 func (a *App) registerJobsHandlers() {
 	a.handle(CmdJobsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceJobs))

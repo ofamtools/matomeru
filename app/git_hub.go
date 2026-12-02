@@ -326,16 +326,6 @@ func buildGitHubCommand(action string, target gitTarget, lookup func(string) (st
 	return selectGitCommand(lookup, options...)
 }
 
-func gitHubSpecs() []core.CommandSpec {
-	specs := []core.CommandSpec{spec(CmdGitHubActions, "Pick Git and GitHub actions for the focused target")}
-	for _, action := range gitActions {
-		if action.direct {
-			specs = append(specs, spec(action.id, action.label))
-		}
-	}
-	return specs
-}
-
 func (a *App) registerGitHubHandlers() {
 	a.handle(CmdGitHubActions, a.gitHubActions)
 	for _, action := range gitActions {

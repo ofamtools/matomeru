@@ -41,17 +41,6 @@ type canvasState struct {
 	headingIdx int
 }
 
-func canvasSpecs() []core.CommandSpec {
-	out := []core.CommandSpec{
-		spec(CmdCanvasActivate, "Open the active link, toggle the focused checkbox, or inspect the selected canvas table row"),
-		spec(CmdCanvasToggleCheck, "Toggle and persist the focused Markdown checkbox on the active canvas"),
-		spec(CmdCanvasLinkNext, "Focus the next inline or Markdown link on the active canvas"),
-		spec(CmdCanvasLinkPrev, "Focus the previous inline or Markdown link on the active canvas"),
-		spec(CmdCanvasYank, "Yank the active link URL, selected table row, or code block from the active canvas"),
-	}
-	return append(out, canvasLinkSpecs()...)
-}
-
 func (a *App) interactiveCanvasEnabled() bool {
 	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
 		return true

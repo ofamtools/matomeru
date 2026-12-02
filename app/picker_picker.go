@@ -20,12 +20,6 @@ const (
 	pickerVerbsVerbModal = "picker.picker.verbs"
 )
 
-func pickerPickerSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdPickerPicker, "Picker-Picker: pick any noun (or Verbs) then pick a verb and fill its arguments"),
-	}
-}
-
 func (a *App) registerPickerPickerHandlers() {
 	a.handle(CmdPickerPicker, a.openPickerPicker)
 }

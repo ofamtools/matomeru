@@ -23,22 +23,6 @@ import (
 // Matomeru record IDs, and inline code spans, with multi-action activation.
 const CmdContentHints = "hints.content"
 
-func contentHintsSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdContentHints,
-			Description: "Show content action hints over visible paths, URLs, record IDs, and code spans on screen (copy, paste, open, reveal, or pick)",
-			Params: []core.ParamSpec{{
-				Name:        "action",
-				Type:        core.ParamString,
-				Enum:        []string{HintsActionCopy, HintsActionInsert, HintsActionOpen, HintsActionReveal, HintsActionPick},
-				Default:     HintsActionCopy,
-				Description: "Action performed when activating a lowercase hint label (copy, insert, open, reveal, or pick)",
-			}},
-		},
-	}
-}
-
 func (a *App) registerContentHintsHandlers() {
 	a.handle(CmdContentHints, a.contentHints)
 }

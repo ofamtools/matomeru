@@ -23,27 +23,6 @@ const (
 	CmdChangeYank   = "change.yank"
 )
 
-func changeSpecs() []core.CommandSpec {
-	number := []core.ParamSpec{{Name: "number", Type: core.ParamInt, Description: "change set number (default: the focused change)"}}
-	onLater := core.ParamSpec{Name: "onLater", Type: core.ParamString, Enum: data.UndoOnLaterValues(),
-		Description: "what to do with a field a later change also wrote (default: the undo.onLater setting)"}
-	withNumber := func(sp core.CommandSpec, extra ...core.ParamSpec) core.CommandSpec {
-		sp.Params = append(append([]core.ParamSpec{}, number...), extra...)
-		return sp
-	}
-	kinds := []string{KindChange}
-	return []core.CommandSpec{
-		spec(CmdChangePick, "Pick a change to undo, redo or undo back to (every change set, this page's first)"),
-		spec(CmdChangeList, "List every change, newest first"),
-		withNumber(recordSpec(CmdChangeShow, "Show the change: who, when, every field change old → new, conflicts", kinds, "")),
-		withNumber(recordSpec(CmdChangeOpen, "Open the first record the change touched", kinds, "")),
-		withNumber(recordSpec(CmdChangeUndo, "Undo this change alone; later changes stay (fields they wrote again are kept and reported)", kinds, "", "editing"), onLater),
-		withNumber(recordSpec(CmdChangeUndoTo, "Undo back to this change: it and every later change of the same actor, newest first", kinds, "", "editing"), onLater),
-		withNumber(recordSpec(CmdChangeRedo, "Redo what an undo of this change took back (or redo this undo)", kinds, "", "editing"), onLater),
-		withNumber(recordSpec(CmdChangeYank, "Yank the change as Markdown", kinds, "")),
-	}
-}
-
 // registerChangeVerbs registers the change verbs. They run in process: an
 // undo is written as the TUI's user (so u and ctrl+r see it) and reports
 // what it kept on the status line; show, open and list navigate.

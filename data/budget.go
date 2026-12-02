@@ -1,12 +1,13 @@
 package data
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"math"
 	"path"
 	"strings"
+
+	"ofam.dev/matomeru/defaults/settings"
 )
 
 // Budget states of a pane, from EvaluatePaneBudget.
@@ -102,21 +103,13 @@ type BudgetConfig struct {
 	Limits []ContextLimitRule `json:"contextLimits"`
 }
 
-//go:embed budget_defaults.json
-var budgetDefaultsJSON []byte
-
-// DefaultBudgetSettings returns the default agent.budgets and
-// agent.contextLimits rows as plain JSON values, the shape settings.json
-// holds them in.
+// DefaultBudgetSettings returns the bundled budget and context-limit rules
+// as plain JSON values, the shape settings.json holds them in.
 func DefaultBudgetSettings() (budgets, contextLimits []any) {
-	var raw struct {
-		Budgets       []any `json:"budgets"`
-		ContextLimits []any `json:"contextLimits"`
-	}
-	if err := json.Unmarshal(budgetDefaultsJSON, &raw); err != nil {
-		panic("data: budget_defaults.json: " + err.Error())
-	}
-	return raw.Budgets, raw.ContextLimits
+	catalog := settings.MustLoad()
+	budgets, _ = catalog.Default("agent.budgets").([]any)
+	contextLimits, _ = catalog.Default("agent.contextLimits").([]any)
+	return budgets, contextLimits
 }
 
 // ParseBudgetConfig reads the agent.budgets and agent.contextLimits setting

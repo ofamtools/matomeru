@@ -34,41 +34,6 @@ const (
 	CmdFeaturesNoteExpand    = "features.note.expand"
 )
 
-func featuresNoteSpecs() []core.CommandSpec {
-	internal := func(id, desc string, params ...core.ParamSpec) core.CommandSpec {
-		return core.CommandSpec{
-			ID:          id,
-			Description: desc,
-			Params:      params,
-			Meta:        map[string]any{"internal": true, "selfHosted": true},
-		}
-	}
-	return []core.CommandSpec{
-		{
-			ID:          CmdFeaturesCaptureModal,
-			Description: "Open the centered Quick Capture modal to record a raw feature thought",
-			Tags:        []string{"editing"},
-			Meta:        map[string]any{"selfHosted": true},
-		},
-		{
-			ID:          CmdFeaturesNoteEdit,
-			Description: "Focus and type directly in the inline Raw Captured Thoughts note box",
-			Tags:        []string{"editing"},
-			Meta:        map[string]any{"selfHosted": true},
-		},
-		internal(CmdFeaturesNoteInsert, "Insert text into the Features inline raw note box",
-			core.ParamSpec{Name: "text", Type: core.ParamString, Description: "text to insert"}),
-		internal(CmdFeaturesNoteBackspace, "Delete character before cursor in the Features inline raw note box"),
-		internal(CmdFeaturesNoteNewline, "Insert a newline in the Features inline raw note box"),
-		internal(CmdFeaturesNoteUp, "Move cursor up one line in the Features inline raw note box"),
-		internal(CmdFeaturesNoteDown, "Move cursor down one line in the Features inline raw note box"),
-		internal(CmdFeaturesNoteSubmit, "Save the Features inline raw note into Features Wishlist"),
-		internal(CmdFeaturesNoteCommit, "Save any non-empty Features inline raw note and exit typing mode"),
-		internal(CmdFeaturesNoteCancel, "Discard the current Features inline raw note draft and exit typing mode"),
-		internal(CmdFeaturesNoteExpand, "Open the current Features inline raw note draft in the centered capture modal"),
-	}
-}
-
 func (a *App) registerFeaturesNoteHandlers() {
 	a.handle(CmdFeaturesCaptureModal, a.featuresCaptureModal)
 	a.handle(CmdFeaturesNoteEdit, a.featuresNoteEdit)

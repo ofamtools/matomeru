@@ -1,0 +1,120 @@
+[
+  {
+    "name": "show.metadata",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages list created, updated and revision"
+  },
+  {
+    "name": "show.emptyRelations",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages keep relation sections that hold nothing"
+  },
+  {
+    "name": "edit.showUniversalFields",
+    "type": "bool",
+    "default": true,
+    "description": "Edit forms offer star, archive and snooze"
+  },
+  {
+    "name": "edit.showExtraFields",
+    "type": "bool",
+    "default": true,
+    "description": "Edit forms offer fields the schema does not declare"
+  },
+  {
+    "name": "edit.reactiveFields",
+    "type": "bool",
+    "default": true,
+    "description": "evaluate reactive VisibleWhen predicates in forms (false shows all fields)"
+  },
+  {
+    "name": "show.content",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages render full Markdown body and long-text fields in readable panels"
+  },
+  {
+    "name": "attachments.dir",
+    "type": "string",
+    "default": "",
+    "description": "directory for pasted attachments (empty = XDG data dir matomeru/attachments)"
+  },
+  {
+    "name": "show.layout",
+    "type": "string",
+    "default": "ledger",
+    "enum": [
+      "ledger",
+      "stacked",
+      "classic"
+    ],
+    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, or classic 2-column opt-out"
+  },
+  {
+    "name": "show.hideEmptyRelations",
+    "type": "bool",
+    "default": true,
+    "description": "collapse empty Show page relation sections behind one focusable toggle row"
+  },
+  {
+    "name": "actionLog.dispatchFields",
+    "type": "bool",
+    "default": true,
+    "description": "action log entries also keep the mode, modal, arguments, count, targets, actor, change sets and context chain the dispatch already held (off: key, verb, page, target and outcome only)"
+  },
+  {
+    "name": "threads.imessageStyle",
+    "type": "bool",
+    "default": true,
+    "description": "show the Threads Page as a split rail and iMessage-style chat transcript (off: one compact linear thread list)"
+  },
+  {
+    "name": "threads.indexShow",
+    "type": "bool",
+    "default": true,
+    "description": "show Threads as a Google-style snippet index that opens into a full-width chat Show view with an inline bottom composer (off: legacy split rail + transcript)"
+  },
+  {
+    "name": "questions.answerShowQuestion",
+    "type": "bool",
+    "default": true,
+    "description": "the answer modal shows the full question and its details above the answer fields"
+  },
+  {
+    "name": "show.titleAttachmentChips",
+    "type": "bool",
+    "default": true,
+    "description": "Show page headers lift @/path attachments out of a long title onto their own chip line"
+  },
+  {
+    "name": "actions.contextChainPicker",
+    "type": "bool",
+    "default": true,
+    "description": "open record actions (;) on a picker of the context chain and each item's direct relations, then drill into the actions of the highlighted one (off: actions of the focused record only)"
+  },
+  {
+    "name": "actions.contextRelationsLimit",
+    "type": "int",
+    "default": 8,
+    "description": "most direct relations listed under each context-chain item in the record actions (;) picker (1 to 50)"
+  },
+  {
+    "name": "undo.onLater",
+    "type": "string",
+    "default": "keep",
+    "enum": [
+      "keep",
+      "overwrite",
+      "refuse"
+    ],
+    "description": "what undo (u, the g - picker, mtm undo --change, data.undo) does with a field a later change also wrote: keep the later value and report it, overwrite it, or refuse the undo"
+  },
+  {
+    "name": "undo.pickerStaysOpen",
+    "type": "bool",
+    "default": true,
+    "description": "keep the undo picker (g -) open after an undo or redo so several changes can be taken back in a row (off: close it after one)"
+  }
+]

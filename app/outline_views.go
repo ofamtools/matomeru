@@ -61,25 +61,6 @@ var outlineViewTreeKinds = map[string]string{
 	projectPanesTree:    data.KindPane,
 }
 
-func outlineViewCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdOutlineViewCycle,
-			Description: "Cycle the active tree or outline view mode (all, hide-final, only-final, agent-threads)",
-			Params: []core.ParamSpec{
-				{Name: "dir", Type: core.ParamString, Enum: []string{"next", "prev"}, Default: "next", Description: "Cycle direction"},
-			},
-		},
-		{
-			ID:          CmdOutlineViewSet,
-			Description: "Set the active tree or outline view mode directly (active is accepted as an alias for hide-final)",
-			Params: []core.ParamSpec{
-				{Name: "view", Type: core.ParamString, Enum: outlineViewSetEnum, Default: OutlineViewAll, Description: "Tree or outline view mode"},
-			},
-		},
-	}
-}
-
 func (a *App) registerOutlineViewHandlers() {
 	a.handle(CmdOutlineViewCycle, a.outlineViewCycleCmd)
 	a.handle(CmdOutlineViewSet, a.outlineViewSetCmd)

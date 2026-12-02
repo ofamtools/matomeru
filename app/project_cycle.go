@@ -15,30 +15,6 @@ const (
 	CmdProjectSectionCycle = "project.section.cycle"
 )
 
-func projectCycleSpecs() []core.CommandSpec {
-	dirParam := []core.ParamSpec{{
-		Name:        "dir",
-		Type:        core.ParamInt,
-		Default:     1,
-		Description: "cycle direction: 1 for next, -1 for previous",
-	}}
-	// Intentionally untagged (no "motion" or "editing" tag) so the terminal
-	// leader layer (ctrl+a <key>) falls through automatically without bespoke
-	// per-key ModeTerminalLeader rows.
-	return []core.CommandSpec{
-		{
-			ID:          CmdProjectPaneCycle,
-			Description: "Cycle to the next or previous pane anywhere inside the active Project Portal (ctrl+a mirror in live terminals)",
-			Params:      dirParam,
-		},
-		{
-			ID:          CmdProjectSectionCycle,
-			Description: "Cycle to the next or previous left-nav section anywhere inside the active Project Portal (ctrl+a mirror in live terminals)",
-			Params:      dirParam,
-		},
-	}
-}
-
 func (a *App) registerProjectCycleHandlers() {
 	a.handle(CmdProjectPaneCycle, a.projectPaneCycle)
 	a.handle(CmdProjectSectionCycle, a.projectSectionCycle)

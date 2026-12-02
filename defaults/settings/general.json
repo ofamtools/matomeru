@@ -1,0 +1,50 @@
+[
+  {
+    "name": "extensions.showCatalog",
+    "type": "bool",
+    "default": true,
+    "description": "show uninstalled OFAM catalog tools as available in 4 Extensions"
+  },
+  {
+    "name": "extensions.goPrivate",
+    "type": "string",
+    "default": "ofam.dev",
+    "description": "GOPRIVATE value used when installing OFAM extensions via go install"
+  },
+  {
+    "name": "extensions.showCatalogDiagnostics",
+    "type": "bool",
+    "default": true,
+    "description": "show rejected extension catalog rows in About"
+  },
+  {
+    "name": "web.md.autoRefresh",
+    "type": "bool",
+    "default": true,
+    "description": "automatically refresh registered Markdown web index sources (applies when starting the server)"
+  },
+  {
+    "name": "startSpace",
+    "type": "string",
+    "default": "projects",
+    "description": "space to open when Matomeru starts"
+  },
+  {
+    "name": "snoozeHours",
+    "type": "int",
+    "default": 24,
+    "description": "number of hours to snooze a record"
+  },
+  {
+    "name": "showArchived",
+    "type": "bool",
+    "default": false,
+    "description": "include archived records by default"
+  },
+  {
+    "name": "extensionDirs",
+    "type": "list",
+    "default": [],
+    "description": "directories searched for extensions before PATH"
+  }
+]

@@ -428,16 +428,6 @@ func (a *App) showHistoryLen(s core.State) int {
 	return len(a.nav.history)
 }
 
-func viewTabsSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdViewTabClose,
-			Description: "Close the active closable Show/view tab and return to the previous page",
-			Params:      []core.ParamSpec{{Name: "id", Type: core.ParamString, Description: "optional view tab ID"}},
-		},
-	}
-}
-
 func (a *App) registerViewTabsHandlers() {
 	a.handle(CmdViewTabClose, a.viewTabClose)
 }

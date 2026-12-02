@@ -27,32 +27,6 @@ const (
 	cmdRefinerReview       = "refiner.review"
 )
 
-func refinerCommandSpecs() []core.CommandSpec {
-	// run and review are record actions too, so ; on a task offers them; the
-	// palette, CLI and MCP reach them exactly as before.
-	run := recordSpec(cmdRefinerRun, "Refine selected raw work or raw work in the current project", []string{data.KindTask}, "")
-	run.Meta["cli"], run.Meta["mcp"] = "mtm refiner run [ID...] [--project ID]", run.ID
-	settle := func(id, description, cli string) core.CommandSpec {
-		cmd := recordSpec(id, description, []string{data.KindTask}, "", "editing")
-		cmd.Meta["cli"] = "mtm refiner " + cli
-		cmd.Meta["mcp"] = id
-		return cmd
-	}
-	queue := settle(cmdRefinerApproveQueue, "Approve the selected proposals and add them to a queue", "approve-queue ID... [--queue NAME]")
-	queue.Params = []core.ParamSpec{{Name: "queue", Type: core.ParamRef, RefKinds: []string{data.KindQueue}, Description: "Queue (record, name or ID; leave empty to pick a queue)"}}
-	move := core.CommandSpec{ID: cmdRefinerReviewMove, Description: "Move between refinement proposals", Meta: map[string]any{"internal": true}}
-	commit := core.CommandSpec{ID: cmdRefinerReviewCommit, Description: "Apply pending refinement edits", Meta: map[string]any{"internal": true, "actionLog": false}}
-	return []core.CommandSpec{
-		run,
-		recordSpec(cmdRefinerReview, "Review and edit open refinement proposals", []string{data.KindTask}, ""),
-		move, commit,
-		settle(cmdRefinerApprove, "Approve the selected refinement proposals", "approve ID..."),
-		queue,
-		settle(cmdRefinerLeaveRaw, "Leave the selected sources raw and dismiss their open proposals", "leave-raw ID..."),
-		settle(cmdRefinerDeny, "Deny and archive the selected refinement proposals", "deny ID..."),
-	}
-}
-
 func (a *App) registerRefiner() {
 	a.handle(cmdRefinerRun, a.refinerRun)
 	a.handle(cmdRefinerReview, a.openRefinerReview)

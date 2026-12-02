@@ -1,0 +1,463 @@
+[
+  {
+    "id": "pane.pin",
+    "description": "Pin/bookmark the focused or active agent pane as the active pinned agent",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.unpin",
+    "description": "Unpin the focused or active agent pane",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.togglePin",
+    "description": "Toggle pin/bookmark state on the focused or active agent pane",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.cyclePinnedNext",
+    "description": "Cycle forward to the next pinned agent pane and jump to it"
+  },
+  {
+    "id": "pane.cyclePinnedPrev",
+    "description": "Cycle backward to the previous pinned agent pane and jump to it"
+  },
+  {
+    "id": "pane.sendToPinned",
+    "description": "Open the Capture/Compose modal pre-targeted at the active pinned agent"
+  },
+  {
+    "id": "pane.deprecate",
+    "description": "Mark the pane deprecated: still listed and readable, replaced by the pane that continues it",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (record, ID or title; defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.undeprecate",
+    "description": "Clear the pane's deprecated state",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (record, ID or title; defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.handoff.refresh",
+    "description": "Bring the pane's rolling handoff document up to date now (cheap background model)",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (record, ID or title; defaults to focused or active pane)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "pane.rotate",
+    "description": "Rotate the pane: refresh its handoff, deprecate it and start a fresh pane that continues from the handoff document",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional pane (record, ID or title; defaults to focused or active pane)"
+      },
+      {
+        "name": "harness",
+        "type": "ref",
+        "refKinds": [
+          "harness"
+        ],
+        "description": "harness of the new pane (record or ID; defaults to the old pane's)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "split.widen",
+    "description": "Widen the focused split pane horizontally",
+    "params": [
+      {
+        "name": "step",
+        "type": "int",
+        "default": 5,
+        "description": "Percentage points to adjust the split by (default 5)"
+      }
+    ]
+  },
+  {
+    "id": "split.narrow",
+    "description": "Narrow the focused split pane horizontally",
+    "params": [
+      {
+        "name": "step",
+        "type": "int",
+        "default": 5,
+        "description": "Percentage points to adjust the split by (default 5)"
+      }
+    ]
+  },
+  {
+    "id": "split.grow",
+    "description": "Grow the focused split pane vertically (falls back to horizontal split)",
+    "params": [
+      {
+        "name": "step",
+        "type": "int",
+        "default": 5,
+        "description": "Percentage points to adjust the split by (default 5)"
+      }
+    ]
+  },
+  {
+    "id": "split.shrink",
+    "description": "Shrink the focused split pane vertically (falls back to horizontal split)",
+    "params": [
+      {
+        "name": "step",
+        "type": "int",
+        "default": 5,
+        "description": "Percentage points to adjust the split by (default 5)"
+      }
+    ]
+  },
+  {
+    "id": "split.reset",
+    "description": "Reset resized UI splits on the current view to their default ratios"
+  },
+  {
+    "id": "site.focus",
+    "description": "Go to the selected pane's pages"
+  },
+  {
+    "id": "pane.enter.live",
+    "description": "Enter the selected pane's live terminal directly from the rail"
+  },
+  {
+    "id": "pane.side.switch",
+    "description": "Toggle focus between the main Screen and the side split terminal"
+  },
+  {
+    "id": "pane.side.close",
+    "description": "Close the active side split panel"
+  },
+  {
+    "id": "site.page.open",
+    "description": "Open the focused page of the pane's site"
+  },
+  {
+    "id": "site.toc.toggle",
+    "description": "Show or hide the pane's Pages table of contents rail"
+  },
+  {
+    "id": "terminal.attach",
+    "description": "Type in the pane's terminal"
+  },
+  {
+    "id": "terminal.detach",
+    "description": "Leave the pane's terminal"
+  },
+  {
+    "id": "terminal.input",
+    "description": "Send a key to the pane",
+    "params": [
+      {
+        "name": "key",
+        "type": "string"
+      },
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "terminal.prefix",
+    "description": "The pane's prefix key and the key after it: [ copy mode, t side terminal, v side vim",
+    "params": [
+      {
+        "name": "key",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pane.zoom",
+    "description": "Zoom the pane: hide the rail and the pages, or bring them back"
+  },
+  {
+    "id": "pane.attention.next",
+    "description": "Go to the next pane with an unread question or a waiting program"
+  },
+  {
+    "id": "pane.approve",
+    "description": "Approve the selected pane's pending permission request",
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true,
+      "when": "facts.hasPendingApproval"
+    }
+  },
+  {
+    "id": "pane.deny",
+    "description": "Deny the selected pane's pending permission request",
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true,
+      "when": "facts.hasPendingApproval"
+    }
+  },
+  {
+    "id": "lane.show",
+    "description": "Open the Show page of the pane's active lane",
+    "meta": {
+      "kinds": [
+        "pane",
+        "lane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "terminal.escape",
+    "description": "Send a literal escape to the pane",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "scratch.toggle",
+    "description": "Show or hide a global scratch over the current space: the terminal, or the notes editor",
+    "params": [
+      {
+        "name": "role",
+        "type": "string",
+        "default": "scratch-term",
+        "enum": [
+          "scratch-term",
+          "scratch-vim"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "panes.group.toggle",
+    "description": "Toggle pane rail grouping between project-pane and flat"
+  },
+  {
+    "id": "pane.hints",
+    "description": "Show link/path/PR hint labels over the terminal screen",
+    "params": [
+      {
+        "name": "action",
+        "type": "string",
+        "default": "copy",
+        "enum": [
+          "copy",
+          "insert",
+          "open",
+          "reveal",
+          "pick"
+        ],
+        "description": "Action performed when activating a lowercase hint label (copy, insert, open, reveal, or pick)"
+      }
+    ]
+  },
+  {
+    "id": "pane.compose",
+    "description": "Open the multi-line prompt composer for the selected pane"
+  },
+  {
+    "id": "pane.associate",
+    "description": "Associate the selected pane with a task/project and backfill its records",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "pane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "site.toc.group.toggle",
+    "description": "Collapse or expand the focused pane TOC group"
+  },
+  {
+    "id": "canvas.activate",
+    "description": "Open the active link, toggle the focused checkbox, or inspect the selected canvas table row"
+  },
+  {
+    "id": "canvas.check.toggle",
+    "description": "Toggle and persist the focused Markdown checkbox on the active canvas"
+  },
+  {
+    "id": "canvas.link.next",
+    "description": "Focus the next inline or Markdown link on the active canvas"
+  },
+  {
+    "id": "canvas.link.prev",
+    "description": "Focus the previous inline or Markdown link on the active canvas"
+  },
+  {
+    "id": "canvas.yank",
+    "description": "Yank the active link URL, selected table row, or code block from the active canvas"
+  },
+  {
+    "id": "canvas.tabs.select",
+    "description": "Select a tab on an interactive canvas tabs panel",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "ID of the canvas tabs node"
+      },
+      {
+        "name": "active",
+        "type": "string",
+        "description": "Tab index, ID, or title to activate"
+      }
+    ]
+  },
+  {
+    "id": "canvas.heading.next",
+    "description": "Jump to the next Markdown heading on the active canvas"
+  },
+  {
+    "id": "canvas.heading.prev",
+    "description": "Jump to the previous Markdown heading on the active canvas"
+  },
+  {
+    "id": "canvas.heading.pick",
+    "description": "Pick a Markdown heading to jump to on the active canvas"
+  },
+  {
+    "id": "lane.bar.dismiss",
+    "description": "Dismiss the focused lane progress bar above the pane's site for this session",
+    "params": [
+      {
+        "name": "key",
+        "type": "string",
+        "description": "bar to dismiss instead of the focused one (lane ID and phase, as the laneBarKey fact)"
+      },
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "pane whose bar it is (default: the active pane)"
+      },
+      {
+        "name": "allCompleted",
+        "type": "bool",
+        "description": "dismiss every completed lane bar of the pane"
+      }
+    ]
+  },
+  {
+    "id": "lane.bars.dismiss.pick",
+    "description": "Pick lane progress bars of the active pane to dismiss (or dismiss all completed)"
+  },
+  {
+    "id": "lane.bars.focus",
+    "description": "Focus the lane progress bars above the active pane's site"
+  }
+]

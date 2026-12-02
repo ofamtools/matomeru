@@ -240,20 +240,6 @@ func (a *App) projectThreadCount(projectID string) int {
 
 // --- specs, bindings, handlers ----------------------------------------------------
 
-func threadsCommandSpecs() []core.CommandSpec {
-	base := []core.CommandSpec{
-		spec(CmdThreadsOpen, "Open Threads (conversations with agents)"),
-		{ID: cmdThreadsRowsMove, Description: "Move the Threads selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: map[string]any{"internal": true}},
-		spec(cmdThreadsReply, "Reply in the selected thread and send it to the thread's agent", "editing"),
-		spec(cmdThreadsNew, "Start a new thread with a new or existing agent", "editing"),
-		spec(cmdThreadsDispatch, "Dispatch the selected thread to a new or existing agent"),
-		spec(cmdThreadsMarkRead, "Mark the selected thread read", "editing"),
-	}
-	return append(base, threadsChatSpecs()...)
-}
-
 func (a *App) registerThreads() {
 	a.handle(CmdThreadsOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceThreads))

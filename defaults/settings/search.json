@@ -1,0 +1,89 @@
+[
+  {
+    "name": "index.flagsColumn",
+    "type": "bool",
+    "default": true,
+    "description": "Index tables end with the flags column (unread, star, snooze, archive)"
+  },
+  {
+    "name": "index.defaultMatchMode",
+    "type": "string",
+    "default": "substring",
+    "enum": [
+      "substring",
+      "fuzzy",
+      "regex"
+    ],
+    "description": "how a new filter matches"
+  },
+  {
+    "name": "tools.fdBinary",
+    "type": "string",
+    "default": "",
+    "description": "path or command name for fd/fdfind file search binary (empty auto-detects fd then fdfind)"
+  },
+  {
+    "name": "search.fdMaxResults",
+    "type": "int",
+    "default": 200,
+    "description": "default maximum results returned by fd file search (0 = unlimited)"
+  },
+  {
+    "name": "search.panesIncludeTranscripts",
+    "type": "bool",
+    "default": true,
+    "description": "include external agent session transcripts (Claude/Codex/Gemini) in global pane search (F)"
+  },
+  {
+    "name": "search.panesIncludeArchived",
+    "type": "bool",
+    "default": false,
+    "description": "include archived panes by default in global pane search (F)"
+  },
+  {
+    "name": "search.panesMaxLogKB",
+    "type": "int",
+    "default": 2048,
+    "description": "maximum tail size in KiB read per session transcript during global pane search"
+  },
+  {
+    "name": "filter.inPlaceTree",
+    "type": "bool",
+    "default": true,
+    "description": "filter task/pane/lane/outline trees in place as a tree instead of swapping 2 Work to a flat table"
+  },
+  {
+    "name": "query.treeGroupPlacement",
+    "type": "string",
+    "default": "parent",
+    "enum": [
+      "parent",
+      "root"
+    ],
+    "description": "where a grouped tree draws its group nodes: parent (each parent's children grouped under it) or root (groups at the top, items with their path); query.treeGroupPlacement.<tree id> overrides it for one tree"
+  },
+  {
+    "name": "files.scanDepth",
+    "type": "int",
+    "default": 3,
+    "description": "default directory depth for Git repository auto-scan"
+  },
+  {
+    "name": "files.defaultSort",
+    "type": "string",
+    "default": "recent",
+    "enum": [
+      "recent",
+      "frequent",
+      "frecency",
+      "name"
+    ],
+    "description": "default sort order for Files & Frecency path picker"
+  },
+  {
+    "name": "files.browseShowHidden",
+    "type": "bool",
+    "default": false,
+    "description": "show dotfiles in the Files page Browse tab (. toggles them for the session)"
+  }
+]

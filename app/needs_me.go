@@ -19,14 +19,6 @@ const (
 	WorkNeedsMeKey = "g e"
 )
 
-func needsMeCommandSpecs() []core.CommandSpec {
-	reviewed := recordSpec(CmdWorkMarkReviewed, "I reviewed the selected work items", []string{data.KindTask}, "", "editing")
-	reviewed.Params = workTaskParams()
-	return []core.CommandSpec{
-		spec(CmdWorkNeedsMeNext, "Go to the next item needing you, oldest first"), reviewed,
-	}
-}
-
 func (a *App) registerNeedsMe() {
 	// This cursor belongs to this app instance, not the store or a global. Keeping
 	// the reference survives entries being inserted, removed, or reordered.
@@ -259,13 +251,6 @@ func (a *App) openNeedsMeEntry(s core.State, entry data.NeedsMeEntry) core.State
 	}
 	ref := core.Ref{Kind: entry.TargetKind, ID: entry.TargetID}
 	return a.actOnRoute(s, ref)
-}
-
-func workTaskParams() []core.ParamSpec {
-	return []core.ParamSpec{
-		{Name: "id", Type: core.ParamString, Description: "task ID; default is the current selection"},
-		{Name: "ids", Type: core.ParamList, Repeatable: true, Description: "task IDs to change together"},
-	}
 }
 
 func (a *App) workTaskTargets(s core.State, c core.Command) ([]core.Ref, bool, error) {

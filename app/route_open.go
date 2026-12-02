@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/routes"
@@ -49,11 +50,13 @@ type routeState struct {
 // ref pane.jumpPinned (defaults/verbs) opens.
 const factPinnedPane = "pinnedPane"
 
+var bundledRouteAliases = sync.OnceValues(routes.Aliases)
+
 // routeOpenIDs lists route.open and every alias of it (a composed verb in
 // defaults/verbs that runs one route.open step, e.g. nouns.pick and
 // pane.jumpPinned): each is registered as route.open under its own name.
 func (a *App) routeOpenIDs() []string {
-	verbs, err := routes.Aliases()
+	verbs, err := bundledRouteAliases()
 	if err != nil {
 		a.warn("verbs: %v", err)
 	}
@@ -72,17 +75,6 @@ func (a *App) pinnedPaneFact() string {
 		return data.RefText(pane.Ref())
 	}
 	return ""
-}
-
-func routeSettingSpecs() []core.ParamSpec {
-	flag := func(name string, def bool, desc string) core.ParamSpec {
-		return core.ParamSpec{Name: name, Type: core.ParamBool, Default: def, Description: desc}
-	}
-	return []core.ParamSpec{
-		flag(SetRoutesArchivedFallback, true, "@ on an archived record whose start route's guard fails tries the archived route before show, when that route declares no fallback (off: straight to show)"),
-		flag(SetRoutesRevealClearsFilter, true, "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"),
-		flag(SetRoutesJumpStatusLine, true, "after @ or g @, the status line says which route opened and which routes were skipped and why"),
-	}
 }
 
 // routeSet is the loaded routes, read once from the embedded defaults and the

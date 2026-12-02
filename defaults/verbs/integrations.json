@@ -1,0 +1,53 @@
+[
+  {
+    "id": "web.open",
+    "description": "Open a local Markdown or Mermaid file, or a page written as Markdown, in the running MTM web viewer (mdweb)",
+    "params": [
+      {
+        "name": "file",
+        "type": "path",
+        "description": "Local .md or .mmd file path (empty: the page)"
+      },
+      {
+        "name": "page",
+        "type": "string",
+        "description": "Page to write as Markdown and open when no file is given (default: the page in view); page.exportLive keeps the file current"
+      }
+    ]
+  },
+  {
+    "id": "git.actions",
+    "description": "Pick Git and GitHub actions for the focused target"
+  },
+  {
+    "id": "git.status",
+    "description": "Git status"
+  },
+  {
+    "id": "git.diff",
+    "description": "Git diff"
+  },
+  {
+    "id": "git.branches",
+    "description": "Git branches"
+  },
+  {
+    "id": "git.worktrees",
+    "description": "Git worktrees"
+  },
+  {
+    "id": "gh.prs",
+    "description": "List pull requests"
+  },
+  {
+    "id": "gh.pr.checks",
+    "description": "Show pull request checks"
+  },
+  {
+    "id": "repo.sync",
+    "description": "Sync tracked repositories from base directories, o-proj, and existing records",
+    "tags": [
+      "editing"
+    ]
+  }
+]

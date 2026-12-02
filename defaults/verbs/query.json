@@ -1,0 +1,412 @@
+[
+  {
+    "id": "query.zerofield.open",
+    "description": "Open the unified Zero-Field Filter / Group / Sort chip modal",
+    "params": [
+      {
+        "name": "mode",
+        "type": "string",
+        "default": "filter",
+        "enum": [
+          "filter",
+          "group",
+          "sort"
+        ],
+        "description": "section the modal starts in: filter (narrow rows by field values), group (one group per value of a field) or sort (order by a field); f / g / s switch inside the modal"
+      },
+      {
+        "name": "target",
+        "type": "string",
+        "required": true,
+        "sourceQuery": "component:query",
+        "description": "list or tree to act on: a table or tree drawn on this page (filled from focus, then the nearest one)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "former name of target (alias)"
+      }
+    ]
+  },
+  {
+    "id": "query.zerofield.key",
+    "description": "Process a Zero-Field hint key",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "query.zerofield.apply",
+    "description": "Apply Zero-Field query and close modal without discarding edits",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "query.zerofield.cycle",
+    "description": "Cycle between Zero-Field view and classic field picker view",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "preset.save",
+    "description": "Save the current query or form as a reusable generic preset",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "default": "query"
+      },
+      {
+        "name": "scope",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "id": "preset.apply",
+    "description": "Apply a saved generic preset by name",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "default": "query"
+      }
+    ]
+  },
+  {
+    "id": "preset.list",
+    "description": "Pick and apply a saved generic preset"
+  },
+  {
+    "id": "table.columns.pick",
+    "description": "Choose and order the columns of the focused table: every field can be a column",
+    "params": [
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.columns.set",
+    "description": "Set the exact ordered columns of a noun's tables",
+    "params": [
+      {
+        "name": "columns",
+        "type": "string",
+        "required": true,
+        "description": "column keys in order, comma-separated"
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "description": "noun kind (defaults to the focused table's noun)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.columns.toggle",
+    "description": "Show or hide one column of a noun's tables",
+    "params": [
+      {
+        "name": "column",
+        "type": "string",
+        "required": true,
+        "description": "column key"
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "description": "noun kind (defaults to the focused table's noun)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.columns.reset",
+    "description": "Return a noun's tables to their default columns",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "description": "noun kind (defaults to the focused table's noun)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.columns.picker.move_up",
+    "description": "Move the highlighted column earlier in the columns picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "table.columns.picker.move_down",
+    "description": "Move the highlighted column later in the columns picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "table.columns.picker.reset",
+    "description": "Return to the default columns from the columns picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "filter.start",
+    "description": "Filter the focused list"
+  },
+  {
+    "id": "filter.insert",
+    "description": "Type into the filter",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "filter.backspace",
+    "description": "Erase the last character of the filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "filter.accept",
+    "description": "Keep the filter and stop typing",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "filter.cancel",
+    "description": "Clear the filter and stop typing",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "filter.clear",
+    "description": "Empty the filter"
+  },
+  {
+    "id": "filter.mode.cycle",
+    "description": "Change how the filter matches: substring, fuzzy, regex"
+  },
+  {
+    "id": "filter.field.cycle",
+    "description": "Change which field the filter matches"
+  },
+  {
+    "id": "table.sort.cycle",
+    "description": "Sort the list: ascending, descending, off"
+  },
+  {
+    "id": "table.sort.field.cycle",
+    "description": "Sort by the next column"
+  },
+  {
+    "id": "table.group.field.cycle",
+    "description": "Group by the next column"
+  },
+  {
+    "id": "table.group.toggle",
+    "description": "Fold or unfold the focused group"
+  },
+  {
+    "id": "table.mark.toggle",
+    "description": "Mark the focused row"
+  },
+  {
+    "id": "table.filter.field.pick",
+    "description": "Pick the field the filter matches, from every field of the rows",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "required": true,
+        "sourceQuery": "component:query",
+        "description": "list or tree to act on: a table or tree drawn on this page (filled from focus, then the nearest one)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "former name of target (alias)"
+      }
+    ]
+  },
+  {
+    "id": "table.sort.field.pick",
+    "description": "Pick the field to sort by, from every field of the rows",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "required": true,
+        "sourceQuery": "component:query",
+        "description": "list or tree to act on: a table or tree drawn on this page (filled from focus, then the nearest one)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "former name of target (alias)"
+      }
+    ]
+  },
+  {
+    "id": "table.group.field.pick",
+    "description": "Pick the field to group by, from every field of the rows",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "required": true,
+        "sourceQuery": "component:query",
+        "description": "list or tree to act on: a table or tree drawn on this page (filled from focus, then the nearest one)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "former name of target (alias)"
+      }
+    ]
+  },
+  {
+    "id": "table.preset.pick",
+    "description": "Pick, save, set default, or delete saved view presets for the focused table"
+  },
+  {
+    "id": "table.preset.save",
+    "description": "Save the focused table's filter, sort, and group as a named preset",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "preset name"
+      },
+      {
+        "name": "default",
+        "type": "bool",
+        "default": false,
+        "description": "make default for this table"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.preset.apply",
+    "description": "Apply a saved preset to the focused table",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "preset name"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.preset.default",
+    "description": "Set (or clear) the default preset for the focused table",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "description": "preset name (empty clears default)"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.preset.delete",
+    "description": "Delete a saved preset from the focused table",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "preset name"
+      },
+      {
+        "name": "table",
+        "type": "string",
+        "description": "target table ID (defaults to focused table)"
+      }
+    ]
+  },
+  {
+    "id": "table.preset.picker.save",
+    "description": "Save the current table view as a preset from the presets picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "table.preset.picker.default",
+    "description": "Set the highlighted preset as default for this table",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "table.preset.picker.delete",
+    "description": "Delete the highlighted preset from this table",
+    "meta": {
+      "internal": true
+    }
+  }
+]

@@ -22,21 +22,6 @@ const (
 	CmdSessionRecordStatus = "session.record.status"
 )
 
-func sessionRecorderSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdSessionRecordSave,
-			Description: "Save the buffered session recording as an o-sandbox/v1 JSONL file",
-			Params: []core.ParamSpec{
-				{Name: "dir", Type: core.ParamPath, Description: "output directory (defaults to recordings under dataDir)"},
-			},
-		},
-		spec(CmdSessionRecordToggle, "Toggle in-memory session recording on or off"),
-		spec(CmdSessionRecordClear, "Clear buffered session recording events"),
-		spec(CmdSessionRecordStatus, "Show session recorder status and buffer usage"),
-	}
-}
-
 func excludeWake(ev recorder.Event) bool {
 	return !(ev.Kind == recorder.KindCommand && ev.Command == CmdWake)
 }

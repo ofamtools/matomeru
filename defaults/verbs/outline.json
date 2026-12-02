@@ -1,0 +1,399 @@
+[
+  {
+    "id": "fold",
+    "description": "Fold or unfold the targeted or focused tree, group, or section",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "description": "Optional ViewNode ID to target (defaults to the focused node)"
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "default": "toggle",
+        "enum": [
+          "toggle",
+          "open",
+          "close",
+          "open_all",
+          "close_all"
+        ],
+        "description": "Fold action: toggle, open, close, open_all, or close_all"
+      }
+    ]
+  },
+  {
+    "id": "select.mark.toggle",
+    "description": "Toggle mark on focused item, or mark active visual range",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.mark.clear",
+    "description": "Clear all marks",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.visual.toggle",
+    "description": "Toggle visual range selection anchored at cursor",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.visual.line",
+    "description": "Toggle line-wise visual range selection anchored at cursor",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.visual.mark",
+    "description": "Mark all items in the active visual range and exit visual mode",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.visual.clear",
+    "description": "Exit visual range selection",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.all",
+    "description": "Mark all visible items",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "select.invert",
+    "description": "Invert marks across all visible items",
+    "tags": [
+      "select"
+    ]
+  },
+  {
+    "id": "outline.scope.into",
+    "description": "Re-scope (hoist) the outline view onto the focused task or subtask as root",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "Optional task or item ID to re-scope as outline root (defaults to focused item)"
+      }
+    ]
+  },
+  {
+    "id": "outline.hoist",
+    "description": "Hoist the focused task or subtask as the outline root (alias for outline.scope.into)",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "Optional task or item ID to re-scope as outline root (defaults to focused item)"
+      }
+    ]
+  },
+  {
+    "id": "outline.scope.up",
+    "description": "Step the outline scope root up one parent level"
+  },
+  {
+    "id": "outline.scope.root",
+    "description": "Jump the outline scope back to its default root (active Project or full outline)"
+  },
+  {
+    "id": "motion.jobs.move",
+    "description": "Move Jobs selection",
+    "params": [
+      {
+        "name": "delta",
+        "type": "int",
+        "default": 1
+      }
+    ],
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.open",
+    "description": "Open the outline of every task"
+  },
+  {
+    "id": "outline.jump",
+    "description": "Open the selected task"
+  },
+  {
+    "id": "outline.move.down",
+    "description": "Move the selected task down among its siblings",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.move.up",
+    "description": "Move the selected task up among its siblings",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.indent",
+    "description": "Indent the selected task under its preceding sibling",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.outdent",
+    "description": "Outdent the selected task to become a sibling of its parent",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.status.cycle",
+    "description": "Cycle the selected task's workStatus",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.rename",
+    "description": "Rename the selected task via form",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.edit.start",
+    "description": "Edit the selected outline task title in place with cursor at start",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.edit.end",
+    "description": "Edit the selected outline task title in place with cursor at end",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.add.below",
+    "description": "Insert a new outline task inline below at the same nesting level",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.add.above",
+    "description": "Insert a new outline task inline above at the same nesting level",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.edit.insert",
+    "description": "Insert text during inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.backspace",
+    "description": "Erase character during inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.indent",
+    "description": "Indent a new inline outline task under the item above",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.outdent",
+    "description": "Outdent a new inline outline task one level",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.commit",
+    "description": "Commit inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.cancel",
+    "description": "Cancel inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.newline",
+    "description": "Commit inline outline edit and start a new sibling below",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.edit.linebreak",
+    "description": "Insert a line break in inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.clean_slate",
+    "description": "Open a fresh blank outline canvas hiding prior clutter while allowing multiple top-level trees",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.clean_slate.exit",
+    "description": "Exit clean-slate outline filter and show the full tree",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "outline.triage",
+    "description": "Send the focused outline subtree to an agent pane for read-only triage into a ui.page proposal",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "Optional target agent pane (record, ID or title)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "task",
+        "lane"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "tree.fold.toggle",
+    "description": "Fold or unfold the focused tree subtree"
+  },
+  {
+    "id": "tree.fold.open",
+    "description": "Unfold the focused tree subtree"
+  },
+  {
+    "id": "tree.fold.close",
+    "description": "Fold the focused tree subtree"
+  },
+  {
+    "id": "tree.fold.open.all",
+    "description": "Unfold every node in the focused tree"
+  },
+  {
+    "id": "tree.fold.close.all",
+    "description": "Fold every parent node in the focused tree"
+  },
+  {
+    "id": "tree.fold.in",
+    "description": "Unfold or step into the focused tree node (spills right at leaf)"
+  },
+  {
+    "id": "tree.fold.out",
+    "description": "Fold or jump to parent in the focused tree (spills left at root)"
+  },
+  {
+    "id": "tree.hoist.in",
+    "description": "Zoom into the focused tree node subtree",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "Optional node ID to hoist (default: focused node)"
+      }
+    ]
+  },
+  {
+    "id": "tree.hoist.out",
+    "description": "Zoom out one level from the hoisted subtree"
+  },
+  {
+    "id": "tree.hoist.clear",
+    "description": "Clear all hoisting and return to the full tree"
+  },
+  {
+    "id": "outline.suggest.next",
+    "description": "Highlight the next auto-suggest match in inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.suggest.prev",
+    "description": "Highlight the previous auto-suggest match in inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.suggest.accept",
+    "description": "Accept the highlighted auto-suggest match in inline outline edit",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "outline.view.cycle",
+    "description": "Cycle the active tree or outline view mode (all, hide-final, only-final, agent-threads)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "string",
+        "default": "next",
+        "enum": [
+          "next",
+          "prev"
+        ],
+        "description": "Cycle direction"
+      }
+    ]
+  },
+  {
+    "id": "outline.view.set",
+    "description": "Set the active tree or outline view mode directly (active is accepted as an alias for hide-final)",
+    "params": [
+      {
+        "name": "view",
+        "type": "string",
+        "default": "all",
+        "enum": [
+          "all",
+          "hide-final",
+          "only-final",
+          "active",
+          "agent-threads"
+        ],
+        "description": "Tree or outline view mode"
+      }
+    ]
+  }
+]

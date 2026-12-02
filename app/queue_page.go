@@ -441,40 +441,6 @@ func (a *App) projectOpenQueueItems(projectID string) int {
 
 // --- specs, bindings, handlers ----------------------------------------------------
 
-func queueCommandSpecs() []core.CommandSpec {
-	internal := map[string]any{"internal": true}
-	return []core.CommandSpec{
-		spec(CmdQueueOpen, "Open Queues & Dispatch"),
-		{ID: CmdQueueTaskAdd, Description: "Add a task to a named agent queue, optionally starting it or applying a preset", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "task", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "task; default is the focused task"},
-			{Name: "queue", Type: core.ParamRef, RefKinds: []string{data.KindQueue}, Description: "queue (record or name); omitted opens the queue picker"},
-			{Name: "start", Type: core.ParamBool, Default: false, Description: "also dispatch the task to an agent"},
-			{Name: "preset", Type: core.ParamString, Description: "optional harness/model preset for dispatch"},
-		}},
-		spec(CmdQueueJumpAttention, "Jump to the focused or next queue item needing attention (pane or open question)"),
-		{ID: cmdQueueTabCycle, Description: "Switch the named queue", Params: []core.ParamSpec{
-			{Name: "delta", Type: core.ParamInt, Default: 1},
-		}, Meta: internal},
-		{ID: cmdQueueRowsMove, Description: "Move the Queue selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: internal},
-		spec(cmdQueueGroupCycle, "Cycle the Queue items grouping (none, status, project)"),
-		spec(cmdQueueCreate, "Create a named agent queue", "editing"),
-		{ID: cmdQueueItemAdd, Description: "Add a task to the active queue", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "start", Type: core.ParamBool, Default: false, Description: "also dispatch the task to an agent"},
-		}},
-		{ID: cmdQueueItemReorder, Description: "Move the selected queue item up or down in the active queue", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}},
-		spec(cmdQueueItemDone, "Mark the selected queue item done", "editing"),
-		{ID: cmdQueueDispatch, Description: "Dispatch the selected queue item (or the whole queue) to a new or existing agent", Params: []core.ParamSpec{
-			{Name: "all", Type: core.ParamBool, Default: false, Description: "dispatch every undispatched item of the active queue"},
-		}},
-		spec(cmdQueueWatch, "Configure how an agent pane watches the queues (on_done, schedule, manual)", "editing"),
-		spec(cmdQueueAgentEdit, "Edit the active queue's agent and prompt", "editing"),
-	}
-}
-
 func (a *App) registerQueue() {
 	a.handle(CmdQueueOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceQueue))

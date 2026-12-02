@@ -1,0 +1,239 @@
+[
+  {
+    "name": "work.tasksLayout",
+    "type": "string",
+    "default": "tree",
+    "enum": [
+      "tree",
+      "table"
+    ],
+    "description": "how tasks are displayed in 2 Work (tree or table)"
+  },
+  {
+    "name": "work.hierarchyLayout",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "tree",
+      "table"
+    ],
+    "description": "how hierarchical nouns are displayed in 2 Work (auto, tree, or table)"
+  },
+  {
+    "name": "outline.enterNewline",
+    "type": "bool",
+    "default": true,
+    "description": "pressing enter in inline outline edit commits the row and starts a new sibling below"
+  },
+  {
+    "name": "outline.markdown",
+    "type": "string",
+    "default": "rendered",
+    "enum": [
+      "rendered",
+      "raw-on-cursor",
+      "off"
+    ],
+    "description": "how outline rows show inline Markdown (rendered, raw-on-cursor, off); the row being edited is always raw"
+  },
+  {
+    "name": "outline.startCollapsed",
+    "type": "bool",
+    "default": true,
+    "description": "Start outlines and hierarchical trees collapsed to reduce visual noise"
+  },
+  {
+    "name": "tasks.showNoteIndicators",
+    "type": "bool",
+    "default": true,
+    "description": "show note-count, unread-agent-note, and attachment indicators on task tree rows"
+  },
+  {
+    "name": "tasks.inlineNoteThreads",
+    "type": "bool",
+    "default": true,
+    "description": "allow expanding note threads inline beneath task rows"
+  },
+  {
+    "name": "tasks.lockThreadEdits",
+    "type": "bool",
+    "default": false,
+    "description": "enforce append-only conversation lock on thread notes and tasks with active note threads"
+  },
+  {
+    "name": "outline.gutter",
+    "type": "bool",
+    "default": true,
+    "description": "show a 1-character left gutter column on task outlines for queue, dispatch, and agent status indicators"
+  },
+  {
+    "name": "outline.autoSuggest",
+    "type": "bool",
+    "default": true,
+    "description": "suggest existing outline items while typing new items (re-anchors clean-slate top-level items to existing projects)"
+  },
+  {
+    "name": "outline.cleanSlateProjectPicker",
+    "type": "bool",
+    "default": true,
+    "description": "start the Outline clean slate (b) from a nested project picker and root it at the picked project (off: instant blank canvas)"
+  },
+  {
+    "name": "queue.showAgentChip",
+    "type": "bool",
+    "default": true,
+    "description": "show the profile, prompt segment and approval mode on each queue"
+  },
+  {
+    "name": "work.defaultGrouping",
+    "type": "string",
+    "default": "domain_feature",
+    "enum": [
+      "domain_feature",
+      "project_tree",
+      "queue"
+    ],
+    "description": "how the unified Work outline groups items when it opens (domain_feature, project_tree, or queue)"
+  },
+  {
+    "name": "work.showExtrasInline",
+    "type": "bool",
+    "default": true,
+    "description": "show a work item's lanes, panes and notes inline beneath it in the Work outline"
+  },
+  {
+    "name": "work.queueInheritedBadge",
+    "type": "bool",
+    "default": true,
+    "description": "show the queue an item inherits from its parent as a badge beside the item"
+  },
+  {
+    "name": "work.unreviewedDoneDot",
+    "type": "bool",
+    "default": true,
+    "description": "mark finished work the owner has not reviewed yet with a ◦ badge"
+  },
+  {
+    "name": "work.hideFinalStatuses",
+    "type": "bool",
+    "default": false,
+    "description": "hide done and cancelled work items from the Work outline by default"
+  },
+  {
+    "name": "work.needsMeStrip",
+    "type": "bool",
+    "default": true,
+    "description": "show the what-needs-me strip on Work and Ideas"
+  },
+  {
+    "name": "work.taskIdeas",
+    "type": "bool",
+    "default": true,
+    "description": "include task ideas alongside concept ideas on Ideas"
+  },
+  {
+    "name": "work.ideasShowPromoted",
+    "type": "bool",
+    "default": false,
+    "description": "show retained task ideas that have already been promoted"
+  },
+  {
+    "name": "work.navLanes",
+    "type": "bool",
+    "default": true,
+    "description": "keep the Lanes entry and its lane rows (unread dots, progress, mark-read, previews) in the Project Portal nav beside the unified Work entry"
+  },
+  {
+    "name": "work.showExtraViews",
+    "type": "bool",
+    "default": true,
+    "description": "show the Lanes and Threads views in the Work tab strip and the alt+v cycle (off keeps them reachable by alt+4, alt+5 and work.view.set only)"
+  },
+  {
+    "name": "work.defaultCaptureReadiness",
+    "type": "string",
+    "default": "raw",
+    "enum": [
+      "raw",
+      "refined"
+    ],
+    "description": "default readiness stamped on newly captured tasks (raw or refined); legacy empty tasks continue reading as refined"
+  },
+  {
+    "name": "work.markGutter",
+    "type": "bool",
+    "default": true,
+    "description": "draw the Work gutter: fixed one-character columns (attention, refinement, pipeline, flags, subtasks) at the left of every outline row"
+  },
+  {
+    "name": "work.gutterColumns",
+    "type": "string",
+    "default": "attention,refinement,pipeline,flags,subtasks",
+    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks); a column left out is not drawn"
+  },
+  {
+    "name": "work.markBadge",
+    "type": "bool",
+    "default": true,
+    "description": "show the work mark as a readable word (raw, idea, proposal, queued, sent, running, needs you, ready) beside each outline row"
+  },
+  {
+    "name": "work.markGutterDedupe",
+    "type": "bool",
+    "default": true,
+    "description": "leave the pipeline gutter cell blank when the row's status icon is already the same glyph (a done row's ✓), so a row never shows the same symbol twice; the attention column is never blanked"
+  },
+  {
+    "name": "refiner.autoAccept",
+    "type": "bool",
+    "default": false,
+    "description": "accept the refiner's proposed items at once instead of waiting for the owner"
+  },
+  {
+    "name": "refiner.previewPrompt",
+    "type": "bool",
+    "default": true,
+    "description": "preview and edit the refiner prompt before sending it"
+  },
+  {
+    "name": "refiner.agentProfile",
+    "type": "string",
+    "default": "refiner-default",
+    "description": "agent profile (an id in agent_profiles.json) that refines raw items"
+  },
+  {
+    "name": "refiner.promptSegment",
+    "type": "string",
+    "default": "refiner",
+    "description": "prompt segment id the refiner uses (empty uses the profile's own prompt)"
+  },
+  {
+    "name": "refiner.foldOriginals",
+    "type": "bool",
+    "default": true,
+    "description": "archive raw originals once their rewrite, split or join is accepted (refiner approve, or task.rewrite/split/join)"
+  },
+  {
+    "name": "lineage.placeAtSource",
+    "type": "bool",
+    "default": true,
+    "description": "put rewritten, split, joined and refined tasks directly before their source in the outline (off puts them at the end)"
+  },
+  {
+    "name": "lineage.joinPlacement",
+    "type": "string",
+    "default": "first",
+    "enum": [
+      "first",
+      "shared"
+    ],
+    "description": "where a joined task goes: first (the place of the source that comes first in the outline) or shared (parent and project only when every source shares them)"
+  },
+  {
+    "name": "lineage.relateAuthorPane",
+    "type": "bool",
+    "default": true,
+    "description": "relate the pane that rewrote, split, joined or refined a task to the new task"
+  }
+]

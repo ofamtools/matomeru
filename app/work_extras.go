@@ -20,10 +20,6 @@ const CmdWorkExtraOpen = "work.extra.open"
 // negation so they never fire on a virtual Extras row.
 const whenWorkExtra = "facts.isTree && facts.workExtra"
 
-func workExtrasCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{spec(CmdWorkExtraOpen, "Open the focused Extras row: a lane's claimed pane, or the source a work item was refined from")}
-}
-
 func (a *App) registerWorkExtras() { a.handle(CmdWorkExtraOpen, a.workExtraOpen) }
 
 type workExtrasSnapshot struct {

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "session.record",
+    "type": "bool",
+    "default": true,
+    "description": "record session events into a bounded in-memory ring buffer"
+  },
+  {
+    "name": "session.promptSaveOnExit",
+    "type": "bool",
+    "default": false,
+    "description": "prompt to save the session recording before quitting"
+  },
+  {
+    "name": "session.uxNotes",
+    "type": "bool",
+    "default": true,
+    "description": "enable zero-interruption in-context UX note capture (alt+n) and session note replay"
+  },
+  {
+    "name": "runs.compactTestOutput",
+    "type": "bool",
+    "default": true,
+    "description": "summarize Go test events in Run output with one symbol per result"
+  },
+  {
+    "name": "sessions.showChecklist",
+    "type": "bool",
+    "default": true,
+    "description": "show each session's live AI checklist (Progress bar and Active step columns) on the AI Sessions Control Desk"
+  }
+]

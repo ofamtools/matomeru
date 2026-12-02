@@ -209,16 +209,6 @@ func (a *App) openKindIndex(s core.State, kind, scheme string) core.State {
 	return a.openNounIndex(a.dropModals(s), scheme+":"+kind, routeFocus{}, routes.Route{})
 }
 
-// nounsPickParams are the arguments nouns.pick (and route.open with
-// pick=kinds) take to open a noun's page without the picker.
-func nounsPickParams() []core.ParamSpec {
-	return []core.ParamSpec{
-		{Name: "kind", Type: core.ParamString, Description: "noun kind, or its singular or plural title (empty opens the picker)"},
-		{Name: "view", Type: core.ParamString, Enum: []string{WorkTasksLayoutTable, WorkTasksLayoutTree, routes.ArchivedName},
-			Description: "table or tree: the layout of a noun with a hierarchy; archived: its archived page"},
-	}
-}
-
 // openNamedKindIndex opens <scheme>:<kind> for what the user typed (a kind,
 // or its singular or plural title), in the given layout when the noun has a
 // hierarchy. It is nouns.pick (route.open pick=kinds) with a "kind".

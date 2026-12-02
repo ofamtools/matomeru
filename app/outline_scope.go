@@ -18,28 +18,6 @@ const (
 	CmdOutlineScopeRoot = "outline.scope.root"
 )
 
-func outlineScopeCommandSpecs() []core.CommandSpec {
-	idParam := []core.ParamSpec{{
-		Name:        "id",
-		Type:        core.ParamString,
-		Description: "Optional task or item ID to re-scope as outline root (defaults to focused item)",
-	}}
-	return []core.CommandSpec{
-		{
-			ID:          CmdOutlineScopeInto,
-			Description: "Re-scope (hoist) the outline view onto the focused task or subtask as root",
-			Params:      idParam,
-		},
-		{
-			ID:          CmdOutlineHoist,
-			Description: "Hoist the focused task or subtask as the outline root (alias for outline.scope.into)",
-			Params:      idParam,
-		},
-		spec(CmdOutlineScopeUp, "Step the outline scope root up one parent level"),
-		spec(CmdOutlineScopeRoot, "Jump the outline scope back to its default root (active Project or full outline)"),
-	}
-}
-
 func (a *App) registerOutlineScopeHandlers() {
 	a.handle(CmdOutlineScopeInto, a.outlineScopeInto)
 	a.handle(CmdOutlineHoist, a.outlineScopeInto)

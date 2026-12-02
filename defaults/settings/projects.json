@@ -1,0 +1,140 @@
+[
+  {
+    "name": "project.workspaceInPanes",
+    "type": "bool",
+    "default": true,
+    "description": "show the full Project Page workspace with left nav on project headers and P"
+  },
+  {
+    "name": "project.outlineAsPage",
+    "type": "bool",
+    "default": true,
+    "description": "render the Project Page Tasks section as an embedded outline todo page"
+  },
+  {
+    "name": "project.navSections",
+    "type": "string",
+    "default": "",
+    "description": "comma-separated override list of Project Page left-nav sections (blank shows all 15)"
+  },
+  {
+    "name": "context.autoInjectProjectContext",
+    "type": "bool",
+    "default": true,
+    "description": "automatically include curated official project context in prompts and agent task dispatch"
+  },
+  {
+    "name": "projects.topNavTab.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "show permanent 5 Projects tab in the top navigation bar"
+  },
+  {
+    "name": "projects.dynamicTabs.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "open selected projects as dedicated 6+ tabs in the top navigation bar"
+  },
+  {
+    "name": "projects.childPaneView.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "open project panes inline inside a Project Tab's content area"
+  },
+  {
+    "name": "projects.navTree",
+    "type": "bool",
+    "default": true,
+    "description": "allow expanding Project left-nav sections into interactive inline trees with live right-pane preview"
+  },
+  {
+    "name": "projects.navSurfaceUnread",
+    "type": "bool",
+    "default": true,
+    "description": "surface unread/new items visibly underneath collapsed Project left-nav sections and parents"
+  },
+  {
+    "name": "project.homeDashboard",
+    "type": "bool",
+    "default": true,
+    "description": "show interactive Project Page Home dashboard with decisions, new items, panes, recent prompts, and recent questions"
+  },
+  {
+    "name": "projects.navSurfaceContextUnread",
+    "type": "bool",
+    "default": false,
+    "description": "surface unread context items underneath the collapsed Context section in the Project left nav"
+  },
+  {
+    "name": "projects.navUnreadDotOnly",
+    "type": "bool",
+    "default": true,
+    "description": "color only the unread dot (●) on unread Project left-nav rows instead of tinting the whole row"
+  },
+  {
+    "name": "projects.navLaneProgressBar",
+    "type": "bool",
+    "default": true,
+    "description": "show a compact 4-character colored progress bar on lane rows in the Project left nav"
+  },
+  {
+    "name": "projects.navSectionMaxItems",
+    "type": "int",
+    "default": 7,
+    "description": "rows a Project left-nav section shows before it scrolls inside itself (0: unlimited)"
+  },
+  {
+    "name": "project.contextReview",
+    "type": "bool",
+    "default": true,
+    "description": "show new Context items in a review block above the full Project Context table"
+  },
+  {
+    "name": "project.portalOnP",
+    "type": "bool",
+    "default": true,
+    "description": "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"
+  },
+  {
+    "name": "projects.homeQueueProgress",
+    "type": "bool",
+    "default": true,
+    "description": "show live segmented queue progress bars (queue, lanes, child lanes, AI checklist) on the Project Portal Homepage"
+  },
+  {
+    "name": "projects.homeStarredGrid",
+    "type": "bool",
+    "default": true,
+    "description": "Project Portal Home shows starred items grouped by type in a 3-column grid on top and one height-capped scrolling list card per type below (off: the previous Home dashboard)"
+  },
+  {
+    "name": "projects.homeCardMaxHeight",
+    "type": "int",
+    "default": 8,
+    "description": "list rows shown in each Project Portal Home type card before it scrolls inside (0 = uncapped)"
+  },
+  {
+    "name": "projects.navPreselectTask",
+    "type": "bool",
+    "default": true,
+    "description": "moving over a task in the Project left nav keeps the full Tasks outline open with that task selected (off previews its Show page)"
+  },
+  {
+    "name": "projects.navShowNewItems",
+    "type": "bool",
+    "default": true,
+    "description": "the Project left nav auto-expands and lists new (unread) items; off keeps only the unread count badges"
+  },
+  {
+    "name": "context.extractCodeBlocks",
+    "type": "bool",
+    "default": true,
+    "description": "extract fenced code blocks and inline code spans as code context items"
+  },
+  {
+    "name": "repo.autoHarvestPanes",
+    "type": "bool",
+    "default": true,
+    "description": "automatically register git repositories discovered from pane working directories"
+  }
+]

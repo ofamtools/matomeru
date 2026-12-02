@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/defaults"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -641,20 +642,12 @@ func (a *App) createPickedRecord(kind, title string) (data.Record, error) {
 func (a *App) paletteEntries() []palette.Entry {
 	reg := core.DefaultRegistry()
 	reg.Register(a.bind.specs...)
-	schemas := a.Store.Registry().List()
-	nounKinds := make([]string, 0, len(schemas))
-	for _, sc := range schemas {
-		nounKinds = append(nounKinds, sc.Kind)
-	}
+	choices := a.commandChoiceProviders()
+	sources := mustCommandCatalog().sources
+	inspectSpec, _ := reg.Lookup(CmdInspectOpen)
+	inspectSpec.Params = slices.Clone(inspectSpec.Params)
 	var entries []palette.Entry
-	inspectSpec := core.CommandSpec{ID: CmdInspectOpen, Description: "Inspect a registry the app runs on"}
 	for _, sp := range reg.List() {
-		if sp.ID == CmdInspectOpen {
-			inspectSpec = sp
-			if len(sp.Params) > 0 {
-				inspectSpec.Params = slices.Clone(sp.Params)
-			}
-		}
 		if internal(sp) {
 			continue
 		}
@@ -665,18 +658,7 @@ func (a *App) paletteEntries() []palette.Entry {
 		if len(sp.Params) > 0 {
 			specCopy.Params = slices.Clone(sp.Params)
 		}
-		if specCopy.ID == views.CmdNew {
-			if len(specCopy.Params) == 0 {
-				specCopy.Params = []core.ParamSpec{{Name: "kind", Type: core.ParamString, Default: data.KindTask}}
-			}
-			specCopy.Params[0].Enum = nounKinds
-			if specCopy.Params[0].Description == "" {
-				specCopy.Params[0].Description = "Noun kind to create"
-			}
-			if specCopy.Params[0].Default == nil {
-				specCopy.Params[0].Default = data.KindTask
-			}
-		}
+		defaults.ApplyEnumSources(specCopy.Params, sources[sp.ID], choices)
 		item := picker.Item{ID: sp.ID, Title: sp.ID, Subtitle: sp.Description}
 		var defaults map[string]any
 		for _, b := range a.bind.bindings {
@@ -712,6 +694,8 @@ func (a *App) paletteEntries() []palette.Entry {
 }
 
 func (a *App) paletteSpaceEntries() []palette.Entry {
+	pageSpec, _ := core.DefaultRegistry().Lookup(core.CmdPageOpen)
+	pageSpec.Params = nil
 	tabs := a.topTabs()
 	entries := make([]palette.Entry, 0, len(tabs)+len(spaces))
 	listed := make(map[string]bool, len(tabs))
@@ -722,8 +706,9 @@ func (a *App) paletteSpaceEntries() []palette.Entry {
 		if tb.dynamic {
 			title, desc = "tab."+tb.title, "Switch to project tab "+tb.title
 		}
+		pageSpec.Description = desc
 		entries = append(entries, palette.Entry{
-			Spec: core.CommandSpec{ID: core.CmdPageOpen, Description: desc},
+			Spec: pageSpec,
 			Item: picker.Item{ID: "space." + tb.id, Title: title, Subtitle: desc,
 				Data: defaults, Badges: []ui.Badge{{Text: fmt.Sprint(i + 1)}}},
 			Defaults: defaults,
@@ -735,8 +720,9 @@ func (a *App) paletteSpaceEntries() []palette.Entry {
 		}
 		defaults := map[string]any{"id": sp.id}
 		desc := "Go to the legacy " + sp.title + " space"
+		pageSpec.Description = desc
 		entries = append(entries, palette.Entry{
-			Spec: core.CommandSpec{ID: core.CmdPageOpen, Description: desc},
+			Spec: pageSpec,
 			Item: picker.Item{ID: "space." + sp.id, Title: "space." + sp.id, Subtitle: desc,
 				Data: defaults, Badges: []ui.Badge{{Text: "legacy", Tone: "muted"}}},
 			Defaults: defaults,

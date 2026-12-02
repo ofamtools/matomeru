@@ -154,41 +154,6 @@ func (a *App) featuresPageActive() bool {
 
 // --- Command Specs, Bindings & Handlers -----------------------------------------
 
-func featuresPageSpecs() []core.CommandSpec {
-	sh := func(id, desc string, tags ...string) core.CommandSpec {
-		return core.CommandSpec{ID: id, Description: desc, Tags: tags, Meta: map[string]any{"selfHosted": true}}
-	}
-	return append([]core.CommandSpec{
-		{
-			ID:          CmdFeaturesNavSelect,
-			Description: "Activate the focused Features navigation item or toggle a group header",
-			Params:      []core.ParamSpec{{Name: "key", Type: core.ParamString, Description: "optional nav item key"}},
-			Meta:        map[string]any{"selfHosted": true},
-		},
-		{
-			ID:          CmdFeaturesNavGroupToggle,
-			Description: "Collapse or expand the focused Features navigation group",
-			Params:      []core.ParamSpec{{Name: "group", Type: core.ParamString, Description: "optional nav group key"}},
-			Meta:        map[string]any{"selfHosted": true},
-		},
-		sh(CmdFeaturesQuickCapture, "Quick-capture a raw feature thought into the Features Wishlist outline", "editing"),
-		sh(CmdFeaturesCaptureFocus, "Focus the Quick Capture (Features Wishlist) outline pane"),
-		sh(CmdFeaturesCaptureToggle, "Toggle the Quick Capture pane between docked and expanded layout"),
-		sh(CmdFeaturesItemOpen, "Open the focused linked record in 2 Work"),
-		{
-			ID:          CmdFeaturesViewInCode,
-			Description: "Open the focused Features domain occurrence in the read-only Vim code viewer",
-			Params: []core.ParamSpec{
-				{Name: "file", Type: core.ParamString, Description: "optional file path override"},
-				{Name: "startLine", Type: core.ParamInt, Description: "optional 1-based start line"},
-				{Name: "endLine", Type: core.ParamInt, Description: "optional 1-based end line"},
-				{Name: "title", Type: core.ParamString, Description: "optional display title"},
-			},
-			Meta: map[string]any{"selfHosted": true},
-		},
-	}, append(featuresNoteSpecs(), featuresOutlineSpecs()...)...)
-}
-
 func (a *App) registerFeaturesPageHandlers() {
 	a.handle(CmdFeaturesNavSelect, a.featuresNavSelect)
 	a.handle(CmdFeaturesNavGroupToggle, a.featuresNavGroupToggle)

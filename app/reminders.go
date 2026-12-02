@@ -78,41 +78,6 @@ func (a *App) initReminders() {
 	a.syncReminderNotifications(a.now())
 }
 
-func remindersCommandSpecs() []core.CommandSpec {
-	out := []core.CommandSpec{
-		spec(CmdRemindersOpen, "Open the Reminders page (daily check-offs, scheduled notifications, history)"),
-		{
-			ID:          cmdRemindersMove,
-			Description: "Move selection on the Reminders page",
-			Params:      []core.ParamSpec{{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down", "top", "bottom"}}},
-			Meta:        map[string]any{"internal": true},
-		},
-		spec(CmdRemindersToggle, "Toggle today's daily check-off or acknowledge the selected pending alert", "editing"),
-		spec(CmdRemindersAck, "Acknowledge the selected pending persistent notification", "editing"),
-		spec(CmdRemindersAckAll, "Acknowledge all pending persistent notifications", "editing"),
-		{
-			ID:          CmdRemindersNew,
-			Description: "Create a new daily check-off or scheduled notification reminder",
-			Tags:        []string{"editing"},
-			Params: []core.ParamSpec{
-				{Name: "kind", Type: core.ParamString, Enum: []string{data.ScheduleKindDaily, data.ScheduleKindRemind}, Description: "optional scheduleKind default (daily or remind)"},
-			},
-		},
-		spec(CmdRemindersEdit, "Edit the selected reminder", "editing"),
-		spec(CmdRemindersPauseToggle, "Pause or resume the selected reminder", "editing"),
-		spec(CmdRemindersTestFire, "Test-fire the selected reminder notification (OS + Matomeru top-right)", "editing"),
-		{
-			ID:          CmdRemindersViewCycle,
-			Description: "Cycle the Reminders sub-view (all, daily, scheduled, pending, history)",
-			Params: []core.ParamSpec{
-				{Name: "dir", Type: core.ParamInt, Default: 1, Description: "direction: 1 (next) or -1 (prev)"},
-			},
-		},
-		spec(CmdRemindersArchive, "Archive or restore the selected reminder", "editing"),
-	}
-	return append(out, reminderAlertCommandSpecs()...)
-}
-
 func (a *App) registerReminders() {
 	a.handle(CmdRemindersOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceReminders))

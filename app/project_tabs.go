@@ -277,29 +277,6 @@ func intArg(v any) int {
 	return 0
 }
 
-// projectTabsSpecs returns CommandSpecs owned by 5 Projects and dynamic Project Tabs.
-func projectTabsSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdProjectTabOpen,
-			Description: "Open or focus the selected project as a dynamic top-bar Project Tab",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
-		},
-		{
-			ID:          CmdProjectTabClose,
-			Description: "Close the active dynamic Project Tab and return to 5 Projects",
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
-		},
-		spec(CmdProjectChildPaneClose, "Close the inline child pane view and return to the Project Tab's Panes list"),
-		{
-			ID:          CmdProjectAddNote,
-			Description: "Compose and attach a quick note directly onto the active project",
-			Tags:        []string{"editing"},
-			Params:      []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task"}},
-		},
-	}
-}
-
 func (a *App) registerProjectTabsHandlers() {
 	a.handle(CmdProjectTabOpen, a.projectTabOpen)
 	a.handle(CmdProjectTabClose, a.projectTabClose)

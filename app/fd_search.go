@@ -49,23 +49,6 @@ type fdResult struct {
 	IsDir    bool
 }
 
-func fdSearchSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdFDSearch,
-			Description: "Search files using fd/fdfind with configurable flags and filters",
-			Params: []core.ParamSpec{
-				{Name: "dir", Type: core.ParamPath, Description: "initial search directory"},
-			},
-		},
-		spec(CmdFDSearchAgain, "Re-open the fd file search form pre-filled with the previous search"),
-		{ID: CmdFDResultYank, Description: "Yank the focused search result's full path", Meta: map[string]any{"internal": true}},
-		{ID: CmdFDResultOpenWith, Description: "Pick a handler to open the focused search result", Meta: map[string]any{"internal": true}},
-		{ID: CmdFDResultAttach, Description: "Attach the focused search result to the focused record", Tags: []string{"editing"}, Meta: map[string]any{"internal": true}},
-		{ID: CmdFDResultRefine, Description: "Refine the file search with previous form values", Meta: map[string]any{"internal": true}},
-	}
-}
-
 // ResolveFDBinary locates the fd/fdfind executable using configured override
 // (tools.fdBinary) or PATH lookup (fd, then fdfind).
 func ResolveFDBinary(configured string, lookPath func(string) (string, error)) (string, error) {

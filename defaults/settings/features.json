@@ -1,0 +1,43 @@
+[
+  {
+    "name": "selfHosted.featuresPage.enabled",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "on",
+      "off"
+    ],
+    "description": "enable the self-hosted Features page (auto detects local matomeru checkout, on forces visible, off hides)"
+  },
+  {
+    "name": "selfHosted.featuresPage.repoPath",
+    "type": "string",
+    "default": "",
+    "description": "override path to local matomeru checkout for Features page auto-detection"
+  },
+  {
+    "name": "features.itemization",
+    "type": "bool",
+    "default": true,
+    "description": "show itemized schema props and page views and enable suggestions for them in Features"
+  },
+  {
+    "name": "features.captureDocked",
+    "type": "bool",
+    "default": false,
+    "description": "restore the legacy docked bottom Quick Capture outline on the Features page instead of the inline Raw Captured Thoughts note box"
+  },
+  {
+    "name": "features.outline",
+    "type": "bool",
+    "default": true,
+    "description": "render the Features page content as a unified interactive clean-slate outline across Features, Concepts, Views, Props, and Raw Ideas"
+  },
+  {
+    "name": "features.domainNav",
+    "type": "bool",
+    "default": true,
+    "description": "show the Domain navigation group (Everything, Indicators, Components, etc.) and related Domain sections in Features"
+  }
+]

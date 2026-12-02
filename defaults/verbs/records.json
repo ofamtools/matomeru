@@ -1,0 +1,742 @@
+[
+  {
+    "id": "record.tag.pick",
+    "description": "Pick tags for the focused record or the selection: add, remove, or create by typing",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.tag",
+    "description": "Add a tag to the focused record or the selection",
+    "params": [
+      {
+        "name": "tag",
+        "type": "string",
+        "required": true,
+        "description": "Tag to add (several separated by commas)"
+      },
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to act on (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.untag",
+    "description": "Remove a tag from the focused record or the selection",
+    "params": [
+      {
+        "name": "tag",
+        "type": "string",
+        "required": true,
+        "description": "Tag to remove (several separated by commas)"
+      },
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to act on (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.tag.toggle",
+    "description": "Toggle a tag on the focused record or the selection: removed when every target carries it, added otherwise",
+    "params": [
+      {
+        "name": "tag",
+        "type": "string",
+        "required": true,
+        "description": "Tag to toggle (several separated by commas)"
+      },
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to act on (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "tag.browse",
+    "description": "Browse every tag with its usage count and open the records it tags"
+  },
+  {
+    "id": "task.rewrite",
+    "description": "Create a rewrite of a task while preserving its source",
+    "params": [
+      {
+        "name": "sourceID",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "source task",
+        "addLabel": "source task"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "title of the new task"
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "description": "Markdown body of the new task"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.split",
+    "description": "Create smaller tasks linked to their source task",
+    "params": [
+      {
+        "name": "sourceID",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "source task",
+        "addLabel": "source task"
+      },
+      {
+        "name": "parts",
+        "type": "list",
+        "description": "part title, with optional Markdown body pasted on following lines",
+        "repeatable": true,
+        "addLabel": "part"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.join",
+    "description": "Combine tasks into a new task linked to all sources",
+    "params": [
+      {
+        "name": "sourceIDs",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "source task",
+        "repeatable": true,
+        "addLabel": "source task"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "title of the new task"
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "description": "Markdown body of the new task"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "record.open",
+    "description": "Open the focused record's Show page",
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.edit",
+    "description": "Edit the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.new",
+    "description": "Create a record",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "default": "task",
+        "description": "Noun kind to create"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "Optional form title override"
+      },
+      {
+        "name": "defaults",
+        "type": "object",
+        "description": "Optional map of default field values applied to the form or instant creation"
+      },
+      {
+        "name": "fields",
+        "type": "object",
+        "description": "Optional list of field names to include in the form"
+      },
+      {
+        "name": "hideFields",
+        "type": "object",
+        "description": "Optional list of field names to omit from the form while keeping their defaults on submit"
+      },
+      {
+        "name": "choices",
+        "type": "object",
+        "description": "Optional map of field name to allowed choice values"
+      },
+      {
+        "name": "excludeChoices",
+        "type": "object",
+        "description": "Optional map of field name to excluded choice values"
+      },
+      {
+        "name": "submit",
+        "type": "bool",
+        "default": false,
+        "description": "Skip the form modal and create the record immediately from defaults and inferred context"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "enumSources": {
+      "kind": "nounKinds"
+    }
+  },
+  {
+    "id": "record.star",
+    "description": "Star the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.starStatus != \"starred\""
+    }
+  },
+  {
+    "id": "record.unstar",
+    "description": "Unstar the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.starStatus == \"starred\""
+    }
+  },
+  {
+    "id": "record.status.cycle",
+    "description": "Cycle the focused record's primary status field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.hasStatus"
+    }
+  },
+  {
+    "id": "record.archive",
+    "description": "Archive the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.archiveStatus != \"archived\""
+    }
+  },
+  {
+    "id": "record.restore",
+    "description": "Restore the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.archiveStatus == \"archived\""
+    }
+  },
+  {
+    "id": "record.snooze",
+    "description": "Snooze the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "!facts.snoozed"
+    }
+  },
+  {
+    "id": "record.unsnooze",
+    "description": "Unsnooze the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.snoozed"
+    }
+  },
+  {
+    "id": "question.answer",
+    "description": "Answer the focused question",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "question"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "run.rerun",
+    "description": "Run the focused run again",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "run"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "run.cancel",
+    "description": "Cancel the focused run",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "run"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "run.new",
+    "description": "Run a shell command as a run",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "extension.refresh",
+    "description": "Look for extensions and check their health",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "extension.run",
+    "description": "Run a command of the focused extension",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "extension"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "extension.install",
+    "description": "Download and install (or update) the focused OFAM extension via go install",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "extension"
+      ],
+      "record": true,
+      "when": "facts.extInstallable"
+    }
+  },
+  {
+    "id": "extension.install.all",
+    "description": "Install all missing core OFAM extensions via go install",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "recents.pick",
+    "description": "Pick from recently updated records across all nouns"
+  },
+  {
+    "id": "record.actions",
+    "description": "Pick an action for the focused record"
+  },
+  {
+    "id": "path.open",
+    "description": "Attach a directory or file to the focused record",
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "archived.toggle",
+    "description": "Show or hide archived records"
+  },
+  {
+    "id": "record.new.here",
+    "description": "Create a record for the current space or section",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "record.assign",
+    "description": "Move the focused record to a task (a task: under another task, or to the root)",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "schedule.pause",
+    "description": "Pause the focused schedule so the daemon stops firing it",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "schedule"
+      ],
+      "record": true,
+      "when": "!facts.paused"
+    }
+  },
+  {
+    "id": "schedule.resume",
+    "description": "Resume the focused schedule so the daemon fires it again",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "schedule"
+      ],
+      "record": true,
+      "when": "facts.paused"
+    }
+  },
+  {
+    "id": "triage.rule.from-signal",
+    "description": "Make a triage rule from the focused signal and apply it to the signals still unreviewed",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "signal"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "context.pick",
+    "description": "Search and act on high-signal context items collected across panes"
+  },
+  {
+    "id": "context.yank",
+    "description": "Yank the focused context item",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "context.attach",
+    "description": "Attach the focused context item via context relation",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "show.fold.toggle",
+    "description": "Expand or collapse empty relation sections on a Show page"
+  },
+  {
+    "id": "show.yank",
+    "description": "Copy the focused Show page value or token to the clipboard"
+  },
+  {
+    "id": "show.yank.body",
+    "description": "Copy the full Markdown body of the current Show page"
+  },
+  {
+    "id": "show.region.next",
+    "description": "Jump focus to the next Show page region"
+  },
+  {
+    "id": "show.region.prev",
+    "description": "Jump focus to the previous Show page region"
+  },
+  {
+    "id": "question.next",
+    "description": "Move to the next question on the Questions page"
+  },
+  {
+    "id": "question.prev",
+    "description": "Move to the previous question on the Questions page"
+  },
+  {
+    "id": "question.submit_all",
+    "description": "Submit all staged answers for the active question batch",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "question.batch.next",
+    "description": "Stage current answer and move to the next question in the batch",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "question.batch.prev",
+    "description": "Stage current answer and move to the previous question in the batch",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "command.run",
+    "description": "Run the suggested command in 3 Runs and record status and lastRun",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "command"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "command.edit_run",
+    "description": "Edit the suggested command, arguments, or working directory before running it",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "command"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "extension.setup",
+    "description": "Run setup for the focused extension if it advertises a setup command",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "extension"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.add.sibling",
+    "description": "Add a sibling task beside the focused task",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "task.add.child",
+    "description": "Add a child subtask under the focused task",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "task.fold.toggle",
+    "description": "Fold or unfold the focused task subtree"
+  },
+  {
+    "id": "task.priority.cycle",
+    "description": "Cycle task priority through P0, P1, P2, P3, and unset",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.agent.toggle",
+    "description": "Toggle whether the focused task is queued for agent pickup",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.agent.status",
+    "description": "Set or cycle the focused task's agent workflow status (none, queued, working, needs_you, done)",
+    "params": [
+      {
+        "name": "status",
+        "type": "string",
+        "enum": [
+          "none",
+          "queued",
+          "working",
+          "needs_you",
+          "done"
+        ],
+        "description": "Target agentStatus (empty cycles to the next state)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.thread.toggle",
+    "description": "Expand or collapse the focused task's inline note thread",
+    "meta": {
+      "kinds": [
+        "task",
+        "note"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.note.reply",
+    "description": "Compose and append a rich note reply to the focused task's thread",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task",
+        "note"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "task.queue.dispatch",
+    "description": "Dispatch queued agent tasks for the focused project/subtree (or all queued tasks) to an agent pane",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "Optional target agent pane (record, ID or title)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "context.official.toggle",
+    "description": "Promote or demote the focused context item as Official Project Context",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "context.official.add",
+    "description": "Add an Official Project Context link, Google Doc/Sheet, PR, or file",
+    "tags": [
+      "editing"
+    ]
+  }
+]
