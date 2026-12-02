@@ -319,7 +319,7 @@ func (a *App) submitForm(rf *recordFormModal, values map[string]any) bool {
 		return true
 	}
 
-	cur, err := a.Store.Get(*rf.ref)
+	cur, err := a.Store.GetCurrent(*rf.ref)
 	if err != nil {
 		a.fail("save "+rf.kind, err)
 		return false

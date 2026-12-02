@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"strings"
 	"time"
+
+	"ofam.dev/matomeru/internal/configfile"
 )
 
 // The writers below change the user's harnesses.json (a FileConfig) one
@@ -146,41 +146,33 @@ func Duplicate(cfg *FileConfig, id, newID string) (string, error) {
 
 // BackupPath is the dated copy SaveWithBackup keeps of path.
 func BackupPath(path string, now time.Time) string {
-	return path + ".bak-" + now.Format("2006-01-02")
+	return configfile.BackupPath(path, now)
 }
 
 // SaveWithBackup copies the current file at path to BackupPath (once a
-// day: the first copy of the day is kept) and then writes cfg to path. It
-// returns the backup's path, or "" when there was no file to copy.
+// day: the first copy of the day is kept) and then writes cfg to path
+// (configfile.Save). It returns the backup's path, or "" when there was no
+// file to copy.
 func SaveWithBackup(path string, cfg FileConfig, now time.Time) (string, error) {
 	if strings.TrimSpace(path) == "" {
 		path = DefaultConfigPath()
 	}
-	backup := ""
-	if src, err := os.Open(path); err == nil {
-		backup = BackupPath(path, now)
-		err = copyIfAbsent(src, backup)
-		_ = src.Close()
-		if err != nil {
-			return "", err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return "", err
-	}
-	return backup, SaveFile(path, cfg)
+	return configfile.Save(path, cfg, 0o644, now)
 }
 
-func copyIfAbsent(src io.Reader, dst string) error {
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, os.ErrExist) {
-		return nil
+// UserEntry returns id's entry in the user's file, if it has one.
+func UserEntry(cfg FileConfig, id string) (HarnessConfig, bool) {
+	h, ok := normalizedUserConfig(cfg)[normalizeID(id)]
+	return h, ok
+}
+
+// RemoveUserEntry drops id's entry from the user's file, so only the
+// built-in (if any) defines it again.
+func RemoveUserEntry(cfg *FileConfig, id string) {
+	id = normalizeID(id)
+	for k, old := range cfg.Harnesses {
+		if normalizeID(k) == id || normalizeID(old.Name) == id {
+			delete(cfg.Harnesses, k)
+		}
 	}
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, src); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
 }

@@ -7,7 +7,7 @@
 // process, touches the store or draws UI, so pane spawn, queues, the refiner
 // and subagent role pickers all share one vocabulary.
 //
-// config imports only the standard library.
+// Files are read as JSONC (oconfig.StripJSONC), like the other config files.
 package config
 
 import (
@@ -21,6 +21,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	oconfig "ofam.dev/ochazuke/config"
 )
 
 // File names inside the config directory.
@@ -313,6 +315,11 @@ func ConfigDir(getenv func(string) string) string {
 	return filepath.Join(home, ".config", "matomeru")
 }
 
+// ReadJSONC reads the JSON (or JSONC: comments and trailing commas allowed,
+// as in every config file) at path into v. A missing or empty file leaves v
+// as it is.
+func ReadJSONC(path string, v any) error { return readJSON(path, v) }
+
 func readJSON(path string, v any) error {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -324,7 +331,7 @@ func readJSON(path string, v any) error {
 	if len(strings.TrimSpace(string(raw))) == 0 {
 		return nil
 	}
-	if err := json.Unmarshal(raw, v); err != nil {
+	if err := json.Unmarshal(oconfig.StripJSONC(raw), v); err != nil {
 		return fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
 	return nil

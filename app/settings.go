@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	settingsdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/matomeru/handlers"
+	"ofam.dev/matomeru/internal/configfile"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -469,7 +471,8 @@ func (a *App) applySettings() {
 	a.viewMemo.gen++
 }
 
-// writeConfig writes one of the user's configuration files. Without a
+// writeConfig writes one of the user's configuration files atomically, after
+// a dated backup of the old one (configfile.Save). Without a
 // configuration directory (the smoke run, the tutorial) nothing is written
 // and it reports false.
 func (a *App) writeConfig(name string, v any) (bool, error) {
@@ -477,14 +480,8 @@ func (a *App) writeConfig(name string, v any) (bool, error) {
 	if dir == "" {
 		return false, nil
 	}
-	b, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return false, err
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return false, err
-	}
-	return true, os.WriteFile(filepath.Join(dir, name), append(b, '\n'), 0o600)
+	_, err := configfile.Save(filepath.Join(dir, name), v, 0o600, time.Now())
+	return true, err
 }
 
 // settingValues are the current values of the declared settings, with the

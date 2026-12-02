@@ -164,7 +164,7 @@ var policies = map[string]policy{
 	},
 	// Local self-hosted daemon: Unix-socket PTY persistence, HTTP MCP, interactive Markdown web server, harness launch, and schedule ticker.
 	mod + "/daemon": {
-		allow:      []string{mod + "/internal/config", mod + "/contextitems", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/panesearch", mod + "/ptyhost", mod + "/harness", ochazuke + "/core"},
+		allow:      []string{mod + "/internal/config", mod + "/internal/configsources", mod + "/contextitems", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/panesearch", mod + "/ptyhost", mod + "/harness", ochazuke + "/core"},
 		forbidDeps: noTea,
 	},
 	// Interactive deterministic Markdown HTML server: pure stdlib + embedded assets.
@@ -180,9 +180,20 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/agenthook"},
 		forbidDeps: append([]string{mod + "/data", sqlite, ochazuke}, noUI...),
 	},
-	// Harness registry and harnesses.json config: pure stdlib.
+	// Harness registry and harnesses.json config: stdlib and the shared file writer.
 	mod + "/harness": {
+		allow:      []string{mod + "/internal/configfile"},
 		forbidDeps: append([]string{mod + "/data", sqlite, ochazuke}, noUI...),
+	},
+	// The one JSON config file writer (atomic write, dated backup): pure stdlib.
+	mod + "/internal/configfile": {
+		forbidDeps: append([]string{mod + "/data", sqlite, ochazuke}, noUI...),
+	},
+	// Record writers of served nouns over the user's config files, registered
+	// by record source name; shared by the app, the daemon and the CLI.
+	mod + "/internal/configsources": {
+		allow:      []string{mod + "/data", mod + "/harness", mod + "/internal/config", mod + "/internal/configfile", ochazuke + "/core"},
+		forbidDeps: noTea,
 	},
 	// High-signal context items extractor: pure stdlib.
 	mod + "/contextitems": {
@@ -213,7 +224,7 @@ var policies = map[string]policy{
 			mod + "/data", mod + "/mcpui", mod + "/views", mod + "/runs", mod + "/ext", mod + "/ptyhost", mod + "/handlers", mod + "/triage",
 			mod + "/internal/config", mod + "/routes",
 			mod + "/defaults", mod + "/defaults/catalogs", mod + "/defaults/pages", mod + "/defaults/routes", mod + "/defaults/settings", mod + "/defaults/verbs",
-			mod + "/daemon", mod + "/harness", mod + "/contextitems", mod + "/actions", mod + "/panesearch", bubbletea,
+			mod + "/daemon", mod + "/harness", mod + "/contextitems", mod + "/actions", mod + "/panesearch", mod + "/internal/configfile", mod + "/internal/configsources", bubbletea,
 			ochazuke + "/core", ochazuke + "/ui", ochazuke + "/layout", ochazuke + "/expr", ochazuke + "/config", ochazuke + "/tea", ochazuke + "/recorder", ochazuke + "/traits", ochazuke + "/query",
 			ochazuke + "/widgets/table", ochazuke + "/widgets/tree", ochazuke + "/widgets/form", ochazuke + "/widgets/picker", ochazuke + "/widgets/pathpicker",
 			ochazuke + "/widgets/bindings", ochazuke + "/widgets/markdown", ochazuke + "/widgets/input", ochazuke + "/widgets/commandline",
@@ -222,7 +233,7 @@ var policies = map[string]policy{
 	},
 	// The binary: oden + ochazuke/cli around app, data, mcpui, mdweb, daemon, agenthook, harness, ptyhost, setup and migrate.
 	mod + "/cmd/mtm": {
-		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", oden, bubbletea},
+		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", mod + "/internal/configsources", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", oden, bubbletea},
 	},
 }
 

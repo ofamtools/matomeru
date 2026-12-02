@@ -271,7 +271,7 @@ func (a *App) edit(s core.State, c core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	_ = a.ensureShadow(ref)
-	rec, err := a.Store.Get(ref)
+	rec, err := a.Store.GetCurrent(ref) // a served record's fields as its source has them now
 	if err != nil {
 		a.fail("edit", err)
 		return core.Next(s)

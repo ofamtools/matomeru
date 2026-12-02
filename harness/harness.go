@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"ofam.dev/matomeru/internal/configfile"
 )
 
 // Entry sources produced by MergeInstalled.
@@ -253,40 +255,11 @@ func SaveFile(path string, cfg FileConfig) error {
 	if strings.TrimSpace(path) == "" {
 		path = DefaultConfigPath()
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err
 	}
-	data = append(data, '\n')
-
-	tmp, err := os.CreateTemp(dir, ".harnesses-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Chmod(0o644); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	return nil
+	return configfile.WriteAtomic(path, append(data, '\n'), 0o644)
 }
 
 // ParseOAIJSON parses JSON output from `o-ai query --kind ai.harness`,

@@ -97,3 +97,27 @@ func TestAgentProfileConfigDir(t *testing.T) {
 		t.Fatalf("XDG: %q", got)
 	}
 }
+
+// TestAgentConfigFilesReadJSONC: agent_profiles.json and prompt_segments.json
+// accept comments and trailing commas, as the other config files do.
+func TestAgentConfigFilesReadJSONC(t *testing.T) {
+	dir := t.TempDir()
+	profiles := "// my fleet\n{\n  \"profiles\": {\n    /* faster */\n    \"opus-implementer\": {\"reasoningLevel\": \"low\",},\n  },\n}\n"
+	segments := "{\n  // tweak\n  \"segments\": {\"question\": {\"budgetHint\": \"tiny\"}},\n}\n"
+	if err := os.WriteFile(AgentProfilesPath(dir), []byte(profiles), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(PromptSegmentsPath(dir), []byte(segments), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cats, err := LoadAgentCatalogs(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := cats.Profiles.Get("opus-implementer"); p.ReasoningLevel != "low" {
+		t.Fatalf("reasoningLevel = %q, want low", p.ReasoningLevel)
+	}
+	if s := cats.Segments.Segments["question"]; s.BudgetHint != "tiny" {
+		t.Fatalf("budgetHint = %q, want tiny", s.BudgetHint)
+	}
+}

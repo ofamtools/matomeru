@@ -107,6 +107,7 @@ type Store struct {
 	localWriteSeq  atomic.Uint64
 	lastWrittenRev atomic.Int64
 	external       atomic.Pointer[externalReaderBox] // see store_external.go
+	writers        atomic.Pointer[recordWritersBox]  // see store_writers.go
 
 	wmu  sync.Mutex
 	last time.Time
@@ -464,6 +465,8 @@ func (t *txn) apply(ch FieldChange) error {
 		return t.applyValue(ch)
 	case OpRelate:
 		return t.applyRelate(ch)
+	case OpSource:
+		return t.applySource(ch)
 	case OpUnrelate:
 		return t.applyUnrelate(ch)
 	}
@@ -801,7 +804,7 @@ func (s *Store) Create(in CreateInput, actor core.Actor) (*Record, *ChangeSet, e
 		ref.ID = newID()
 	}
 	cs, err := s.write(actor, "create", "create "+RefText(ref), 0, false, func(t *txn) error {
-		return t.createRecord(ref, in, actor)
+		return t.createRouted(ref, in, actor)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -907,7 +910,7 @@ func (t *txn) patch(in PatchInput) error {
 		case rec.ReadOnly[k]:
 			ch.Op = OpLocal
 		}
-		if err := t.apply(ch); err != nil {
+		if err := t.applyRouted(ch); err != nil {
 			return err
 		}
 	}
@@ -944,7 +947,7 @@ func (s *Store) change(action string, ch FieldChange, actor core.Actor) (*Record
 		if _, err := s.loadRecord(t.tx, ch.Ref); err != nil {
 			return err
 		}
-		return t.apply(ch)
+		return t.applyRouted(ch)
 	})
 	if err != nil {
 		return nil, nil, err

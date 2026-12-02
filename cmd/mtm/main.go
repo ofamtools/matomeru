@@ -45,6 +45,7 @@ import (
 	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/internal/configsources"
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/migrate"
 	"ofam.dev/ochazuke/core"
@@ -230,7 +231,11 @@ func openStore(path string) (*data.Store, error) {
 			return nil, err
 		}
 	}
-	return data.Open(path)
+	store, err := data.Open(path)
+	if err == nil {
+		configsources.Install(store, configDir()) // served nouns' edits write their config files
+	}
+	return store, err
 }
 
 func openSeededStore(g globalOpts) (*data.Store, error) {

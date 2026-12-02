@@ -1,0 +1,182 @@
+package data
+
+import (
+	"fmt"
+
+	"ofam.dev/ochazuke/core"
+)
+
+// OpSource is one field of a served record written back to where its source
+// reads it from (a config file), through the kind's RecordWriter. Old and New
+// are the values the writer's own layer held before and after, so an undo
+// writes the old value back (or removes the field when there was none).
+const OpSource = "source"
+
+// RecordWriter writes the records of a noun a record source serves back to
+// the source: a field of a harnesses.json or agent_profiles.json entry. The
+// store routes every Create, Patch, Archive, Restore and Undo of such a kind
+// to it, so the TUI form, record.archive, `mtm <noun> edit` and MCP
+// data.patch all change the file, while star, notes, tags and snooze stay on
+// the store's shadow record.
+type RecordWriter interface {
+	// Current returns id's fields as the source serves them (built-in layers
+	// included), the fields the writer's own layer (the user's file) holds
+	// for id, and whether the source serves id at all.
+	Current(kind, id string) (served, owned map[string]any, ok bool, err error)
+	// Write sets fields of id's entry in the writer's layer and removes the
+	// unset ones; an id the source does not serve yet becomes a new entry,
+	// and an entry left with no fields is removed.
+	Write(kind, id string, set map[string]any, unset []string) error
+	// ArchiveField names the field that archiving sets to true and restoring
+	// sets to false ("disabled"); "" keeps archive on the shadow only.
+	ArchiveField(kind string) string
+}
+
+// recordWritersBox holds the installed writer lookup, swapped atomically.
+type recordWritersBox struct {
+	lookup func(source string) RecordWriter
+}
+
+// SetRecordWriters installs lookup, which returns the writer registered
+// under a record source name (the recordSource of a noun file), or nil.
+func (s *Store) SetRecordWriters(lookup func(source string) RecordWriter) {
+	if lookup == nil {
+		s.writers.Store(nil)
+		return
+	}
+	s.writers.Store(&recordWritersBox{lookup: lookup})
+}
+
+// writerFor returns the writer of kind's record source, or nil when its
+// records are the store's or no writer is registered for its source.
+func (s *Store) writerFor(kind string) RecordWriter {
+	box := s.writers.Load()
+	if box == nil {
+		return nil
+	}
+	schema, ok := s.reg.Get(kind)
+	if !ok || schema.RecordSource == "" || schema.RecordSource == RecordSourceStore {
+		return nil
+	}
+	return box.lookup(schema.RecordSource)
+}
+
+// createInSource writes a new served record's fields through w when the
+// source does not serve ref yet; a record it serves already is only
+// shadowed (ext.Shadow), so false says the store should create it as usual.
+func (t *txn) createInSource(w RecordWriter, ref core.Ref, in CreateInput) (bool, error) {
+	if _, _, served, err := w.Current(ref.Kind, ref.ID); err != nil || served {
+		return false, err
+	}
+	for k, v := range in.Fields {
+		if err := t.apply(FieldChange{Ref: ref, Op: OpSource, Field: k, New: v, HasNew: v != nil}); err != nil {
+			return true, err
+		}
+	}
+	return true, nil
+}
+
+// sourceChange turns a patched field of a served record into the changes
+// that write it: an OpSource change, plus removing a local override of the
+// same field so the file's value shows. The archive status also writes the
+// writer's archive field. A value the source already serves is skipped.
+func (t *txn) sourceChange(w RecordWriter, rec *Record, ch FieldChange) ([]FieldChange, error) {
+	if ch.Op == OpStatus {
+		field := w.ArchiveField(rec.Kind)
+		if ch.Field != ColArchiveStatus || field == "" {
+			return []FieldChange{ch}, nil
+		}
+		archived := Text(ch.New) == ArchiveArchived
+		return []FieldChange{ch, {Ref: ch.Ref, Op: OpSource, Field: field, New: archived, HasNew: true}}, nil
+	}
+	served, _, _, err := w.Current(rec.Kind, rec.ID)
+	if err != nil {
+		return nil, err
+	}
+	if cur, had := served[ch.Field]; had == ch.HasNew && equalJSON(cur, ch.New) {
+		return nil, nil
+	}
+	out := []FieldChange{{Ref: ch.Ref, Op: OpSource, Field: ch.Field, New: ch.New, HasNew: ch.HasNew}}
+	if _, local := rec.Local[ch.Field]; local {
+		out = append(out, FieldChange{Ref: ch.Ref, Op: OpLocal, Field: ch.Field})
+	}
+	return out, nil
+}
+
+// applySource writes one OpSource change through the kind's writer and
+// records it with the old value the writer's layer held. During an undo or
+// redo a value changed since is overwritten and recorded as a Conflict.
+func (t *txn) applySource(ch FieldChange) error {
+	w := t.s.writerFor(ch.Ref.Kind)
+	if w == nil {
+		return fmt.Errorf("data: no writer serves %s", ch.Ref.Kind)
+	}
+	_, owned, _, err := w.Current(ch.Ref.Kind, ch.Ref.ID)
+	if err != nil {
+		return err
+	}
+	cur, had := owned[ch.Field]
+	if !ch.HasNew {
+		ch.New = nil
+	}
+	if t.check && (had != ch.HadOld || !equalJSON(cur, ch.Old)) {
+		t.conflict(Conflict{Kind: ConflictUndo, Ref: ch.Ref, Field: ch.Field, Expected: ch.Old, Actual: cur,
+			Message: "value changed since; overwritten"})
+	}
+	ch.Old, ch.HadOld = cur, had
+	if had == ch.HasNew && equalJSON(cur, ch.New) {
+		return nil
+	}
+	set, unset := map[string]any{}, []string(nil)
+	if ch.HasNew {
+		set[ch.Field] = ch.New
+	} else {
+		unset = []string{ch.Field}
+	}
+	if err := w.Write(ch.Ref.Kind, ch.Ref.ID, set, unset); err != nil {
+		return fmt.Errorf("data: write %s %s: %w", RefText(ch.Ref), ch.Field, err)
+	}
+	// Record what the layer holds now (a writer may drop a value equal to
+	// a built-in's), so an undo compares and restores the real state.
+	if _, after, _, err := w.Current(ch.Ref.Kind, ch.Ref.ID); err == nil {
+		ch.New, ch.HasNew = after[ch.Field]
+	}
+	t.touched[ch.Ref] = true
+	t.changes = append(t.changes, ch)
+	return nil
+}
+
+// applyRouted applies ch, writing a served kind's fields and archive field
+// through its writer (sourceChange) instead of the shadow.
+func (t *txn) applyRouted(ch FieldChange) error {
+	w := t.s.writerFor(ch.Ref.Kind)
+	if w == nil {
+		return t.apply(ch)
+	}
+	rec, err := t.s.loadRecord(t.tx, ch.Ref)
+	if err != nil {
+		return err
+	}
+	changes, err := t.sourceChange(w, rec, ch)
+	if err != nil {
+		return err
+	}
+	for _, c := range changes {
+		if err := t.apply(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// createRouted writes a new served record to its source first (when its
+// kind has a writer and the source does not serve it yet), then creates the
+// store's record, which is the shadow of the served one.
+func (t *txn) createRouted(ref core.Ref, in CreateInput, actor core.Actor) error {
+	if w := t.s.writerFor(ref.Kind); w != nil {
+		if _, err := t.createInSource(w, ref, in); err != nil {
+			return err
+		}
+	}
+	return t.createRecord(ref, in, actor)
+}
