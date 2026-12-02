@@ -176,11 +176,369 @@
         "--mcp-config="
       ]
     },
+    "claude-fable": {
+      "name": "claude-fable",
+      "label": "Claude Fable",
+      "command": [
+        "claude",
+        "--model",
+        "fable"
+      ],
+      "hookConfig": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PermissionRequest": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "timeout": 310,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUseFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SessionEnd": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "StopFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "-p",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence"
+      ],
+      "headlessStrip": [
+        "--permission-mode=",
+        "--mcp-config="
+      ]
+    },
+    "claude-opus": {
+      "name": "claude-opus",
+      "label": "Claude Opus",
+      "command": [
+        "claude",
+        "--model",
+        "opus"
+      ],
+      "hookConfig": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PermissionRequest": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "timeout": 310,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PostToolUseFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SessionEnd": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "StopFailure": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "SubagentStop": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "mtm-hook claude",
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "-p",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence"
+      ],
+      "headlessStrip": [
+        "--permission-mode=",
+        "--mcp-config="
+      ]
+    },
     "codex": {
       "name": "codex",
       "label": "Codex",
       "command": [
         "codex"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook codex",
+        "events": [
+          "SessionStart",
+          "UserPromptSubmit",
+          "PreToolUse",
+          "PostToolUse",
+          "PostToolUseFailure",
+          "PermissionRequest",
+          "Stop",
+          "StopFailure",
+          "Interrupt",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "-"
+      ],
+      "headlessStrip": [
+        "exec",
+        "--full-auto",
+        "--skip-git-repo-check",
+        "--sandbox=",
+        "-s=",
+        "--ask-for-approval=",
+        "-a="
+      ]
+    },
+    "codex-astra": {
+      "name": "codex-astra",
+      "label": "Codex Astra",
+      "command": [
+        "codex",
+        "-m",
+        "gpt-6-astra"
+      ],
+      "hookConfig": {
+        "command": "mtm-hook codex",
+        "events": [
+          "SessionStart",
+          "UserPromptSubmit",
+          "PreToolUse",
+          "PostToolUse",
+          "PostToolUseFailure",
+          "PermissionRequest",
+          "Stop",
+          "StopFailure",
+          "Interrupt",
+          "SessionEnd"
+        ]
+      },
+      "promptMode": "positional",
+      "modelFlag": "--model",
+      "headless": [
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "-"
+      ],
+      "headlessStrip": [
+        "exec",
+        "--full-auto",
+        "--skip-git-repo-check",
+        "--sandbox=",
+        "-s=",
+        "--ask-for-approval=",
+        "-a="
+      ]
+    },
+    "codex-sol": {
+      "name": "codex-sol",
+      "label": "Codex Sol",
+      "command": [
+        "codex",
+        "-m",
+        "gpt-6.2-sol"
       ],
       "hookConfig": {
         "command": "mtm-hook codex",

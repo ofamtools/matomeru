@@ -3,6 +3,7 @@ package daemon
 import (
 	"encoding/json"
 
+	"ofam.dev/matomeru/harness"
 	agentcfg "ofam.dev/matomeru/internal/config"
 )
 
@@ -32,6 +33,10 @@ func (s *Server) invocationNudge(ev HookEvent) []InvocationStep {
 	}
 	profileID, _ := ev.Payload["profileId"].(string)
 	message := cat.InvocationNudge(profileID, ev.Harness, step)
+	if alias := harness.AliasID(ev.Harness); message == "" && alias != "" {
+		// A profile names the harness by either of its ids (agy, antigravity).
+		message = cat.InvocationNudge(profileID, alias, step)
+	}
 	if message == "" {
 		return nil
 	}

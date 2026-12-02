@@ -9,15 +9,15 @@ func TestInvocationNudgeRoleAndSchedule(t *testing.T) {
 		step             int
 		want             bool
 	}{
-		{"neon-architect", "antigravity", 49, false},
-		{"neon-architect", "antigravity", 50, true},
-		{"neon-architect", "antigravity", 51, false},
-		{"neon-architect", "antigravity", 75, true},
-		{"neon-architect", "antigravity", 100, true},
+		{"neon-architect", "agy", 49, false},
+		{"neon-architect", "agy", 50, true},
+		{"neon-architect", "agy", 51, false},
+		{"neon-architect", "agy", 75, true},
+		{"neon-architect", "agy", 100, true},
 		{"opus-orchestrator", "claude-opus", 50, false},
-		{"reviewer-neon", "antigravity", 50, false},
-		{"missing", "antigravity", 50, false},
-		{"", "antigravity", 50, true},
+		{"reviewer-neon", "agy", 50, false},
+		{"missing", "agy", 50, false},
+		{"", "agy", 50, true},
 		{"", "codex", 50, false},
 	} {
 		if got := cat.InvocationNudge(tc.profile, tc.harness, tc.step); (got != "") != tc.want {
@@ -31,7 +31,7 @@ func TestInvocationNudgeConfigRoundTrip(t *testing.T) {
 		path := AgentProfilesPath(t.TempDir())
 		file := AgentProfileFile{
 			RoleNudges: map[string]StepNudge{RoleArchitectReviewer: {Enabled: enabled, Start: 3, Every: 2, Message: "delegate"}},
-			Profiles:   map[string]AgentProfile{"custom-architect": {Role: RoleArchitectReviewer, Harness: "antigravity"}},
+			Profiles:   map[string]AgentProfile{"custom-architect": {Role: RoleArchitectReviewer, Harness: "agy"}},
 		}
 		if err := SaveAgentProfileFile(path, file); err != nil {
 			t.Fatal(err)
@@ -45,7 +45,7 @@ func TestInvocationNudgeConfigRoundTrip(t *testing.T) {
 			if enabled && (step == 3 || step == 5) {
 				want = "delegate"
 			}
-			if got := cat.InvocationNudge("custom-architect", "antigravity", step); got != want {
+			if got := cat.InvocationNudge("custom-architect", "agy", step); got != want {
 				t.Errorf("enabled=%v step=%d: %q, want %q", enabled, step, got, want)
 			}
 		}

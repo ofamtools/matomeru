@@ -61,6 +61,10 @@ func (s *Store) writerFor(kind string) RecordWriter {
 	return box.lookup(schema.RecordSource)
 }
 
+// SourceWrites reports whether kind's record source has a writer, so edits
+// of its fields go to the source's file and not to the shadow record.
+func (s *Store) SourceWrites(kind string) bool { return s.writerFor(kind) != nil }
+
 // createInSource writes a new served record's fields through w when the
 // source does not serve ref yet; a record it serves already is only
 // shadowed (ext.Shadow), so false says the store should create it as usual.

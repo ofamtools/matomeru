@@ -371,7 +371,7 @@ func (a *App) newRecordFormModalWith(kind string, ref, about *core.Ref, fm *form
 			if rf.ref != nil {
 				rec, _ = a.Store.Get(*rf.ref)
 			}
-			panel := views.EditView(a.schema(rf.kind), rec, m, "form")
+			panel := views.EditViewWith(a.schema(rf.kind), rec, m, "form", a.Store.SourceWrites(rf.kind))
 			if len(panel.Badges) > 0 {
 				badges := make([]ui.Badge, 0, len(panel.Badges))
 				for _, b := range panel.Badges {

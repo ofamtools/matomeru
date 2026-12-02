@@ -883,3 +883,27 @@ func TestShowViewDeclarativeFormatsAndResolvedFiles(t *testing.T) {
 		t.Fatal("expected undeclared >40-char string field to render in show.content.details")
 	}
 }
+
+func TestEditViewBadgeFollowsWriter(t *testing.T) {
+	w := build(t)
+	schema := w.schema(data.KindTask)
+	schema.RecordSource = "harnesses"
+	rec := w.sub1
+	rec.ReadOnly = map[string]bool{"title": true}
+	fm := FormForRecordWith(schema, &rec, EditOptions{})
+	has := func(root ui.ViewNode, text string) bool {
+		for _, b := range root.Badges {
+			if b.Text == text {
+				return true
+			}
+		}
+		return false
+	}
+	if root := EditViewWith(schema, &rec, fm, "edit", false); !has(root, "1 kept locally") {
+		t.Fatalf("no writer: badges = %v", root.Badges)
+	}
+	root := EditViewWith(schema, &rec, fm, "edit", true)
+	if has(root, "1 kept locally") || !has(root, "edits write harnesses") {
+		t.Fatalf("writer: badges = %v", root.Badges)
+	}
+}

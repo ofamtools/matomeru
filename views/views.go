@@ -598,6 +598,14 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 // is id+".form"; its context chain is the form, then the record being
 // edited (or the bare type for a new record), then the app.
 func EditView(schema data.Schema, rec *data.Record, fm *form.Model, id string) ui.ViewNode {
+	return EditViewWith(schema, rec, fm, id, false)
+}
+
+// EditViewWith is EditView told whether the kind's record source has a
+// writer (data.Store.SourceWrites): then edits of every field go to the
+// source, so the badge names where they go instead of counting fields kept
+// on the local shadow.
+func EditViewWith(schema data.Schema, rec *data.Record, fm *form.Model, id string, sourceWrites bool) ui.ViewNode {
 	ref := core.Ref{Kind: schema.Kind}
 	facts := map[string]any{"kind": schema.Kind, "new": rec == nil, "dirty": fm.Dirty}
 	var badges []ui.Badge
@@ -607,7 +615,9 @@ func EditView(schema data.Schema, rec *data.Record, fm *form.Model, id string) u
 		if n := len(rec.Local); n > 0 {
 			badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d local", n)})
 		}
-		if n := len(rec.ReadOnly); n > 0 {
+		if sourceWrites && schema.RecordSource != "" {
+			badges = append(badges, ui.Badge{Text: "edits write " + schema.RecordSource})
+		} else if n := len(rec.ReadOnly); n > 0 {
 			badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d kept locally", n)})
 		}
 	} else {

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"ofam.dev/matomeru/harness"
 	"ofam.dev/matomeru/internal/config"
 )
 
@@ -142,5 +143,13 @@ func TestPromptSegmentWriter(t *testing.T) {
 	}
 	if s := cat.Segments["mine"]; s.Name != "Mine" || s.ProfileID != "sol-worker" {
 		t.Fatalf("segment = %+v", s)
+	}
+}
+
+func TestBuiltInProfileHarnessesResolve(t *testing.T) {
+	for _, p := range config.DefaultAgentProfileCatalog().List(true) {
+		if _, ok := harness.ResolveEntry(p.Harness, harness.FileConfig{}); !ok {
+			t.Errorf("built-in profile %q: harness %q is not a built-in harness", p.ID, p.Harness)
+		}
 	}
 }

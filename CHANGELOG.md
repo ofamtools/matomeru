@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The edit form's "N kept locally" badge is truthful: a record whose source has a writer (harness, agent profile, prompt segment, agent role) shows "edits write SOURCE" instead, because every field edit goes to the config file (`views.EditViewWith`, `data.Store.SourceWrites`). Records with no writer keep the count.
+- Built-in harnesses `claude-opus`, `claude-fable`, `codex-sol` and `codex-astra` (`harness/defaults.json`, the model chosen by a flag on `claude` / `codex`; a user entry with the same id still overlays it), so the built-in agent profiles no longer show "(missing harness)" on a fresh install. The Neon profiles name `agy` (the installed Antigravity harness) instead of `antigravity`; the daemon's invocation nudge accepts either id.
+
 ## v1.77.0
 
 - **Agent profiles are a noun** (`agent.profile`, "Agent profiles"; plan "concept nouns served", lane B2), with **prompt segments** (`prompt.segment`) and **agent roles** (`agent.role`, a role and its step nudge). `g n` lists them like any noun: index page, Show page with notes, context and tags, the edit form with the universal statuses, archive. Records are the merged catalog (built-ins from `internal/config/agent_defaults.json` and `prompt_segment_defaults.json` overlaid by `agent_profiles.json` / `prompt_segments.json`), with `role`, `harness` and a segment's `profileId` as references and `source`, `definedIn`, `builtIn`, `overrides`, `default` on each. An edit writes the user's file field by field (a built-in id keeps only the fields that differ from the built-in; a value set back to the built-in's removes it), with a dated backup; archive sets `"disabled": true` (gone from `mtm agent profiles`, shown with `--all`); `u` undoes. `mtm agent profiles` and `mtm agent compose` read the same files, so they see TUI edits at once.
