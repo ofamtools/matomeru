@@ -16,115 +16,15 @@ import (
 )
 
 const (
-	projectSectionsModalID     = "project.sections"
+	projectSectionsModalID = "project.sections"
+	// CmdProjectSectionPickDrill and CmdProjectSectionPickBack are kept one
+	// release as aliases of picker.drill and picker.back (commandAliases).
 	CmdProjectSectionPickDrill = "project.section.pick.drill"
 	CmdProjectSectionPickBack  = "project.section.pick.back"
 )
 
 func (a *App) projectSectionPickerNestedEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectSectionPickerNested, true)
-}
-
-func (a *App) registerProjectSectionPickerHandlers() {
-	a.handle(CmdProjectSectionPickDrill, a.handleModal)
-	a.handle(CmdProjectSectionPickBack, a.handleModal)
-}
-
-// --- Reusable nested drill-down picker modal ------------------------------------
-
-type nestedPickerLevel struct {
-	title       string
-	placeholder string
-	items       []picker.Item
-	focusedID   string
-}
-
-type nestedPickerSpec struct {
-	id           string
-	scope        string
-	rootTitle    string
-	rootHint     string
-	pageSize     int
-	widthPct     int
-	heightPct    int
-	matchMode    picker.MatchMode
-	nested       bool
-	drillOnEnter bool
-	rootItems    []picker.Item
-	canDrill     func(it picker.Item) bool
-	loadLevel    func(it picker.Item) (title, placeholder string, items []picker.Item, ok bool)
-	onConfirm    func(depth int, it picker.Item) modal.Result
-}
-
-type nestedPickerState struct {
-	spec   nestedPickerSpec
-	levels []nestedPickerLevel
-}
-
-func (st *nestedPickerState) facts(pm *picker.Model) map[string]any {
-	canDrill := false
-	if st.spec.nested && len(st.levels) == 0 && st.spec.canDrill != nil {
-		if focused, ok := pm.Focused(); ok {
-			canDrill = st.spec.canDrill(focused)
-		}
-	}
-	return map[string]any{
-		"nestedPicker": st.spec.nested,
-		"pickerDepth":  len(st.levels),
-		"canDrillDown": canDrill,
-		"canStepBack":  len(st.levels) > 0,
-		"query":        pm.Query,
-		"queryEmpty":   pm.Query == "",
-	}
-}
-
-func (st *nestedPickerState) drillFocused(pm *picker.Model) (modal.Result, bool) {
-	if !st.spec.nested || len(st.levels) > 0 {
-		return modal.Result{}, false
-	}
-	it, ok := pm.Focused()
-	if !ok {
-		return modal.Result{Handled: true}, true
-	}
-	return st.drillInto(pm, it)
-}
-
-func (st *nestedPickerState) drillInto(pm *picker.Model, it picker.Item) (modal.Result, bool) {
-	if !st.spec.nested || st.spec.loadLevel == nil {
-		return modal.Result{}, false
-	}
-	if st.spec.canDrill != nil && !st.spec.canDrill(it) {
-		return modal.Result{Handled: true}, true
-	}
-	title, placeholder, items, ok := st.spec.loadLevel(it)
-	if !ok || len(items) == 0 {
-		return modal.Result{Handled: true}, true
-	}
-	st.levels = append(st.levels, nestedPickerLevel{
-		title:       pm.Title,
-		placeholder: pm.Placeholder,
-		items:       pm.Items,
-		focusedID:   it.ID,
-	})
-	pm.Title = title
-	pm.Placeholder = placeholder
-	pm.SetItems(items)
-	pm.SetQuery("")
-	return modal.Result{Handled: true}, true
-}
-
-func (st *nestedPickerState) stepBack(pm *picker.Model) (modal.Result, bool) {
-	if len(st.levels) == 0 {
-		return modal.Result{}, false
-	}
-	prev := st.levels[len(st.levels)-1]
-	st.levels = st.levels[:len(st.levels)-1]
-	pm.Title = prev.title
-	pm.Placeholder = prev.placeholder
-	pm.SetItems(prev.items)
-	pm.SetQuery("")
-	selectPickerItemByID(pm, prev.focusedID)
-	return modal.Result{Handled: true}, true
 }
 
 func selectPickerItemByID(pm *picker.Model, id string) {
@@ -137,51 +37,6 @@ func selectPickerItemByID(pm *picker.Model, id string) {
 			return
 		}
 	}
-}
-
-func (a *App) newNestedPickerModal(spec nestedPickerSpec) *modal.PickerModal {
-	st := &nestedPickerState{spec: spec}
-	pm := picker.New(spec.rootTitle, spec.rootItems)
-	pm.Scope = spec.scope
-	pm.Placeholder = spec.rootHint
-	pm.MatchMode = spec.matchMode
-	return a.newPickerModal(pm, modal.PickerOptions{
-		ID:        spec.id,
-		Scope:     spec.scope,
-		PageSize:  spec.pageSize,
-		WidthPct:  spec.widthPct,
-		HeightPct: spec.heightPct,
-		Facts:     st.facts,
-		OnCommand: func(m *picker.Model, cmd core.Command) (modal.Result, bool) {
-			switch cmd.ID {
-			case CmdProjectSectionPickDrill:
-				res, ok := st.drillFocused(m)
-				if ok {
-					a.viewMemo.overlayGen++
-				}
-				return res, ok
-			case CmdProjectSectionPickBack:
-				res, ok := st.stepBack(m)
-				if ok {
-					a.viewMemo.overlayGen++
-				}
-				return res, ok
-			}
-			return modal.Result{}, false
-		},
-		OnConfirm: func(it picker.Item) modal.Result {
-			if spec.drillOnEnter && spec.nested && len(st.levels) == 0 && spec.canDrill != nil && spec.canDrill(it) {
-				if res, ok := st.drillInto(pm, it); ok {
-					a.viewMemo.overlayGen++
-					return res
-				}
-			}
-			if spec.onConfirm != nil {
-				return spec.onConfirm(len(st.levels), it)
-			}
-			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
-		},
-	})
 }
 
 // --- Project Portal g s nested drill-down picker --------------------------------
@@ -222,30 +77,27 @@ func (a *App) projectSectionPick(s core.State, c core.Command) core.StepResult {
 		rootHint = "filter sections · enter open"
 	}
 
-	m := a.newNestedPickerModal(nestedPickerSpec{
-		id:           projectSectionsModalID,
-		scope:        projectSectionsModalID,
-		rootTitle:    rootTitle,
-		rootHint:     rootHint,
-		pageSize:     14,
-		widthPct:     72,
-		heightPct:    76,
-		matchMode:    a.matchMode(),
-		nested:       nested,
-		drillOnEnter: drillOnEnter,
-		rootItems:    rootItems,
-		canDrill: func(it picker.Item) bool {
-			def, exists := defByKey[it.ID]
-			return exists && projectSectionDrillable(def, counts[def.Key])
-		},
-		loadLevel: func(it picker.Item) (string, string, []picker.Item, bool) {
+	pm := picker.New(rootTitle, rootItems)
+	pm.Scope = projectSectionsModalID
+	pm.Placeholder = rootHint
+	pm.MatchMode = a.matchMode()
+	if nested {
+		pm.Children = func(it picker.Item) (picker.Level, bool) {
 			def, exists := defByKey[it.ID]
 			if !exists {
-				return "", "", nil, false
+				return picker.Level{}, false
 			}
 			return a.projectSectionLevel2(ws, def)
-		},
-		onConfirm: func(_ int, it picker.Item) modal.Result {
+		}
+		pm.DrillOnConfirm = drillOnEnter
+	}
+	m := a.newPickerModal(pm, modal.PickerOptions{
+		ID:        projectSectionsModalID,
+		Scope:     projectSectionsModalID,
+		PageSize:  14,
+		WidthPct:  72,
+		HeightPct: 76,
+		OnConfirm: func(it picker.Item) modal.Result {
 			entry, ok := it.Data.(projectSectionPickEntry)
 			if !ok {
 				entry = projectSectionPickEntry{section: it.ID, isOverview: true}
@@ -259,8 +111,8 @@ func (a *App) projectSectionPick(s core.State, c core.Command) core.StepResult {
 	})
 
 	if secArg := strings.ToLower(strings.TrimSpace(c.Arg("section"))); secArg != "" && nested {
-		selectPickerItemByID(m.Model(), secArg)
-		_ = m.Handle(core.Command{ID: CmdProjectSectionPickDrill})
+		selectPickerItemByID(pm, secArg)
+		pm.DrillFocused()
 	}
 	return core.Next(a.pushModal(s, m))
 }
@@ -307,24 +159,24 @@ func (a *App) projectSectionRootItems(ws projectWorkspaceData, defs []projectNav
 	for _, def := range defs {
 		count := counts[def.Key]
 		drillable := nested && projectSectionDrillable(def, count)
-		title := formatSectionPickerTitle(def.Label, count, drillable)
+		title := formatSectionPickerTitle(def.Label, count)
 		badges := sectionRootBadges(def, activeSec, count)
 		items = append(items, picker.Item{
-			ID:       def.Key,
-			Title:    title,
-			Subtitle: def.Key,
-			Badges:   badges,
-			Keywords: []string{def.Key, def.Label, def.Group},
-			Data:     projectSectionPickEntry{section: def.Key, isOverview: true},
+			ID:          def.Key,
+			Title:       title,
+			Subtitle:    def.Key,
+			Badges:      badges,
+			Keywords:    []string{def.Key, def.Label, def.Group},
+			Data:        projectSectionPickEntry{section: def.Key, isOverview: true},
+			HasChildren: drillable,
 		})
 	}
 	return items
 }
 
-func formatSectionPickerTitle(label string, count int, drillable bool) string {
-	if drillable {
-		return fmt.Sprintf("%s (%d) ▸", label, count)
-	}
+// formatSectionPickerTitle is a label with its item count; the nested
+// picker marks the rows it can drill into itself (a trailing ›).
+func formatSectionPickerTitle(label string, count int) string {
 	if count > 0 {
 		return fmt.Sprintf("%s (%d)", label, count)
 	}
@@ -370,21 +222,21 @@ var projectSectionItemBuilders = map[string]sectionItemsBuilder{
 	"worktrees": (*App).sectionWorktreePickItems,
 }
 
-func (a *App) projectSectionLevel2(ws projectWorkspaceData, def projectNavDef) (string, string, []picker.Item, bool) {
+func (a *App) projectSectionLevel2(ws projectWorkspaceData, def projectNavDef) (picker.Level, bool) {
 	builder, ok := projectSectionItemBuilders[def.Key]
 	if !ok {
-		return "", "", nil, false
+		return picker.Level{}, false
 	}
 	leafItems := builder(a, ws)
 	if len(leafItems) == 0 {
-		return "", "", nil, false
+		return picker.Level{}, false
 	}
 	all := make([]picker.Item, 0, len(leafItems)+1)
 	all = append(all, sectionOverviewItem(def, len(leafItems)))
 	all = append(all, leafItems...)
-	title := fmt.Sprintf("Go to · %s (%d) · h/backspace back", def.Label, len(leafItems))
+	title := fmt.Sprintf("%s (%d)", def.Label, len(leafItems))
 	placeholder := fmt.Sprintf("filter %s · enter open · h/backspace back", strings.ToLower(def.Label))
-	return title, placeholder, all, true
+	return picker.Level{Title: title, Placeholder: placeholder, Items: all}, true
 }
 
 func sectionOverviewItem(def projectNavDef, count int) picker.Item {

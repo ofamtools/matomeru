@@ -58,9 +58,16 @@ func mustCommandCatalog() commandCatalog {
 }
 
 // CommandSpecs returns the bundled specs of commands the app handles beyond
-// core's built-ins.
+// core's built-ins, then the library modal commands (libraryCommandSpecs)
+// the bundled catalog does not already describe.
 func CommandSpecs() []core.CommandSpec {
-	return bundledCommandSpecs()
+	specs := bundledCommandSpecs()
+	for _, spec := range libraryCommandSpecs() {
+		if !slices.ContainsFunc(specs, func(s core.CommandSpec) bool { return s.ID == spec.ID }) {
+			specs = append(specs, spec)
+		}
+	}
+	return specs
 }
 
 func bundledCommandSpecs(ids ...string) []core.CommandSpec {

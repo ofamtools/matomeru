@@ -282,7 +282,7 @@ func (a *App) registerProjectHomeHandlers() {
 	a.handle(CmdContextOfficialToggle, a.contextOfficialToggle)
 	a.handle(CmdContextAddOfficial, a.contextAddOfficial)
 	a.handle(CmdProjectSectionPick, a.projectSectionPick)
-	a.registerProjectSectionPickerHandlers()
+	a.registerLibraryModalHandlers()
 }
 
 // projectOverviewView renders the right side of 1 Panes when a Project header

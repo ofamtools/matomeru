@@ -25,11 +25,26 @@ var bindingFiles embed.FS
 
 const bindingManifest = "bindings/manifest.json"
 
-// bindingStep is one manifest entry: a binding file, or the modes whose
-// Readline rows are generated at this point.
+// bindingStep is one manifest entry: a binding file, the modes whose
+// Readline rows are generated at this point, the ochazuke packages whose
+// own default rows are loaded here (libraryBindingRows), or the ochazuke
+// traits whose rows are loaded here, scoped to their trait.
 type bindingStep struct {
 	File     string   `json:"file,omitempty"`
 	Readline []string `json:"readline,omitempty"`
+	Library  []string `json:"library,omitempty"`
+	Traits   []string `json:"traits,omitempty"`
+}
+
+// kinds counts how many of the step's sources are set; a step names one.
+func (st bindingStep) kinds() int {
+	n := 0
+	for _, set := range []bool{st.File != "", len(st.Readline) > 0, len(st.Library) > 0, len(st.Traits) > 0} {
+		if set {
+			n++
+		}
+	}
+	return n
 }
 
 // Modes returns the app's modes, as app/modes.json defines them.
@@ -99,18 +114,30 @@ func loadDataBindings(files fs.FS) ([]core.Binding, error) {
 	var out []core.Binding
 	for i, step := range steps {
 		switch {
-		case step.File != "" && len(step.Readline) == 0:
+		case step.kinds() != 1:
+			return nil, fmt.Errorf("%s step %d: give exactly one of file, readline, library or traits", bindingManifest, i)
+		case step.File != "":
 			rows, err := loadBindingFile(files, step.File)
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, rows...)
-		case step.File == "" && len(step.Readline) > 0:
+		case len(step.Readline) > 0:
 			for _, mode := range step.Readline {
 				out = appendReadlineBindings(out, mode, "")
 			}
+		case len(step.Library) > 0:
+			rows, err := libraryBindingRows(step.Library)
+			if err != nil {
+				return nil, fmt.Errorf("%s step %d: %w", bindingManifest, i, err)
+			}
+			out = append(out, rows...)
 		default:
-			return nil, fmt.Errorf("%s step %d: give either file or readline", bindingManifest, i)
+			rows, err := traitBindingRows(step.Traits, ModeNormal)
+			if err != nil {
+				return nil, fmt.Errorf("%s step %d: %w", bindingManifest, i, err)
+			}
+			out = append(out, rows...)
 		}
 	}
 	return out, nil

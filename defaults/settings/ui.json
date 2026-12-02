@@ -128,6 +128,35 @@
     "description": "guard against accidental esc modal close (double, cooloff, both, off)"
   },
   {
+    "name": "form.boolBadge",
+    "type": "bool",
+    "default": true,
+    "description": "draw yes/no form fields as an on/off badge (off: a [x] checkbox)"
+  },
+  {
+    "name": "form.enumAutocomplete",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a choice field in a form opens a type-to-filter picker of its values (off: enter cycles to the next value; space and the cycle keys cycle either way)"
+  },
+  {
+    "name": "modal.stackUnder",
+    "type": "string",
+    "default": "visible",
+    "enum": [
+      "visible",
+      "overlap",
+      "hidden"
+    ],
+    "description": "how modals under the top one show: visible (each lower level a step larger with an unfocused border), overlap (each at its own size), hidden (only the top one)"
+  },
+  {
+    "name": "refPicker.closeOnPick",
+    "type": "bool",
+    "default": false,
+    "description": "a pick in a reference picker closes it (off: it stays open for more picks until esc)"
+  },
+  {
     "name": "ui.wrapInputs",
     "type": "bool",
     "default": true,

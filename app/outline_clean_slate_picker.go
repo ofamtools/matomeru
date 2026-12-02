@@ -48,28 +48,24 @@ func (a *App) cleanSlateProjectPick(s core.State) (core.StepResult, bool) {
 	for _, nd := range nodes {
 		byID[nd.Record.ID] = nd
 	}
-	m := a.newNestedPickerModal(nestedPickerSpec{
-		id:        cleanSlatePickerID,
-		scope:     cleanSlatePickerID,
-		rootTitle: fmt.Sprintf("Clean Slate · start in project (%d)", len(nodes)),
-		rootHint:  "filter projects · enter start here · l/tab drill into items",
-		pageSize:  14,
-		widthPct:  72,
-		heightPct: 76,
-		matchMode: a.matchMode(),
-		nested:    true,
-		rootItems: a.cleanSlateProjectItems(nodes),
-		canDrill: func(it picker.Item) bool {
-			return len(byID[it.ID].Children) > 0
-		},
-		loadLevel: func(it picker.Item) (string, string, []picker.Item, bool) {
-			nd, ok := byID[it.ID]
-			if !ok {
-				return "", "", nil, false
-			}
-			return a.cleanSlateProjectLevel2(nd)
-		},
-		onConfirm: func(_ int, it picker.Item) modal.Result {
+	pm := picker.New(fmt.Sprintf("Clean Slate · start in project (%d)", len(nodes)), a.cleanSlateProjectItems(nodes))
+	pm.Scope = cleanSlatePickerID
+	pm.Placeholder = "filter projects · enter start here · l/tab drill into items"
+	pm.MatchMode = a.matchMode()
+	pm.Children = func(it picker.Item) (picker.Level, bool) {
+		nd, ok := byID[it.ID]
+		if !ok {
+			return picker.Level{}, false
+		}
+		return a.cleanSlateProjectLevel2(nd)
+	}
+	m := a.newPickerModal(pm, modal.PickerOptions{
+		ID:        cleanSlatePickerID,
+		Scope:     cleanSlatePickerID,
+		PageSize:  14,
+		WidthPct:  72,
+		HeightPct: 76,
+		OnConfirm: func(it picker.Item) modal.Result {
 			entry, _ := it.Data.(cleanSlatePickEntry)
 			a.afterModal(func(st core.State) core.State {
 				return a.startOutlineCleanSlate(st, entry.path)
@@ -91,13 +87,14 @@ func (a *App) cleanSlateProjectItems(nodes []data.TreeNode) []picker.Item {
 		title := nonEmptyTitle(views.Title(schema, rec), rec.ID)
 		rs := views.ResolveRecordStyle(schema, rec, styleOpts)
 		items = append(items, picker.Item{
-			ID:       rec.ID,
-			Title:    formatSectionPickerTitle(joinNonEmpty(" ", rs.Icon, title), len(nd.Children), len(nd.Children) > 0),
-			Subtitle: clip(strings.TrimSpace(rec.Text("summary")), 52),
-			Ref:      &ref,
-			Badges:   views.StatusBadges(schema, rec),
-			Keywords: []string{rec.ID, title, "project"},
-			Data:     cleanSlatePickEntry{path: []string{rec.ID}},
+			ID:          rec.ID,
+			Title:       formatSectionPickerTitle(joinNonEmpty(" ", rs.Icon, title), len(nd.Children)),
+			Subtitle:    clip(strings.TrimSpace(rec.Text("summary")), 52),
+			Ref:         &ref,
+			Badges:      views.StatusBadges(schema, rec),
+			Keywords:    []string{rec.ID, title, "project"},
+			Data:        cleanSlatePickEntry{path: []string{rec.ID}},
+			HasChildren: len(nd.Children) > 0,
 		})
 	}
 	return append(items, picker.Item{
@@ -110,7 +107,7 @@ func (a *App) cleanSlateProjectItems(nodes []data.TreeNode) []picker.Item {
 	})
 }
 
-func (a *App) cleanSlateProjectLevel2(project data.TreeNode) (string, string, []picker.Item, bool) {
+func (a *App) cleanSlateProjectLevel2(project data.TreeNode) (picker.Level, bool) {
 	schema := a.schema(data.KindTask)
 	styleOpts := a.styleOptions()
 	projTitle := nonEmptyTitle(views.Title(schema, project.Record), project.Record.ID)
@@ -145,10 +142,10 @@ func (a *App) cleanSlateProjectLevel2(project data.TreeNode) (string, string, []
 	}
 	walk(project.Children, 0, root)
 	if len(items) == 1 {
-		return "", "", nil, false
+		return picker.Level{}, false
 	}
-	title := fmt.Sprintf("Clean Slate · %s (%d) · h/backspace back", clip(projTitle, 28), len(items)-1)
-	return title, "filter items · enter start here · h/backspace back", items, true
+	title := fmt.Sprintf("%s (%d)", clip(projTitle, 28), len(items)-1)
+	return picker.Level{Title: title, Placeholder: "filter items · enter start here · h/backspace back", Items: items}, true
 }
 
 // startOutlineCleanSlate turns the Outline into a clean slate and starts an

@@ -10,6 +10,7 @@ import (
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/picker"
 )
 
 type nestedSectionPickerFixture struct {
@@ -153,15 +154,15 @@ func TestProjectSectionPickerDrillPagesFilterAndSyncNav(t *testing.T) {
 		t.Fatalf("g s from project.nav did not open %q, got %q", projectSectionsModalID, a.Modal())
 	}
 	pm := a.topPicker().Model()
-	var pagesItemTitle string
+	var pagesItem picker.Item
 	for _, it := range pm.Items {
 		if it.ID == "pages" {
-			pagesItemTitle = it.Title
+			pagesItem = it
 			break
 		}
 	}
-	if !strings.Contains(pagesItemTitle, "(2)") || !strings.Contains(pagesItemTitle, "▸") {
-		t.Fatalf("expected Pages Level 1 item to show count & drill chevron, got %q", pagesItemTitle)
+	if !strings.Contains(pagesItem.Title, "(2)") || !pagesItem.HasChildren {
+		t.Fatalf("expected Pages Level 1 item to show count and drill, got %+v", pagesItem)
 	}
 
 	// Filter to Pages and press tab to drill down inside the SAME modal.
@@ -172,8 +173,8 @@ func TestProjectSectionPickerDrillPagesFilterAndSyncNav(t *testing.T) {
 		t.Fatalf("tab drill closed modal unexpectedly: modal=%q", a.Modal())
 	}
 	pm = a.topPicker().Model()
-	if !strings.Contains(pm.Title, "Go to · Pages (2)") || !strings.Contains(pm.Title, "back") {
-		t.Fatalf("Level 2 title = %q, want Go to · Pages (2) ... back", pm.Title)
+	if pm.Depth() != 1 || pm.Title != "Pages (2)" || !strings.Contains(strings.Join(pm.Crumbs(), " › "), "Go to · ") {
+		t.Fatalf("Level 2 depth %d title %q crumbs %q, want depth 1 Pages (2) under Go to", pm.Depth(), pm.Title, pm.Crumbs())
 	}
 	if pm.Query != "" {
 		t.Fatalf("drilling down did not clear filter box: query=%q", pm.Query)
@@ -341,7 +342,7 @@ func TestProjectSectionPickerStepBackAndLevel1FastPath(t *testing.T) {
 	selectPickerItemByID(a.topPicker().Model(), "pages")
 	a.viewMemo.overlayGen++
 	d.Keys("l")
-	if !strings.Contains(a.topPicker().Model().Title, "Go to · Pages") {
+	if a.topPicker().Model().Depth() != 1 || !strings.Contains(a.topPicker().Model().Title, "Pages") {
 		t.Fatalf("l did not drill into Pages: title=%q", a.topPicker().Model().Title)
 	}
 
@@ -350,11 +351,17 @@ func TestProjectSectionPickerStepBackAndLevel1FastPath(t *testing.T) {
 	if a.Modal() != projectSectionsModalID {
 		t.Fatalf("left closed modal instead of stepping back")
 	}
-	if strings.Contains(a.topPicker().Model().Title, "Go to · Pages") {
+	if a.topPicker().Model().Depth() != 0 {
 		t.Fatalf("left did not return to Level 1: title=%q", a.topPicker().Model().Title)
 	}
 	if focused, ok := a.topPicker().Model().Focused(); !ok || focused.ID != "pages" {
 		t.Fatalf("stepping back should restore focus on pages, got %+v", focused)
+	}
+
+	// esc at Level 2 steps out one level instead of closing the picker.
+	d.Keys("l", "esc")
+	if a.Modal() != projectSectionsModalID || a.topPicker().Model().Depth() != 0 {
+		t.Fatalf("esc at Level 2 should step out to Level 1: modal=%q depth=%d", a.Modal(), a.topPicker().Model().Depth())
 	}
 
 	// Drill back in with 'l', enter filter mode, type a character, verify backspace erases char first, then second backspace on empty filter steps back!
@@ -364,11 +371,11 @@ func TestProjectSectionPickerStepBackAndLevel1FastPath(t *testing.T) {
 		t.Fatalf("expected query x, got %q", a.topPicker().Model().Query)
 	}
 	d.Keys("backspace")
-	if a.topPicker().Model().Query != "" || !strings.Contains(a.topPicker().Model().Title, "Go to · Pages") {
+	if a.topPicker().Model().Query != "" || a.topPicker().Model().Depth() != 1 {
 		t.Fatalf("first backspace should erase query and remain at Level 2: query=%q title=%q", a.topPicker().Model().Query, a.topPicker().Model().Title)
 	}
 	d.Keys("backspace")
-	if a.Modal() != projectSectionsModalID || strings.Contains(a.topPicker().Model().Title, "Go to · Pages") {
+	if a.Modal() != projectSectionsModalID || a.topPicker().Model().Depth() != 0 {
 		t.Fatalf("backspace on empty filter did not step back to Level 1: modal=%q title=%q", a.Modal(), a.topPicker().Model().Title)
 	}
 
@@ -394,7 +401,7 @@ func TestProjectSectionPickerStepBackAndLevel1FastPath(t *testing.T) {
 	selectPickerItemByID(a.topPicker().Model(), "lanes")
 	a.viewMemo.overlayGen++
 	d.Keys("enter")
-	if a.Modal() != projectSectionsModalID || !strings.Contains(a.topPicker().Model().Title, "Go to · Lanes") {
+	if a.Modal() != projectSectionsModalID || a.topPicker().Model().Depth() != 1 || !strings.Contains(a.topPicker().Model().Title, "Lanes") {
 		t.Fatalf("mode=nested enter did not drill into Lanes: modal=%q title=%q", a.Modal(), a.topPicker().Model().Title)
 	}
 	d.Keys("j", "enter") // pick the lane leaf item
@@ -422,8 +429,8 @@ func TestProjectSectionPickerNestedOptOut(t *testing.T) {
 	}
 	pm := a.topPicker().Model()
 	for _, it := range pm.Items {
-		if strings.Contains(it.Title, "▸") {
-			t.Fatalf("opt-out flat picker should not show drill chevron ▸ on %q", it.Title)
+		if it.HasChildren || pm.Nested() {
+			t.Fatalf("opt-out flat picker should not drill, got %+v", it)
 		}
 	}
 	selectPickerItemByID(pm, "pages")
@@ -432,7 +439,7 @@ func TestProjectSectionPickerNestedOptOut(t *testing.T) {
 	// l / right should NOT drill down when ui.projectSectionPickerNested=false.
 	d.Keys("l")
 	d.Keys("right")
-	if strings.Contains(a.topPicker().Model().Title, "Go to · Pages") {
+	if a.topPicker().Model().Depth() != 0 {
 		t.Fatalf("opt-out should disable drill-down, got title=%q", a.topPicker().Model().Title)
 	}
 

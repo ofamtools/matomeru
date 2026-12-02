@@ -1,0 +1,6 @@
+[
+  {"mode": "picker", "scope": "trait.nested", "keys": ["tab"], "command": "picker.drill", "when": "facts.canDrillDown", "hint": "drill in"},
+  {"mode": "picker", "scope": "trait.nested", "keys": ["shift+tab"], "command": "picker.back", "when": "facts.canStepBack", "hint": "step out"},
+  {"mode": "picker-filter", "scope": "trait.nested", "keys": ["tab"], "command": "picker.drill", "when": "facts.canDrillDown", "hint": "drill in"},
+  {"mode": "picker-filter", "scope": "trait.nested", "keys": ["shift+tab"], "command": "picker.back", "when": "facts.canStepBack", "hint": "step out"}
+]

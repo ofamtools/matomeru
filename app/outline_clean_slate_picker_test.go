@@ -141,8 +141,8 @@ func TestCleanSlateStartsFromNestedProjectPicker(t *testing.T) {
 	d.Keys("b")
 	f.pick(t, f.projA.ID)
 	d.Keys("l")
-	if title := a.topPicker().Model().Title; !strings.Contains(title, "Proj Alpha") || !strings.Contains(title, "back") {
-		t.Fatalf("l did not drill into the project: title=%q", title)
+	if pm := a.topPicker().Model(); pm.Depth() != 1 || !strings.Contains(pm.Title, "Proj Alpha") {
+		t.Fatalf("l did not drill into the project: depth=%d title=%q", pm.Depth(), pm.Title)
 	}
 	d.Keys("h")
 	if got := len(a.topPicker().Model().Items); got != 3 {

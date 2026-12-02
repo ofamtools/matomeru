@@ -181,14 +181,14 @@
   },
   {
     "id": "project.section.pick.drill",
-    "description": "Drill down into items of the focused Project Portal section",
+    "description": "Alias of picker.drill (deprecated; removed next release): drill into the focused picker item",
     "meta": {
       "internal": true
     }
   },
   {
     "id": "project.section.pick.back",
-    "description": "Step back to Project Portal sections inside the picker",
+    "description": "Alias of picker.back (deprecated; removed next release): step out to the picker level above",
     "meta": {
       "internal": true
     }

@@ -270,13 +270,9 @@ func (a *App) build(s core.State) ui.ViewNode {
 	// The page's own content (not a modal's), for the verbs that fall back
 	// to the page's list, tree, terminal or filterable view (page_target.go).
 	a.notePageContent(tabs)
-	var overlays []ui.ViewNode
-	for i, m := range s.Modals {
-		ov := a.modal(m)
-		if i == len(s.Modals)-1 {
-			ov = a.decorateEscapeGuardOverlay(ov)
-		}
-		overlays = append(overlays, ov)
+	overlays := a.stackOverlays(s)
+	if n := len(overlays); n > 0 {
+		overlays[n-1] = a.decorateEscapeGuardOverlay(overlays[n-1])
 	}
 	if a.focusHintsActive() {
 		if style := a.focusHintsStyle(); style == FocusHintsOverlay || style == FocusHintsBoth {
