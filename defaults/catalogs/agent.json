@@ -1,0 +1,186 @@
+{
+  "name": "agent",
+  "verbs": [
+    {
+      "id": "agent.profile.duplicate",
+      "description": "Copy the agent profile into a new agent_profiles.json entry (backup first)",
+      "kinds": [
+        "agent.profile"
+      ],
+      "params": [
+        {
+          "name": "newId",
+          "type": "string",
+          "description": "id of the copy (default: ID-copy)"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "agent.profile",
+          "duplicate",
+          "{{id}}",
+          "{{newId}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "duplicate {{id}}",
+        "refreshKinds": [
+          "agent.profile"
+        ]
+      },
+      "feedback": {
+        "success": "Duplicated {{id}}"
+      }
+    },
+    {
+      "id": "prompt.segment.duplicate",
+      "description": "Copy the prompt segment into a new prompt_segments.json entry (backup first)",
+      "kinds": [
+        "prompt.segment"
+      ],
+      "params": [
+        {
+          "name": "newId",
+          "type": "string",
+          "description": "id of the copy (default: ID-copy)"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "prompt.segment",
+          "duplicate",
+          "{{id}}",
+          "{{newId}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "duplicate {{id}}",
+        "refreshKinds": [
+          "prompt.segment"
+        ]
+      },
+      "feedback": {
+        "success": "Duplicated {{id}}"
+      }
+    },
+    {
+      "id": "agent.role.duplicate",
+      "description": "Copy the agent role into a new agent_profiles.json roles entry (backup first)",
+      "kinds": [
+        "agent.role"
+      ],
+      "params": [
+        {
+          "name": "newId",
+          "type": "string",
+          "description": "id of the copy (default: ID-copy)"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "agent.role",
+          "duplicate",
+          "{{id}}",
+          "{{newId}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "duplicate {{id}}",
+        "refreshKinds": [
+          "agent.role"
+        ]
+      },
+      "feedback": {
+        "success": "Duplicated {{id}}"
+      }
+    },
+    {
+      "id": "agent.profile.set_default",
+      "description": "Make the agent profile the default in agent_profiles.json (backup first)",
+      "kinds": [
+        "agent.profile"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "agent.profile",
+          "set-default",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "set default {{id}}",
+        "refreshKinds": [
+          "agent.profile"
+        ]
+      },
+      "feedback": {
+        "success": "{{id}} is the default"
+      }
+    },
+    {
+      "id": "prompt.segment.set_default",
+      "description": "Make the prompt segment the default in prompt_segments.json (backup first)",
+      "kinds": [
+        "prompt.segment"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "prompt.segment",
+          "set-default",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "set default {{id}}",
+        "refreshKinds": [
+          "prompt.segment"
+        ]
+      },
+      "feedback": {
+        "success": "{{id}} is the default"
+      }
+    },
+    {
+      "id": "prompt.segment.compose",
+      "description": "Show the dispatch the segment composes over a prompt: profile, instructions and final prompt (mtm agent compose)",
+      "kinds": [
+        "prompt.segment"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "description": "raw prompt to compose"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "agent",
+          "compose",
+          "--segment",
+          "{{id}}",
+          "--prompt",
+          "{{prompt}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}"
+        },
+        "title": "compose {{id}}"
+      },
+      "feedback": {
+        "success": "Composed {{id}}"
+      }
+    }
+  ]
+}

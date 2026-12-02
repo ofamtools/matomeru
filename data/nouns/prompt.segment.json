@@ -1,0 +1,178 @@
+{
+  "kind": "prompt.segment",
+  "title": "Prompt segment",
+  "plural": "Prompt segments",
+  "recordSource": "prompt.segment",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "description": "segment id: the key in prompt_segments.json",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "display name"
+    },
+    {
+      "name": "kind",
+      "type": "enum",
+      "enum": [
+        "type",
+        "tweak"
+      ],
+      "description": "a base type or a tweak layered on one"
+    },
+    {
+      "name": "goal",
+      "type": "string",
+      "description": "what a prompt of this type is for"
+    },
+    {
+      "name": "profileId",
+      "type": "ref",
+      "refKinds": [
+        "agent.profile"
+      ],
+      "description": "agent profile the dispatch uses"
+    },
+    {
+      "name": "harness",
+      "type": "ref",
+      "refKinds": [
+        "harness"
+      ],
+      "description": "harness override of the profile's"
+    },
+    {
+      "name": "model",
+      "type": "string",
+      "description": "model override of the profile's"
+    },
+    {
+      "name": "reasoningLevel",
+      "type": "enum",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "inherit"
+      ],
+      "description": "reasoning override of the profile's"
+    },
+    {
+      "name": "instructions",
+      "type": "string",
+      "description": "instructions added to the prompt",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "promptTemplate",
+      "type": "string",
+      "description": "template the prompt is put in ({{prompt}}, {{instructions}}, {{segment}}, {{tags}}, {{budget}})",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "budgetHint",
+      "type": "string",
+      "description": "budget hint for the dispatch"
+    },
+    {
+      "name": "tags",
+      "type": "list",
+      "description": "segment tags from the file (value list)"
+    },
+    {
+      "name": "disabled",
+      "type": "bool",
+      "description": "left out of the composer; archive sets it"
+    },
+    {
+      "name": "default",
+      "type": "bool",
+      "description": "the default segment (prompt_segments.json default)"
+    },
+    {
+      "name": "builtIn",
+      "type": "bool",
+      "description": "one of the built-ins (internal/config/prompt_segment_defaults.json); derived, not written"
+    },
+    {
+      "name": "overrides",
+      "type": "bool",
+      "description": "a built-in the user's file changes; derived, not written"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where it is defined: builtin or user-config; derived, not written"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file that defines it; derived, not written"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "kind",
+    "profileId",
+    "reasoningLevel",
+    "source"
+  ],
+  "summaryField": "name",
+  "uniqueFields": [
+    "id"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.default == true",
+      "text": "default",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.overrides == true",
+      "text": "overridden",
+      "tone": "info"
+    },
+    {
+      "when": "fields.disabled == true",
+      "text": "disabled",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.disabled == true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "icon": "❡",
+  "position": 348
+}

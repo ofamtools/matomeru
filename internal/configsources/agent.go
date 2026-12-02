@@ -45,7 +45,9 @@ func Collections(dir string, now func() time.Time) []Collection {
 		},
 		{
 			Name: AgentRoleSourceName, Path: profiles, Key: "roles", DefinedIn: agentDefaultsFile,
-			Builtins: func() map[string]map[string]any { return jsonMaps(config.DefaultRoleNudges()) },
+			Builtins: func() map[string]map[string]any {
+				return jsonMaps(rolesOf(config.DefaultAgentProfileCatalog()))
+			},
 			Merged: func(path string) (Catalog, error) {
 				cat, err := config.LoadAgentProfiles(path)
 				return Catalog{Records: jsonMaps(rolesOf(cat))}, err

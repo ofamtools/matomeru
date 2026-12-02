@@ -1,0 +1,182 @@
+{
+  "kind": "agent.profile",
+  "title": "Agent profile",
+  "plural": "Agent profiles",
+  "recordSource": "agent.profile",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "description": "profile id: the key in agent_profiles.json and the value MTM_AGENT_PROFILE, queues and the refiner name",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "display name"
+    },
+    {
+      "name": "role",
+      "type": "ref",
+      "refKinds": [
+        "agent.role"
+      ],
+      "description": "what the agent does (open vocabulary); its role nudge applies"
+    },
+    {
+      "name": "harness",
+      "type": "ref",
+      "refKinds": [
+        "harness"
+      ],
+      "description": "harness the agent runs in"
+    },
+    {
+      "name": "provider",
+      "type": "string",
+      "description": "model provider"
+    },
+    {
+      "name": "model",
+      "type": "string",
+      "description": "model argument passed through the harness's modelFlag"
+    },
+    {
+      "name": "reasoningLevel",
+      "type": "enum",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "inherit"
+      ],
+      "description": "how hard the agent thinks"
+    },
+    {
+      "name": "systemPrompt",
+      "type": "string",
+      "description": "system prompt the agent is started with",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "promptPrefix",
+      "type": "string",
+      "description": "text put before every prompt",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "promptSuffix",
+      "type": "string",
+      "description": "text put after every prompt",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "tags",
+      "type": "list",
+      "description": "profile tags from the file (value list)"
+    },
+    {
+      "name": "defaultCwd",
+      "type": "path",
+      "description": "working directory when none is given"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "notes kept in the file",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "disabled",
+      "type": "bool",
+      "description": "left out of dispatch pickers; archive sets it"
+    },
+    {
+      "name": "default",
+      "type": "bool",
+      "description": "the default profile (agent_profiles.json default)"
+    },
+    {
+      "name": "builtIn",
+      "type": "bool",
+      "description": "one of the built-ins (internal/config/agent_defaults.json); derived, not written"
+    },
+    {
+      "name": "overrides",
+      "type": "bool",
+      "description": "a built-in the user's file changes; derived, not written"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where it is defined: builtin or user-config; derived, not written"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file that defines it; derived, not written"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "role",
+    "harness",
+    "model",
+    "reasoningLevel",
+    "source"
+  ],
+  "summaryField": "name",
+  "uniqueFields": [
+    "id"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.default == true",
+      "text": "default",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.overrides == true",
+      "text": "overridden",
+      "tone": "info"
+    },
+    {
+      "when": "fields.disabled == true",
+      "text": "disabled",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.disabled == true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "icon": "◎",
+  "position": 347
+}

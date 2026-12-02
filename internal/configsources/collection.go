@@ -166,7 +166,7 @@ func (c Collection) Write(_, id string, set map[string]any, unset []string) erro
 	if entry == nil {
 		entry = map[string]any{}
 		if c.Whole {
-			entry = maps.Clone(base)
+			maps.Copy(entry, base)
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(set)) {
