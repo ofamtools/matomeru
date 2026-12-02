@@ -361,7 +361,11 @@ func Shadow(store *data.Store, rec data.Record, actor core.Actor) (*data.Record,
 // prints ("" keeps every kind), each with Matomeru's local overrides, star,
 // archive and snooze laid over it. The tool is only read.
 func QueryExternal(ctx context.Context, binary, kind string, store *data.Store) (data.QueryResult, error) {
-	out, err := output(ctx, binary, "query")
+	args := []string{"query"}
+	if kind != "" {
+		args = append(args, "--kind", kind)
+	}
+	out, err := output(ctx, binary, args...)
 	if err != nil {
 		return data.QueryResult{}, err
 	}

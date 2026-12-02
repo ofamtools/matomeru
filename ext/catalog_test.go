@@ -3,6 +3,8 @@ package ext
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -208,5 +210,22 @@ func TestCatalogDecodeProblemsFieldPathSpellings(t *testing.T) {
 				t.Fatalf("problems = %v, want exactly the per-binding one", problems)
 			}
 		})
+	}
+}
+
+// QueryExternal asks the tool for the kind, so a tool that serves several
+// kinds answers with that one.
+func TestQueryExternalPassesKind(t *testing.T) {
+	store := openStore(t)
+	dir := t.TempDir()
+	log := filepath.Join(dir, "args")
+	bin := script(t, dir, "o-kind", `echo "$@" > `+log+`
+echo '{"items": [], "total": 0}'
+`, 0o755)
+	if _, err := QueryExternal(context.Background(), bin, "ai.model", store); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(log); strings.TrimSpace(string(got)) != "query --kind ai.model" {
+		t.Fatalf("tool received %q", got)
 	}
 }
