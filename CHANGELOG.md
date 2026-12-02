@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.83.0
 
 - **Context items count their sightings**: context records gain `occurrences` (times seen in their pane), `firstSeenAt` and `lastSeenAt`. Every capture counts: a prompt each time it names the item; a pane's screen, a response page or a document only when the item reappears there (a URL that stays on screen across redraws is one sighting). A new pane still gets its own record; lists total the sightings across panes. The fields are bookkeeping: counting does not move `updatedAt`, so it neither reorders "recent" lists nor marks a read item unread (new field property `bookkeeping` in noun files).
 - **Context lists open with the most-seen items**: official, pinned and starred items first, each group by sightings across panes (then last seen). Applies to the Context index, the Project Portal Context (and Pinned, PRs) tables, the context picker, the composer and insert pickers, and the prompt context block every agent-starting prompt carries. New setting `context.sort` (`occurrence` default, `recent` = the earlier official/pinned/starred/last-updated order). The orders are data: noun files declare named `orderings` (keys by `field`, `marks`, or a `field` summed over records sharing `sumBy`) and a `defaultOrdering`; `<noun>.sort` picks one for any noun that declares them (`data.Store.OrderRecords`).
