@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.82.0
 
 - **Edit every field in place on the record page** (the Show tab, the index right pane and the `e` modal share the same rows): `enter` on a field row edits it by type, one editor per field kind (`record.field.edit`). Text and number fields open an inline editor on the row: `enter` saves, `shift+enter` adds a newline, `esc` cancels only that edit. An object sub-row (`env.FOO`) edits that key only. Enum fields open the enum autocomplete picker over the page. Reference fields open the ref picker: a pick sets the field, or adds to a many-valued field; `x` removes and `X` clears. On a ref row, `o` now follows the ref (it used to be `enter`). Each change is one `data.patch`, undoable with `u`.
 - **Toggles are badges**: bool fields, enum fields declared `"style": {"display": "badge", "on": ..., "off": ...}` in the noun file (new `FieldSpec.Style`, also used as form `FieldStyles`), and the Star, Archive, Pin and Mark columns draw as on/off values. `space` or `enter` toggles them (`record.field.toggle`).
