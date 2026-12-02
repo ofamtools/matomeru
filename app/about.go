@@ -84,6 +84,8 @@ type AboutExtensionInfo struct {
 	Status        string   `json:"status,omitempty"`
 	Nouns         []string `json:"nouns,omitempty"`
 	CatalogIssues []string `json:"catalogIssues,omitempty"`
+	// CatalogFailures lists catalogs whose binary failed to run.
+	CatalogFailures []string `json:"catalogFailures,omitempty"`
 }
 
 // AboutHarnessInfo summarizes one detected or configured agent harness.
@@ -211,6 +213,7 @@ func (a *App) BuildAboutInfo() AboutInfo {
 		for i := range info.Extensions {
 			e := &info.Extensions[i]
 			e.CatalogIssues = slices.Clone(a.ext.catalogIssues[e.Name])
+			e.CatalogFailures = slices.Clone(a.ext.catalogFailures[e.Name])
 		}
 	}
 	return info
@@ -629,5 +632,8 @@ func writeAboutExtension(b *strings.Builder, e AboutExtensionInfo) {
 	b.WriteString(line + "\n")
 	for _, issue := range e.CatalogIssues {
 		fmt.Fprintf(b, "  - Catalog rejected: %s\n", issue)
+	}
+	for _, failure := range e.CatalogFailures {
+		fmt.Fprintf(b, "  - Catalog failed: %s\n", failure)
 	}
 }

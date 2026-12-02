@@ -185,6 +185,7 @@ const (
 	SetExtensionCatalogDiagnostics     = "extensions.showCatalogDiagnostics"
 	SetWebMDAutoRefresh                = "web.md.autoRefresh"
 	SetExtensionsGoPrivate             = "extensions.goPrivate"
+	SetExtensionsMountOnStart          = "extensions.mountOnStart"
 	SetFocusHintsStyle                 = "hints.focusStyle"
 	SetFocusHintsDrilldown             = "hints.focusDrilldown"
 	SetFocusHintsScope                 = "hints.focusScope"
@@ -549,6 +550,7 @@ func SettingSpecs() []core.ParamSpec {
 		core.ParamSpec{Name: agentcfg.SetAgentHandoffHarness, Type: core.ParamString, Default: agentcfg.DefaultAgentHandoffHarness, Description: "harness whose headless command writes pane handoff documents (any harness id of harnesses.json, e.g. claude-fable, claude-sonnet, codex-astra, codex-sol)"},
 		core.ParamSpec{Name: agentcfg.SetAgentHandoffEveryTurns, Type: core.ParamInt, Default: agentcfg.DefaultAgentHandoffEveryTurns, Description: "finished agent turns between automatic handoff refreshes (0 turns the turn cadence off)"},
 		flag(agentcfg.SetAgentHandoffOnBudgetWarn, agentcfg.DefaultAgentHandoffOnBudgetWarn, "refresh a pane's handoff document when it crosses its context budget warning"),
+		flag(SetExtensionsMountOnStart, true, "mount healthy extension catalogs in the background at startup (off: only R on Extensions and installs mount them)"),
 	)
 }
 

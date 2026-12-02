@@ -294,6 +294,7 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 func (a *App) Start(send func(tea.Msg)) (stop func()) {
 	ctx, cancel := context.WithCancel(a.rt.live.bgCtx)
 	var wg sync.WaitGroup
+	a.mountExtensionsOnStart()
 	var gap time.Duration
 	if fps := a.Shell.MaxFPS; fps > 0 {
 		gap = time.Second / time.Duration(fps)
