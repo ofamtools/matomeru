@@ -1,10 +1,8 @@
-// Package app is the Matomeru v2 application: four fixed spaces (Panes, Work,
-// Runs, Extensions) and the overlays reachable from any of them, wired from
-// the Data API, the MCP Open UI router and the view generators onto an
-// Ochazuke engine and its Bubble Tea shell.
-// Everything the user does is a command; DefaultBindings maps keys to them
-// and a user's bindings.json is laid over it. Every write goes through the
-// data.Store, so every change can be undone.
+// Package app is the Matomeru v2 application: four fixed spaces (Panes, Work, Runs, Extensions) and
+// the overlays reachable from any of them, wired from the Data API, the MCP Open UI router and the
+// view generators onto an Ochazuke engine and its Bubble Tea shell. Everything the user does is a
+// command; DefaultBindings maps keys to them and a user's bindings.json is laid over it. Every write
+// goes through the data.Store, so every change can be undone.
 package app
 
 import (
