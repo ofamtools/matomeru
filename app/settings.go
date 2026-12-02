@@ -234,6 +234,7 @@ const (
 	SetEditSurface                     = "edit.surface"
 	SetIndexEnterFocusesPage           = "index.enterFocusesPage"
 	SetShowEnterEditsField             = "show.enterEditsField"
+	SetShowInlineEdit                  = "show.inlineEdit"
 	SetTopChromeRedesign               = "ui.topChromeRedesign"
 	SetHintsNounFirst                  = "ui.hintsNounFirst"
 	SetDetachFocusTarget               = "terminal.detachFocusTarget"

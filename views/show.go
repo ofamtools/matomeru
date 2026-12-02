@@ -681,6 +681,7 @@ func showViewClassic(snap data.ShowSnapshot, sections []section, focusID string,
 		if sec.relKind != "" {
 			secFacts["relationKind"] = sec.relKind
 		}
+		secFacts["sectionKey"] = sec.key
 		body := sec.cards
 		panel := ui.ViewNode{
 			ID:     "show.sec." + sec.key,

@@ -288,8 +288,9 @@ func TestProjectShowPage(t *testing.T) {
 	}
 	wantText(t, frame(t, paneRoot, "show.field.task", 150, 50),
 		"claude: views", "pane:w12", "waiting", "Pid", "4242", "→ Matomeru v2", "Pages", "Questions", "enter open Matomeru v2")
-	// A Ref field is a focusable link card with the target's scope and Ref.
-	wantChain(t, paneRoot, "show.field.task", w.project.Ref(), "task", "pane", "show", "app")
+	// A Ref field is a focusable field row (scope show.field, its field
+	// keys) carrying the target's Ref.
+	wantChain(t, paneRoot, "show.field.task", w.project.Ref(), "show.field", "pane", "show", "app")
 
 	// A subtask links up to its parent and lists its own subtasks.
 	subRoot, err := loadShow(w.store, w.sub2.Ref(), "")
@@ -297,7 +298,7 @@ func TestProjectShowPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantText(t, frame(t, subRoot, "", 150, 50), "Show pages", "blocked", "→ Matomeru v2", "Link cards", "enter open focused relation")
-	wantChain(t, subRoot, "show.field.parent", w.project.Ref(), "task", "task", "show", "app")
+	wantChain(t, subRoot, "show.field.parent", w.project.Ref(), "show.field", "task", "show", "app")
 	wantChain(t, subRoot, "show.sec.task.parent.task:leaf", w.leaf.Ref(), "task", "task", "show", "app")
 
 	// A kind with no schema and a missing record.

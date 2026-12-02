@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -264,11 +265,11 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 			rows = append(rows, ui.ViewNode{
 				ID:        "show.field." + name,
 				Kind:      ui.KindText,
-				Scope:     target.Kind,
+				Scope:     ScopeShowField, // field keys (edit, o follows) on its row
 				Ref:       &t,
 				Focusable: true,
 				Title:     title,
-				Badges:    append([]ui.Badge{{Text: label, Tone: "accent"}}, statusBadges...),
+				Badges:    append([]ui.Badge{{Text: label, Tone: "accent"}, {Text: firstLine(title, 28), Tone: "ref"}}, statusBadges...),
 				Props: map[string]any{
 					"text": line,
 					"wrap": false,
@@ -286,6 +287,8 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 					"hasRef":    true,
 					"copy":      data.RefText(target),
 					"crumb":     label + ": " + firstLine(title, 28),
+					"fieldType": string(fspec.Type),
+					"refField":  true,
 				},
 			})
 			continue
@@ -310,6 +313,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		if row.Name != row.Field {
 			facts["subField"] = row.Name
 		}
+		shown, tone = fieldEditFacts(facts, fspec, v, shown, tone)
 		if fspec.Type == core.ParamPath {
 			tokenType = "path"
 			tone = "info"
@@ -377,6 +381,8 @@ func ledgerPlainRow(row ShowPropRow, pref string, stacked bool, opts ShowOptions
 	if row.Has {
 		shown, tone = oneLine(data.Text(row.Value), rowBudget(opts.Width, runeLen(pref)+17, 88, 12)), ""
 	}
+	editFacts := map[string]any{}
+	shown, tone = plainRowEditFacts(editFacts, row, shown, tone)
 	line := fmt.Sprintf("%s%-14s %s", pref, row.Label, shown)
 	valStart := len([]rune(pref)) + 15
 	var spans []ui.ToneSpan
@@ -403,6 +409,7 @@ func ledgerPlainRow(row ShowPropRow, pref string, stacked bool, opts ShowOptions
 	if row.Column {
 		facts["column"] = true
 	}
+	maps.Copy(facts, editFacts)
 	if row.Has {
 		facts["copy"] = data.Text(row.Value)
 	}
@@ -594,6 +601,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			if sec.relKind != "" {
 				facts["relationKind"] = sec.relKind
 			}
+			facts["sectionKey"] = sec.key
 
 			var pref string
 			if stacked {
@@ -692,6 +700,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 		if sec.relKind != "" {
 			secFacts["relationKind"] = sec.relKind
 		}
+		secFacts["sectionKey"] = sec.key
 		hint := "none"
 		if sec.creatable || sec.relKind == data.RelDirectory {
 			hint = "none · n adds"

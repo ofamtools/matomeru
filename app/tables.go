@@ -329,6 +329,10 @@ func (a *App) readlineCommand(s core.State, c core.Command) core.StepResult {
 		}
 		return core.Next(s)
 	}
+	if a.Engine.Mode(s) == ModeFieldEdit {
+		a.fieldEditReadline(c)
+		return core.Next(s)
+	}
 	if a.Engine.Mode(s) == ModeFeaturesNote {
 		a.featuresNoteReadline(c)
 		return core.Next(s)

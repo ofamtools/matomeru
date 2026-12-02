@@ -276,6 +276,77 @@
     }
   },
   {
+    "id": "record.field.edit",
+    "description": "Edit the focused record page field in place by its type: text inline, enum picker, ref picker, toggle",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "record.field.toggle",
+    "description": "Toggle the focused two-state field or record column (bool, badge enum, star, archive, pin, mark)",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "record.relation.edit",
+    "description": "Add or remove records of the focused relation section with the ref picker",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "field.edit.insert",
+    "description": "Type text into the inline field editor",
+    "tags": [
+      "editing"
+    ],
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "field.edit.backspace",
+    "description": "Erase before the cursor in the inline field editor",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "field.edit.newline",
+    "description": "Type a newline into the inline field editor",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "field.edit.commit",
+    "description": "Save the inline field editor's value and close it",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "field.edit.cancel",
+    "description": "Close the inline field editor without saving",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
     "id": "record.status.cycle",
     "description": "Cycle the focused record's primary status field",
     "tags": [

@@ -39,9 +39,14 @@ var _ modal.Modal = (*recordPageModal)(nil)
 // IDs of the Show tab or the index pane drawn under the modal.
 const recordPagePrefix = "modal." + recordPageModalID + "/"
 
-func (m *recordPageModal) ID() string      { return recordPageModalID }
-func (m *recordPageModal) Scope() string   { return ScopeRecordPage }
-func (m *recordPageModal) Mode() string    { return ModeRecordPage }
+func (m *recordPageModal) ID() string    { return recordPageModalID }
+func (m *recordPageModal) Scope() string { return ScopeRecordPage }
+func (m *recordPageModal) Mode() string {
+	if m.a.fieldEditing(m.ref) {
+		return ModeFieldEdit // the page's inline editor has the keys
+	}
+	return ModeRecordPage
+}
 func (m *recordPageModal) FocusID() string { return recordPagePrefix + m.focus }
 
 // page is the record page as the modal draws it, IDs prefixed.

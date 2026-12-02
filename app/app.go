@@ -173,6 +173,7 @@ type viewMemoState struct {
 // store; View reads both.
 type App struct {
 	Store             *data.Store
+	fieldEdit         *fieldEditState // the inline editor open on a record page row
 	schemaSource      *mtmconfig.SchemaSource
 	actionLog         *data.ActionLogStore
 	actionResult      *actionLogResult

@@ -257,7 +257,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	for i := 0; i < 80 && a.Focus() != "show.field.parent"; i++ {
 		k.Keys("j")
 	}
-	k.Keys("enter")
+	k.Keys("o") // o follows a ref; enter edits it in place
 	up, _ := a.Showing()
 	k.check("its parent link leads back up to the project (a third page)", up == project.Ref() && a.showHistoryLen(a.State()) == 3)
 	k.Keys("backspace")

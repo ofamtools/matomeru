@@ -38,6 +38,12 @@
     "description": "enter on a record page field row edits that field (in the edit form, focused on it); off keeps enter opening the record"
   },
   {
+    "name": "show.inlineEdit",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a record page field edits it in place by its type (text inline, enum and ref pickers, toggles); off sends enter to the edit form"
+  },
+  {
     "name": "relations.autoLink",
     "type": "bool",
     "default": true,

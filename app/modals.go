@@ -327,6 +327,10 @@ func (a *App) newRecordFormModal(kind string, ref, about *core.Ref, fm *form.Mod
 }
 
 func (a *App) newRecordFormModalWith(kind string, ref, about *core.Ref, fm *form.Model, opts recordFormOptions) *recordFormModal {
+	fm.FieldStyles = formFieldStyles(a.schema(kind))
+	if a.settingBoolOr(SetFormEnumAutocomplete, true) {
+		fm.EnumStyle = form.EnumStyleValue // enter opens the enum picker
+	}
 	var refCopy, aboutCopy *core.Ref
 	if ref != nil {
 		r := *ref

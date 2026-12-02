@@ -30,5 +30,6 @@ func (a *App) showPageWith(ref core.Ref, focusID string, opts views.ShowOptions)
 		a.applyExtensionFacts(snap.Record, facts)
 		header.Facts = facts
 	}
+	a.decorateFieldEdit(&page, ref)
 	return page
 }

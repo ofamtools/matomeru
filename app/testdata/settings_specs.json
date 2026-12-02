@@ -1162,6 +1162,12 @@
     "description": "a pick in a reference picker closes it (off: it stays open for more picks until esc)"
   },
   {
+    "name": "show.inlineEdit",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a record page field edits it in place by its type (text inline, enum and ref pickers, toggles); off sends enter to the edit form"
+  },
+  {
     "name": "ui.captureComposeEnabled",
     "type": "bool",
     "default": true,

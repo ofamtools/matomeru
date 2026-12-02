@@ -166,6 +166,7 @@ func (a *App) registerFeaturesPageHandlers() {
 	a.handle(CmdFeaturesSuggestView, a.featuresSuggestView)
 	a.handle(CmdFeaturesSuggestConcept, a.featuresSuggestConcept)
 	a.registerFeaturesNoteHandlers()
+	a.registerFieldEditHandlers()
 	a.registerFeaturesOutlineHandlers()
 }
 

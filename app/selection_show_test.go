@@ -72,6 +72,9 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	// enter on a field row edits that field in the form, typing; shift+enter
 	// types a new line (the saved two-line value then draws as its own
 	// region, so the focused row goes away and the focus settles).
+	// (show.inlineEdit off: enter edits in the form; on, it edits in place,
+	// field_edit_test.go.)
+	setAppSetting(a, SetShowInlineEdit, false)
 	m.focus = "show.prop.branch"
 	a.Shell.State = a.modals.SyncFrame(a.State())
 	d.Keys("enter")

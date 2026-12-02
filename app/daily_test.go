@@ -842,7 +842,7 @@ func TestShowEmptySectionNewAndBreadcrumbs(t *testing.T) {
 		for j := 0; j < 80 && a.Focus() != "show.field.parent"; j++ {
 			d.Keys("j")
 		}
-		d.Keys("enter")
+		d.Keys("o") // o follows a ref; enter edits it
 	}
 	frame := d.Frame()
 	if !strings.Contains(frame, "Tasks › … › child step › schedule target") {

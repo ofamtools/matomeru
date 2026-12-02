@@ -478,6 +478,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/ext_actions.go":        1,
 	"app/features_capture.go":   10,
 	"app/features_note.go":      11,
+	"app/field_edit.go":         8,
 	"app/features_outline.go":   3,
 	"app/files.go":              11,
 	"app/files_browser.go":      9,

@@ -157,6 +157,9 @@ type FieldSpec struct {
 	// Derive computes the field at read time from another field through a
 	// named probe (see field_derive.go); the stored value is never truth.
 	Derive *FieldDerive `json:"derive,omitempty"`
+	// Style is the field's presentation (field_style.go), such as a
+	// two-state badge.
+	Style *FieldStyle `json:"style,omitempty"`
 }
 
 // EffectiveRole returns the field's declared role, falling back cleanly from

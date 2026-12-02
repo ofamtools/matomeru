@@ -12,6 +12,7 @@
   {"name": "outline", "base": "normal"},
   {"name": "record-page", "base": "normal"},
   {"name": "outline-edit"},
+  {"name": "field-edit"},
   {"name": "features-note"},
   {"name": "threads-compose"},
   {"name": "bindings", "base": "global"},

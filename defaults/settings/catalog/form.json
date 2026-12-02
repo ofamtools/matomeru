@@ -171,6 +171,7 @@
     "form.enumAutocomplete",
     "modal.stackUnder",
     "refPicker.closeOnPick",
+    "show.inlineEdit",
     "ui.captureComposeEnabled",
     "ui.pinnedAgentChrome",
     "features.domainNav",

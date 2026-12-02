@@ -1,4 +1,5 @@
 [
+  {"file": "field_edit.json"},
   {"file": "core.json"},
   {"file": "terminal.json"},
   {"file": "filter.json"},
@@ -74,6 +75,6 @@
   {"file": "custom_actions.json"},
   {"file": "scope_mode.json"},
   {"file": "terminal_hints.json"},
-  {"readline": ["form-edit", "filter", "search", "picker-filter", "bindings-filter", "commandline", "composer", "outline-edit", "features-note", "threads-compose", "note-deck"]},
+  {"readline": ["form-edit", "filter", "search", "picker-filter", "bindings-filter", "commandline", "composer", "outline-edit", "features-note", "threads-compose", "note-deck", "field-edit"]},
   {"file": "chips.json"}
 ]
