@@ -303,6 +303,11 @@ type Schema struct {
 	Relations      []RelationSpec `json:"relations,omitempty"`
 	SummaryField   string         `json:"summaryField,omitempty"`
 
+	// ColumnsField names a list field each record carries with its own
+	// column keys in order (a SQL row's columns); an index with no column
+	// list of the user's shows DefaultColumns, then those keys.
+	ColumnsField string `json:"columnsField,omitempty"`
+
 	// FieldOrder names the fields (and record columns such as id or
 	// createdAt) in the order the record page, the edit form and the index's
 	// default columns show them; unlisted fields follow in schema order.

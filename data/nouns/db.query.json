@@ -1,0 +1,96 @@
+{
+  "kind": "db.query",
+  "title": "Query",
+  "plural": "Queries",
+  "icon": "⌕",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "query name"
+    },
+    {
+      "name": "database",
+      "type": "ref",
+      "refKinds": [
+        "database"
+      ],
+      "description": "database the SQL runs against",
+      "required": true
+    },
+    {
+      "name": "sql",
+      "type": "string",
+      "showFormat": "code",
+      "required": true,
+      "description": "the SQL statement"
+    },
+    {
+      "name": "lastRunAt",
+      "type": "string",
+      "description": "when it last ran"
+    },
+    {
+      "name": "rowCount",
+      "type": "int",
+      "description": "rows the last run returned"
+    },
+    {
+      "name": "affected",
+      "type": "int",
+      "description": "rows the last run changed (a write)"
+    },
+    {
+      "name": "lastError",
+      "type": "string",
+      "description": "error of the last run (empty when it worked)"
+    },
+    {
+      "name": "resultPage",
+      "type": "ref",
+      "refKinds": [
+        "ui.page"
+      ],
+      "description": "the table page holding the last run's rows"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "database",
+    "lastRunAt",
+    "rowCount",
+    "lastError"
+  ],
+  "summaryField": "name",
+  "position": 394,
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.lastError != \"\"",
+      "text": "error",
+      "tone": "error"
+    }
+  ]
+}

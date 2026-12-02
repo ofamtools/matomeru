@@ -96,6 +96,9 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 	for _, cmd := range mtmConfigCollectionCommands() {
 		a.Add(withNounVerbs(cmd, g))
 	}
+	for _, cmd := range mtmDatabaseCommands(g) {
+		a.Add(withNounVerbs(cmd, g))
+	}
 	a.Add(mtmNounCommands(g)...)
 	a.Add(mtmSchemaCommands(g)...)
 	a.Add(mtmWorkIdeasCommand(g))

@@ -21,7 +21,7 @@ func (a *App) registerRecordSources() {
 	a.registerActionSource()
 	a.registerDefinitionSources()
 	a.registerConfigCollections()
-	configsources.Install(a.Store, a.opts.ConfigDir)
+	a.registerDatabaseSources(configsources.Install(a.Store, a.opts.ConfigDir))
 }
 
 // registerConfigCollections serves each config-file collection

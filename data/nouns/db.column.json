@@ -1,0 +1,88 @@
+{
+  "kind": "db.column",
+  "title": "Column",
+  "plural": "Columns",
+  "icon": "┃",
+  "recordSource": "database.columns",
+  "fields": [
+    {
+      "name": "dbTable",
+      "type": "ref",
+      "refKinds": [
+        "db.table"
+      ],
+      "description": "table the column belongs to"
+    },
+    {
+      "name": "database",
+      "type": "ref",
+      "refKinds": [
+        "database"
+      ],
+      "description": "database the table belongs to"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "column name"
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "description": "declared type"
+    },
+    {
+      "name": "notnull",
+      "type": "bool",
+      "description": "NOT NULL"
+    },
+    {
+      "name": "pk",
+      "type": "int",
+      "description": "position in the primary key (0: not part of it)"
+    },
+    {
+      "name": "default",
+      "type": "string",
+      "description": "default value expression"
+    },
+    {
+      "name": "position",
+      "type": "int",
+      "description": "position in the table"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "type",
+    "pk",
+    "notnull",
+    "default",
+    "dbTable"
+  ],
+  "summaryField": "name",
+  "position": 392,
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ]
+}

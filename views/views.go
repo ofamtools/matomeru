@@ -328,11 +328,47 @@ func DefaultColumns(schema data.Schema, opts StyleOptions) []table.Column {
 	return cols
 }
 
+// ColumnsOfRecords are DefaultColumns followed, when the schema names a
+// ColumnsField, by the column keys the records list in it (first record
+// first, each key once): a table of SQL rows shows the rows' own columns.
+func ColumnsOfRecords(schema data.Schema, recs []data.Record, opts StyleOptions) []table.Column {
+	cols := DefaultColumns(schema, opts)
+	if schema.ColumnsField == "" {
+		return cols
+	}
+	seen := map[string]bool{}
+	for _, c := range cols {
+		seen[c.Key] = true
+	}
+	for _, rec := range recs {
+		v, _ := rec.Value(schema.ColumnsField)
+		var list []string
+		switch x := v.(type) {
+		case []string:
+			list = x
+		case []any:
+			for _, item := range x {
+				if key, ok := item.(string); ok {
+					list = append(list, key)
+				}
+			}
+		}
+		for _, key := range list {
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			cols = append(cols, ColumnFor(schema, key))
+		}
+	}
+	return cols
+}
+
 // TableFromRecordsColumns is TableFromRecordsWith showing the named columns
 // in the given order (any key a row carries: a field, a universal column, a
 // timestamp, id, kind, flags). No names means DefaultColumns.
 func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []string, opts StyleOptions) *table.Model {
-	cols := DefaultColumns(schema, opts)
+	cols := ColumnsOfRecords(schema, recs, opts)
 	if len(names) > 0 {
 		cols = make([]table.Column, len(names))
 		for i, name := range names {

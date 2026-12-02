@@ -1,7 +1,9 @@
 package data
 
 import (
+	"errors"
 	"fmt"
+	"maps"
 
 	"ofam.dev/ochazuke/core"
 )
@@ -183,4 +185,90 @@ func (t *txn) createRouted(ref core.Ref, in CreateInput, actor core.Actor) error
 		}
 	}
 	return t.createRecord(ref, in, actor)
+}
+
+// applySourceEntry writes an OpSource change with no Field: the whole entry
+// of the writer's layer. New (a field map) replaces what the layer holds
+// for the record, and no New removes the entry (every field unset, which
+// the writer contract turns into removing it). Old keeps what the layer
+// held, so an undo of a removal writes the entry back.
+func (t *txn) applySourceEntry(ch FieldChange) error {
+	w := t.s.writerFor(ch.Ref.Kind)
+	if w == nil {
+		return fmt.Errorf("data: no writer serves %s", ch.Ref.Kind)
+	}
+	_, owned, _, err := w.Current(ch.Ref.Kind, ch.Ref.ID)
+	if err != nil {
+		return err
+	}
+	newFields, _ := ch.New.(map[string]any)
+	if !ch.HasNew {
+		newFields = nil
+	}
+	t.checkEntry(ch, owned)
+	ch.Old, ch.HadOld = maps.Clone(owned), len(owned) > 0
+	unset := entryUnset(owned, newFields)
+	if len(unset) == 0 && len(newFields) == 0 {
+		return nil
+	}
+	if err := w.Write(ch.Ref.Kind, ch.Ref.ID, newFields, unset); err != nil {
+		return fmt.Errorf("data: write %s: %w", RefText(ch.Ref), err)
+	}
+	ch.New, ch.HasNew = newFields, len(newFields) > 0
+	if !ch.HasNew {
+		ch.New = nil
+	}
+	t.touched[ch.Ref] = true
+	t.changes = append(t.changes, ch)
+	return nil
+}
+
+// checkEntry records an undo conflict when the entry the writer's layer
+// holds now is not the one ch expected.
+func (t *txn) checkEntry(ch FieldChange, owned map[string]any) {
+	same := ch.HadOld == (len(owned) > 0) && (!ch.HadOld || equalJSON(owned, ch.Old))
+	if t.check && !same {
+		t.conflict(Conflict{Kind: ConflictUndo, Ref: ch.Ref, Expected: ch.Old, Actual: owned,
+			Message: "entry changed since; overwritten"})
+	}
+}
+
+// entryUnset lists the fields of owned that newFields does not keep.
+func entryUnset(owned, newFields map[string]any) []string {
+	var unset []string
+	for k := range owned {
+		if _, keep := newFields[k]; !keep {
+			unset = append(unset, k)
+		}
+	}
+	return unset
+}
+
+// deleteInSource removes ref's entry from its kind's writer, when the kind
+// has one and serves ref, as one undoable OpSource change (applySourceEntry),
+// and reports whether the store keeps a record (a shadow) of ref to delete
+// too. With no writer, a ref the store does not keep is ErrNotFound.
+func (t *txn) deleteInSource(ref core.Ref) (bool, error) {
+	_, err := t.s.loadRecord(t.tx, ref)
+	stored := err == nil
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return false, err
+	}
+	w := t.s.writerFor(ref.Kind)
+	if w == nil {
+		return stored, err
+	}
+	_, owned, served, werr := w.Current(ref.Kind, ref.ID)
+	if werr != nil {
+		return false, werr
+	}
+	if !served && !stored {
+		return false, ErrNotFound
+	}
+	if len(owned) > 0 {
+		if err := t.apply(FieldChange{Ref: ref, Op: OpSource}); err != nil {
+			return false, err
+		}
+	}
+	return stored, nil
 }

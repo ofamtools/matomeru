@@ -232,7 +232,10 @@
     "dailyOutline.enabled",
     "dailyOutline.projectTitle",
     "dailyOutline.dateFormat",
-    "extensions.mountOnStart"
+    "extensions.mountOnStart",
+    "database.pageSize",
+    "database.queryRows",
+    "database.openOwnReadOnly"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

@@ -1,0 +1,70 @@
+{
+  "kind": "db.row",
+  "title": "Row",
+  "plural": "Rows",
+  "icon": "≡",
+  "recordSource": "database.rows",
+  "fields": [
+    {
+      "name": "dbTable",
+      "type": "ref",
+      "refKinds": [
+        "db.table"
+      ],
+      "description": "table the row belongs to"
+    },
+    {
+      "name": "database",
+      "type": "ref",
+      "refKinds": [
+        "database"
+      ],
+      "description": "database the table belongs to"
+    },
+    {
+      "name": "tableName",
+      "type": "string",
+      "description": "table name"
+    },
+    {
+      "name": "rowKey",
+      "type": "string",
+      "description": "the row's key: its rowid, or its primary key (a JSON array for a key of several columns)"
+    },
+    {
+      "name": "columns",
+      "type": "list",
+      "description": "the table's column names in order (each is a field of the row)"
+    }
+  ],
+  "defaultColumns": [
+    "tableName",
+    "rowKey"
+  ],
+  "columnsField": "columns",
+  "summaryField": "rowKey",
+  "position": 393,
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ]
+}

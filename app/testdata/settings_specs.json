@@ -1566,5 +1566,23 @@
     "type": "bool",
     "default": true,
     "description": "mount healthy extension catalogs in the background at startup (off: only R on Extensions and installs mount them)"
+  },
+  {
+    "name": "database.pageSize",
+    "type": "int",
+    "default": 50,
+    "description": "rows each table of an opened database serves as db.row records (its rows window); a table's offset field (db.table.page_next, db.table.page_prev) moves the window"
+  },
+  {
+    "name": "database.queryRows",
+    "type": "int",
+    "default": 500,
+    "description": "result rows a db.query run keeps on its result page"
+  },
+  {
+    "name": "database.openOwnReadOnly",
+    "type": "bool",
+    "default": true,
+    "description": "mtm's own database file, opened as a database, is read-only (mtm holds it open); off allows cell edits, inserts, deletes and write SQL on it"
   }
 ]

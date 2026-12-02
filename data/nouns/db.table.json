@@ -1,0 +1,87 @@
+{
+  "kind": "db.table",
+  "title": "Table",
+  "plural": "Tables",
+  "icon": "▦",
+  "recordSource": "database.tables",
+  "fields": [
+    {
+      "name": "database",
+      "type": "ref",
+      "refKinds": [
+        "database"
+      ],
+      "description": "database the table belongs to"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "table name"
+    },
+    {
+      "name": "type",
+      "type": "enum",
+      "enum": [
+        "table",
+        "view"
+      ],
+      "description": "table or view"
+    },
+    {
+      "name": "rowCount",
+      "type": "int",
+      "description": "number of rows (-1 when a view cannot be counted)"
+    },
+    {
+      "name": "offset",
+      "type": "int",
+      "default": 0,
+      "description": "first row of the rows window the database serves as db.row records (paging: next page is offset + database.pageSize)"
+    },
+    {
+      "name": "sql",
+      "type": "string",
+      "showFormat": "code",
+      "description": "the CREATE statement"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "type",
+    "rowCount",
+    "offset",
+    "database"
+  ],
+  "summaryField": "name",
+  "position": 391,
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.type == \"view\"",
+      "target": "row",
+      "tone": "row.dim"
+    }
+  ]
+}

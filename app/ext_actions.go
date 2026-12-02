@@ -68,7 +68,7 @@ func (a *App) resolveRecord(ref core.Ref) (*data.Record, bool) {
 }
 
 func (a *App) recordTemplateVars(ref *core.Ref, rec *data.Record, spec actions.RecordActionSpec) map[string]string {
-	vars := map[string]string{"configDir": a.opts.ConfigDir}
+	vars := a.baseTemplateVars()
 	if spec.Binary != "" {
 		vars["binary"] = spec.Binary
 	}
@@ -123,6 +123,17 @@ func (a *App) recordTemplateVars(ref *core.Ref, rec *data.Record, spec actions.R
 	}
 	if b, err := json.Marshal(merged); err == nil {
 		vars["data"] = string(b)
+	}
+	return vars
+}
+
+// baseTemplateVars are the exec template values every record action gets:
+// configDir, and dataPath (the store this app runs on, the MTM_DB an mtm
+// CLI verb writes).
+func (a *App) baseTemplateVars() map[string]string {
+	vars := map[string]string{"configDir": a.opts.ConfigDir}
+	if a.Store != nil {
+		vars["dataPath"] = a.Store.DBPath()
 	}
 	return vars
 }

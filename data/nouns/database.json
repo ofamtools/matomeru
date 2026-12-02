@@ -1,0 +1,115 @@
+{
+  "kind": "database",
+  "title": "Database",
+  "plural": "Databases",
+  "icon": "⛁",
+  "fields": [
+    {
+      "name": "path",
+      "type": "path",
+      "required": true,
+      "description": "the SQLite file (the key: opening the same path again reuses this record)"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "display name (the file's base name when opened)"
+    },
+    {
+      "name": "driver",
+      "type": "enum",
+      "enum": [
+        "sqlite"
+      ],
+      "default": "sqlite",
+      "description": "database driver"
+    },
+    {
+      "name": "readOnly",
+      "type": "bool",
+      "default": false,
+      "description": "open the file read-only: cell edits, inserts, deletes and write SQL are refused. mtm's own database is read-only unless the setting database.openOwnReadOnly is off"
+    },
+    {
+      "name": "size",
+      "type": "int",
+      "derive": {
+        "probe": "file.size",
+        "from": "path"
+      },
+      "description": "file size in bytes (read from disk each time it is shown)"
+    },
+    {
+      "name": "tables",
+      "type": "int",
+      "derive": {
+        "probe": "sqlite.tables",
+        "from": "path"
+      },
+      "description": "number of tables and views (read from the file each time it is shown)"
+    },
+    {
+      "name": "openedAt",
+      "type": "string",
+      "description": "when it was last opened"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "tables",
+    "size",
+    "readOnly",
+    "openedAt",
+    "path"
+  ],
+  "summaryField": "name",
+  "position": 390,
+  "uniqueFields": [
+    "path"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "path",
+          "match": "path",
+          "mode": "within"
+        }
+      ]
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.readOnly == true",
+      "text": "ro",
+      "tone": "muted"
+    }
+  ]
+}

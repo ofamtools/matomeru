@@ -22,6 +22,10 @@ type FieldProbe func(value any) any
 // ProbePathExists is the probe that says whether a path is on disk.
 const ProbePathExists = "path.exists"
 
+// ProbeFileSize is the probe that reads a file's size in bytes (nil when
+// the path is not on disk).
+const ProbeFileSize = "file.size"
+
 var fieldProbes = struct {
 	sync.RWMutex
 	byName map[string]FieldProbe
@@ -33,6 +37,17 @@ var fieldProbes = struct {
 		}
 		_, err := os.Stat(cleanLinkPath(p))
 		return err == nil
+	},
+	ProbeFileSize: func(v any) any {
+		p := strings.TrimSpace(Text(v))
+		if p == "" {
+			return nil
+		}
+		st, err := os.Stat(cleanLinkPath(p))
+		if err != nil {
+			return nil
+		}
+		return st.Size()
 	},
 }}
 

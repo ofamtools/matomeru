@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ext"
 	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
@@ -258,7 +259,7 @@ func TestBindingEditor(t *testing.T) {
 	}
 	d.Send(core.CommandEvent{Command: core.Command{ID: core.CmdPageOpen, Args: map[string]any{"id": SpaceWork}, Actor: User}})
 	d.Keys("B")
-	if a.Modal() != "bindings" || a.Mode() != ModeBindings || len(a.bind.bindEd.Filtered()) != len(DefaultBindings()) {
+	if a.Modal() != "bindings" || a.Mode() != ModeBindings || len(a.bind.bindEd.Filtered()) != len(a.baseBindings()) {
 		t.Fatalf("B: modal %q mode %s", a.Modal(), a.Mode())
 	}
 	filter("key:Z verb:record", 3)                  // snooze, unsnooze and z f (record.edit in the form)
@@ -526,6 +527,16 @@ func TestAttentionAndLaneKeys(t *testing.T) {
 }
 
 // The settings and bindings in effect, as JSON and as JSON lines.
+// bundledCatalogBindings counts the key rows the bundled catalogs mount.
+func bundledCatalogBindings() int {
+	manifests, _ := ext.BundledManifests()
+	n := 0
+	for _, m := range manifests {
+		n += len(m.Bindings)
+	}
+	return n
+}
+
 func TestExportConfig(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, settingsFileName), []byte(`{"ui.density": "compact"}`), 0o600); err != nil {
@@ -543,7 +554,7 @@ func TestExportConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Settings[SetDensity] != "compact" || got.Settings[SetTheme] != defaultThemeName || len(got.UserSettings) != 1 ||
-		len(got.UserBindings) != 1 || len(got.Bindings) != len(DefaultBindings())+1 || !slices.Equal(got.Bindings[0].Keys, []string{"X"}) {
+		len(got.UserBindings) != 1 || len(got.Bindings) != len(DefaultBindings())+bundledCatalogBindings()+1 || !slices.Equal(got.Bindings[0].Keys, []string{"X"}) {
 		t.Fatalf("export = %d settings, %d user, %d bindings, %d user bindings", len(got.Settings), len(got.UserSettings), len(got.Bindings), len(got.UserBindings))
 	}
 	lines, err := ExportConfig(dir, true)
@@ -551,7 +562,7 @@ func TestExportConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := strings.Split(strings.TrimSpace(string(lines)), "\n")
-	if len(rows) != len(DefaultSettings())+len(DefaultBindings())+1 || !strings.Contains(string(lines), `{"key":"ui.density","value":"compact"}`) {
+	if len(rows) != len(DefaultSettings())+len(DefaultBindings())+bundledCatalogBindings()+1 || !strings.Contains(string(lines), `{"key":"ui.density","value":"compact"}`) {
 		t.Fatalf("%d JSON lines:\n%s", len(rows), lines)
 	}
 	for i, row := range rows {

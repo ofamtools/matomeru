@@ -46,6 +46,7 @@ import (
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/configsources"
+	"ofam.dev/matomeru/internal/dbsource"
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/migrate"
 	"ofam.dev/ochazuke/core"
@@ -233,7 +234,9 @@ func openStore(path string) (*data.Store, error) {
 	}
 	store, err := data.Open(path)
 	if err == nil {
-		configsources.Install(store, configDir()) // served nouns' edits write their config files
+		// Served nouns' edits write their config files; db.row edits write their SQLite file.
+		writers := configsources.Install(store, configDir())
+		writers.Register(dbsource.SourceRows, dbsource.RowWriter{Source: cliDatabaseSource(store)})
 		store.SetAutoLink(cliAutoLink())
 		app.ServeSources(store, configDir()) // served nouns list and show as the TUI has them
 		// The nouns' built-in instances (noun files' seedRecords), once.

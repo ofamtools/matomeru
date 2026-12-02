@@ -83,7 +83,7 @@ func (a *App) records(id, kind string) *table.Model {
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
 	a.applyTagCells(fresh, items)
 	// The columns the table has without the user's choice: what a reset returns to.
-	fresh.Columns = views.DefaultColumns(schema, styleOpts)
+	fresh.Columns = views.ColumnsOfRecords(schema, items, styleOpts)
 	// A reference shows the record it points at, not its ID.
 	names := a.refCellLabels(schema, items)
 	for _, f := range schema.Fields {

@@ -473,6 +473,9 @@ func (t *txn) apply(ch FieldChange) error {
 	case OpRelate:
 		return t.applyRelate(ch)
 	case OpSource:
+		if ch.Field == "" {
+			return t.applySourceEntry(ch) // the whole entry (a delete, or its undo)
+		}
 		return t.applySource(ch)
 	case OpUnrelate:
 		return t.applyUnrelate(ch)
@@ -925,10 +928,11 @@ func (t *txn) patch(in PatchInput) error {
 }
 
 // Delete removes a record, its local overrides and its relations in one
-// change set, so one undo brings all of it back.
+// change set, so one undo brings all of it back. A record a source serves
+// through a writer is removed from the source too (deleteInSource).
 func (s *Store) Delete(ref core.Ref, actor core.Actor) (*ChangeSet, error) {
 	return s.write(actor, "delete", "delete "+RefText(ref), 0, false, func(t *txn) error {
-		if _, err := s.loadRecord(t.tx, ref); err != nil {
+		if stored, err := t.deleteInSource(ref); err != nil || !stored {
 			return err
 		}
 		rels, err := relationsOf(t.tx, ref, "", Both)

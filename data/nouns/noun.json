@@ -66,6 +66,11 @@
       "description": "columns an index page shows first"
     },
     {
+      "name": "columnsField",
+      "type": "string",
+      "description": "list field each record carries with its own column keys in order (a SQL row's columns); an index shows them after defaultColumns"
+    },
+    {
       "name": "fieldOrder",
       "type": "list",
       "description": "field and record column names in the order the record page, the edit form and the index's default columns show them (unlisted fields follow in schema order)"

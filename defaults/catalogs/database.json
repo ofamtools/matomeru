@@ -1,0 +1,225 @@
+{
+  "name": "database",
+  "verbs": [
+    {
+      "id": "database.open",
+      "description": "Open a SQLite file: make or reuse its database record, whose tables, columns and rows are then served (g n database, or the record's Tables section). path defaults to the focused record's path (a worktree, a repo, a document, a Files row)",
+      "params": [
+        {
+          "name": "path",
+          "type": "path",
+          "required": true,
+          "description": "the SQLite file"
+        },
+        {
+          "name": "readOnly",
+          "type": "string",
+          "enum": [
+            "",
+            "true",
+            "false"
+          ],
+          "description": "open read-only (true) or writable (false); empty keeps the record's setting"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "database",
+          "open",
+          "{{path}}",
+          "--read-only={{readOnly}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "open database {{path}}",
+        "refreshKinds": [
+          "database",
+          "db.table",
+          "db.column",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Opened {{path}} · g n → Databases"
+      }
+    },
+    {
+      "id": "db.table.page_next",
+      "description": "Serve the table's next rows window (database.pageSize rows)",
+      "kinds": [
+        "db.table"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "db.table",
+          "page",
+          "{{id}}",
+          "--delta",
+          "1"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "next page {{name}}",
+        "refreshKinds": [
+          "db.table",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Next page of {{name}}"
+      }
+    },
+    {
+      "id": "db.table.page_prev",
+      "description": "Serve the table's previous rows window",
+      "kinds": [
+        "db.table"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "db.table",
+          "page",
+          "{{id}}",
+          "--delta",
+          "-1"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "previous page {{name}}",
+        "refreshKinds": [
+          "db.table",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Previous page of {{name}}"
+      }
+    },
+    {
+      "id": "db.query.run",
+      "description": "Run the query's SQL against its database (read-only on a read-only database); its rows open as the query's result page",
+      "kinds": [
+        "db.query"
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "db.query",
+          "run",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "run query {{name}}",
+        "refreshKinds": [
+          "db.query",
+          "ui.page",
+          "db.table",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Ran {{name}} · result page: its resultPage field",
+        "failure": "{{name}} failed · see its lastError"
+      }
+    },
+    {
+      "id": "db.row.delete",
+      "description": "Delete the row from its table (DELETE in a transaction; mtm undo puts it back). A read-only database refuses",
+      "kinds": [
+        "db.row"
+      ],
+      "confirm": {
+        "title": "Delete row {{rowKey}} of {{tableName}}?",
+        "message": "DELETE FROM {{tableName}} where its key is {{rowKey}}. mtm undo puts the row back.",
+        "label": "Delete row",
+        "tone": "danger"
+      },
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "db.row",
+          "delete",
+          "{{id}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "delete row {{rowKey}} of {{tableName}}",
+        "refreshKinds": [
+          "db.table",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Deleted row {{rowKey}} of {{tableName}}",
+        "failure": "Row {{rowKey}} not deleted (read-only database?)"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "mode": "normal",
+      "scope": "db.table",
+      "keys": [
+        "g",
+        "]"
+      ],
+      "command": "db.table.page_next",
+      "hint": "next rows"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.table",
+      "keys": [
+        "g",
+        "["
+      ],
+      "command": "db.table.page_prev",
+      "hint": "previous rows"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.query",
+      "keys": [
+        "R"
+      ],
+      "command": "db.query.run",
+      "hint": "run query"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": [
+        "D"
+      ],
+      "command": "db.row.delete",
+      "hint": "delete row"
+    },
+    {
+      "mode": "normal",
+      "scope": "files",
+      "keys": [
+        "D"
+      ],
+      "command": "database.open",
+      "args": {
+        "path": "$facts.selectedPath"
+      },
+      "when": "facts.hasSelection && !facts.selectedIsDir",
+      "hint": "open as database"
+    }
+  ]
+}
