@@ -27,8 +27,11 @@ func (s *Store) Presentations() *PresentationRegistry {
 }
 
 // ResolveRefs loads the records refs point at, one query per kind (and per
-// 500 IDs), with their local overrides. A reference with no stored record
-// is left out of the map; a read error leaves out the kind it hit.
+// 500 IDs), with their local overrides. A kind a record source serves is
+// also read through the store's ExternalReader, whose current fields win
+// over the shadow's copy. A reference with no stored or served record is
+// left out of the map; a read error leaves out the stored records of the
+// kind it hit.
 func (s *Store) ResolveRefs(refs []core.Ref) map[core.Ref]Record {
 	byKind := map[string][]string{}
 	seen := map[core.Ref]bool{}
@@ -41,12 +44,17 @@ func (s *Store) ResolveRefs(refs []core.Ref) map[core.Ref]Record {
 	}
 	out := make(map[core.Ref]Record, len(seen))
 	for kind, ids := range byKind {
-		local, err := loadLocal(s.db, kind, "")
-		if err != nil {
-			continue
+		if local, err := loadLocal(s.db, kind, ""); err == nil {
+			for chunk := range slices.Chunk(ids, resolveChunkSize) {
+				s.resolveChunk(kind, chunk, local, out)
+			}
 		}
-		for chunk := range slices.Chunk(ids, resolveChunkSize) {
-			s.resolveChunk(kind, chunk, local, out)
+		for ref, served := range s.servedRecords(kind, ids) {
+			var shadow *Record
+			if have, ok := out[ref]; ok {
+				shadow = &have
+			}
+			out[ref] = withSourceFields(served, shadow)
 		}
 	}
 	return out
