@@ -210,6 +210,7 @@ var policies = map[string]policy{
 		allow: []string{
 			mod + "/data", mod + "/mcpui", mod + "/views", mod + "/runs", mod + "/ext", mod + "/ptyhost", mod + "/handlers", mod + "/triage",
 			mod + "/internal/config", mod + "/routes",
+			mod + "/defaults/catalogs", mod + "/defaults/pages", mod + "/defaults/routes", mod + "/defaults/verbs",
 			mod + "/daemon", mod + "/harness", mod + "/contextitems", mod + "/actions", mod + "/panesearch", bubbletea,
 			ochazuke + "/core", ochazuke + "/ui", ochazuke + "/layout", ochazuke + "/expr", ochazuke + "/config", ochazuke + "/tea", ochazuke + "/recorder", ochazuke + "/traits", ochazuke + "/query",
 			ochazuke + "/widgets/table", ochazuke + "/widgets/tree", ochazuke + "/widgets/form", ochazuke + "/widgets/picker", ochazuke + "/widgets/pathpicker",

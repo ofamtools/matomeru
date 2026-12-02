@@ -15,6 +15,7 @@ type BindingsController struct {
 	userBindings    []core.Binding
 	userBindingsRaw []core.Binding
 	extBindings     []core.Binding
+	dropInBindings  []core.Binding
 	bindEd          *bindings.Model
 	bindUser        int
 }
@@ -27,14 +28,8 @@ func newBindingsController() *BindingsController {
 // bindings. User bindings.json rows are merged ahead of baseBindings so user
 // configuration always takes precedence.
 func (a *App) baseBindings() []core.Binding {
-	if len(a.bind.extBindings) == 0 {
-		return DefaultBindings()
-	}
-	defs := DefaultBindings()
-	out := make([]core.Binding, 0, len(defs)+len(a.bind.extBindings))
-	out = append(out, defs...)
-	out = append(out, a.bind.extBindings...)
-	return out
+	defs := append(DefaultBindings(), a.bind.extBindings...)
+	return config.MergeBindings(defs, filterValidUserBindings(a.bind.dropInBindings, a.bind.specs))
 }
 
 func filterValidUserBindings(user []core.Binding, specs []core.CommandSpec) []core.Binding {

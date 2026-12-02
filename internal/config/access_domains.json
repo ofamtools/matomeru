@@ -1,0 +1,274 @@
+[
+  {
+    "kind": "bindings",
+    "userPath": "bindings.json",
+    "dropInDir": "bindings",
+    "patterns": [
+      "bindings.json",
+      "bindings/*.json"
+    ],
+    "initial": [],
+    "description": "Key bindings: defaults < sorted bindings/*.json and *.jsonc < bindings.json.",
+    "countKey": "",
+    "valueFile": "bindings.json",
+    "dropInExtensions": [
+      ".json",
+      ".jsonc"
+    ]
+  },
+  {
+    "kind": "modes",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "modes.json"
+    ],
+    "initial": [],
+    "description": "Mode definitions; this build has no modes.json override loader.",
+    "countKey": ""
+  },
+  {
+    "kind": "settings",
+    "userPath": "settings.json",
+    "dropInDir": "",
+    "patterns": [
+      "settings.json"
+    ],
+    "initial": {},
+    "description": "Settings overlaid by key.",
+    "countKey": ""
+  },
+  {
+    "kind": "nouns",
+    "userPath": "schemas.json",
+    "dropInDir": "",
+    "patterns": [
+      "nouns/*.json"
+    ],
+    "initial": {},
+    "description": "Noun schemas; schemas.json adds nouns and extends fields.",
+    "countKey": "",
+    "countMode": "record",
+    "overrideKeys": [
+      "nouns",
+      "extend"
+    ],
+    "aliases": [
+      "schemas"
+    ]
+  },
+  {
+    "kind": "presentations",
+    "userPath": "presentations.json",
+    "dropInDir": "",
+    "patterns": [
+      "presentations/*.json"
+    ],
+    "initial": {
+      "nouns": []
+    },
+    "description": "Noun presentation forms.",
+    "countKey": "nouns"
+  },
+  {
+    "kind": "routes",
+    "userPath": "routes.json",
+    "dropInDir": "",
+    "patterns": [
+      "routes/*.json"
+    ],
+    "initial": [],
+    "description": "Navigation routes.",
+    "countKey": ""
+  },
+  {
+    "kind": "pages",
+    "userPath": "",
+    "dropInDir": "pages",
+    "patterns": [
+      "pages/*.json"
+    ],
+    "initial": {},
+    "description": "Page definitions loaded from pages/*.json; edit individual files in this directory.",
+    "countKey": "",
+    "countMode": "record",
+    "dropInExtensions": [
+      ".json"
+    ]
+  },
+  {
+    "kind": "verbs",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "verbs/*.json"
+    ],
+    "initial": [],
+    "description": "Composed verbs; this build has no verbs.json override loader.",
+    "countKey": ""
+  },
+  {
+    "kind": "harnesses",
+    "userPath": "harnesses.json",
+    "dropInDir": "",
+    "patterns": [
+      "harnesses.json"
+    ],
+    "initial": {},
+    "description": "Agent harness launch definitions.",
+    "countKey": "harnesses"
+  },
+  {
+    "kind": "themes",
+    "userPath": "themes.json",
+    "dropInDir": "",
+    "patterns": [
+      "themes.json"
+    ],
+    "initial": {},
+    "description": "Theme token overlay.",
+    "countKey": ""
+  },
+  {
+    "kind": "handlers",
+    "userPath": "handlers.json",
+    "dropInDir": "",
+    "patterns": [
+      "handlers.json"
+    ],
+    "initial": [],
+    "description": "File and URL handler rules.",
+    "countKey": "",
+    "overrideKeys": [
+      "rules"
+    ]
+  },
+  {
+    "kind": "actions",
+    "userPath": "actions.json",
+    "dropInDir": "",
+    "patterns": [
+      "actions.json"
+    ],
+    "initial": [],
+    "description": "User-defined command actions.",
+    "countKey": "",
+    "overrideKeys": [
+      "actions"
+    ]
+  },
+  {
+    "kind": "agent_profiles",
+    "userPath": "agent_profiles.json",
+    "dropInDir": "",
+    "patterns": [
+      "agent_profiles.json"
+    ],
+    "initial": {},
+    "description": "Agent profiles and role nudges.",
+    "countKey": "profiles"
+  },
+  {
+    "kind": "prompt_segments",
+    "userPath": "prompt_segments.json",
+    "dropInDir": "",
+    "patterns": [
+      "prompt_segments.json"
+    ],
+    "initial": {},
+    "description": "Composable prompt segments.",
+    "countKey": "segments"
+  },
+  {
+    "kind": "catalogs",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "catalogs/*.json"
+    ],
+    "initial": {},
+    "description": "Packaged extension catalogs; mounted using the extension pipeline.",
+    "countKey": ""
+  },
+  {
+    "kind": "theme_tokens",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "theme_tokens.json"
+    ],
+    "initial": {},
+    "description": "Packaged semantic theme tokens; override with themes.json.",
+    "countKey": ""
+  },
+  {
+    "kind": "pane_style_rules",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "pane_style_rules.json"
+    ],
+    "initial": [],
+    "description": "Packaged pane style rules; override ui.paneStyleRules in settings.json.",
+    "countKey": ""
+  },
+  {
+    "kind": "budget_defaults",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "budget_defaults.json"
+    ],
+    "initial": {},
+    "description": "Packaged budget/context defaults; override in settings.json.",
+    "countKey": ""
+  },
+  {
+    "kind": "universal_status_columns",
+    "userPath": "",
+    "dropInDir": "",
+    "patterns": [
+      "universal_status_columns.json"
+    ],
+    "initial": [],
+    "description": "Packaged shared schema status columns.",
+    "countKey": ""
+  },
+  {
+    "kind": "drafts",
+    "userPath": "drafts.json",
+    "dropInDir": "",
+    "patterns": [],
+    "initial": {},
+    "description": "Saved form drafts.",
+    "countKey": ""
+  },
+  {
+    "kind": "focus",
+    "userPath": "focus.json",
+    "dropInDir": "",
+    "patterns": [],
+    "initial": {},
+    "description": "Focus configuration and current focus state.",
+    "countKey": ""
+  },
+  {
+    "kind": "hooks",
+    "userPath": "hooks.json",
+    "dropInDir": "",
+    "patterns": [],
+    "initial": {
+      "rules": []
+    },
+    "description": "Daemon lifecycle hooks.",
+    "countKey": "rules"
+  },
+  {
+    "kind": "config_domains",
+    "userPath": "",
+    "patterns": [
+      "config_domains.json"
+    ],
+    "description": "The configuration access catalog: paths, shapes, counts and descriptions."
+  }
+]

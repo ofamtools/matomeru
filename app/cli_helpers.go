@@ -60,6 +60,19 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 		} else if len(defs) > 0 {
 			specs = append(specs, actions.ToCommandSpecs(defs)...)
 		}
+		dropIns, problems := loadBindingDropIns(configDir)
+		for _, err := range problems {
+			rep.Errors = append(rep.Errors, BindingIssue{Severity: "error", Message: err.Error()})
+		}
+		for _, d := range config.CheckBindings(modes, dropIns, specs...) {
+			issue := BindingIssue{Severity: string(d.Severity), Message: fmt.Sprintf("bindings/ row %d: %s", d.Index+1, d.Message)}
+			if d.Severity == config.SevError {
+				rep.Errors = append(rep.Errors, issue)
+			} else {
+				rep.Warnings = append(rep.Warnings, issue)
+			}
+		}
+		rows = config.MergeBindings(rows, dropIns)
 		b, err := os.ReadFile(filepath.Join(configDir, bindingsFileName))
 		if err != nil && !os.IsNotExist(err) {
 			return rep, err

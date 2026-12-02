@@ -36,6 +36,8 @@ var ErrAlreadyRunning = errors.New("daemon: already running on socket")
 
 // Config configures a local Matomeru daemon Server.
 type Config struct {
+	// ConfigAccess supplies packaged defaults to read-only MCP tools.
+	ConfigAccess mcpui.ConfigAccessProvider
 	// SocketPath is the Unix domain socket path. Default: DefaultSocketPath().
 	SocketPath string
 	// MCPAddr is the TCP listen address for the shared HTTP MCP server.

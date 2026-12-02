@@ -50,6 +50,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 		return fmt.Errorf("daemon: listen mcp http %q: %w", s.cfg.MCPAddr, err)
 	}
 	box := mcpui.NewToolbox(s.cfg.Store, s.cfg.Router)
+	box.ConfigAccess = s.cfg.ConfigAccess
 	box.RefreshSchemas = s.cfg.RefreshSchemas
 	if box.PaneSearch != nil {
 		box.PaneSearch.LiveData = s.paneSearchLiveData

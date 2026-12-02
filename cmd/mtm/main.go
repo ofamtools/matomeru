@@ -59,6 +59,9 @@ mtm --tutorial                           open the TUI on a tutorial workspace ke
 mtm --smoke [--dump]                     scripted run, no terminal needed
                                          (with --tutorial: a scripted walk of the tutorial)
 mtm about [--socket PATH] [--json]       show version, daemon, storage, config, and harness status
+mtm config defaults [--kind KIND] [--dir DIR] [--json]  print or materialize packaged data
+mtm config sources [--json]              list default counts and exact user override paths
+mtm config edit KIND [--path]            open an override in $EDITOR, or print its path
 mtm config export [--jsonl]              print the settings and bindings in effect, as JSON or
                                          as JSON lines (settings first, then bindings)
 mtm inspect actions|bindings|modes|schemas|presentations [--json]
@@ -299,6 +302,9 @@ func mtmConfigCommand() oden.Command {
 		Category: "Configuration",
 		Handle: func(c *oden.Ctx) error {
 			sub := c.Sub()
+			for _, command := range configAccessCommands() {
+				sub.Add(command)
+			}
 			sub.Add(oden.Command{
 				Name:       "export",
 				Summary:    "export effective settings and bindings as JSON or JSONL",
@@ -325,7 +331,7 @@ func mtmConfigCommand() oden.Command {
 				return nil
 			}
 			sub.Default = func(_ context.Context, _ []string) error {
-				return errors.New("usage: mtm config export [--jsonl]")
+				return errors.New("usage: mtm config defaults|sources|edit|export")
 			}
 			return sub.Run(c.Context)
 		},

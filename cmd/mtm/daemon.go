@@ -299,6 +299,7 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 
 	sock := daemon.ResolveSocketPath(socketFlag)
 	srv, err := daemon.New(daemon.Config{
+		ConfigAccess:               app.NewConfigAccess,
 		SocketPath:                 sock,
 		MCPAddr:                    mcpAddr,
 		Store:                      store,

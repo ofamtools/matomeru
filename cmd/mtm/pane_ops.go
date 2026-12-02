@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
@@ -20,6 +21,7 @@ import (
 // spawn|snapshot|send|status|close` share one implementation.
 func newCLIToolbox(g globalOpts, store *data.Store) *mcpui.Toolbox {
 	box := mcpui.NewToolbox(store, nil)
+	box.ConfigAccess = app.NewConfigAccess
 	if box.Panes != nil {
 		sock := daemon.DefaultSocketPath()
 		box.Panes.Runtime = daemon.NewClientPaneRuntime(sock, "")

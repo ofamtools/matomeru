@@ -40,6 +40,7 @@ const (
 // then curated project context tools.
 func Tools(router *Router, dataTools *DataTools) []ToolSpec {
 	out := append(router.ToolSpecs(), NewLaneTools(nil).ToolSpecs()...)
+	out = append(out, configAccessToolSpecs()...)
 	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, dataTools.ToolSpecs()...)
 	out = append(out, NewTriageTools(nil).ToolSpecs()...)
@@ -58,18 +59,19 @@ func Tools(router *Router, dataTools *DataTools) []ToolSpec {
 // tools and context tools, behind one Call.
 // Getenv reads the environment (nil is os.Getenv).
 type Toolbox struct {
-	Router     *Router
-	Lanes      *LaneTools
-	Data       *DataTools
-	Triage     *TriageTools
-	PaneSearch *PaneSearchTools
-	Panes      *PaneTools
-	Mail       *MailTools
-	Clipboard  *ClipboardTools
-	Agents     *AgentProfileTools
-	Tasks      *TaskTools
-	Context    *ContextTools
-	Getenv     func(string) string
+	ConfigAccess ConfigAccessProvider
+	Router       *Router
+	Lanes        *LaneTools
+	Data         *DataTools
+	Triage       *TriageTools
+	PaneSearch   *PaneSearchTools
+	Panes        *PaneTools
+	Mail         *MailTools
+	Clipboard    *ClipboardTools
+	Agents       *AgentProfileTools
+	Tasks        *TaskTools
+	Context      *ContextTools
+	Getenv       func(string) string
 	// RefreshSchemas may refresh the registry before a call in a long-lived process.
 	RefreshSchemas func() error
 }
@@ -100,6 +102,7 @@ func NewToolbox(store *data.Store, router *Router) *Toolbox {
 // ToolSpecs lists every tool.
 func (b *Toolbox) ToolSpecs() []ToolSpec {
 	out := append(b.Router.ToolSpecs(), b.Lanes.ToolSpecs()...)
+	out = append(out, configAccessToolSpecs()...)
 	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, refinerToolSpecs()...)
 	out = append(out, b.Data.ToolSpecs()...)
@@ -257,6 +260,9 @@ func (b *Toolbox) configDir(getenv func(string) string) string {
 
 // Call runs one tool by name with JSON arguments.
 func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw json.RawMessage) (any, error) {
+	if name == "config.defaults" || name == "config.sources" {
+		return b.callConfigAccess(name, raw, b.envFunc(ctx))
+	}
 	b.refreshSchemas()
 	getenv := b.envFunc(ctx)
 	lanes := b.lanesFor(ctx, getenv)
