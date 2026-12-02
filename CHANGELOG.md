@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Focus hints (`g f`) label every focusable thing in one press: panels, focus stops, and the rows, entries and fields inside them (ochazuke v1.28.0 `hints.TargetsFromView`). A pick focuses that exact node and selects the row; a capital label also presses enter. Before, picking a panel ended hints without labelling its rows.
+- New setting `hints.focusScope`: `all` (default), `layout` (two-step: panels, then their content, now reaching rows), `stops` (the old stops-only set). `hints.focusDrilldown=true` still means `layout`.
+- Fix: on the Project Portal, hint badges no longer stack once per redraw.
+
 ## v1.71.0
 
 - `norm {keys}` (palette; also `key.feed`, and `macro.replay {keys}`): presses a key string through the keymap as if typed, so bindings, modes and guards apply. `"g z"` presses g then z; `<esc>`, `<enter>`, `<c-x>` forms work; other words are typed one key per character (`jjk<enter>`). CLI and MCP reach it.
