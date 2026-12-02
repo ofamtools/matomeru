@@ -18,7 +18,7 @@
         "kind": "panel",
         "scope": "index",
         "title": "{{title}}",
-        "facts": {"nounKind": "{{kind}}"},
+        "facts": {"nounKind": "{{kind}}", "focusRegion": true},
         "border": true,
         "props": {"summaryOf": "{{route}}/noun.table"},
         "children": [
@@ -34,9 +34,11 @@
       {
         "id": "{{route}}/noun.detail",
         "kind": "panel",
+        "scope": "index.detail",
         "title": "Nothing selected",
+        "facts": {"nounKind": "{{kind}}", "focusRegion": true},
         "border": true,
-        "props": {"selectionOf": "{{route}}/noun.table"},
+        "props": {"selectionOf": "{{route}}/noun.table", "selectionView": "show"},
         "children": [
           {"kind": "text", "tone": "muted", "props": {"text": "Nothing is selected."}}
         ]

@@ -31,11 +31,14 @@ type RelationChange struct {
 type FormSubmission struct {
 	Before          *Record
 	BeforeRelations map[string][]core.Ref
-	Schema          Schema
-	Submitted       map[string]any
-	Defaults        map[string]any
-	VisibleFields   []core.ParamSpec
-	SnoozeUntil     *time.Time
+	// BeforeStatuses are the record's workspace statuses (pinStatus,
+	// markStatus) before the edit, keyed by field.
+	BeforeStatuses map[string]any
+	Schema         Schema
+	Submitted      map[string]any
+	Defaults       map[string]any
+	VisibleFields  []core.ParamSpec
+	SnoozeUntil    *time.Time
 	// ResolveRef optionally resolves a plain text entry (such as a repo name or
 	// bare record ID) typed into a repeatable relation form row to a core.Ref.
 	ResolveRef func(kind, raw string) (core.Ref, bool)
@@ -44,7 +47,7 @@ type FormSubmission struct {
 // isStatusField reports whether name is a universal status column rather
 // than a schema field.
 func isStatusField(name string) bool {
-	return name == ColStarStatus || name == ColArchiveStatus || name == ColSnoozedUntil
+	return name == ColStarStatus || name == ColArchiveStatus || name == ColSnoozedUntil || IsWorkspaceStatusField(name)
 }
 
 // IsRelationFormField reports whether name is the form field for a declarative
@@ -289,7 +292,7 @@ func parseSubmittedRefs(raw any, targetKinds []string, resolve func(kind, raw st
 // HasChanges reports whether the submit writes anything. A new record is
 // always a change.
 func (f FormSubmission) HasChanges() bool {
-	return f.Before == nil || len(f.FieldDiff()) > 0 || len(f.StatusDiff()) > 0 || len(f.RelationDiff()) > 0
+	return f.Before == nil || len(f.FieldDiff()) > 0 || len(f.StatusDiff()) > 0 || len(f.RelationDiff()) > 0 || len(f.WorkspaceStatusDiff()) > 0
 }
 
 // PatchInput returns the one patch an edit submit becomes: the field diff and

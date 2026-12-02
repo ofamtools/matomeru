@@ -431,6 +431,9 @@ var cyclomaticCeilings = map[string]int{
 // than two focusable text rows) each registered page still renders. Keys are
 // page registry ids. The Features page has none and must stay at none.
 var handRolledListCeilings = map[string]int{
+	// index:* is the Show page's props column (views/show_ledger.go), drawn
+	// in the noun index's selection pane; the same rows a Show tab draws.
+	"index:*":   1,
 	"project:*": 11,
 }
 

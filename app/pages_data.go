@@ -8,6 +8,7 @@ import (
 	"ofam.dev/matomeru/data"
 	mtmconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
 )
@@ -229,7 +230,9 @@ func (a *App) mountPageDefinitions(binary string, definitions []mtmconfig.PageDe
 	a.projectCtrl().topTabsCache = nil
 }
 
-func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
+// renderDataPage draws the data page route for s: its focus, and the inner
+// size each panel was drawn at last frame.
+func (a *App) renderDataPage(route string, s core.State) (ui.ViewNode, bool) {
 	if a.pageData == nil {
 		return ui.ViewNode{}, false
 	}
@@ -240,7 +243,7 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 			return ui.ViewNode{}, false
 		}
 	}
-	b := pageBinding{tables: map[string]*table.Model{}, trees: map[string]ui.ViewNode{}}
+	b := pageBinding{tables: map[string]*table.Model{}, trees: map[string]ui.ViewNode{}, focus: s.Pages[route].FocusID, inner: s.Layout.InnerRects}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
 			b.tables[n.ID] = a.records(n.ID, props.Noun)
@@ -256,10 +259,14 @@ func (a *App) renderDataPage(route string) (ui.ViewNode, bool) {
 }
 
 // pageBinding is what a data page's bound widgets draw: each bound table's
-// records, and the tree of each noun index that shows as one.
+// records, the tree of each noun index that shows as one, and the page's
+// focus (what a selection panel's Show page says "enter" opens), and each
+// node's inner rect last frame (the width a selection panel's Show page fits).
 type pageBinding struct {
 	tables map[string]*table.Model
 	trees  map[string]ui.ViewNode
+	focus  string
+	inner  map[string]layout.Rect
 }
 
 func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
@@ -287,9 +294,7 @@ func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
 	if tbl := tables[props.SelectionOf]; tbl != nil && a.Store != nil {
 		if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {
 			if rec, err := a.Store.Get(*row.Ref); err == nil {
-				detail := a.detail(node.ID, a.schema(rec.Kind), *rec)
-				node.Title, node.Children = detail.Title, detail.Children
-				node.Badges = append(slices.Clone(node.Badges), detail.Badges...)
+				a.bindSelection(&node, props, *rec, b.focus, b.inner[node.ID].W)
 			}
 		}
 	}

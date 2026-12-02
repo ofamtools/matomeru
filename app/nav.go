@@ -105,7 +105,7 @@ func collectFocus(n *ui.ViewNode, region string, out *[]fnode) {
 	if n.Kind == ui.KindOverlay {
 		return
 	}
-	if slices.Contains(regionRoots, n.ID) {
+	if slices.Contains(regionRoots, n.ID) || nodeHasFact(n, factFocusRegion) {
 		region = n.ID
 	}
 	if n.Focusable && n.ID != "" {

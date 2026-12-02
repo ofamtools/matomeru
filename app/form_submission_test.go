@@ -62,3 +62,50 @@ func TestFormSubmitIsOneUndoStep(t *testing.T) {
 func sameTime(x, y *time.Time) bool {
 	return (x == nil && y == nil) || (x != nil && y != nil && x.Equal(*y))
 }
+
+// Every noun's Edit form shows the workspace statuses (pinStatus,
+// markStatus) with their current value, and a submit writes them through the
+// store's pinned and marked relations, on and off.
+func TestEditFormWritesPinAndMarkStatuses(t *testing.T) {
+	a, d := newRouteApp(t, nil)
+	lane := mkRec(t, a, data.KindLane, map[string]any{"title": "Pin me"})
+	if _, err := a.Store.Mark(lane.Ref(), User); err != nil {
+		t.Fatal(err)
+	}
+	submit := func(set map[string]any) {
+		t.Helper()
+		ref := lane.Ref()
+		d.Send(core.CommandEvent{Command: core.Command{ID: "record.edit", Target: &ref, Actor: User}})
+		rf := a.activeRecordForm()
+		if rf == nil {
+			t.Fatalf("no edit form (status %q)", a.Status())
+		}
+		fm := rf.Model()
+		if fm.Values[data.ColPinStatus] == nil || fm.Values[data.ColMarkStatus] == nil {
+			t.Fatalf("edit form values lack pin/mark statuses: %v", fm.Values)
+		}
+		values := map[string]any{}
+		for k, v := range fm.Values {
+			values[k] = v
+		}
+		for k, v := range set {
+			values[k] = v
+		}
+		if !a.submitForm(rf, values) {
+			t.Fatalf("submit refused: %q", a.Status())
+		}
+	}
+	statuses := func() (bool, bool) {
+		pinned, _ := a.Store.IsPinned(lane.Ref())
+		marked, _ := a.Store.IsMarked(lane.Ref())
+		return pinned, marked
+	}
+	submit(map[string]any{data.ColPinStatus: data.PinPinned, data.ColMarkStatus: data.MarkUnmarked})
+	if pinned, marked := statuses(); !pinned || marked {
+		t.Fatalf("after pin+unmark: pinned %v marked %v", pinned, marked)
+	}
+	submit(map[string]any{data.ColPinStatus: data.PinUnpinned})
+	if pinned, _ := statuses(); pinned {
+		t.Fatal("unpin from the form left the lane pinned")
+	}
+}

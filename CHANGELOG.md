@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Noun index right pane is the full Show page:** the selection panel of every `index:<kind>` / `archived:<kind>` page draws the focused record's Show page (props, then its relations) instead of a short summary, through a new data prop `selectionView: "show" | "summary"` any page's `selectionOf` panel can set. The pane is focusable: `l` at the list's edge (or `ctrl+w l`) moves the focus in and its border takes the focus tone; `h` or `esc` go back. `e` edits the shown record, `n` in a relation section adds a related record, and the list row updates on save. Panels declare their focus region in data (`facts.focusRegion`). Opt out with `pages.selectionShow=false` (default on).
+- **Pin and mark on every edit form:** every noun's Edit form shows `pinStatus` and `markStatus` beside `starStatus`, `archiveStatus` and `snoozedUntil`, and a save writes them through the workspace pinned/marked relations. `edit.showUniversalFields=false` hides them with the others.
+
 ## v1.75.0
 
 - **Daily outline (`g .` / `ctrl+a g .`):** fixed top-level `Daily` project with `YYYYMMDD` date subtasks auto-created on demand, opening the Outline modal hoisted onto today's outline (even under active focus/scope filters). Configurable via `dailyOutline.enabled` (opt-out), `dailyOutline.projectTitle` (default `"Daily"`), and `dailyOutline.dateFormat` (default `"20060102"`).

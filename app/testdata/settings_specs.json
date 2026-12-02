@@ -1147,6 +1147,12 @@
     "description": "hydrate noun/record reference cards inside ui.page views with live store data (off: render raw fallback cards)"
   },
   {
+    "name": "pages.selectionShow",
+    "type": "bool",
+    "default": true,
+    "description": "a page panel with selectionView show draws the selected record's full Show page (props, then relations), focusable and editable (off: the short summary)"
+  },
+  {
     "name": "ui.builtinCustomActions",
     "type": "bool",
     "default": true,

@@ -425,7 +425,7 @@ func leftFlagIcons(st RecordStyle, firstKey, flagText string) (map[string]string
 // EditOptions choose which fields an Edit form offers beyond the schema's own.
 type EditOptions struct {
 	// ShowUniversalFields adds the fields every record has: starStatus,
-	// archiveStatus and snoozedUntil.
+	// archiveStatus, snoozedUntil, pinStatus and markStatus.
 	ShowUniversalFields bool
 	// ShowExtraFields adds the fields the record holds that its schema does
 	// not declare, in alphabetical order.
@@ -433,6 +433,9 @@ type EditOptions struct {
 	// InitialRelations pre-populates declarative InForm relation fields on
 	// edit forms, keyed by RelationSpec.Kind.
 	InitialRelations map[string][]core.Ref
+	// InitialStatuses are the record's workspace statuses (pinStatus,
+	// markStatus) keyed by field; a missing one starts off.
+	InitialStatuses map[string]any
 }
 
 // DefaultEditOptions offers every field.
@@ -448,12 +451,14 @@ func UniversalFields() []core.ParamSpec {
 		{Name: data.ColStarStatus, Type: core.ParamString, Enum: []string{data.StarUnstarred, data.StarStarred}, Default: data.StarUnstarred, Description: "starred or not"},
 		{Name: data.ColArchiveStatus, Type: core.ParamString, Enum: []string{data.ArchiveActive, data.ArchiveArchived}, Default: data.ArchiveActive, Description: "active or archived"},
 		{Name: data.ColSnoozedUntil, Type: core.ParamString, Description: "hidden until this time (RFC 3339); empty is not snoozed"},
+		{Name: data.ColPinStatus, Type: core.ParamString, Enum: []string{data.PinUnpinned, data.PinPinned}, Default: data.PinUnpinned, Description: "pinned or not"},
+		{Name: data.ColMarkStatus, Type: core.ParamString, Enum: []string{data.MarkUnmarked, data.MarkMarked}, Default: data.MarkUnmarked, Description: "marked or not"},
 	}
 }
 
 // IsUniversalField reports whether name is one of UniversalFields.
 func IsUniversalField(name string) bool {
-	return name == data.ColStarStatus || name == data.ColArchiveStatus || name == data.ColSnoozedUntil
+	return name == data.ColStarStatus || name == data.ColArchiveStatus || name == data.ColSnoozedUntil || data.IsWorkspaceStatusField(name)
 }
 
 // inferType is the ParamType of a field no schema declares, from its value.
@@ -575,6 +580,12 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 		initial[data.ColSnoozedUntil] = ""
 		if rec.SnoozedUntil != nil {
 			initial[data.ColSnoozedUntil] = rec.SnoozedUntil.UTC().Format(time.RFC3339)
+		}
+		for _, st := range data.WorkspaceStatuses {
+			initial[st.Field] = st.Off
+			if v := data.Text(opts.InitialStatuses[st.Field]); v != "" {
+				initial[st.Field] = v
+			}
 		}
 	}
 	seedInitialRelations(initial, schema, opts.InitialRelations)

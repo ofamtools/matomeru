@@ -1,4 +1,6 @@
 [
   {"mode": "normal", "scope": "index", "keys": ["n"], "command": "record.new", "args": {"kind": "$facts.nounKind"}, "when": "facts.nounKind != null && !facts.hasFilter && !facts.hasSearch", "hint": "new"},
-  {"mode": "normal", "scope": "index", "keys": ["g", "t"], "command": "work.layout.toggle"}
+  {"mode": "normal", "scope": "index", "keys": ["g", "t"], "command": "work.layout.toggle"},
+  {"mode": "normal", "scope": "index.detail", "keys": ["esc"], "command": "motion.left", "when": "!facts.visualActive && !(facts.markedCount > 0) && !facts.hasSearch", "hint": "back to list"},
+  {"mode": "normal", "scope": "index.detail", "keys": ["n"], "command": "record.new.here", "args": {"kind": "$facts.nounKind"}, "when": "!facts.hasFilter && !facts.hasSearch", "hint": "new here"}
 ]

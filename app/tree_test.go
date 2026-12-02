@@ -56,6 +56,11 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.Close() })
+	// The frame checks below read the tree column: the selection pane draws
+	// its short summary, not the focused lane's Show page and its sublanes.
+	a.cfg.userSettings[SetPageSelectionShow] = false
+	a.reloadSettings()
+	a.applySettings()
 	d := NewDriver(a, 120, 32)
 
 	// 1. Browse Lanes: their index page -> defaults to tree view (collapsed initially), then z R reveals guides, icons, and top-level gap.

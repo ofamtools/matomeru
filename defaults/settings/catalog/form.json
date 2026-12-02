@@ -170,6 +170,7 @@
     "ui.outlineRescoping",
     "ui.showLegacyPanesWorkPages",
     "pages.hydrateRefCards",
+    "pages.selectionShow",
     "ui.builtinCustomActions",
     "ui.finalViewDimAncestors",
     "ui.openShowInTab",

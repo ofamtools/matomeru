@@ -26,10 +26,10 @@ type pageExports struct {
 // with no page the page in view, as drawn.
 func (a *App) exportPage(s core.State, page string) (string, error) {
 	page = strings.TrimSpace(page)
-	root, ok := a.renderDataPage(page)
+	root, ok := a.renderDataPage(page, s)
 	if page == "" {
 		page = s.ActivePage
-		if root, ok = a.renderDataPage(page); !ok {
+		if root, ok = a.renderDataPage(page, s); !ok {
 			root, ok = searchContentRoot(a.View(s)), true
 		}
 	}
@@ -86,7 +86,7 @@ func (a *App) scheduleLiveExports() {
 		return func(s core.State) core.State {
 			a.exports.pending = false
 			for page := range a.exports.files {
-				if _, isData := a.renderDataPage(page); isData {
+				if _, isData := a.renderDataPage(page, s); isData {
 					_, _ = a.exportPage(s, page)
 				}
 			}

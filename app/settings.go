@@ -288,6 +288,7 @@ const (
 	SetOutlineRescoping                = "ui.outlineRescoping"
 	SetShowLegacyPanesWorkPages        = "ui.showLegacyPanesWorkPages"
 	SetPageHydrateRefCards             = "pages.hydrateRefCards"
+	SetPageSelectionShow               = "pages.selectionShow"
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
 	SetContextualUndo                  = "ui.contextualUndo"

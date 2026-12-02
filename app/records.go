@@ -809,7 +809,11 @@ func (a *App) newHere(s core.State, c core.Command) core.StepResult {
 	}
 	// On a Show page, focus on or inside a related section creates (or
 	// attaches) one of that section's kind linked to the shown record.
-	if cur, showing := a.showingOnPage(s); showing {
+	cur, showing := a.showingOnPage(s)
+	if !showing {
+		cur, showing = a.shownInFocus(s)
+	}
+	if showing {
 		for _, f := range ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, nil) {
 			if rel, _ := f.Facts["relationKind"].(string); rel == data.RelDirectory {
 				target := cur
@@ -834,8 +838,10 @@ func (a *App) newHere(s core.State, c core.Command) core.StepResult {
 			}
 		}
 	}
-	// In Work, "new" makes a record of the noun the index lists.
-	c.Args = map[string]any{"kind": a.kindOfTable(workTable)}
+	// With no kind given (Work), "new" makes a record of the noun the index lists.
+	if c.Arg("kind") == "" {
+		c.Args = map[string]any{"kind": a.kindOfTable(workTable)}
+	}
 	return a.create(s, c)
 }
 

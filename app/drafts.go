@@ -194,6 +194,9 @@ func (a *App) editOptionsFor(schema data.Schema, rec *data.Record) views.EditOpt
 	opts := a.editOptions()
 	if rec != nil {
 		opts.InitialRelations = a.loadFormRelations(schema, rec.Ref())
+		if a.Store != nil {
+			opts.InitialStatuses, _ = a.Store.WorkspaceStatusValues(rec.Ref())
+		}
 	}
 	return opts
 }
@@ -253,6 +256,22 @@ func (a *App) applyRelationDiff(from core.Ref, changes []data.RelationChange) (*
 	return lastCS, errs
 }
 
+// applyWorkspaceStatuses writes the pinStatus/markStatus changes of sub
+// through the store's workspace relations (Pin/Unpin, Mark/Unmark).
+func (a *App) applyWorkspaceStatuses(ref core.Ref, sub data.FormSubmission) (*data.ChangeSet, []error) {
+	var lastCS *data.ChangeSet
+	var errs []error
+	for _, ch := range sub.WorkspaceStatusDiff() {
+		cs, err := a.Store.ApplyWorkspaceStatus(ref, ch, User)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("set %s: %w", ch.Status.Field, err))
+		} else if cs != nil {
+			lastCS = cs
+		}
+	}
+	return lastCS, errs
+}
+
 // submitForm commits the record form rf as one data.FormSubmission. An edit
 // is one Store.Patch, so its fields and its star, archive and snooze changes
 // are one change set and one undo. It reports whether the modal should close.
@@ -307,6 +326,7 @@ func (a *App) submitForm(rf *recordFormModal, values map[string]any) bool {
 	}
 	sub.Before = cur
 	sub.BeforeRelations = a.loadFormRelations(sub.Schema, cur.Ref())
+	sub.BeforeStatuses, _ = a.Store.WorkspaceStatusValues(cur.Ref())
 	if !sub.HasChanges() {
 		a.say("no changes")
 		return true
@@ -341,7 +361,11 @@ func (a *App) commitFormEdit(cur *data.Record, in data.PatchInput, sub data.Form
 	if cs == nil {
 		cs = relCS
 	}
-	return rec, cs, relErrs, nil
+	stCS, stErrs := a.applyWorkspaceStatuses(rec.Ref(), sub)
+	if cs == nil {
+		cs = stCS
+	}
+	return rec, cs, append(relErrs, stErrs...), nil
 }
 
 func (a *App) reportFormSave(schema data.Schema, rec data.Record, cs *data.ChangeSet, relErrs []error) {
@@ -374,6 +398,9 @@ func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*d
 	}
 	if _, relErrs := a.applyRelationDiff(ref, sub.RelationDiff()); len(relErrs) > 0 {
 		errs = append(errs, relErrs...)
+	}
+	if _, stErrs := a.applyWorkspaceStatuses(ref, sub); len(stErrs) > 0 {
+		errs = append(errs, stErrs...)
 	}
 	if overlay := sub.CreateOverlay(ref); len(overlay.Fields) > 0 {
 		if patched, _, err := a.Store.Patch(overlay, User); err != nil {

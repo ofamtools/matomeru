@@ -242,7 +242,19 @@ func (c *PageTableColumn) UnmarshalJSON(raw []byte) error {
 type PagePanelProps struct {
 	SummaryOf   string `json:"summaryOf"`
 	SelectionOf string `json:"selectionOf"`
+	// SelectionView is what a selectionOf panel draws for the bound table's
+	// focused record: SelectionViewSummary (the default) or SelectionViewShow.
+	SelectionView string `json:"selectionView"`
 }
+
+// The views a selectionOf panel can draw.
+const (
+	SelectionViewSummary = "summary"
+	SelectionViewShow    = "show"
+)
+
+// SelectionViews lists the accepted selectionView values.
+var SelectionViews = []string{SelectionViewSummary, SelectionViewShow}
 
 // BoundPageTable reads the typed props of a table with a live noun source.
 // Static authored tables continue to use the regular renderer props.
@@ -306,6 +318,9 @@ func ValidatePageNode(root ui.ViewNode) error {
 			return fmt.Errorf("%s.props: %w", path, err)
 		}
 		if panel != (PagePanelProps{}) {
+			if panel.SelectionView != "" && !slices.Contains(SelectionViews, panel.SelectionView) {
+				return fmt.Errorf("%s.props.selectionView: %q is not one of %s", path, panel.SelectionView, strings.Join(SelectionViews, ", "))
+			}
 			panels = append(panels, panel)
 		}
 		for i, child := range n.Children {
@@ -342,7 +357,7 @@ func (p PageDefinition) PropWarnings() []string {
 		case n.Kind == ui.KindTree && n.Props["noun"] != nil:
 			keys = slices.Clone(PageTreePropKeys)
 		case n.Kind == ui.KindPanel && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
-			keys = []string{"summaryOf", "selectionOf"}
+			keys = []string{"summaryOf", "selectionOf", "selectionView"}
 		}
 		if len(keys) > 0 {
 			keys = append(keys, "borderToken", "rowToken", "semanticTokens")
