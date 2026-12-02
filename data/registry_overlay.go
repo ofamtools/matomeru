@@ -47,6 +47,7 @@ func (l *SchemaOverlayLayer) Replace(next SchemaOverlay, persist func() error) e
 		}
 	}
 	r.byKey, r.order = staged.byKey, staged.order
+	r.rev++
 	l.current = next
 	return nil
 }

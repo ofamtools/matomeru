@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"ofam.dev/matomeru/data"
 	defaults "ofam.dev/matomeru/defaults/routes"
 )
 
@@ -30,10 +31,11 @@ const AppKind = "app"
 // FileName is the user's routes file in the config directory.
 const FileName = "routes.json"
 
-// Sources a route can come from (the route noun's source enum).
+// Sources a route can come from: the D3 provenance of the route noun's
+// source field.
 const (
-	SourceBuiltin = "builtin"
-	SourceUser    = "user"
+	SourceBuiltin = data.ProvenanceBuiltin
+	SourceUser    = data.ProvenanceUserConfig
 )
 
 // Route is one route record: the fields of data/nouns/route.json.

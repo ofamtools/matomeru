@@ -35,3 +35,24 @@ func BundledManifests() ([]Manifest, []error) {
 	}
 	return out, errs
 }
+
+// BundledCatalogFiles maps each bundled catalog's name to the file that
+// declares it (defaults/catalogs/<file>): where the verbs it mounts are
+// defined, so they read as built in rather than as an extension's.
+func BundledCatalogFiles() map[string]string {
+	paths, _ := fs.Glob(catalogs.Files, "*.json")
+	out := make(map[string]string, len(paths))
+	for _, path := range paths {
+		raw, err := catalogs.Files.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		var head struct {
+			Name string `json:"name"`
+		}
+		if json.Unmarshal(raw, &head) == nil && head.Name != "" {
+			out[head.Name] = "defaults/catalogs/" + path
+		}
+	}
+	return out
+}

@@ -25,21 +25,32 @@
       "description": "verbs that leave the mode"
     },
     {
-      "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
+      "name": "base",
+      "type": "ref",
+      "refKinds": [
+        "mode"
       ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "description": "mode whose bindings this one falls back to"
+    },
+    {
+      "name": "passthrough",
+      "type": "bool",
+      "description": "keys go to a terminal unless a binding takes them"
+    },
+    {
+      "name": "bindingCount",
+      "type": "int",
+      "description": "how many bindings name the mode"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -50,7 +61,8 @@
   ],
   "defaultColumns": [
     "name",
-    "description",
+    "base",
+    "bindingCount",
     "source"
   ],
   "relations": [
@@ -78,5 +90,6 @@
   ],
   "summaryField": "name",
   "icon": "◐",
-  "position": 360
+  "position": 360,
+  "recordSource": "registry:modes"
 }

@@ -320,10 +320,29 @@ type Schema struct {
 
 	// RecordSource names the record source that serves the noun's records
 	// (an I/O adapter the app registers by name, such as "harness"). Empty
-	// means mtm's own store. Star, archive, notes and edits of a sourced
-	// record are kept in the store as a shadow of the same kind and ID.
+	// or RecordSourceStore means mtm's own store. Star, archive, notes and
+	// edits of a sourced record are kept in the store as a shadow of the
+	// same kind and ID.
 	RecordSource string `json:"recordSource,omitempty"`
 }
+
+// RecordSourceStore is the recordSource of a noun whose records live in
+// mtm's own store. No source registers under it, so it reads the store, as
+// an empty recordSource does; a noun file names it to say so explicitly.
+const RecordSourceStore = "store"
+
+// Where a definition comes from (D3 provenance): the source field of a
+// definition record (noun, field, verb, binding, mode, route, setting). An
+// extension's definitions say which extension: "extension:<id>".
+const (
+	ProvenanceBuiltin         = "builtin"
+	ProvenanceUserConfig      = "user-config"
+	ProvenanceStore           = "store"
+	ProvenanceExtensionPrefix = "extension:"
+)
+
+// ProvenanceExtension is the provenance of a definition extension id made.
+func ProvenanceExtension(id string) string { return ProvenanceExtensionPrefix + id }
 
 // Field returns the declared field named name.
 func (s Schema) Field(name string) (FieldSpec, bool) {
@@ -426,6 +445,7 @@ type Registry struct {
 	mu    sync.RWMutex
 	byKey map[string]Schema
 	order []string
+	rev   int64
 }
 
 // NewRegistry returns an empty registry.
@@ -441,6 +461,18 @@ func (r *Registry) Register(schemas ...Schema) {
 		}
 		r.byKey[s.Kind] = s
 	}
+	r.rev++
+}
+
+// Revision moves whenever a schema is registered or an overlay replaces
+// schemas, so a reader can tell its copy of the registry is stale.
+func (r *Registry) Revision() int64 {
+	if r == nil {
+		return 0
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.rev
 }
 
 // Get returns the schema for kind.
