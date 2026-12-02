@@ -431,9 +431,9 @@ func (a *App) buildThreadDispatchPrompt(th data.AgentThread, text string, includ
 	paneTitle := views.Title(a.schema(data.KindPane), pane)
 	th.PaneID, th.PaneTitle, th.Harness = pane.ID, paneTitle, strings.TrimSpace(pane.Text("harness"))
 	var projectCtx []data.Record
-	if includeProjectContext && th.ProjectID != "" {
+	if includeProjectContext {
 		include := true
-		ctx, err := a.Store.ResolveProjectContextBundle(th.ProjectID, data.ProjectContextOverrides{IncludeProjectContext: &include})
+		ctx, err := a.Store.ResolveProjectContextBundle(th.ProjectID, data.ProjectContextOverrides{IncludeProjectContext: &include, Set: a.promptContextSet()})
 		if err != nil {
 			a.fail("thread project context", err)
 		}

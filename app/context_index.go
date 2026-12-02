@@ -314,7 +314,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 }
 
 func stripInjectedPromptSections(text string) string {
-	for _, marker := range []string{"\n\n## Official Project Context\n", "\n## Official Project Context\n", "\n\n[Attachments]\n"} {
+	for _, marker := range []string{"\n\n" + data.PromptContextHeading + "\n", "\n" + data.PromptContextHeading + "\n", "\n\n## Official Project Context\n", "\n## Official Project Context\n", "\n\n[Attachments]\n"} {
 		if idx := strings.Index(text, marker); idx >= 0 {
 			text = text[:idx]
 		}

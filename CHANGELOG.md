@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Every agent-starting prompt carries the project's prompt context**, built by one composer (`data.Store.WithPromptContext` / `PromptContextRecords`, block heading `## Project Context`, was `## Official Project Context`). New setting `agents.promptContext` (default `official+pinned+starred`; any `+` combination of the marks `official`, `pinned`, `starred`, or `none`) picks the items; `context.autoInjectProjectContext` off still turns it off by default. Covered: queue dispatch (TUI, daemon queue watch, scheduler `agent_queue`, `mtm task dispatch`/`task queue`, MCP `task.dispatch`/`task.queue`), thread handoffs, task-queue dispatch, refiner (TUI preview and MCP `refiner.run`), the dispatch picker's new agent, project agent spawn, note-deck and outline-triage sends, the composer's default selection, and `pane.spawn` (CLI, MCP, rotate). A prompt that already holds the block is not given a second copy; a pane with no project gets the workspace's unassociated context. Per call: `--prompt-context SET` on `mtm pane spawn`, `mtm task dispatch`, `mtm task queue`; `promptContext` on MCP `pane.spawn`, `task.dispatch`, `task.queue`; the queue record's `includeContextDefault` still overrides. `pane.spawn` returns the delivered `prompt`.
+- **Queue dispatches tell the agent it orchestrates the batch**: every queue dispatch is composed with the prompt segment in the new setting `queue.dispatchSegment` (default `queue_orchestration`) when its queue names none. The built-in `queue_orchestration` segment now says: orchestrate the batch, group related tasks before dispatching one subagent per group, and keep tracking and reporting per task. Edit the text as the `prompt.segment` record; `--dry-run` shows it.
+
 ## v1.78.0
 
 - The edit form's "N kept locally" badge is truthful: a record whose source has a writer (harness, agent profile, prompt segment, agent role) shows "edits write SOURCE" instead, because every field edit goes to the config file (`views.EditViewWith`, `data.Store.SourceWrites`). Records with no writer keep the count.

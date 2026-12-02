@@ -14,6 +14,7 @@ import (
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/harness"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/oden"
@@ -97,20 +98,21 @@ func mtmTaskQueueSubcmd(g globalOpts) oden.Command {
 	params := []oden.Parameter{
 		{Name: "project", Type: "string", Description: "Filter to tasks under this project/parent task ID or title"},
 		{Name: "status", Type: "string", Default: data.AgentStatusQueued, Enum: cliQueueStatuses, Description: "Agent status filter"},
-		{Name: "no-project-context", Type: "bool", Description: "Exclude official project context from queue items"},
+		{Name: "no-project-context", Type: "bool", Description: "Exclude the project prompt context (agents.promptContext) from queue items"},
 		{Name: "context", Type: "string", Repeatable: true, Description: "Explicit context IDs (repeatable or comma-separated) overriding official project context"},
+		{Name: "prompt-context", Type: "string", Description: "Prompt-context set overriding the agents.promptContext setting: marks joined with + (official, pinned, starred) or none"},
 	}
 	return oden.Command{
 		Name:       "queue",
 		Summary:    "list agent-flagged tasks in pickup order",
-		Usage:      "[--project ID] [--status queued|working|needs_you|done|open|all] [--no-project-context] [--context ID,...] [--json]",
+		Usage:      "[--project ID] [--status queued|working|needs_you|done|open|all] [--no-project-context] [--context ID,...] [--prompt-context SET] [--json]",
 		Parameters: params,
 		Handle: func(c *oden.Ctx) error {
 			p, err := c.Parse(params)
 			if err != nil {
 				return err
 			}
-			const use = "usage: mtm task queue [--project ID] [--status queued|working|needs_you|done|open|all] [--no-project-context] [--context ID,...] [--json]"
+			const use = "usage: mtm task queue [--project ID] [--status queued|working|needs_you|done|open|all] [--no-project-context] [--context ID,...] [--prompt-context SET] [--json]"
 			if len(p.Positional()) != 0 {
 				return errors.New(use)
 			}
@@ -140,6 +142,7 @@ func mtmTaskQueueSubcmd(g globalOpts) oden.Command {
 				IncludeContext:        true,
 				IncludeProjectContext: includeProjCtx,
 				ContextIDs:            ctxIDs,
+				ContextSet:            agentcfg.ResolvePromptContextSet(p.String("prompt-context"), includeProjCtx, configDir()),
 			})
 			if err != nil {
 				return err
@@ -464,20 +467,21 @@ func mtmTaskDispatchSubcmd(g globalOpts) oden.Command {
 		{Name: "prompt", Type: "string", Description: "Extra instructions prepended to the generated prompt"},
 		{Name: "socket", Type: "string", Description: "Override daemon Unix socket path"},
 		{Name: "dry-run", Type: "bool", Description: "Render the prompt without writing to a pane"},
-		{Name: "no-project-context", Type: "bool", Description: "Exclude official project context from the rendered prompt"},
+		{Name: "no-project-context", Type: "bool", Description: "Exclude the project prompt context (agents.promptContext) from the rendered prompt"},
 		{Name: "context", Type: "string", Repeatable: true, Description: "Explicit context IDs (repeatable or comma-separated) overriding official project context"},
+		{Name: "prompt-context", Type: "string", Description: "Prompt-context set overriding the agents.promptContext setting: marks joined with + (official, pinned, starred) or none"},
 	}
 	return oden.Command{
 		Name:       "dispatch",
 		Summary:    "format queued agent tasks and deliver them to a live daemon pane",
-		Usage:      "[--project ID] [--pane ID] [--prompt EXTRA] [--socket PATH] [--dry-run] [--no-project-context] [--context ID,...] [--json]",
+		Usage:      "[--project ID] [--pane ID] [--prompt EXTRA] [--socket PATH] [--dry-run] [--no-project-context] [--context ID,...] [--prompt-context SET] [--json]",
 		Parameters: params,
 		Handle: func(c *oden.Ctx) error {
 			p, err := c.Parse(params)
 			if err != nil {
 				return err
 			}
-			const use = "usage: mtm task dispatch [--project ID] [--pane ID] [--prompt EXTRA] [--socket PATH] [--dry-run] [--no-project-context] [--context ID,...] [--json]"
+			const use = "usage: mtm task dispatch [--project ID] [--pane ID] [--prompt EXTRA] [--socket PATH] [--dry-run] [--no-project-context] [--context ID,...] [--prompt-context SET] [--json]"
 			if len(p.Positional()) != 0 {
 				return errors.New(use)
 			}
@@ -507,6 +511,7 @@ func mtmTaskDispatchSubcmd(g globalOpts) oden.Command {
 				IncludeContext:        true,
 				IncludeProjectContext: includeProjCtx,
 				ContextIDs:            ctxIDs,
+				ContextSet:            agentcfg.ResolvePromptContextSet(p.String("prompt-context"), includeProjCtx, configDir()),
 			})
 			if err != nil {
 				return err
@@ -514,7 +519,8 @@ func mtmTaskDispatchSubcmd(g globalOpts) oden.Command {
 			if items == nil {
 				items = []data.AgentQueueItem{}
 			}
-			prompt := data.FormatAgentQueuePrompt(items, p.String("prompt"))
+			cats, segment := agentcfg.LoadQueueDispatch(configDir())
+			prompt := cats.QueueDispatchPrompt(segment, "", agentcfg.PromptSelection{}, data.FormatAgentQueuePrompt(items, p.String("prompt"))).Prompt
 			dryRun := p.Bool("dry-run")
 			paneID := strings.TrimSpace(p.String("pane"))
 

@@ -111,8 +111,8 @@ func (a *App) resolvePortalProjectRef(s core.State, c core.Command, livePane *da
 }
 
 // buildProjectDefaultContext compiles the project's editable defaultContextMd
-// prose together with its starred/official project context items so every new
-// agent pane or dispatch inherits full project context automatically.
+// prose together with its prompt-context block (the shared composer, the
+// agents.promptContext set) so every new agent pane inherits project context.
 func (a *App) buildProjectDefaultContext(projID string) string {
 	if a.Store == nil || strings.TrimSpace(projID) == "" {
 		return ""
@@ -133,35 +133,14 @@ func (a *App) buildProjectDefaultContext(projID string) string {
 		b.WriteString(prose)
 		b.WriteString("\n")
 	}
-	if items, err := a.Store.Query(data.Query{Kind: data.KindContext}); err == nil {
-		var official []string
-		for _, rec := range items.Items {
-			tref, ok := rec.RefField("task")
-			if !ok {
-				continue
-			}
-			root, _ := a.topLevelTask(tref)
-			if tref.ID != projID && root.ID != projID {
-				continue
-			}
-			if !rec.IsStarred() && !rec.Bool("official") {
-				continue
-			}
-			lbl := strings.TrimSpace(rec.Text("title"))
-			val := strings.TrimSpace(rec.Text("value"))
-			if lbl == "" {
-				lbl = val
-			}
-			if val != "" && val != lbl {
-				official = append(official, fmt.Sprintf("- **%s**: %s", lbl, val))
-			} else if lbl != "" {
-				official = append(official, "- "+lbl)
-			}
+	if a.autoInjectProjectContextEnabled() {
+		block, err := a.Store.PromptContextBlock(projID, a.promptContextSet())
+		if err != nil {
+			a.fail("prompt context", err)
 		}
-		if len(official) > 0 {
-			b.WriteString("\n## Official Context Items\n\n")
-			b.WriteString(strings.Join(official, "\n"))
+		if block != "" {
 			b.WriteString("\n")
+			b.WriteString(block)
 		}
 	}
 	return strings.TrimSpace(b.String())

@@ -526,6 +526,12 @@
     "description": "automatically include curated official project context in prompts and agent task dispatch"
   },
   {
+    "name": "agents.promptContext",
+    "type": "string",
+    "default": "official+pinned+starred",
+    "description": "context items every prompt that starts or hands work to an agent carries: marks joined with + (official, pinned, starred) or none"
+  },
+  {
     "name": "ui.enterOpensShow",
     "type": "bool",
     "default": false,
@@ -1215,6 +1221,12 @@
     "type": "bool",
     "default": true,
     "description": "show the profile, prompt segment and approval mode on each queue"
+  },
+  {
+    "name": "queue.dispatchSegment",
+    "type": "string",
+    "default": "queue_orchestration",
+    "description": "prompt segment every queue dispatch is composed with when its queue names none (queue_orchestration: orchestrate the batch, group related tasks before dispatching subagents); blank sends the handoff as it is"
   },
   {
     "name": "ui.unifiedWorkNav",

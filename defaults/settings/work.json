@@ -86,6 +86,12 @@
     "description": "show the profile, prompt segment and approval mode on each queue"
   },
   {
+    "name": "queue.dispatchSegment",
+    "type": "string",
+    "default": "queue_orchestration",
+    "description": "prompt segment every queue dispatch is composed with when its queue names none (queue_orchestration: orchestrate the batch, group related tasks before dispatching subagents); blank sends the handoff as it is"
+  },
+  {
     "name": "work.defaultGrouping",
     "type": "string",
     "default": "domain_feature",

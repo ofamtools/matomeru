@@ -113,7 +113,7 @@ func (c *ContextTools) ToolSpecs() []ToolSpec {
 				"project":         text("project or task ID (walked to root project); defaults to $" + EnvTaskID + " or $" + EnvPaneID + "'s task"),
 				"pane":            text("optional pane ID used to resolve its task's root project; default $" + EnvPaneID),
 				"includeAll":      flag("also return all active project-scoped context items (official and unofficial)"),
-				"includeMarkdown": flag("include formatted ## Official Project Context Markdown; default true"),
+				"includeMarkdown": flag("include formatted ## Project Context Markdown; default true"),
 			}),
 		},
 		{

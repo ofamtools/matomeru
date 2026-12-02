@@ -371,7 +371,7 @@ func (a *App) resolveDispatchPane(req dispatchTargetRequest, spec data.DispatchT
 	initialPrompt := ""
 	if req.BuildPrompt != nil {
 		if built, ok := req.BuildPrompt(spec, *pane); ok {
-			initialPrompt = built
+			initialPrompt = a.withAgentPromptContext(built, dispatchRequestProjectID(req), spec.IncludeProjectContext)
 		}
 	}
 	delivered, err := a.attachWithPrompt(*pane, initialPrompt)

@@ -29,6 +29,7 @@ func newCLIToolbox(g globalOpts, store *data.Store) *mcpui.Toolbox {
 			return daemon.ResolveHarnessLaunch(configDir(), harnessID, mcpURL, paneID, customCmd)
 		}
 		box.Panes.Deliver = daemon.PromptDelivery(configDir())
+		box.Panes.ConfigDir = configDir()
 		box.Panes.ResolveLaunchWithPrompt = func(harnessID, mcpURL, paneID, customCmd, prompt string) (mcpui.PaneLaunchSpec, error) {
 			cmd, env, delivered, err := daemon.ResolveHarnessLaunchWithPrompt(configDir(), harnessID, mcpURL, paneID, customCmd, prompt)
 			return mcpui.PaneLaunchSpec{Cmd: cmd, Env: env, PromptDeliveredInCmd: delivered}, err
@@ -65,7 +66,8 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 		{Name: "lane", Type: "string", Description: "Lane ID to claim this pane (creates lane --claim--> pane relation)"},
 		{Name: "dir", Type: "string", Description: "Directory path to relate via directory relation"},
 		{Name: "cmd", Type: "string", Description: "Explicit shell command overriding harness command"},
-		{Name: "prompt", Type: "string", Description: "Optional initial prompt sent to the live pane after spawn"},
+		{Name: "prompt", Type: "string", Description: "Optional initial prompt sent to the live pane after spawn; the project's prompt context (agents.promptContext) is put ahead of it"},
+		{Name: "prompt-context", Type: "string", Description: "Prompt-context set for this spawn, overriding agents.promptContext: marks joined with + (official, pinned, starred) or none"},
 		{Name: "cols", Type: "int", Default: "120", Description: "Initial terminal columns"},
 		{Name: "rows", Type: "int", Default: "36", Description: "Initial terminal rows"},
 		{Name: "no-launch", Type: "bool", Description: "Create record and relations without spawning a live PTY"},
@@ -100,20 +102,21 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				defer store.Close()
 				box := newCLIToolbox(g, store)
 				res, err := box.Panes.Spawn(c.Context, cliActor, mcpui.PaneSpawnArgs{
-					ID:        p.String("id"),
-					Title:     p.String("title"),
-					Harness:   p.String("harness"),
-					Cwd:       p.String("cwd"),
-					Project:   p.String("project"),
-					Task:      p.String("task"),
-					Lane:      p.String("lane"),
-					Directory: p.String("dir"),
-					Cmd:       p.String("cmd"),
-					Prompt:    p.String("prompt"),
-					Cols:      p.Int("cols"),
-					Rows:      p.Int("rows"),
-					NoLaunch:  p.Bool("no-launch"),
-					OnDone:    paneOnDoneFromParams(p),
+					ID:            p.String("id"),
+					Title:         p.String("title"),
+					Harness:       p.String("harness"),
+					Cwd:           p.String("cwd"),
+					Project:       p.String("project"),
+					Task:          p.String("task"),
+					Lane:          p.String("lane"),
+					Directory:     p.String("dir"),
+					Cmd:           p.String("cmd"),
+					Prompt:        p.String("prompt"),
+					PromptContext: p.String("prompt-context"),
+					Cols:          p.Int("cols"),
+					Rows:          p.Int("rows"),
+					NoLaunch:      p.Bool("no-launch"),
+					OnDone:        paneOnDoneFromParams(p),
 				})
 				if err != nil {
 					return err

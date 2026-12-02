@@ -29,6 +29,9 @@ type AgentQueueFilter struct {
 	IncludeContext        bool
 	IncludeProjectContext *bool
 	ContextIDs            []string
+	// ContextSet is the prompt-context set of each item's ProjectContext
+	// (see ParsePromptContextSet); blank gives the default set.
+	ContextSet string
 }
 
 // AgentQueueItem is one hydrated task ready for agent pickup or inspection.
@@ -207,6 +210,7 @@ func (s *Store) QueryAgentQueue(filter AgentQueueFilter) ([]AgentQueueItem, erro
 				projCtx, err = s.ResolveProjectContextBundle(rootProjID, ProjectContextOverrides{
 					IncludeProjectContext: filter.IncludeProjectContext,
 					ContextIDs:            filter.ContextIDs,
+					Set:                   filter.ContextSet,
 				})
 				if err != nil {
 					return nil, err

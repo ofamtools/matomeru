@@ -98,12 +98,12 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	}
 
 	dispDef := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--dry-run", "--json"))
-	if !strings.Contains(dispDef.Prompt, "## Official Project Context") || !strings.Contains(dispDef.Prompt, "Apollo PRD") {
+	if !strings.Contains(dispDef.Prompt, "## Project Context") || !strings.Contains(dispDef.Prompt, "Apollo PRD") {
 		t.Fatalf("dispatch default prompt:\n%s", dispDef.Prompt)
 	}
 
 	dispNoCtx := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--dry-run", "--no-project-context", "--json"))
-	if strings.Contains(dispNoCtx.Prompt, "## Official Project Context") {
+	if strings.Contains(dispNoCtx.Prompt, "## Project Context") {
 		t.Fatalf("dispatch --no-project-context prompt:\n%s", dispNoCtx.Prompt)
 	}
 

@@ -129,14 +129,14 @@ func TestComposerOfficialProjectContextAutoSelectToggleAndCherryPick(t *testing.
 	}
 
 	// Submit prompt with default official context -> delivered payload contains
-	// ## Official Project Context with gdoc + sheet, excluding scraped URL.
+	// ## Project Context with gdoc + sheet, excluding scraped URL.
 	d.Type("Implement phase 2")
 	d.Keys("ctrl+s")
 	if a.Modal() != "" {
 		t.Fatalf("ctrl+s did not close composer: modal=%q", a.Modal())
 	}
 	delivered1 := strings.Join(a.termOf(pane.ID).lines, "\n")
-	for _, want := range []string{"Implement phase 2", "## Official Project Context", "[gdoc] **Design Doc**", "[sheet] **Metrics Sheet**"} {
+	for _, want := range []string{"Implement phase 2", "## Project Context", "[gdoc] **Design Doc**", "[sheet] **Metrics Sheet**"} {
 		if !strings.Contains(delivered1, want) {
 			t.Fatalf("first delivered prompt missing %q:\n%s", want, delivered1)
 		}
@@ -173,7 +173,7 @@ func TestComposerOfficialProjectContextAutoSelectToggleAndCherryPick(t *testing.
 		t.Fatalf("second ctrl+g did not re-enable official context: enabled=%v sel=%d", cm.projCtx.enabled, len(cm.selectedProjectContext()))
 	}
 
-	// Opt out once more and submit -> delivered prompt omits ## Official Project Context.
+	// Opt out once more and submit -> delivered prompt omits ## Project Context.
 	d.Keys("ctrl+g")
 	d.Type("Quick status check")
 	d.Keys("ctrl+s")
@@ -181,7 +181,7 @@ func TestComposerOfficialProjectContextAutoSelectToggleAndCherryPick(t *testing.
 	if !strings.Contains(delivered2, "Quick status check") {
 		t.Fatalf("opted-out prompt text missing:\n%s", delivered2)
 	}
-	if strings.Contains(delivered2, "## Official Project Context") {
+	if strings.Contains(delivered2, "## Project Context") {
 		t.Fatalf("opted-out prompt must omit Official Project Context:\n%s", delivered2)
 	}
 
@@ -236,7 +236,7 @@ func TestComposerOfficialProjectContextAutoSelectToggleAndCherryPick(t *testing.
 	d.Type("Investigate trace")
 	d.Keys("ctrl+s")
 	delivered3 := strings.Join(a.termOf(pane.ID).lines, "\n")
-	if !strings.Contains(delivered3, "## Official Project Context") || !strings.Contains(delivered3, "Metrics Sheet") || !strings.Contains(delivered3, "Scraped Debug URL") {
+	if !strings.Contains(delivered3, "## Project Context") || !strings.Contains(delivered3, "Metrics Sheet") || !strings.Contains(delivered3, "Scraped Debug URL") {
 		t.Fatalf("cherry-picked prompt missing expected context:\n%s", delivered3)
 	}
 	if strings.Contains(delivered3, "Design Doc") {
@@ -279,7 +279,7 @@ func TestComposerProjectContextAutoInjectSettingDisabled(t *testing.T) {
 	d.Type("Plain prompt")
 	d.Keys("ctrl+s")
 	delivered := strings.Join(a.termOf(pane.ID).lines, "\n")
-	if strings.Contains(delivered, "## Official Project Context") {
+	if strings.Contains(delivered, "## Project Context") {
 		t.Fatalf("autoInject=false should not inject context:\n%s", delivered)
 	}
 
@@ -325,7 +325,7 @@ func TestFormatPromptWithContext(t *testing.T) {
 	}
 	got := formatPromptWithContext("hello\n", []data.Attachment{att}, []data.Record{rec})
 	wantSubstrings := []string{
-		"hello\n\n## Official Project Context",
+		"hello\n\n## Project Context",
 		"- [gdoc] **Design Doc**: https://docs.google.com/document/d/abc/edit",
 		"\n\n[Attachments]\n- /tmp/spec.md",
 	}

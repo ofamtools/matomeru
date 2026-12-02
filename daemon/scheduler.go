@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -314,6 +315,7 @@ type Scheduler struct {
 	dispatcher QueueDispatcher
 	clock      func() time.Time
 	afterTick  func(ctx context.Context, now time.Time)
+	configDir  string
 
 	mu      sync.Mutex
 	running bool
@@ -329,6 +331,9 @@ type SchedulerConfig struct {
 	// AfterTick runs once per Tick after the due schedules, on the same
 	// cadence: work that polls rather than follows a cron expression.
 	AfterTick func(ctx context.Context, now time.Time)
+	// ConfigDir holds settings.json, read for the agents.promptContext set
+	// queue prompts carry; empty gives the defaults.
+	ConfigDir string
 }
 
 // NewScheduler constructs a Scheduler over cfg.Store.
@@ -352,6 +357,7 @@ func NewScheduler(cfg SchedulerConfig) *Scheduler {
 		dispatcher: cfg.Dispatcher,
 		clock:      clock,
 		afterTick:  cfg.AfterTick,
+		configDir:  cfg.ConfigDir,
 	}
 }
 
@@ -649,6 +655,7 @@ func (s *Scheduler) evalAgentQueueSchedule(ctx context.Context, rec data.Record,
 		IncludeSubtree: true,
 		IncludeNotes:   true,
 		IncludeContext: true,
+		ContextSet:     agentcfg.LoadPromptContextSet(s.configDir),
 	})
 	if err != nil {
 		return "failed", fmt.Sprintf("agent_queue query failed: %v", err)
@@ -657,7 +664,8 @@ func (s *Scheduler) evalAgentQueueSchedule(ctx context.Context, rec data.Record,
 		return "skipped", "agent_queue empty"
 	}
 
-	prompt := data.FormatAgentQueuePrompt(items, rec.Text("prompt"))
+	cats, segment := agentcfg.LoadQueueDispatch(s.configDir)
+	prompt := cats.QueueDispatchPrompt(segment, "", agentcfg.PromptSelection{}, data.FormatAgentQueuePrompt(items, rec.Text("prompt"))).Prompt
 	if cmd := strings.TrimSpace(command); cmd != "" {
 		if err := s.runAgentQueueCommand(ctx, cmd, len(items), prompt); err != nil {
 			return "failed", fmt.Sprintf("agent_queue command failed: %v", err)

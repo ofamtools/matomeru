@@ -638,7 +638,7 @@ func (a *App) sendTaskQueueDispatch(items []data.AgentQueueItem, pane data.Recor
 
 func (a *App) finishTaskQueueDispatch(items []data.AgentQueueItem, pane data.Record, promptDelivered bool) {
 	if !promptDelivered {
-		prompt := data.FormatAgentQueuePrompt(items, "")
+		prompt := a.composeQueuePrompt("", data.FormatAgentQueuePrompt(items, ""))
 		a.deliverDispatchedPrompt(pane, prompt)
 	}
 	if a.Store != nil && len(items) > 0 {
@@ -676,7 +676,7 @@ func (a *App) handleTaskQueueNoTarget(s core.State, explicitPane, projectID, tas
 		Title: title, ProjectID: projectID, TaskID: taskID,
 		Defaults: data.DispatchTargetSpec{NewAgent: true, IncludeProjectContext: a.autoInjectProjectContextEnabled()},
 		BuildPrompt: func(_ data.DispatchTargetSpec, _ data.Record) (string, bool) {
-			return data.FormatAgentQueuePrompt(items, ""), true
+			return a.composeQueuePrompt("", data.FormatAgentQueuePrompt(items, "")), true
 		},
 		OnTarget: func(_ data.DispatchTargetSpec, pane data.Record, promptDelivered bool) {
 			a.finishTaskQueueDispatch(items, pane, promptDelivered)
@@ -724,6 +724,7 @@ func (a *App) taskQueueDispatch(s core.State, c core.Command) core.StepResult {
 			IncludeNotes:          true,
 			IncludeContext:        true,
 			IncludeProjectContext: &includeProj,
+			ContextSet:            a.promptContextSet(),
 		})
 		if err != nil {
 			a.fail("dispatch agent queue", err)
@@ -738,6 +739,7 @@ func (a *App) taskQueueDispatch(s core.State, c core.Command) core.StepResult {
 				IncludeNotes:          true,
 				IncludeContext:        true,
 				IncludeProjectContext: &includeProj,
+				ContextSet:            a.promptContextSet(),
 			})
 			if err != nil {
 				a.fail("dispatch agent queue", err)
@@ -752,6 +754,7 @@ func (a *App) taskQueueDispatch(s core.State, c core.Command) core.StepResult {
 				IncludeNotes:          true,
 				IncludeContext:        true,
 				IncludeProjectContext: &includeProj,
+				ContextSet:            a.promptContextSet(),
 			})
 			if err != nil {
 				a.fail("dispatch agent queue", err)
@@ -765,6 +768,7 @@ func (a *App) taskQueueDispatch(s core.State, c core.Command) core.StepResult {
 				IncludeNotes:          true,
 				IncludeContext:        true,
 				IncludeProjectContext: &includeProj,
+				ContextSet:            a.promptContextSet(),
 			})
 			if err != nil {
 				a.fail("dispatch agent queue", err)

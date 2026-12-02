@@ -87,6 +87,7 @@ func (a *App) composeRefiner(projectID string, refs []core.Ref) (agentcfg.Compos
 	if err != nil {
 		return agentcfg.ComposedDispatch{}, 0, err
 	}
+	body = a.withAgentPromptContext(body, projectID, a.autoInjectProjectContextEnabled())
 	profile := strings.TrimSpace(a.refinerAgentProfile())
 	d, err := a.ComposeDispatch(a.refinerPromptSegment(), nil, body, agentcfg.PromptSelection{ProfileID: profile})
 	if err == nil {

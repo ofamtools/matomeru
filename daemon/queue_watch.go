@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -29,6 +30,9 @@ type queueWatcher struct {
 	clock      func() time.Time
 	// ready reports whether a pane can take a prompt right now; nil means yes.
 	ready func(paneID string) bool
+	// configDir holds settings.json, read for the agents.promptContext set;
+	// empty gives the defaults.
+	configDir string
 
 	events  chan AgentDoneEvent
 	dropped atomic.Uint64
@@ -162,6 +166,7 @@ func (w *queueWatcher) dispatchNext(ctx context.Context, pane data.Record) (stri
 	}
 	titles := data.QueueTitlesByID(queues)
 	include := true
+	contextSet, autoInject := agentcfg.LoadPromptContext(w.configDir)
 	all, err := w.store.QueryAgentQueue(data.AgentQueueFilter{
 		ProjectID:             projectID,
 		Status:                data.AgentStatusQueued,
@@ -169,6 +174,7 @@ func (w *queueWatcher) dispatchNext(ctx context.Context, pane data.Record) (stri
 		IncludeNotes:          true,
 		IncludeContext:        true,
 		IncludeProjectContext: &include,
+		ContextSet:            contextSet,
 	})
 	if err != nil {
 		return "", err
@@ -190,7 +196,7 @@ func (w *queueWatcher) dispatchNext(ctx context.Context, pane data.Record) (stri
 		ExistingPaneID:        pane.ID,
 		Harness:               pane.Text("harness"),
 		CWD:                   pane.Text("cwd"),
-		IncludeProjectContext: queueIncludesContext(queues, queueName),
+		IncludeProjectContext: queueIncludesContext(queues, queueName, autoInject),
 		WatchMode:             pane.Text(data.FieldWatchMode),
 		WatchQueues:           watch,
 	}
@@ -210,12 +216,12 @@ func (w *queueWatcher) dispatchNext(ctx context.Context, pane data.Record) (stri
 	if projectID != "" {
 		sched.Fields["task"] = core.Ref{Kind: data.KindTask, ID: projectID}
 	}
-	return w.dispatcher.DispatchQueue(ctx, sched, next, data.BuildQueueDispatchPrompt(in))
+	return w.dispatcher.DispatchQueue(ctx, sched, next, queueBatchPrompt(w.configDir, data.QueueRecordByName(queues, queueName), data.BuildQueueDispatchPrompt(in)))
 }
 
 // queueIncludesContext reads the queue record's includeContextDefault; a
-// queue without a record includes project context.
-func queueIncludesContext(queues []data.Record, queueName string) bool {
+// queue without one follows the auto-inject setting (fallback).
+func queueIncludesContext(queues []data.Record, queueName string, fallback bool) bool {
 	for _, q := range queues {
 		if !strings.EqualFold(strings.TrimSpace(q.Text("title")), queueName) {
 			continue
@@ -224,7 +230,7 @@ func queueIncludesContext(queues []data.Record, queueName string) bool {
 			return q.Bool("includeContextDefault")
 		}
 	}
-	return true
+	return fallback
 }
 
 // paneReadyForQueue reports whether the pane is live and not mid-turn.
@@ -237,4 +243,21 @@ func (s *Server) paneReadyForQueue(paneID string) bool {
 	}
 	tel, _ := s.telemetry.snapshot(paneID)
 	return isPaneAvailableForDispatch(tel[paneID], nil)
+}
+
+// queueBatchPrompt runs a queue handoff through the shared queue composer:
+// the queue record's segment, profile and override, else the
+// queue.dispatchSegment setting of configDir.
+func queueBatchPrompt(configDir string, queue *data.Record, body string) string {
+	cats, segment := agentcfg.LoadQueueDispatch(configDir)
+	var queueSegment string
+	var selection agentcfg.PromptSelection
+	if queue != nil {
+		queueSegment = strings.TrimSpace(queue.Text(data.FieldQueuePromptSegment))
+		selection = agentcfg.PromptSelection{
+			ProfileID: strings.TrimSpace(queue.Text(data.FieldQueueAgentProfile)),
+			Override:  strings.TrimSpace(queue.Text(data.FieldQueuePromptOverride)),
+		}
+	}
+	return cats.QueueDispatchPrompt(segment, queueSegment, selection, body).Prompt
 }

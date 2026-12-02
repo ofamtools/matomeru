@@ -690,10 +690,10 @@ func TestQueryAgentQueueOfficialProjectContextAutoInjectAndOverrides(t *testing.
 		t.Fatalf("ProjectContext = %+v, want [officialRec]", items[0].ProjectContext)
 	}
 
-	// Prompt places ## Official Project Context right after # Agent Task Queue and avoids repeating officialRec under ### Context.
+	// Prompt places ## Project Context right after # Agent Task Queue and avoids repeating officialRec under ### Context.
 	prompt := FormatAgentQueuePrompt(items, "")
 	idxHeader := strings.Index(prompt, "# Agent Task Queue")
-	idxOfficial := strings.Index(prompt, "## Official Project Context")
+	idxOfficial := strings.Index(prompt, "## Project Context")
 	idxTask := strings.Index(prompt, "## 1. Ship context bundle")
 	if idxHeader < 0 || idxOfficial < idxHeader || idxTask < idxOfficial {
 		t.Fatalf("unexpected section order in prompt:\n%s", prompt)

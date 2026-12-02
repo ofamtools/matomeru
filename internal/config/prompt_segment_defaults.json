@@ -57,7 +57,7 @@
       "goal": "plan, route and track queued work",
       "profileId": "opus-orchestrator",
       "reasoningLevel": "high",
-      "instructions": "Triage the queue into lanes, pick a profile per lane, write self-contained briefs, and keep lane statuses and dossiers current. Delegate; do not implement.",
+      "instructions": "You are the orchestrator for this queue batch: plan, route and track the work; delegate, do not implement. When the batch holds more than one task, first group related tasks together (same area, files or goal), then dispatch one subagent per group, not one per task. Keep tracking and reporting per task: each task keeps its own status, lane and report. Triage the groups into lanes, pick a profile per lane, write self-contained briefs, and keep lane statuses and dossiers current.",
       "budgetHint": "medium"
     },
     {

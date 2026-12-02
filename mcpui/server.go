@@ -3,6 +3,7 @@ package mcpui
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -280,7 +281,9 @@ func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw j
 	case b.PaneSearch != nil && b.PaneSearch.HasTool(name):
 		return b.PaneSearch.Call(ctx, actor, name, raw)
 	case b.Panes != nil && b.Panes.HasTool(name):
-		return b.Panes.Call(ctx, actor, name, raw)
+		panes := *b.Panes
+		panes.ConfigDir = cmp.Or(panes.ConfigDir, b.configDir(getenv))
+		return panes.Call(ctx, actor, name, raw)
 	case b.Mail != nil && b.Mail.HasTool(name):
 		mail := *b.Mail
 		mail.Getenv = getenv

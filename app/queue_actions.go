@@ -465,6 +465,7 @@ func (a *App) prepareQueueDispatch(queueName string, taskIDs []string, spec data
 	include := spec.IncludeProjectContext
 	all, err := a.Store.QueryNamedQueueFiltered(queueName, data.AgentQueueFilter{
 		Status: "open", IncludeSubtree: true, IncludeNotes: true, IncludeContext: true, IncludeProjectContext: &include,
+		ContextSet: a.promptContextSet(),
 	})
 	if err != nil {
 		a.fail("dispatch queue", err)

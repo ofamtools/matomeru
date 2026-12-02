@@ -1,6 +1,7 @@
 package mcpui
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -113,6 +115,9 @@ type PaneTools struct {
 	// Handoffs keeps the panes' rolling handoff documents; the daemon and the
 	// CLI give it a summarizer runner.
 	Handoffs *HandoffManager
+	// ConfigDir holds settings.json, read for the agents.promptContext set
+	// a spawn prompt carries; empty gives the defaults.
+	ConfigDir string
 }
 
 // NewPaneTools returns pane orchestration tools over store.
@@ -126,22 +131,25 @@ func NewPaneTools(store *data.Store) *PaneTools {
 
 // PaneSpawnArgs are the arguments of pane.spawn.
 type PaneSpawnArgs struct {
-	ID        string            `json:"id,omitempty"`
-	Title     string            `json:"title,omitempty"`
-	Harness   string            `json:"harness,omitempty"`
-	Cwd       string            `json:"cwd,omitempty"`
-	Project   string            `json:"project,omitempty"`
-	Task      string            `json:"task,omitempty"`
-	Lane      string            `json:"lane,omitempty"`
-	Directory string            `json:"directory,omitempty"`
-	Cmd       string            `json:"cmd,omitempty"`
-	Prompt    string            `json:"prompt,omitempty"`
-	Cols      int               `json:"cols,omitempty"`
-	Rows      int               `json:"rows,omitempty"`
-	Env       map[string]string `json:"env,omitempty"`
-	NoLaunch  bool              `json:"noLaunch,omitempty"`
-	OnDone    *PaneOnDone       `json:"onDone,omitempty"`
-	By        string            `json:"by,omitempty"`
+	ID        string `json:"id,omitempty"`
+	Title     string `json:"title,omitempty"`
+	Harness   string `json:"harness,omitempty"`
+	Cwd       string `json:"cwd,omitempty"`
+	Project   string `json:"project,omitempty"`
+	Task      string `json:"task,omitempty"`
+	Lane      string `json:"lane,omitempty"`
+	Directory string `json:"directory,omitempty"`
+	Cmd       string `json:"cmd,omitempty"`
+	Prompt    string `json:"prompt,omitempty"`
+	// PromptContext overrides the agents.promptContext set for this spawn
+	// ("official+pinned+starred", "official", "none", ...).
+	PromptContext string            `json:"promptContext,omitempty"`
+	Cols          int               `json:"cols,omitempty"`
+	Rows          int               `json:"rows,omitempty"`
+	Env           map[string]string `json:"env,omitempty"`
+	NoLaunch      bool              `json:"noLaunch,omitempty"`
+	OnDone        *PaneOnDone       `json:"onDone,omitempty"`
+	By            string            `json:"by,omitempty"`
 }
 
 // PaneSpawnResult is returned by pane.spawn.
@@ -153,6 +161,8 @@ type PaneSpawnResult struct {
 	Command   string         `json:"command,omitempty"`
 	Cwd       string         `json:"cwd,omitempty"`
 	OnDone    bool           `json:"onDoneRegistered,omitempty"`
+	// Prompt is the prompt delivered: the given one with its prompt context.
+	Prompt string `json:"prompt,omitempty"`
 }
 
 // PaneSnapshotArgs are the arguments of pane.snapshot.
@@ -221,20 +231,21 @@ func (p *PaneTools) ToolSpecs() []ToolSpec {
 			Name:        ToolPaneSpawn,
 			Description: "Create a pane record and spawn a live PTY/agent harness (claude, codex, omp, gemini, zsh, or custom cmd) in the Matomeru daemon, associated with a project/task, lane (via claim relation), and optional directory. Automatically injects MTM_PANE_ID, MTM_TASK_ID, MTM_SOCKET, and MTM_MCP_URL.",
 			InputSchema: object(nil, props{
-				"id":        text("optional explicit pane ID"),
-				"title":     text("pane title; defaults to harness name"),
-				"harness":   text("harness ID (e.g. claude, codex, omp, gemini, zsh); defaults to zsh"),
-				"cwd":       text("working directory; inherits lane worktree or project defaultDir when omitted"),
-				"project":   text("project task ID (root project); sets pane task and inherits defaultDir if task/cwd omitted"),
-				"task":      text("task ID to associate with the pane (takes precedence over project when both given)"),
-				"lane":      text("lane ID to claim this pane (creates lane --claim--> pane relation; also inherits lane task/worktree if omitted)"),
-				"directory": text("optional directory path to relate via directory relation"),
-				"cmd":       text("optional explicit shell command overriding harness launch command"),
-				"prompt":    text("optional initial prompt/input sent to the live pane right after spawn"),
-				"cols":      count("initial terminal columns (default 120)"),
-				"rows":      count("initial terminal rows (default 36)"),
-				"env":       props{"type": "object", "description": "optional extra environment variables"},
-				"noLaunch":  flag("if true, create the pane record and relations without starting a live PTY"),
+				"id":            text("optional explicit pane ID"),
+				"title":         text("pane title; defaults to harness name"),
+				"harness":       text("harness ID (e.g. claude, codex, omp, gemini, zsh); defaults to zsh"),
+				"cwd":           text("working directory; inherits lane worktree or project defaultDir when omitted"),
+				"project":       text("project task ID (root project); sets pane task and inherits defaultDir if task/cwd omitted"),
+				"task":          text("task ID to associate with the pane (takes precedence over project when both given)"),
+				"lane":          text("lane ID to claim this pane (creates lane --claim--> pane relation; also inherits lane task/worktree if omitted)"),
+				"directory":     text("optional directory path to relate via directory relation"),
+				"cmd":           text("optional explicit shell command overriding harness launch command"),
+				"prompt":        text("optional initial prompt/input sent to the live pane right after spawn; the project's prompt context (agents.promptContext) is put ahead of it"),
+				"promptContext": text("prompt-context set for this spawn, overriding the agents.promptContext setting: marks joined with + (official, pinned, starred) or none"),
+				"cols":          count("initial terminal columns (default 120)"),
+				"rows":          count("initial terminal rows (default 36)"),
+				"env":           props{"type": "object", "description": "optional extra environment variables"},
+				"noLaunch":      flag("if true, create the pane record and relations without starting a live PTY"),
 				"onDone": props{
 					"type":        "object",
 					"description": "optional completion callback; one-shot unless persistent is true (running/needs_you -> done/idle)",
@@ -424,6 +435,8 @@ func (p *PaneTools) Spawn(ctx context.Context, actor core.Actor, args PaneSpawnA
 	}
 
 	res := PaneSpawnResult{Pane: *rec, Cwd: cwd}
+	args.Prompt = p.withPromptContext(args, cmp.Or(projectID, effectiveTaskID))
+	res.Prompt = args.Prompt
 
 	// Relate directory if specified.
 	if dirPath != "" {
@@ -748,4 +761,22 @@ func (p *PaneTools) Close(ctx context.Context, actor core.Actor, args PaneCloseA
 		}
 	}
 	return res, nil
+}
+
+// withPromptContext runs a spawn prompt through the shared prompt-context
+// composer for projectID: the spawn's own promptContext set, else the
+// settings' (none when auto-inject is off).
+func (p *PaneTools) withPromptContext(args PaneSpawnArgs, projectID string) string {
+	if strings.TrimSpace(args.Prompt) == "" || p.store == nil {
+		return args.Prompt
+	}
+	set := strings.TrimSpace(args.PromptContext)
+	if set == "" {
+		set = agentcfg.LoadPromptContextSet(p.ConfigDir)
+	}
+	out, err := p.store.WithPromptContext(args.Prompt, projectID, set)
+	if err != nil {
+		return args.Prompt
+	}
+	return out
 }

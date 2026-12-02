@@ -29,24 +29,32 @@ func (a *App) queueAgentProfile(queue *data.Record) agentcfg.AgentProfile {
 }
 
 func (a *App) buildQueueDispatchPrompt(in data.QueueDispatchPromptInput) string {
-	body := data.BuildQueueDispatchPrompt(in)
-	if in.QueueID == "" {
-		return body
+	return a.composeQueuePrompt(in.QueueID, data.BuildQueueDispatchPrompt(in))
+}
+
+// composeQueuePrompt runs a queue batch handoff through the shared queue
+// composer: the queue record's segment, profile and override, else the
+// queue.dispatchSegment setting (the orchestrator segment by default).
+func (a *App) composeQueuePrompt(queueID, body string) string {
+	var segment string
+	var selection agentcfg.PromptSelection
+	if queueID != "" {
+		rec, err := a.Store.Get(core.Ref{Kind: data.KindQueue, ID: queueID})
+		if err != nil {
+			a.warn("queue agent configuration: %v", err)
+		} else {
+			segment = strings.TrimSpace(rec.Text(data.FieldQueuePromptSegment))
+			selection = agentcfg.PromptSelection{
+				ProfileID: strings.TrimSpace(rec.Text(data.FieldQueueAgentProfile)),
+				Override:  strings.TrimSpace(rec.Text(data.FieldQueuePromptOverride)),
+			}
+		}
 	}
-	rec, err := a.Store.Get(core.Ref{Kind: data.KindQueue, ID: in.QueueID})
-	if err != nil {
-		a.warn("queue agent configuration: %v", err)
-		return body
+	settingSegment := agentcfg.DefaultQueueDispatchSegment
+	if a.cfg != nil && a.cfg.Settings != nil {
+		settingSegment = agentcfg.QueueDispatchSegment(a.cfg.Settings.String)
 	}
-	segment := strings.TrimSpace(rec.Text(data.FieldQueuePromptSegment))
-	selection := agentcfg.PromptSelection{
-		ProfileID: strings.TrimSpace(rec.Text(data.FieldQueueAgentProfile)),
-		Override:  strings.TrimSpace(rec.Text(data.FieldQueuePromptOverride)),
-	}
-	if cmp.Or(segment, selection.ProfileID, selection.Override) == "" {
-		return body
-	}
-	dispatch, _ := a.ComposeDispatch(segment, nil, body, selection)
+	dispatch := a.AgentCatalogs().QueueDispatchPrompt(settingSegment, segment, selection, body)
 	for _, warning := range dispatch.Warnings {
 		a.warn("queue agent configuration: %s", warning)
 	}

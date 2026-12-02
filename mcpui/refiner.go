@@ -154,7 +154,9 @@ func (b *Toolbox) runRefiner(ctx context.Context, actor core.Actor, dir, project
 	if model := strings.TrimSpace(dispatch.Profile.Model); model != "" {
 		warnings = append(warnings, fmt.Sprintf("launching without model %s: pane.spawn does not select a model", model))
 	}
-	pane, err := b.Panes.Spawn(ctx, actor, PaneSpawnArgs{
+	panes := *b.Panes
+	panes.ConfigDir = cmp.Or(panes.ConfigDir, dir)
+	pane, err := panes.Spawn(ctx, actor, PaneSpawnArgs{
 		Title: "Refiner", Project: project, Harness: dispatch.Profile.Harness, Prompt: dispatch.Prompt,
 	})
 	return RefinerRunResult{Pane: pane, Count: count, Warnings: warnings}, err

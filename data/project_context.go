@@ -50,6 +50,9 @@ type ProjectContextOverrides struct {
 	IncludeProjectContext *bool
 	ContextIDs            []string
 	ExcludeIDs            []string
+	// Set is the prompt-context set (see ParsePromptContextSet); blank
+	// gives the default set.
+	Set string
 }
 
 // NormalizeContextKind returns the canonical lowercase contextKind for an
@@ -613,7 +616,9 @@ func (s *Store) ProjectScopeWorktrees(scope ProjectScope, lanes []Record) []Proj
 }
 
 // ResolveProjectContextBundle resolves the context records to inject for a
-// project according to opt-out and explicit override settings.
+// project according to opt-out and explicit override settings: explicit IDs
+// win, else the prompt-context set's items (PromptContextRecords; the
+// workspace's unassociated context when projectID is empty).
 func (s *Store) ResolveProjectContextBundle(projectID string, overrides ProjectContextOverrides) ([]Record, error) {
 	var cleanIDs []string
 	seenIDs := map[string]bool{}
@@ -655,19 +660,15 @@ func (s *Store) ResolveProjectContextBundle(projectID string, overrides ProjectC
 		return out, nil
 	}
 
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
-		return nil, nil
-	}
-	official, err := s.OfficialProjectContext(projectID)
+	matched, err := s.PromptContextRecords(projectID, overrides.Set)
 	if err != nil {
 		return nil, err
 	}
 	if len(excluded) == 0 {
-		return official, nil
+		return matched, nil
 	}
-	out := make([]Record, 0, len(official))
-	for _, rec := range official {
+	out := make([]Record, 0, len(matched))
+	for _, rec := range matched {
 		if !excluded[rec.ID] {
 			out = append(out, rec)
 		}
@@ -675,14 +676,15 @@ func (s *Store) ResolveProjectContextBundle(projectID string, overrides ProjectC
 	return out, nil
 }
 
-// FormatProjectContextMarkdown renders a deterministic Markdown block for
-// official/curated project context records. Returns "" when records is empty.
+// FormatProjectContextMarkdown renders the deterministic prompt-context
+// Markdown block (PromptContextHeading) for context records. Returns "" when
+// records is empty.
 func FormatProjectContextMarkdown(records []Record) string {
 	if len(records) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("## Official Project Context\n")
+	b.WriteString(PromptContextHeading + "\n")
 	for _, rec := range records {
 		rawVal := rec.Text("value")
 		val := strings.TrimSpace(rawVal)

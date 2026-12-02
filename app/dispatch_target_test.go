@@ -153,8 +153,10 @@ func TestDispatchNewAgentSpawnsPaneAndHandsOffIDs(t *testing.T) {
 			t.Errorf("handoff prompt is missing %q:\n%s", want, queued[0])
 		}
 	}
-	if strings.Contains(queued[0], "orchestrator") {
-		t.Error("the prompt names an orchestrator although the box was unchecked")
+	// Every queue dispatch carries the queue.dispatchSegment orchestrator
+	// instructions; the box adds the explicit Role row.
+	if strings.Contains(queued[0], "**Role:** orchestrator") {
+		t.Error("the prompt has the orchestrator Role row although the box was unchecked")
 	}
 	if strings.Contains(queued[0], f.rev2.ID) {
 		t.Error("dispatching one item handed off another")

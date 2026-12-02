@@ -499,7 +499,7 @@ func TestProjectOutlineQueueDispatchScopingAndContextAutoInject(t *testing.T) {
 	promptWithCtx := queued[0]
 	for _, want := range []string{
 		"# Agent Task Queue",
-		"## Official Project Context",
+		"## Project Context",
 		"Checkout Architecture Spec",
 		"https://docs.example.com/checkout-arch",
 		"Fix idempotency race",
@@ -528,7 +528,7 @@ func TestProjectOutlineQueueDispatchScopingAndContextAutoInject(t *testing.T) {
 	if !strings.Contains(promptNoCtx, "Fix idempotency race") {
 		t.Fatalf("opt-out dispatch missing queued task:\n%s", promptNoCtx)
 	}
-	if strings.Contains(promptNoCtx, "## Official Project Context") || strings.Contains(promptNoCtx, "Checkout Architecture Spec") {
+	if strings.Contains(promptNoCtx, "## Project Context") || strings.Contains(promptNoCtx, "Checkout Architecture Spec") {
 		t.Fatalf("SetContextAutoInject=false should omit official project context:\n%s", promptNoCtx)
 	}
 

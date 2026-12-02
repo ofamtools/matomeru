@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -276,7 +277,8 @@ func (a *App) resolveOutlineTriagePane(kind string, ancestorIDs []string, explic
 }
 
 func (a *App) sendOutlineTriage(schema data.Schema, root data.TreeNode, pane data.Record) {
-	prompt := buildOutlineTriagePrompt(schema, root, pane)
+	projectID := cmp.Or(a.recordRootProjectID(root.Record), a.recordRootProjectID(pane))
+	prompt := a.withAgentPromptContext(buildOutlineTriagePrompt(schema, root, pane), projectID, a.autoInjectProjectContextEnabled())
 	a.deliverDispatchedPrompt(pane, prompt)
 	paneTitle := views.Title(a.schema(data.KindPane), pane)
 	outlineTitle := views.Title(schema, root.Record)

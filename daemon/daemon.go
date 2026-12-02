@@ -214,7 +214,9 @@ func New(cfg Config) (*Server, error) {
 			disp = NewServerQueueDispatcher(srv)
 		}
 		srv.queueWatch = newQueueWatcher(cfg.Store, disp, clock, srv.paneReadyForQueue)
+		srv.queueWatch.configDir = cfg.ConfigDir
 		srv.scheduler = NewScheduler(SchedulerConfig{
+			ConfigDir:  cfg.ConfigDir,
 			Store:      cfg.Store,
 			Notifier:   cfg.Notifier,
 			Runner:     cfg.Runner,

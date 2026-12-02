@@ -58,8 +58,10 @@ func newComposerProjectContext(a *App, spec richComposerSpec) *composerProjectCo
 		return c
 	}
 	c.allProjectCtx = all
-	for _, rec := range all {
-		if rec.Bool("official") {
+	// The default selection is the shared prompt-context set (official,
+	// pinned, starred by default), the same items every dispatch carries.
+	if preset, perr := a.Store.PromptContextRecords(projectID, a.promptContextSet()); perr == nil {
+		for _, rec := range preset {
 			c.officialIDs[rec.ID] = true
 		}
 	}

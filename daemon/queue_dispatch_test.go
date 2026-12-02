@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -221,7 +222,8 @@ func TestSchedulerAgentQueueDispatchesHydratedItems(t *testing.T) {
 		t.Fatalf("hydrated context = %d, want 1", len(gotItems[0].Context))
 	}
 
-	wantPrompt := data.FormatAgentQueuePrompt(gotItems, extraPrompt)
+	cats, segment := agentcfg.LoadQueueDispatch("")
+	wantPrompt := cats.QueueDispatchPrompt(segment, "", agentcfg.PromptSelection{}, data.FormatAgentQueuePrompt(gotItems, extraPrompt)).Prompt
 	if gotPrompt != wantPrompt {
 		t.Fatalf("prompt mismatch:\ngot:\n%s\nwant:\n%s", gotPrompt, wantPrompt)
 	}

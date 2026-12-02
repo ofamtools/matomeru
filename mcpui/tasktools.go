@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
+	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -61,6 +62,8 @@ type TaskQueueArgs struct {
 	IncludeContext        *bool    `json:"includeContext,omitempty"`
 	IncludeProjectContext *bool    `json:"includeProjectContext,omitempty"`
 	ContextIDs            []string `json:"contextIds,omitempty"`
+	// PromptContext overrides the agents.promptContext set for this call.
+	PromptContext string `json:"promptContext,omitempty"`
 }
 
 // TaskQueueResult is what task.queue returns.
@@ -122,6 +125,8 @@ type TaskDispatchArgs struct {
 	Prompt                string   `json:"prompt,omitempty"`
 	IncludeProjectContext *bool    `json:"includeProjectContext,omitempty"`
 	ContextIDs            []string `json:"contextIds,omitempty"`
+	// PromptContext overrides the agents.promptContext set for this call.
+	PromptContext string `json:"promptContext,omitempty"`
 }
 
 // TaskDispatchResult is what task.dispatch returns.
@@ -163,7 +168,8 @@ func (t *TaskTools) ToolSpecs() []ToolSpec {
 				"status":                oneOf("agent status filter; default queued", taskQueueStatuses),
 				"includeNotes":          flag("include chronological note threads on each item; default true"),
 				"includeContext":        flag("include outgoing context records on each item; default true"),
-				"includeProjectContext": flag("include official curated project context automatically; default true"),
+				"includeProjectContext": flag("include the project's prompt context (agents.promptContext: official, pinned and starred items by default); default true"),
+				"promptContext":         text("prompt-context set overriding the agents.promptContext setting: marks joined with + (official, pinned, starred) or none"),
 				"contextIds":            props{"type": "array", "items": props{"type": "string"}, "description": "explicit context record IDs overriding the project's default official context bundle"},
 			}),
 		},
@@ -202,12 +208,13 @@ func (t *TaskTools) ToolSpecs() []ToolSpec {
 		},
 		{
 			Name:        ToolTaskDispatch,
-			Description: "Query the agent task queue and render a deterministic Markdown pickup prompt containing task metadata, official project context, note threads, attachments, linked context, and progress-reporting MCP commands. Returns {prompt, count, tasks}.",
+			Description: "Query the agent task queue and render a deterministic Markdown pickup prompt containing task metadata, project prompt context, note threads, attachments, linked context, and progress-reporting MCP commands. Returns {prompt, count, tasks}.",
 			InputSchema: object([]string{}, props{
 				"project":               text("filter to this project/parent task ID and its descendants"),
 				"status":                oneOf("agent status filter; default queued", taskQueueStatuses),
 				"prompt":                text("optional extra instructions prepended to the generated prompt"),
-				"includeProjectContext": flag("include official curated project context automatically; default true"),
+				"includeProjectContext": flag("include the project's prompt context (agents.promptContext: official, pinned and starred items by default); default true"),
+				"promptContext":         text("prompt-context set overriding the agents.promptContext setting: marks joined with + (official, pinned, starred) or none"),
 				"contextIds":            props{"type": "array", "items": props{"type": "string"}, "description": "explicit context record IDs overriding the project's default official context bundle"},
 			}),
 		},
@@ -311,6 +318,7 @@ func (t *TaskTools) Queue(args TaskQueueArgs) (*TaskQueueResult, error) {
 		IncludeContext:        includeContext,
 		IncludeProjectContext: args.IncludeProjectContext,
 		ContextIDs:            args.ContextIDs,
+		ContextSet:            agentcfg.ResolvePromptContextSet(args.PromptContext, args.IncludeProjectContext, t.ConfigDir),
 	})
 	if err != nil {
 		return nil, err
@@ -467,6 +475,7 @@ func (t *TaskTools) Dispatch(args TaskDispatchArgs) (*TaskDispatchResult, error)
 		IncludeContext:        true,
 		IncludeProjectContext: args.IncludeProjectContext,
 		ContextIDs:            args.ContextIDs,
+		ContextSet:            agentcfg.ResolvePromptContextSet(args.PromptContext, args.IncludeProjectContext, t.ConfigDir),
 	})
 	if err != nil {
 		return nil, err
@@ -474,7 +483,8 @@ func (t *TaskTools) Dispatch(args TaskDispatchArgs) (*TaskDispatchResult, error)
 	if items == nil {
 		items = []data.AgentQueueItem{}
 	}
-	prompt := data.FormatAgentQueuePrompt(items, args.Prompt)
+	cats, segment := agentcfg.LoadQueueDispatch(t.ConfigDir)
+	prompt := cats.QueueDispatchPrompt(segment, "", agentcfg.PromptSelection{}, data.FormatAgentQueuePrompt(items, args.Prompt)).Prompt
 	return &TaskDispatchResult{
 		Prompt: prompt,
 		Count:  len(items),

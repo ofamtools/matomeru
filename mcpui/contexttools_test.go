@@ -138,7 +138,7 @@ func TestContextToolsAndTaskDispatchIntegration(t *testing.T) {
 	if projRes.ProjectID != f.task.ID || len(projRes.Official) != 1 || len(projRes.All) != 2 || len(projRes.Worktrees) != 1 {
 		t.Fatalf("context.project result = %+v", projRes)
 	}
-	if !strings.Contains(projRes.Markdown, "## Official Project Context") || !strings.Contains(projRes.Markdown, "Architecture PRD") {
+	if !strings.Contains(projRes.Markdown, "## Project Context") || !strings.Contains(projRes.Markdown, "Architecture PRD") {
 		t.Fatalf("context.project markdown = %q", projRes.Markdown)
 	}
 
@@ -158,18 +158,24 @@ func TestContextToolsAndTaskDispatchIntegration(t *testing.T) {
 		t.Fatalf("demoted ctx = %v", demoted)
 	}
 
-	// 5. task.dispatch auto-injects official context (KPI Sheet), supports opt-out and explicit contextIds override.
+	// 5. task.dispatch auto-injects the prompt context (official KPI Sheet and
+	// the demoted but still pinned PRD by default; official only on request),
+	// supports opt-out and explicit contextIds override.
 	dispDefault := call(context.Background(), ToolTaskDispatch, map[string]any{"project": f.task.ID})
 	promptDefault := dispDefault["prompt"].(string)
-	if !strings.Contains(promptDefault, "## Official Project Context") || !strings.Contains(promptDefault, "KPI Sheet") || strings.Contains(promptDefault, "Architecture PRD") {
+	if !strings.Contains(promptDefault, "## Project Context") || !strings.Contains(promptDefault, "KPI Sheet") || !strings.Contains(promptDefault, "Architecture PRD") {
 		t.Fatalf("dispatch default prompt:\n%s", promptDefault)
+	}
+	dispOfficial := call(context.Background(), ToolTaskDispatch, map[string]any{"project": f.task.ID, "promptContext": "official"})
+	if p := dispOfficial["prompt"].(string); !strings.Contains(p, "KPI Sheet") || strings.Contains(p, "Architecture PRD") {
+		t.Fatalf("dispatch official-only prompt:\n%s", p)
 	}
 
 	dispOptOut := call(context.Background(), ToolTaskDispatch, map[string]any{
 		"project":               f.task.ID,
 		"includeProjectContext": false,
 	})
-	if strings.Contains(dispOptOut["prompt"].(string), "## Official Project Context") {
+	if strings.Contains(dispOptOut["prompt"].(string), "## Project Context") {
 		t.Fatalf("opt-out prompt should not include official context:\n%s", dispOptOut["prompt"])
 	}
 

@@ -342,7 +342,7 @@ func TestOfficialProjectContextCurationDedupeAndBundle(t *testing.T) {
 	}
 	md := FormatProjectContextMarkdown(official)
 	for _, want := range []string{
-		"## Official Project Context",
+		"## Project Context",
 		"- [gdoc] **PRD Doc**: https://docs.google.com/document/d/prd123/edit",
 		"  Notes: Source of truth for Stage 1 requirements.",
 		"- [sheet] **Metrics Sheet**: https://docs.google.com/spreadsheets/d/sheet456/edit",
