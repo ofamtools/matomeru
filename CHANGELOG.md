@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.72.0
 
 - Focus hints (`g f`) label every focusable thing in one press: panels, focus stops, and the rows, entries and fields inside them (ochazuke v1.28.0 `hints.TargetsFromView`). A pick focuses that exact node and selects the row; a capital label also presses enter. Before, picking a panel ended hints without labelling its rows.
 - New setting `hints.focusScope`: `all` (default), `layout` (two-step: panels, then their content, now reaching rows), `stops` (the old stops-only set). `hints.focusDrilldown=true` still means `layout`.
