@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Branch and pull request nouns**: `branch` (name, repo, head, upstream, ahead/behind, lastCommitAt, merged; keyed by repo + name) and `pr` (url key, number, title, state open/merged/closed, draft, author, head/base branch, owner, repo, checks passing/failing/pending/none, lastActivityAt). Lanes (`branch`) and worktrees (`branch`) link to branch records, creating them; pull requests link to their repo and head branch; lanes (`summary`, `description`), tasks (`description`), notes (`body`) and context items (`value`) link to every GitHub PR URL they hold, creating the pr record (owner, repo and number read from the URL). Merged branches and merged or closed pull requests show dimmed; pr state and checks are badges and cell tones from the noun file.
+- **Link rules gain `extract` and `scope`**: `extract` is a regular expression whose every match in the field is one value (named groups fill a created target's fields); `scope` names a relation kind the record and the target must share (a branch name matches only the branch of the same repo; a created target joins the record's scope). `mtm record derive-links` backfills the new rules.
+- `mtm branch sync` / `mtm pr sync` (MCP `branch.sync`, `pr.sync`; `--repo`, `--dry-run`, pr `--limit` default 100) read each repo record's local branches (`git for-each-ref`, merged into the default branch) and each GitHub repo's pull requests (`gh pr list --state all`) into records, in one undoable change set; a second run with nothing changed writes nothing. No polling: a `schedule` record (kind `run`) running them gives a periodic sync.
+- **Project Portal PRs lists pr records** related to the project through its repos, lanes, tasks, panes and context items, with the noun's badges and tones. New setting `project.prRecords` (default on); off lists the PR context items as before.
+
 ## v1.83.0
 
 - **Context items count their sightings**: context records gain `occurrences` (times seen in their pane), `firstSeenAt` and `lastSeenAt`. Every capture counts: a prompt each time it names the item; a pane's screen, a response page or a document only when the item reappears there (a URL that stays on screen across redraws is one sighting). A new pane still gets its own record; lists total the sightings across panes. The fields are bookkeeping: counting does not move `updatedAt`, so it neither reorders "recent" lists nor marks a read item unread (new field property `bookkeeping` in noun files).

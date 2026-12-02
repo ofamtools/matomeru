@@ -173,6 +173,7 @@ The pane's facts are `budgetState` (`ok`, `warn`, `over`), `overBudget`, `warnBu
 | `show.metadata` | on, off | on |
 | `show.emptyRelations` | on, off | on |
 | `relations.autoLink` | on, off | on: a relation spec's `linkFrom` rules (noun files) relate a record to the record its fields name on every create and edit; `mtm record derive-links` runs them over stored records either way |
+| `project.prRecords` | on, off | on: the Project Portal's PRs section lists `pr` records related to the project (repos, lanes, tasks, panes, context); off lists the PR context items |
 | `project.worktreeRecords` | on, off | on: the Project Portal's Worktrees section lists linked `worktree` records (gone paths dimmed); off lists the plain lane/task paths |
 | `index.flagsColumn` | on, off | on |
 | `index.defaultMatchMode` | `substring`, `fuzzy`, `regex` | `substring` |

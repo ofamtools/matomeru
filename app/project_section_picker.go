@@ -136,7 +136,7 @@ func (a *App) projectSectionCounts(ws projectWorkspaceData) map[string]int {
 		"panes":               len(ws.panes),
 		"lanes":               len(ws.allLanes),
 		"worktrees":           len(ws.worktrees),
-		"prs":                 len(ws.prItems),
+		"prs":                 a.projectPRCount(ws),
 		"documents":           len(ws.documents),
 		"notes":               len(ws.notes),
 		"questions":           len(ws.questions),
@@ -217,6 +217,11 @@ var projectSectionItemBuilders = map[string]sectionItemsBuilder{
 		return a.sectionContextPickItems(ws, "pinned", ws.pinnedItems)
 	},
 	"prs": func(a *App, ws projectWorkspaceData) []picker.Item {
+		if a.projectPRsAsRecords() {
+			return a.sectionChronoRecordPickItems(ws, "prs", data.KindPR, ws.prRecords, func(r data.Record) (string, []string) {
+				return joinNonEmpty(" · ", r.Text("state"), r.Text("headBranch"), r.Text("repo")), []string{r.Text("state"), r.Text("headBranch"), r.Text("repo")}
+			})
+		}
 		return a.sectionContextPickItems(ws, "prs", ws.prItems)
 	},
 	"worktrees": (*App).sectionWorktreePickItems,

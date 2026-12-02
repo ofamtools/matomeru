@@ -1,0 +1,133 @@
+{
+  "kind": "branch",
+  "title": "Branch",
+  "plural": "Branches",
+  "icon": "ᚠ",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "branch name (with the repo, the key lanes, worktrees and pull requests link by)"
+    },
+    {
+      "name": "repo",
+      "type": "string",
+      "description": "repository name or path the branch is in (links the repo record)"
+    },
+    {
+      "name": "head",
+      "type": "string",
+      "description": "commit the branch pointed at when last synced"
+    },
+    {
+      "name": "upstream",
+      "type": "string",
+      "description": "remote branch it tracks"
+    },
+    {
+      "name": "ahead",
+      "type": "int",
+      "description": "commits ahead of upstream"
+    },
+    {
+      "name": "behind",
+      "type": "int",
+      "description": "commits behind upstream"
+    },
+    {
+      "name": "lastCommitAt",
+      "type": "string",
+      "description": "committer date of the head commit"
+    },
+    {
+      "name": "merged",
+      "type": "bool",
+      "description": "merged into the repo's default branch when last synced"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "repo",
+    "ahead",
+    "behind",
+    "merged",
+    "lastCommitAt"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "name"
+        },
+        {
+          "field": "repo",
+          "match": "path"
+        }
+      ]
+    },
+    {
+      "kind": "branch",
+      "title": "Used by",
+      "targetKinds": [
+        "lane",
+        "task",
+        "worktree",
+        "pr"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "position": 186,
+  "factFields": [
+    "merged"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.merged",
+      "text": "merged",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.behind > 0",
+      "text": "behind",
+      "tone": "warning"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.merged",
+      "target": "row",
+      "tone": "row.dim"
+    }
+  ]
+}

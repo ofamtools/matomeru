@@ -1,0 +1,220 @@
+{
+  "kind": "pr",
+  "title": "Pull Request",
+  "plural": "Pull Requests",
+  "icon": "⇅",
+  "fields": [
+    {
+      "name": "url",
+      "type": "string",
+      "required": true,
+      "description": "pull request URL (the key context items, notes, lanes and tasks link by)"
+    },
+    {
+      "name": "number",
+      "type": "int",
+      "description": "pull request number"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "pull request title"
+    },
+    {
+      "name": "state",
+      "type": "string",
+      "enum": [
+        "open",
+        "merged",
+        "closed"
+      ],
+      "description": "open, merged or closed"
+    },
+    {
+      "name": "draft",
+      "type": "bool",
+      "description": "a draft pull request"
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "description": "login of the author"
+    },
+    {
+      "name": "headBranch",
+      "type": "string",
+      "description": "branch the changes come from (links the branch record)"
+    },
+    {
+      "name": "baseBranch",
+      "type": "string",
+      "description": "branch the pull request merges into"
+    },
+    {
+      "name": "owner",
+      "type": "string",
+      "description": "GitHub owner of the repository"
+    },
+    {
+      "name": "repo",
+      "type": "string",
+      "description": "repository name (links the repo record)"
+    },
+    {
+      "name": "checks",
+      "type": "string",
+      "enum": [
+        "passing",
+        "failing",
+        "pending",
+        "none"
+      ],
+      "description": "CI checks: passing, failing, pending or none"
+    },
+    {
+      "name": "lastActivityAt",
+      "type": "string",
+      "description": "when GitHub last saw a change to the pull request"
+    }
+  ],
+  "defaultColumns": [
+    "number",
+    "title",
+    "state",
+    "checks",
+    "headBranch",
+    "repo",
+    "lastActivityAt"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "name"
+        }
+      ]
+    },
+    {
+      "kind": "branch",
+      "title": "Head branch",
+      "targetKinds": [
+        "branch"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "headBranch",
+          "match": "name",
+          "scope": "repo",
+          "create": true,
+          "copy": {
+            "repo": "repo"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pr",
+      "title": "Mentioned by",
+      "targetKinds": [
+        "lane",
+        "task",
+        "note",
+        "context"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 187,
+  "uniqueFields": [
+    "url"
+  ],
+  "factFields": [
+    "state",
+    "draft",
+    "checks"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.state == \"open\" && !fields.draft",
+      "text": "open",
+      "tone": "success"
+    },
+    {
+      "when": "fields.draft && fields.state == \"open\"",
+      "text": "draft",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.state == \"merged\"",
+      "text": "merged",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.state == \"closed\"",
+      "text": "closed",
+      "tone": "muted"
+    },
+    {
+      "when": "fields.checks == \"failing\"",
+      "text": "checks failing",
+      "tone": "error"
+    },
+    {
+      "when": "fields.checks == \"pending\"",
+      "text": "checks pending",
+      "tone": "warning"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.state == \"merged\"",
+      "target": "row",
+      "tone": "state.done.dim"
+    },
+    {
+      "when": "fields.state == \"closed\"",
+      "target": "row",
+      "tone": "row.dim"
+    },
+    {
+      "when": "fields.state == \"open\"",
+      "target": "state",
+      "tone": "state.working"
+    },
+    {
+      "when": "fields.checks == \"failing\"",
+      "target": "checks",
+      "tone": "state.errored"
+    }
+  ]
+}

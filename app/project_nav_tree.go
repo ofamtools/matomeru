@@ -219,7 +219,7 @@ func (a *App) buildProjectNavChildren(ws projectWorkspaceData, secKey, focusID s
 	case "pinned":
 		return a.projectContextNavNodes(ws, "pinned", ws.pinnedItems, focusID, lockedFocus, expanded, allowPeek)
 	case "prs":
-		return a.projectContextNavNodes(ws, "prs", ws.prItems, focusID, lockedFocus, expanded, allowPeek)
+		return a.projectPRNavNodes(ws, focusID, lockedFocus, expanded, allowPeek)
 	case "worktrees":
 		if !expanded {
 			return nil, 0

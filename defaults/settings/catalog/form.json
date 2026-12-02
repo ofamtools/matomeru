@@ -126,6 +126,7 @@
     "features.itemization",
     "features.captureDocked",
     "project.portalOnP",
+    "project.prRecords",
     "project.worktreeRecords",
     "relations.autoLink",
     "ui.pagedNoteComposer",

@@ -343,11 +343,26 @@ func TestProjectWorkspaceSectionsAndOfficialContext(t *testing.T) {
 		t.Fatalf("worktrees section missing expected entries:\n%s", wtFrame)
 	}
 
-	// PRs section: shows harvested PR.
+	// PRs section: the harvested PR URL made a pr record (context link
+	// rule); project.prRecords lists it, off lists the context item.
 	selectProjectSection(t, f, "prs")
 	if prFrame := d.Frame(); !strings.Contains(prFrame, "ofam/apollo") {
 		t.Fatalf("prs section missing harvested PR:\n%s", prFrame)
 	}
+	if tbl := a.projectCtrl().tables[projectPRsTable]; tbl == nil || len(tbl.Rows) != 1 || tbl.Rows[0].Ref == nil || tbl.Rows[0].Ref.Kind != data.KindPR {
+		t.Fatalf("prs section rows = %+v, want one pr record", tbl)
+	}
+	setSettingForTest(t, a, SetProjectPRRecords, false)
+	a.applySettings()
+	selectProjectSection(t, f, "documents")
+	selectProjectSection(t, f, "prs")
+	if prFrame := d.Frame(); !strings.Contains(prFrame, "ofam/apollo") {
+		t.Fatalf("prs section (context items) missing harvested PR:\n%s", prFrame)
+	}
+	if tbl := a.projectCtrl().tables[projectPRsTable]; tbl == nil || len(tbl.Rows) != 1 || tbl.Rows[0].Ref == nil || tbl.Rows[0].Ref.Kind != data.KindContext {
+		t.Fatalf("prs section rows with project.prRecords off = %+v, want the context item", tbl)
+	}
+	setSettingForTest(t, a, SetProjectPRRecords, true)
 
 	// Documents section: shows project document.
 	selectProjectSection(t, f, "documents")

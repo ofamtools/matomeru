@@ -292,6 +292,47 @@
         "tag"
       ],
       "direction": "outgoing"
+    },
+    {
+      "kind": "branch",
+      "title": "Branch",
+      "targetKinds": [
+        "branch"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "branch",
+          "match": "name",
+          "scope": "repo",
+          "create": true,
+          "copy": {
+            "repo": "repo"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pr",
+      "title": "Pull requests",
+      "targetKinds": [
+        "pr"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "summary",
+          "match": "url",
+          "extract": "https://github\\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+)/pull/(?P<number>[0-9]+)",
+          "create": true
+        },
+        {
+          "field": "description",
+          "match": "url",
+          "extract": "https://github\\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+)/pull/(?P<number>[0-9]+)",
+          "create": true
+        }
+      ]
     }
   ],
   "summaryField": "title",

@@ -40,6 +40,8 @@ var nounSpecs = []nounSpec{
 	{name: "concept", aliases: []string{"concepts"}, kind: data.KindConcept, summary: "manage tracked design concepts"},
 	{name: "queue", aliases: []string{"queues"}, kind: data.KindQueue, summary: "manage named agent queues"},
 	{name: "repo", aliases: []string{"repos"}, kind: data.KindRepo, summary: "manage tracked git repositories"},
+	{name: "branch", aliases: []string{"branches"}, kind: data.KindBranch, summary: "manage git branches (sync reads each repo's local branches)"},
+	{name: "pr", aliases: []string{"prs"}, kind: data.KindPR, summary: "manage pull requests (sync reads gh pr list per GitHub repo)"},
 	{name: "capture", aliases: []string{"captures"}, kind: data.KindCapture, summary: "manage captured dictation and composed prompts"},
 	{name: "message", aliases: []string{"messages", "msg"}, kind: data.KindMessage, summary: "inter-agent mailbox: send, inbox, ack and reply"},
 	{name: "clip", aliases: []string{"clips", "clipboard"}, kind: data.KindClip, summary: "shared clipboard: put, list and copy between the owner and agents"},
@@ -90,6 +92,10 @@ var nounAliases = map[string]string{
 	"queues":              data.KindQueue,
 	"repo":                data.KindRepo,
 	"repos":               data.KindRepo,
+	"branch":              data.KindBranch,
+	"branches":            data.KindBranch,
+	"pr":                  data.KindPR,
+	"prs":                 data.KindPR,
 	"capture":             data.KindCapture,
 	"captures":            data.KindCapture,
 	"message":             data.KindMessage,
@@ -645,6 +651,10 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 
 	if kind == data.KindRepo {
 		children = append(children, mtmRepoCommands(g)...)
+	}
+
+	if kind == data.KindBranch || kind == data.KindPR {
+		children = append(children, mtmGitSyncCommand(kind, g))
 	}
 
 	if kind == data.KindMessage {

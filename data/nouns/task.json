@@ -391,6 +391,22 @@
         "tag"
       ],
       "direction": "outgoing"
+    },
+    {
+      "kind": "pr",
+      "title": "Pull requests",
+      "targetKinds": [
+        "pr"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "description",
+          "match": "url",
+          "extract": "https://github\\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+)/pull/(?P<number>[0-9]+)",
+          "create": true
+        }
+      ]
     }
   ],
   "summaryField": "title",

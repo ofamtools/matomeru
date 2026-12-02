@@ -169,23 +169,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 	},
 
 	// Planned nouns.
-	"pr": {
-		nprop("number", "int", "Pull request number"),
-		nprop("title", "string", "Pull request title"),
-		nprop("repo", "ref", "Repository the pull request is in"),
-		nprop("branch", "string", "Head branch"),
-		nprop("state", "enum", "open, draft, merged or closed"),
-		nprop("checks", "enum", "CI state: passing, failing or pending"),
-		nprop("reviewState", "enum", "approved, changes requested or waiting"),
-		nprop("lane", "ref", "Lane the pull request belongs to"),
-	},
-	"branch": {
-		nprop("name", "string", "Branch name"),
-		nprop("repo", "ref", "Repository the branch is in"),
-		nprop("upstream", "string", "Remote branch it tracks"),
-		nprop("ahead", "int", "Commits ahead of upstream"),
-		nprop("behind", "int", "Commits behind upstream"),
-	},
 	"link": {
 		nprop("title", "string", "Name of the link"),
 		nprop("url", "string", "URL or URL template"),

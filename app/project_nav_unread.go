@@ -538,12 +538,13 @@ func (a *App) markProjectNavSectionRead(ws projectWorkspaceData, secKey string) 
 		markAll(ws.questions)
 	case "commands":
 		markAll(ws.commands)
-	case "context", "pinned", "prs":
+	case "prs":
+		markAll(ws.prRecords)
+		marked += a.markContextItemsRead(ws.prItems)
+	case "context", "pinned":
 		items := ws.reviewContext
 		if secKey == "pinned" {
 			items = ws.pinnedItems
-		} else if secKey == "prs" {
-			items = ws.prItems
 		}
 		for _, it := range items {
 			if it.RecordID != "" {

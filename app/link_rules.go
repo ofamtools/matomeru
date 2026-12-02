@@ -7,6 +7,7 @@ import "ofam.dev/matomeru/data"
 const (
 	SetRelationsAutoLink   = "relations.autoLink"
 	SetProjectWorktreeRecs = "project.worktreeRecords"
+	SetProjectPRRecords    = "project.prRecords"
 )
 
 // syncStoreLinkSettings hands relations.autoLink to the store, which runs the

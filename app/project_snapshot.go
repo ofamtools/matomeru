@@ -44,6 +44,7 @@ type projectDurableSnapshot struct {
 	worktrees                        []data.ProjectWorktree
 	contextItems, officialItems      []CollectedContextItem
 	pinnedItems, prItems             []CollectedContextItem
+	prRecords                        []data.Record // project.prRecords: pr records related to the project
 	reviewContext                    []CollectedContextItem
 	contextRecords                   map[string]data.Record
 	unreadNoteTasks, unreadPagePanes map[string]bool
@@ -422,6 +423,7 @@ func (a *App) populateDurableContext(snap *projectDurableSnapshot, scope data.Pr
 			snap.prItems = append(snap.prItems, it)
 		}
 	}
+	a.populateDurablePRs(snap, scope)
 	a.projectCtrl().contextBuilds++
 }
 

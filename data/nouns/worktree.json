@@ -52,6 +52,22 @@
       ]
     },
     {
+      "kind": "branch",
+      "title": "Branch",
+      "targetKinds": [
+        "branch"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "branch",
+          "match": "name",
+          "scope": "repo",
+          "create": true
+        }
+      ]
+    },
+    {
       "kind": "worktree",
       "title": "Used by",
       "targetKinds": [

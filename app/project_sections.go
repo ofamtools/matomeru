@@ -276,7 +276,7 @@ func (a *App) buildProjectNavItems(defs []projectNavDef, ws projectWorkspaceData
 	counts := map[string]int{
 		"tasks": len(ws.tasks), "pages": len(ws.pages), "context": len(ws.contextItems),
 		"pinned": len(ws.pinnedItems), "panes": len(ws.panes), "lanes": len(ws.allLanes),
-		"worktrees": len(ws.worktrees), "prs": len(ws.prItems), "documents": len(ws.documents),
+		"worktrees": len(ws.worktrees), "prs": a.projectPRCount(ws), "documents": len(ws.documents),
 		"notes": len(ws.notes), "questions": len(ws.questions), "commands": len(ws.commands),
 		projectQueueSection:   a.projectOpenQueueItems(ws.projectID),
 		projectThreadsSection: a.projectThreadCount(ws.projectID),
@@ -372,8 +372,7 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 	case "worktrees":
 		return a.projectSectionWorktrees(ws)
 	case "prs":
-		return a.projectContextPanel("project.prs", projectPRsTable, "prs", "PRs", ws, ws.prItems, a.projectContextColumns(),
-			[]ui.Badge{{Text: fmt.Sprintf("%d PRs", len(ws.prItems)), Tone: "accent"}})
+		return a.projectSectionPRs(ws)
 	case "documents":
 		return a.projectRecordPanel("project.documents", projectDocumentsTable, data.KindDocument, "documents", "Documents", scopeProjectDocuments, ws, ws.documents,
 			[]ui.Badge{{Text: fmt.Sprintf("%d docs", len(ws.documents))}, {Text: "enter / o read", Tone: "muted"}})

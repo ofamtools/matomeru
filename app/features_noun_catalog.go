@@ -22,7 +22,7 @@ var featuresNounCatalog = sync.OnceValue(func() []featuresNounCatalogEntry {
 	for i := range all {
 		all[i].Props = featuresDeclaredNounProps[all[i].Kind]
 	}
-	// Stable, so pr and branch stay the first planned nouns.
+	// Stable, so the planned nouns keep their listed order.
 	slices.SortStableFunc(all, func(x, y featuresNounCatalogEntry) int {
 		return nounStatusRank(x.Status) - nounStatusRank(y.Status)
 	})
@@ -108,6 +108,14 @@ func newlyLiveFeaturesNounCatalog() []featuresNounCatalogEntry {
 			pv("queue.item.remove", "organization", "Take a task or lane out of the queue"),
 			pv("queue.history", "inspection", "Show what the queue dispatched, to which pane, and how it ended"),
 		),
+		nounEntry("branch", "Branch", "ᚠ", "Git branch as a record, keyed by repo and name: lanes (branch), worktrees (branch) and pull requests (headBranch) link to it through the link rules in their noun files; mtm branch sync reads each repo's local branches; merged branches show dimmed.", false,
+			[]string{"branch."},
+			[]string{"Noun defined in data/nouns/branch.json", "mtm branch sync / MCP branch.sync read git for-each-ref per repo record (idempotent, dry run)", "Sources: task:7cc36d956365, task:61c7a6499283, note:12037eea5517 (B-48)"},
+			[]string{"branch", "git", "checkout", "ahead", "behind"},
+			pv("branch.checkout", "git", "Check out a branch in a repo or worktree"),
+			pv("branch.diff_base", "git", "Show the branch's diff against its base"),
+			pv("branch.open_pr", "navigation", "Open the pull request of a branch"),
+			pv("branch.delete", "lifecycle", "Delete a merged branch")),
 		nounEntry("repo", "Repo", "⌂", "Tracked git repository (name, path, remote, default branch) that tasks and lanes link to.", false,
 			[]string{"repo.", "files.repos."},
 			[]string{"Synced from base directories, o-proj, harvests and panes", "Feeds the multi-select repo picker on task and lane forms"},
@@ -339,16 +347,9 @@ func existingFeaturesNounCatalog() []featuresNounCatalogEntry {
 }
 
 // plannedFeaturesNounCatalog lists nouns the owner's notes and tasks ask for
-// that are not built yet. They follow pr, worktree and tag.
+// that are not built yet.
 func plannedFeaturesNounCatalog() []featuresNounCatalogEntry {
 	return []featuresNounCatalogEntry{
-		plannedNoun("branch", "Branch", "ᚠ", "Git branch as a noun, with verb suggestions asked for alongside PR and Repo.",
-			srcs("task:7cc36d956365", "task:61c7a6499283", "note:12037eea5517 (B-48)"),
-			[]string{"branch", "git", "checkout", "ahead", "behind"},
-			pv("branch.checkout", "git", "Check out a branch in a repo or worktree"),
-			pv("branch.diff_base", "git", "Show the branch's diff against its base"),
-			pv("branch.open_pr", "navigation", "Open the pull request of a branch"),
-			pv("branch.delete", "lifecycle", "Delete a merged branch")),
 		plannedNoun("link", "Link", "∞", "Saved URL or URL template whose placeholders open a fill-in form; replaces hiiro's h-link.",
 			srcs("task:db11f15e83f2", "task:4ebeac4c63ea", "task:ee11117f651d", "task:7cc36d956365"),
 			[]string{"link", "url", "url template", "placeholder", "h-link"},

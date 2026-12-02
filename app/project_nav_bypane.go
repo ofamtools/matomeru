@@ -918,8 +918,8 @@ func (a *App) buildByPaneOptionalProjectSections(ws projectWorkspaceData, part b
 		}
 		return a.projectWorktreeNavNodes(ws.projectKey, ws.worktrees, focusID, lockedFocus), 0
 	})
-	addIfNonEmpty("prs", "PRs", "⇅", len(ws.prItems), func(exp bool) ([]views.ProjectNavNode, int) {
-		return a.projectContextNavNodes(ws, "prs", ws.prItems, focusID, lockedFocus, exp, allowPeek)
+	addIfNonEmpty("prs", "PRs", "⇅", a.projectPRCount(ws), func(exp bool) ([]views.ProjectNavNode, int) {
+		return a.projectPRNavNodes(ws, focusID, lockedFocus, exp, allowPeek)
 	})
 	addIfNonEmpty(projectQueueSection, "Queues", "⇶", a.projectOpenQueueItems(ws.projectID), nil)
 	addIfNonEmpty(projectThreadsSection, "Threads", "✉", a.projectThreadCount(ws.projectID), nil)

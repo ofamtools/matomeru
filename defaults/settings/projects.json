@@ -102,6 +102,12 @@
     "description": "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"
   },
   {
+    "name": "project.prRecords",
+    "type": "bool",
+    "default": true,
+    "description": "the Project Portal's PRs section lists pr records related to the project (through its repos, lanes, tasks, panes and context items; mtm pr sync reads them from GitHub); false lists the PR context items"
+  },
+  {
     "name": "project.worktreeRecords",
     "type": "bool",
     "default": true,

@@ -99,6 +99,7 @@ func TestChipFilesPaletteCopyAndOptOut(t *testing.T) {
 func TestChipPRPreservesURLAndSourceBinding(t *testing.T) {
 	f := setupProjectWorkspaceFixture(t)
 	a, d := f.app, f.driver
+	setSettingForTest(t, a, SetProjectPRRecords, false) // the PRs table lists context items
 	value := "https://github.com/ofam/apollo/pull/81#discussion_r2"
 	rec, _, err := a.Store.AddOfficialProjectContext(data.OfficialContextInput{
 		ProjectID: f.proj.ID, Title: "PR with discussion", Value: value, ContextKind: data.ChipKindPR,

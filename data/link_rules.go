@@ -33,6 +33,16 @@ type LinkRule struct {
 	Copy map[string]string `json:"copy,omitempty"`
 	// Values are fixed fields of a created target.
 	Values map[string]any `json:"values,omitempty"`
+	// Extract, when set, is a regular expression run over the field's text:
+	// each match (the whole match) is one value, so a field that names
+	// several things (a note body with three PR URLs) links to each. Named
+	// groups fill the same-named fields of a created target.
+	Extract string `json:"extract,omitempty"`
+	// Scope names a relation kind the record and the target share a record
+	// through (outgoing from both): a branch name matches only a branch of
+	// the same repo. A record with no such relation matches only targets
+	// with none. A created target is related to the record's scope records.
+	Scope string `json:"scope,omitempty"`
 }
 
 // Link rule modes.
@@ -76,12 +86,13 @@ type boundLinkRule struct {
 	rule LinkRule
 }
 
-// linkRulesFor lists schema's rules on the changed fields (nil: every rule).
+// linkRulesFor lists schema's rules on the changed fields (nil: every rule),
+// with the rules whose scope relation one of those fields derives.
 func linkRulesFor(schema Schema, changed []string) []boundLinkRule {
 	var out []boundLinkRule
 	for _, spec := range schema.Relations {
 		for _, rule := range spec.LinkFrom {
-			if rule.Field != "" && (changed == nil || slices.Contains(changed, rule.Field)) {
+			if rule.Field != "" && (changed == nil || slices.Contains(changed, rule.Field) || scopeChanged(schema, rule.Scope, changed)) {
 				out = append(out, boundLinkRule{spec, rule})
 			}
 		}
@@ -115,31 +126,36 @@ func (t *txn) deriveLinks(ref core.Ref, changed []string) error {
 	return nil
 }
 
-// applyLinkRule relates rec to the target its field names and unrelates the
+// applyLinkRule relates rec to the targets its field names and unrelates the
 // targets this rule linked before that the field no longer names.
 func (t *txn) applyLinkRule(schema Schema, rec Record, spec RelationSpec, rule LinkRule) error {
-	value := linkValue(schema, rule, rec.Text(rule.Field))
-	want, found, err := t.linkTarget(rec, spec, rule, value)
+	scope, err := t.linkScope(rec.Ref(), rule.Scope)
 	if err != nil {
 		return err
 	}
-	if !found && rule.Create && value != "" && len(spec.TargetKinds) > 0 {
-		if want, err = t.createLinkTarget(rec, spec, rule, value); err != nil {
+	var targets []core.Ref
+	for _, v := range linkValues(schema, rule, rec.Text(rule.Field)) {
+		want, found, err := t.linkTarget(rec, spec, rule, v.text, scope)
+		if err != nil {
 			return err
 		}
-		found = true
+		if !found && rule.Create && len(spec.TargetKinds) > 0 {
+			if want, err = t.createLinkTarget(rec, spec, rule, v, scope); err != nil {
+				return err
+			}
+			found = true
+		}
+		if found && !slices.Contains(targets, want) {
+			targets = append(targets, want)
+		}
 	}
-	var target *core.Ref
-	if found {
-		target = &want
-	}
-	return t.syncLinkRelation(rec.Ref(), spec, LinkTag(rec.Kind, rule.Field, rule.Match), target)
+	return t.syncLinkRelation(rec.Ref(), spec, LinkTag(rec.Kind, rule.Field, rule.Match), targets)
 }
 
-// syncLinkRelation leaves from related to target (nil: to nothing) through
+// syncLinkRelation leaves from related to targets (none: to nothing) through
 // spec's relation: it removes the relations tag derived to anything else and
-// adds the one to target unless some relation to it is already there.
-func (t *txn) syncLinkRelation(from core.Ref, spec RelationSpec, tag string, target *core.Ref) error {
+// adds one to each target unless some relation to it is already there.
+func (t *txn) syncLinkRelation(from core.Ref, spec RelationSpec, tag string, targets []core.Ref) error {
 	incoming := spec.Direction == DirectionIncoming
 	dir := Outgoing
 	if incoming {
@@ -149,37 +165,30 @@ func (t *txn) syncLinkRelation(from core.Ref, spec RelationSpec, tag string, tar
 	if err != nil {
 		return err
 	}
-	have := false
+	have := map[core.Ref]bool{}
 	for _, rel := range rels {
-		if target != nil && rel.Other(from) == *target {
-			have = true
+		other := rel.Other(from)
+		if slices.Contains(targets, other) {
+			have[other] = true
 		} else if Text(rel.Meta[LinkMetaKey]) == tag {
 			if err := t.apply(FieldChange{Ref: rel.From, Op: OpUnrelate, Old: rel}); err != nil {
 				return err
 			}
 		}
 	}
-	if target == nil || have {
-		return nil
+	for _, target := range targets {
+		if have[target] {
+			continue
+		}
+		rel := Relation{From: from, Kind: spec.Kind, To: target, Meta: map[string]any{LinkMetaKey: tag}}
+		if incoming {
+			rel.From, rel.To = target, from
+		}
+		if err := t.apply(FieldChange{Ref: rel.From, Op: OpRelate, New: rel}); err != nil {
+			return err
+		}
 	}
-	rel := Relation{From: from, Kind: spec.Kind, To: *target, Meta: map[string]any{LinkMetaKey: tag}}
-	if incoming {
-		rel.From, rel.To = *target, from
-	}
-	return t.apply(FieldChange{Ref: rel.From, Op: OpRelate, New: rel})
-}
-
-// linkValue is the field's text, cleaned as a path when the field is a path
-// or the rule compares paths.
-func linkValue(schema Schema, rule LinkRule, raw string) string {
-	v := strings.TrimSpace(raw)
-	if v == "" {
-		return ""
-	}
-	if f, ok := schema.Field(rule.Field); (ok && f.Type == core.ParamPath) || rule.Mode == LinkModeWithin {
-		return cleanLinkPath(v)
-	}
-	return v
+	return nil
 }
 
 func cleanLinkPath(p string) string {
@@ -191,10 +200,10 @@ func cleanLinkPath(p string) string {
 	return filepath.Clean(p)
 }
 
-// linkTarget finds the record of the spec's target kinds that value names:
-// an unarchived one first, then an archived one. Within mode picks the
-// deepest path.
-func (t *txn) linkTarget(rec Record, spec RelationSpec, rule LinkRule, value string) (core.Ref, bool, error) {
+// linkTarget finds the record of the spec's target kinds that value names
+// (in the record's scope, when the rule has one): an unarchived one first,
+// then an archived one. Within mode picks the deepest path.
+func (t *txn) linkTarget(rec Record, spec RelationSpec, rule LinkRule, value string, scope map[core.Ref]bool) (core.Ref, bool, error) {
 	if value == "" || rule.Match == "" {
 		return core.Ref{}, false, nil
 	}
@@ -205,9 +214,18 @@ func (t *txn) linkTarget(rec Record, spec RelationSpec, rule LinkRule, value str
 			return core.Ref{}, false, err
 		}
 		for _, c := range cands {
-			if c.Ref() != rec.Ref() {
-				pick.offer(c, linkMatchLen(rule, c, value))
+			if c.Ref() == rec.Ref() {
+				continue
 			}
+			n := linkMatchLen(rule, c, value)
+			if n >= 0 && rule.Scope != "" {
+				if ok, err := t.inLinkScope(c.Ref(), rule.Scope, scope); err != nil {
+					return core.Ref{}, false, err
+				} else if !ok {
+					continue
+				}
+			}
+			pick.offer(c, n)
 		}
 	}
 	if pick.best == nil {
@@ -256,27 +274,37 @@ func linkMatchLen(rule LinkRule, c Record, value string) int {
 }
 
 // createLinkTarget makes the record the rule names when none exists yet. Its
-// own link rules run as part of its create.
-func (t *txn) createLinkTarget(rec Record, spec RelationSpec, rule LinkRule, value string) (core.Ref, error) {
+// own link rules run as part of its create; it then joins the record's scope.
+func (t *txn) createLinkTarget(rec Record, spec RelationSpec, rule LinkRule, v linkValue, scope map[core.Ref]bool) (core.Ref, error) {
 	kind := spec.TargetKinds[0]
 	fields := map[string]any{}
-	for k, v := range rule.Values {
-		fields[k] = v
+	for k, val := range rule.Values {
+		fields[k] = val
+	}
+	if target, ok := t.s.reg.Get(kind); ok {
+		for name, text := range v.captures {
+			if f, ok := target.Field(name); ok && text != "" {
+				fields[name] = captureValue(f, text)
+			}
+		}
 	}
 	for to, from := range rule.Copy {
-		if v, ok := rec.Value(from); ok && v != nil && Text(v) != "" {
-			fields[to] = v
+		if val, ok := rec.Value(from); ok && val != nil && Text(val) != "" {
+			fields[to] = val
 		}
 	}
 	ref := core.Ref{Kind: kind, ID: newID()}
 	if rule.Match == "id" {
-		ref.ID = value
+		ref.ID = v.text
 	} else {
-		fields[rule.Match] = value
+		fields[rule.Match] = v.text
 	}
 	t.linkDepth++
 	defer func() { t.linkDepth-- }()
-	return ref, t.createRecord(ref, CreateInput{Kind: kind, ID: ref.ID, Fields: fields}, t.actor)
+	if err := t.createRecord(ref, CreateInput{Kind: kind, ID: ref.ID, Fields: fields}, t.actor); err != nil {
+		return ref, err
+	}
+	return ref, t.joinLinkScope(ref, rule.Scope, scope, LinkTag(rec.Kind, rule.Field, rule.Match))
 }
 
 // recordsOfKind reads every stored record of kind inside q, archived too.

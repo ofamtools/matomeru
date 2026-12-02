@@ -48,6 +48,8 @@ const defaultHistoryLimit = 50
 type DataTools struct {
 	store  *data.Store
 	Getenv func(string) string
+	// Run runs git and gh for branch.sync and pr.sync (nil: data.ExecRunner).
+	Run data.CommandRunner
 }
 
 // NewDataTools returns the data tools over store.
@@ -407,7 +409,7 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 				"by":         by,
 			}),
 		},
-	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by)), undoToolSpecs(by)...)...)
+	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by)), append(dataGitSyncToolSpecs(by), undoToolSpecs(by)...)...)...)
 }
 
 // --- dispatch -------------------------------------------------------------------
@@ -536,6 +538,11 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		var args DeriveLinksArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.DeriveLinks(agentActor(actor, args.By), args)
+		}
+	case ToolBranchSync, ToolPRSync:
+		var args GitSyncArgs
+		if err = decodeArgs(rawArgs, &args); err == nil {
+			out, err = d.GitSync(ctx, agentActor(actor, args.By), toolName, args)
 		}
 	case ToolRetype:
 		var args RetypeArgs
