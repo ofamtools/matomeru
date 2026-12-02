@@ -12,7 +12,7 @@ import (
 )
 
 func seedResponseContext(a *App, pane data.Record, text string) {
-	a.indexContextItems(&pane, "", "", contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)))
+	a.indexContextItems(&pane, "", "", contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)), sightingScope{})
 }
 
 func TestContextAgentTerminalTextIsNotAutoIndexed(t *testing.T) {

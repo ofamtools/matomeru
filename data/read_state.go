@@ -19,6 +19,23 @@ func isBookkeepingField(field string) bool {
 	return field == fieldOrder || field == fieldReadAt
 }
 
+// isBookkeeping reports whether field of kind is bookkeeping: order and
+// readAt on every noun, and any field its schema marks bookkeeping.
+func (s *Store) isBookkeeping(kind, field string) bool {
+	if isBookkeepingField(field) {
+		return true
+	}
+	if s == nil || s.reg == nil {
+		return false
+	}
+	schema, ok := s.reg.Get(kind)
+	if !ok {
+		return false
+	}
+	f, found := schema.Field(field)
+	return found && f.Bookkeeping
+}
+
 // markExplicitReadAt notes that the current transaction explicitly set or
 // cleared readAt on ref, so automatic owner read-state stamping leaves it alone.
 func (t *txn) markExplicitReadAt(ref core.Ref) {

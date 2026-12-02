@@ -147,6 +147,8 @@
     "focus.enforceLocks",
     "focus.chromeCountdown",
     "ui.declarativePresentations",
+    "context.sort",
+    "context.showOccurrences",
     "context.extractCodeBlocks",
     "input.readlinePriority",
     "input.filterScrollMotions",

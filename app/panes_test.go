@@ -244,6 +244,8 @@ func TestWave3StableProjectPaneRailGrouping(t *testing.T) {
 func TestWave3ProjectHeaderOverviewAndContextTable(t *testing.T) {
 	a, d := demoLegacy(t)
 	a.cfg.userSettings[SetProjectWorkspaceInPanes] = false
+	// The narrow overview has no room for the Seen column beside the full URL.
+	a.cfg.userSettings[SetContextShowOccurrences] = false
 	a.reloadSettings()
 	pane := titled(t, a, data.KindPane, "claude: wave 5B")
 	seedResponseContext(a, pane, "Check https://example.com/spec and app/wave3_rail.go:42 and ofam/matomeru#101")

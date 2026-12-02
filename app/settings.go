@@ -405,6 +405,7 @@ func (a *App) reloadSettings() {
 	a.syncToastSetting()
 	a.syncSessionRecorder()
 	a.syncOutlineRescopingSetting()
+	a.syncStoreOrderings()
 	a.applyRendererSettings()
 	a.viewMemo.gen++
 }

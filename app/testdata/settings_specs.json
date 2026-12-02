@@ -1003,6 +1003,22 @@
     "description": "draw references from each noun's declared presentation forms (chip, inline, row, card, detail; presentations.json) instead of raw kind:id text"
   },
   {
+    "name": "context.sort",
+    "type": "string",
+    "default": "occurrence",
+    "enum": [
+      "occurrence",
+      "recent"
+    ],
+    "description": "order of context items (the Context index, the Project Portal Context section, the context picker and composer, the prompt context block): occurrence puts official, pinned and starred items first, each group by times seen across panes (then last seen); recent is the earlier order (official, pinned, starred, then last updated). Names an ordering in the context noun file; <noun>.sort does the same for any noun that declares orderings"
+  },
+  {
+    "name": "context.showOccurrences",
+    "type": "bool",
+    "default": true,
+    "description": "show how many times each context item was seen (×12): the Seen column of the Project Portal context tables and a badge in the context picker"
+  },
+  {
     "name": "context.extractCodeBlocks",
     "type": "bool",
     "default": true,

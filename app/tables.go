@@ -61,7 +61,7 @@ func (a *App) records(id, kind string) *table.Model {
 	if !a.isExternalKind(kind) && a.Store != nil {
 		rev := a.storeRev()
 		key := fmt.Sprintf("%s|%d|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
-		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind)
+		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind) + "|" + a.Store.OrderingName(kind)
 		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
@@ -76,6 +76,9 @@ func (a *App) records(id, kind string) *table.Model {
 	}
 	schema := a.schema(kind)
 	items := a.scopeTableRecords(schema, a.filterByTableQuery(id, schema, a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
+	// A noun that declares orderings lists its records in the one its
+	// "<kind>.sort" setting picks; a table sort or group goes on top.
+	a.orderTableRecords(kind, items)
 	custom := a.customColumns(kind)
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
 	a.applyTagCells(fresh, items)

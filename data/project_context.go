@@ -284,7 +284,7 @@ func (s *Store) projectScopedContext(projectID string) ([]Record, error) {
 
 // OfficialProjectContext returns active KindContext records explicitly marked
 // official == true scoped to projectID, deduplicated by ID and sorted
-// deterministically (pinned/starred desc, title asc, id asc).
+// in the context ordering (Store.OrderRecords).
 func (s *Store) OfficialProjectContext(projectID string) ([]Record, error) {
 	scoped, err := s.projectScopedContext(projectID)
 	if err != nil {
@@ -296,71 +296,27 @@ func (s *Store) OfficialProjectContext(projectID string) ([]Record, error) {
 			out = append(out, rec)
 		}
 	}
-	slices.SortStableFunc(out, compareOfficialContext)
-	return out, nil
+	return out, s.OrderRecords(KindContext, out)
 }
 
-// ProjectContextAll returns all active context items in the project.
+// ProjectContextAll returns all active context items in the project, in the
+// context ordering (Store.OrderRecords).
 func (s *Store) ProjectContextAll(projectID string) ([]Record, error) {
 	out, err := s.projectScopedContext(projectID)
-	slices.SortStableFunc(out, compareProjectContextAll)
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	return out, s.OrderRecords(KindContext, out)
 }
 
-// ProjectContextRecords returns the scope's context items with official and
-// pinned context first, then by recency.
+// ProjectContextRecords returns the scope's context items in the context
+// ordering (Store.OrderRecords).
 func (s *Store) ProjectContextRecords(scope ProjectScope, includeArchived bool) ([]Record, error) {
 	out, err := s.ProjectRecords(scope, KindContext, includeArchived)
-	slices.SortStableFunc(out, compareProjectContextAll)
-	return out, err
-}
-
-func boolDesc(a, b bool) int {
-	if a == b {
-		return 0
+	if err != nil {
+		return out, err
 	}
-	if a {
-		return -1
-	}
-	return 1
-}
-
-func compareContextTitleID(a, b Record) int {
-	ta := strings.TrimSpace(a.Text("title"))
-	tb := strings.TrimSpace(b.Text("title"))
-	if c := strings.Compare(strings.ToLower(ta), strings.ToLower(tb)); c != 0 {
-		return c
-	}
-	if c := strings.Compare(ta, tb); c != 0 {
-		return c
-	}
-	return strings.Compare(a.ID, b.ID)
-}
-
-func compareOfficialContext(a, b Record) int {
-	if c := boolDesc(a.Bool("pinned"), b.Bool("pinned")); c != 0 {
-		return c
-	}
-	if c := boolDesc(a.IsStarred(), b.IsStarred()); c != 0 {
-		return c
-	}
-	return compareContextTitleID(a, b)
-}
-
-func compareProjectContextAll(a, b Record) int {
-	if c := boolDesc(a.Bool("official"), b.Bool("official")); c != 0 {
-		return c
-	}
-	if c := boolDesc(a.Bool("pinned"), b.Bool("pinned")); c != 0 {
-		return c
-	}
-	if c := boolDesc(a.IsStarred(), b.IsStarred()); c != 0 {
-		return c
-	}
-	if c := b.UpdatedAt.Compare(a.UpdatedAt); c != 0 {
-		return c
-	}
-	return compareContextTitleID(a, b)
+	return out, s.OrderRecords(KindContext, out)
 }
 
 // SetContextOfficial updates the official curation flag (and optional pinned

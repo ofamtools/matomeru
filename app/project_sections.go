@@ -359,7 +359,7 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 	case "context":
 		return a.projectSectionContext(ws)
 	case "pinned":
-		return a.projectContextPanel("project.pinned", projectPinnedTable, "pinned", "Pinned Links & Files", ws, ws.pinnedItems, projectContextColumns,
+		return a.projectContextPanel("project.pinned", projectPinnedTable, "pinned", "Pinned Links & Files", ws, ws.pinnedItems, a.projectContextColumns(),
 			[]ui.Badge{{Text: fmt.Sprintf("%d curated", len(ws.pinnedItems)), Tone: "accent"}, {Text: "N add · p official", Tone: "muted"}})
 	case "panes":
 		return a.projectTreePanel("project.panes", projectPanesTree, data.KindPane, "parentPane", "panes", scopeProjectPanes, ws, ws.panes,
@@ -372,7 +372,7 @@ func (a *App) buildProjectSectionBody(s core.State, ws projectWorkspaceData, sec
 	case "worktrees":
 		return a.projectSectionWorktrees(ws)
 	case "prs":
-		return a.projectContextPanel("project.prs", projectPRsTable, "prs", "PRs", ws, ws.prItems, projectContextColumns,
+		return a.projectContextPanel("project.prs", projectPRsTable, "prs", "PRs", ws, ws.prItems, a.projectContextColumns(),
 			[]ui.Badge{{Text: fmt.Sprintf("%d PRs", len(ws.prItems)), Tone: "accent"}})
 	case "documents":
 		return a.projectRecordPanel("project.documents", projectDocumentsTable, data.KindDocument, "documents", "Documents", scopeProjectDocuments, ws, ws.documents,

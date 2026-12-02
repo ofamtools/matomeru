@@ -77,7 +77,7 @@ func TestProjectPerfContextIndexSeenAtNoGenChurn(t *testing.T) {
 		Path:   "/tmp/atlas/main.go",
 		Line:   42,
 		Source: contextitems.SourceScreen,
-	}})
+	}}, sightingScope{})
 	gen2 := a.contextIndexGen()
 	if gen2 <= gen1 {
 		t.Fatalf("visible field update (line=42) did not bump contextIndexGen: before=%d after=%d", gen1, gen2)

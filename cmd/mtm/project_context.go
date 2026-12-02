@@ -35,6 +35,56 @@ func mtmContextProjectCommands(g globalOpts) []oden.Command {
 		mtmContextPinSubcmd(g, false),
 		mtmContextAddOfficialSubcmd(g),
 		mtmContextProjectSubcmd(g),
+		mtmContextBackfillOccurrencesSubcmd(g),
+	}
+}
+
+// mtmContextBackfillOccurrencesSubcmd gives the context records made before
+// sighting counts their occurrences, firstSeenAt and lastSeenAt
+// (data.Store.BackfillContextOccurrences); a second run writes nothing.
+func mtmContextBackfillOccurrencesSubcmd(g globalOpts) oden.Command {
+	params := []oden.Parameter{
+		{Name: "dry-run", Type: "bool", Description: "Count what would be written without writing it"},
+	}
+	return oden.Command{
+		Name:       "backfill-occurrences",
+		Summary:    "give context records made before sighting counts their occurrences, firstSeenAt and lastSeenAt",
+		Usage:      "[--dry-run] [--json]",
+		Parameters: params,
+		Handle: func(c *oden.Ctx) error {
+			p, err := c.Parse(params)
+			if err != nil {
+				return err
+			}
+			if len(p.Positional()) != 0 {
+				return errors.New("usage: mtm context backfill-occurrences [--dry-run] [--json]")
+			}
+			store, err := openStoreWithSeed(g)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			// A system write: the backfill stays out of the owner's undo stack.
+			actor := core.Actor{Kind: "system", ID: "mtm.context.backfill", Label: "context backfill"}
+			rep, err := store.BackfillContextOccurrences(p.Bool("dry-run"), actor)
+			if err != nil {
+				return err
+			}
+			if p.Format() == "json" {
+				return printJSON(c.Stdout, rep)
+			}
+			verb := "updated"
+			if rep.DryRun {
+				verb = "would update"
+			}
+			n := rep.Updated
+			if rep.DryRun {
+				n = rep.Missing
+			}
+			_, err = fmt.Fprintf(c.Stdout, "%s %d of %d context records (%d canonKeys, %d pane+canonKey groups, %d duplicates)\n",
+				verb, n, rep.Records, rep.CanonKeys, rep.Groups, rep.Duplicates)
+			return err
+		},
 	}
 }
 

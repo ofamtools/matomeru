@@ -266,6 +266,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 		a.loadDrafts(dir)
 	}
 	a.syncStoreLinkSettings()
+	a.syncStoreOrderings()
 	a.initPageData()
 	a.initFilters()
 	a.initFiles()

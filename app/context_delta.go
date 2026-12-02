@@ -249,6 +249,8 @@ func (idx *ContextController) mergeStoredRecord(rec data.Record, roots map[strin
 		PaneID: paneID, PaneTitle: paneTitle, ProjectID: projID, Project: projTitle,
 		Starred: rec.IsStarred() || idx.starred[canon], Official: rec.Bool("official"), Pinned: rec.Bool("pinned"),
 		Notes: rec.Text("notes"), SeenAt: rec.UpdatedAt,
+		Occurrences: max(recordIntField(rec, data.ContextOccurrencesField), 1),
+		FirstSeenAt: rec.Time(data.ContextFirstSeenField), LastSeenAt: rec.Time(data.ContextLastSeenField),
 	}
 	cur, exists := idx.items[key]
 	idx.items[key] = next

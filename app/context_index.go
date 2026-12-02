@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -14,7 +15,6 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/handlers"
 	"ofam.dev/matomeru/mcpui"
-	"ofam.dev/matomeru/panesearch"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -46,6 +46,13 @@ type CollectedContextItem struct {
 	Pinned    bool
 	Notes     string
 	SeenAt    time.Time
+	// Occurrences counts the sightings of the item in its pane (its record's
+	// occurrences field); Total, set when a list is ordered, counts them
+	// across every pane. FirstSeenAt and LastSeenAt bound the sightings.
+	Occurrences int
+	Total       int
+	FirstSeenAt time.Time
+	LastSeenAt  time.Time
 }
 
 // contextHarvestActor persists automatically harvested context items to SQLite
@@ -73,7 +80,10 @@ type ContextController struct {
 	docRevs         map[string]int64
 	screenRevs      map[string]uint64
 	screenHarvestAt map[string]time.Time
-	perf            *projectPerfCache
+	// sightings is what each capture scope held at its last capture
+	// (context_occurrences.go): scope -> canonKey set.
+	sightings map[core.Ref]map[string]bool
+	perf      *projectPerfCache
 	// paneTitles and tasks are what the stored-record merge needs of the other
 	// kinds, kept from the last full load so a delta merge reads only what changed.
 	paneTitles map[string]string
@@ -150,8 +160,12 @@ func (a *App) invalidateContextIndex() {
 	a.ctx.mu.Unlock()
 }
 
-func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, extracted []contextitems.Item) {
+// indexContextItems indexes the items one capture found, records the new
+// ones, and counts a sighting of each item the capture scope sc did not
+// already hold (context_occurrences.go; the zero scope counts every item).
+func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, extracted []contextitems.Item, sc sightingScope) {
 	if len(extracted) == 0 {
+		a.ensureContextIndex().emptySighting(sc)
 		return
 	}
 	idx := a.ensureContextIndex()
@@ -184,24 +198,21 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 	var toPersist []CollectedContextItem
 
 	changed := false
-	allowCode := a.extractCodeBlocksEnabled()
+	var sightings []data.PatchInput
+	captured, canons := a.contextCaptures(extracted)
 	idx.mu.Lock()
-	for _, it := range extracted {
-		if it.Kind == contextitems.KindCode {
-			if !allowCode {
-				continue
-			}
-			it.Value = panesearch.MaskSecrets(it.Value)
-			if strings.TrimSpace(it.Label) == "" {
-				it.Label = data.CodeContextTitle(it.Value, it.Language)
-			}
-		}
-		canon := contextCanonKey(it.Kind, it.Value)
-		if canon == "" {
-			continue
-		}
+	counted := idx.countSightings(sc, canons)
+	for _, c := range captured {
+		it, canon := c.it, c.canon
 		key := paneID + "\x00" + canon
 		if cur, exists := idx.items[key]; exists {
+			if counted[canon] {
+				delete(counted, canon) // one sighting per capture
+				if patch, ok := sightOccurrence(cur, now); ok {
+					sightings = append(sightings, patch)
+				}
+				changed = true
+			}
 			if cur.Label == "" && it.Label != "" {
 				cur.Label = it.Label
 				changed = true
@@ -246,7 +257,9 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 			Line: it.Line, Col: it.Col, Label: it.Label, Language: it.Language, Source: it.Source,
 			PaneID: paneID, PaneTitle: paneTitle, ProjectID: projID, Project: projTitle,
 			Starred: idx.starred[canon], SeenAt: now,
+			Occurrences: 1, FirstSeenAt: now, LastSeenAt: now,
 		}
+		delete(counted, canon)
 		idx.items[key] = &collected
 		changed = true
 		if !idx.persisted[key] {
@@ -259,6 +272,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 	}
 	idx.mu.Unlock()
 
+	a.writeSightings(idx, sightings)
 	if a.Store == nil || len(toPersist) == 0 {
 		return
 	}
@@ -277,6 +291,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 			"title": title, "value": item.Value, "contextKind": mapContextRecordKind(item.Kind),
 			"source": mapContextRecordSource(item.Source), "canonKey": item.CanonKey,
 		}
+		maps.Copy(fields, sightingFields(item.FirstSeenAt))
 		if item.Language != "" {
 			fields["language"] = item.Language
 		}
@@ -339,7 +354,7 @@ func (a *App) harvestPrompt(pane data.Record, text string) {
 		return
 	}
 	items := contextitems.Extract(text, a.contextExtractOptions(contextitems.SourcePrompt, 0))
-	a.indexContextItems(&pane, "", "", items)
+	a.indexContextItems(&pane, "", "", items, sightingScope{})
 }
 
 const liveScreenHarvestInterval = 2 * time.Second
@@ -381,17 +396,15 @@ func (a *App) harvestScreenLines(pane data.Record, lines []string, wrapWidth int
 		paneCopy := pane
 		linesCopy := slices.Clone(lines)
 		a.background(func(_ context.Context) func(core.State) core.State {
-			items := contextitems.ExtractLines(linesCopy, extractOpts)
-			if len(items) > 0 {
-				a.indexContextItems(&paneCopy, "", "", items)
-			}
+			// An empty capture still counts: what left the screen can reappear.
+			a.indexContextItems(&paneCopy, "", "", contextitems.ExtractLines(linesCopy, extractOpts), screenSighting(paneCopy, true))
 			return nil
 		})
 		return
 	}
 
 	items := contextitems.ExtractLines(lines, extractOpts)
-	a.indexContextItems(&pane, "", "", items)
+	a.indexContextItems(&pane, "", "", items, screenSighting(pane, true))
 }
 
 // recordVisibleMatches records matches returned by contextitems.ExtractVisibleMatches
@@ -413,7 +426,7 @@ func (a *App) recordVisibleMatches(pane data.Record, matches []contextitems.Matc
 		}
 		items = append(items, it)
 	}
-	a.indexContextItems(&pane, "", "", items)
+	a.indexContextItems(&pane, "", "", items, screenSighting(pane, false))
 }
 
 // collectViewNodeText walks a ui.page ViewNode tree and gathers its readable
@@ -484,7 +497,7 @@ func (a *App) syncContextItems() {
 					}
 				}
 				if text := sb.String(); text != "" {
-					a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)))
+					a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)), sightingScope{of: page.Ref(), replace: true})
 				}
 				idx.mu.Lock()
 				idx.pageRevs[page.ID] = page.ChangeSetNumber
@@ -519,7 +532,7 @@ func (a *App) syncContextItems() {
 					a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
 						Kind: contextitems.KindFile, Value: fp, Path: fp,
 						Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
-					}})
+					}}, sightingScope{of: doc.Ref(), replace: true})
 				}
 				idx.mu.Lock()
 				idx.docRevs[doc.ID] = doc.ChangeSetNumber
@@ -581,7 +594,7 @@ func (a *App) paneContextItems(paneID string) []CollectedContextItem {
 			out = append(out, cp)
 		}
 	}
-	sortCollectedContext(out)
+	a.sortCollectedContext(out)
 	return out
 }
 
@@ -603,7 +616,7 @@ func (a *App) projectContextItems(groupName string, projRef *core.Ref, paneSet m
 	for _, it := range byCanon {
 		out = append(out, it)
 	}
-	sortCollectedContext(out)
+	a.sortCollectedContext(out)
 	return out
 }
 
@@ -622,7 +635,7 @@ func (a *App) allContextItems() []CollectedContextItem {
 	for _, it := range byCanon {
 		out = append(out, it)
 	}
-	sortCollectedContext(out)
+	a.sortCollectedContext(out)
 	return out
 }
 
@@ -878,7 +891,7 @@ func (a *App) contextPick(s core.State, c core.Command) core.StepResult {
 				subParts = append(subParts, s)
 			}
 		}
-		badges := []ui.Badge{{Text: it.Kind, Tone: "accent"}}
+		badges := append([]ui.Badge{{Text: it.Kind, Tone: "accent"}}, a.occurrenceBadges(it)...)
 		if it.Language != "" {
 			badges = append(badges, ui.Badge{Text: it.Language, Tone: "info"})
 		}

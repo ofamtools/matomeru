@@ -160,6 +160,11 @@ type FieldSpec struct {
 	// Style is the field's presentation (field_style.go), such as a
 	// two-state badge.
 	Style *FieldStyle `json:"style,omitempty"`
+	// Bookkeeping marks a field that counts or stamps rather than holds
+	// content (a sighting count, a last-seen time): a write of only such
+	// fields moves the record's revision without bumping its UpdatedAt, so
+	// it neither reorders "recent" lists nor marks the record unread.
+	Bookkeeping bool `json:"bookkeeping,omitempty"`
 }
 
 // EffectiveRole returns the field's declared role, falling back cleanly from
@@ -341,6 +346,14 @@ type Schema struct {
 	// edits of a sourced record are kept in the store as a shadow of the
 	// same kind and ID.
 	RecordSource string `json:"recordSource,omitempty"`
+
+	// Orderings declares named orderings of the noun's records (see
+	// OrderKey), and DefaultOrdering the one lists follow unless the
+	// "<kind>.sort" setting picks another. Lists that show the noun's records
+	// in an order of their own (the index, the Portal, pickers, the prompt
+	// context block) sort by it through Store.OrderRecords.
+	Orderings       map[string][]OrderKey `json:"orderings,omitempty"`
+	DefaultOrdering string                `json:"defaultOrdering,omitempty"`
 }
 
 // RecordSourceStore is the recordSource of a noun whose records live in

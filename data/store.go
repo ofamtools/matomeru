@@ -109,6 +109,9 @@ type Store struct {
 	external       atomic.Pointer[externalReaderBox] // see store_external.go
 	writers        atomic.Pointer[recordWritersBox]  // see store_writers.go
 	autoLinkOff    atomic.Bool                       // see link_rules.go
+	// orderingChoices is the ordering name picked per kind (ordering.go).
+	orderingChoices atomic.Pointer[map[string]string]
+	totals          totalsMemo // see ordering.go
 
 	wmu  sync.Mutex
 	last time.Time
@@ -653,7 +656,7 @@ func (t *txn) applyValue(ch FieldChange) error {
 		return err
 	}
 	t.changes = append(t.changes, ch)
-	t.touch(ch.Ref, ch.Op == OpField && !isBookkeepingField(ch.Field))
+	t.touch(ch.Ref, ch.Op == OpField && !t.s.isBookkeeping(ch.Ref.Kind, ch.Field))
 	return nil
 }
 

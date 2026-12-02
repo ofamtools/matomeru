@@ -2,7 +2,6 @@ package app
 
 import (
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -201,50 +200,26 @@ func contextItemVisibleEqual(a, b *CollectedContextItem) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	return a.RecordID == b.RecordID &&
-		a.Kind == b.Kind &&
-		a.Value == b.Value &&
-		a.Path == b.Path &&
-		a.Line == b.Line &&
-		a.Col == b.Col &&
-		a.Label == b.Label &&
-		a.Language == b.Language &&
-		a.Source == b.Source &&
-		a.PaneID == b.PaneID &&
-		a.PaneTitle == b.PaneTitle &&
-		a.ProjectID == b.ProjectID &&
-		a.Project == b.Project &&
-		a.Starred == b.Starred &&
-		a.Official == b.Official &&
-		a.Pinned == b.Pinned &&
-		a.Notes == b.Notes
+	return a.visible() == b.visible()
 }
 
-func sortCollectedContext(items []CollectedContextItem) {
-	boolCmp := func(a, b bool) int {
-		if a == b {
-			return 0
-		}
-		if a {
-			return -1
-		}
-		return 1
+// contextItemView is what a context row shows of an item.
+type contextItemView struct {
+	RecordID, Kind, Value, Path                string
+	Line, Col                                  int
+	Label, Language, Source, PaneID, PaneTitle string
+	ProjectID, Project, Notes                  string
+	Starred, Official, Pinned                  bool
+	Occurrences                                int
+}
+
+func (it *CollectedContextItem) visible() contextItemView {
+	return contextItemView{
+		RecordID: it.RecordID, Kind: it.Kind, Value: it.Value, Path: it.Path, Line: it.Line, Col: it.Col,
+		Label: it.Label, Language: it.Language, Source: it.Source, PaneID: it.PaneID, PaneTitle: it.PaneTitle,
+		ProjectID: it.ProjectID, Project: it.Project, Notes: it.Notes,
+		Starred: it.Starred, Official: it.Official, Pinned: it.Pinned, Occurrences: it.Occurrences,
 	}
-	slices.SortStableFunc(items, func(x, y CollectedContextItem) int {
-		if c := boolCmp(x.Official, y.Official); c != 0 {
-			return c
-		}
-		if c := boolCmp(x.Pinned, y.Pinned); c != 0 {
-			return c
-		}
-		if c := boolCmp(x.Starred, y.Starred); c != 0 {
-			return c
-		}
-		if c := y.SeenAt.Compare(x.SeenAt); c != 0 {
-			return c
-		}
-		return strings.Compare(x.Value, y.Value)
-	})
 }
 
 func mergeCollectedByCanon(byCanon map[string]CollectedContextItem, cp CollectedContextItem) {

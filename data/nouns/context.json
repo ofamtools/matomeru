@@ -83,6 +83,25 @@
       "description": "canonical deduplication key"
     },
     {
+      "name": "occurrences",
+      "type": "int",
+      "default": 1,
+      "bookkeeping": true,
+      "description": "times the item was seen in its pane: each new appearance on screen, in a prompt, a response page or a document"
+    },
+    {
+      "name": "firstSeenAt",
+      "type": "string",
+      "bookkeeping": true,
+      "description": "when the item was first seen in its pane (RFC 3339)"
+    },
+    {
+      "name": "lastSeenAt",
+      "type": "string",
+      "bookkeeping": true,
+      "description": "when the item was last seen in its pane (RFC 3339)"
+    },
+    {
       "name": "pane",
       "type": "ref",
       "refKinds": [
@@ -102,6 +121,7 @@
   "defaultColumns": [
     "title",
     "contextKind",
+    "occurrences",
     "value",
     "pane",
     "task"
@@ -163,5 +183,81 @@
       "text": "code",
       "tone": "accent"
     }
-  ]
+  ],
+  "orderings": {
+    "occurrence": [
+      {
+        "marks": [
+          "official",
+          "pinned",
+          "starred"
+        ],
+        "desc": true
+      },
+      {
+        "field": "occurrences",
+        "sumBy": "canonKey",
+        "desc": true
+      },
+      {
+        "field": "lastSeenAt",
+        "desc": true
+      },
+      {
+        "marks": [
+          "official"
+        ],
+        "desc": true
+      },
+      {
+        "marks": [
+          "pinned"
+        ],
+        "desc": true
+      },
+      {
+        "marks": [
+          "starred"
+        ],
+        "desc": true
+      },
+      {
+        "field": "title"
+      },
+      {
+        "field": "id"
+      }
+    ],
+    "recent": [
+      {
+        "marks": [
+          "official"
+        ],
+        "desc": true
+      },
+      {
+        "marks": [
+          "pinned"
+        ],
+        "desc": true
+      },
+      {
+        "marks": [
+          "starred"
+        ],
+        "desc": true
+      },
+      {
+        "field": "updatedAt",
+        "desc": true
+      },
+      {
+        "field": "title"
+      },
+      {
+        "field": "id"
+      }
+    ]
+  },
+  "defaultOrdering": "occurrence"
 }

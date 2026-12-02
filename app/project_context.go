@@ -17,11 +17,13 @@ import (
 const projectContextReviewTable = "project.context.review.table"
 
 var projectContextColumns = []table.Column{
+	// Widths fit their longest value ("sheet", "[official · auto]",
+	// "response"), leaving the value the rest.
 	{Key: "tier", Title: "Tier", Width: 17},
-	{Key: "kind", Title: "Kind", Width: 6},
+	{Key: "kind", Title: "Kind", Width: 5},
 	{Key: "value", Title: "Value"},
-	{Key: "status", Title: "Status", Width: 18},
-	{Key: "source", Title: "Source", Width: 10},
+	{Key: "status", Title: "Status", Width: 17},
+	{Key: "source", Title: "Source", Width: 8},
 }
 
 var projectContextReviewColumns = []table.Column{
@@ -51,7 +53,7 @@ func (a *App) projectSectionContext(ws projectWorkspaceData) ui.ViewNode {
 		badges = append(badges, ui.Badge{Text: fmt.Sprintf("★ %d official", ws.officialCount), Tone: "accent"})
 	}
 	badges = append(badges, ui.Badge{Text: "p official · N add", Tone: "muted"})
-	full := a.projectContextPanel("project.context", projectContextTable, "context", "Context · Official & Collected", ws, ws.contextItems, projectContextColumns, badges)
+	full := a.projectContextPanel("project.context", projectContextTable, "context", "Context · Official & Collected", ws, ws.contextItems, a.projectContextColumns(), badges)
 	full.Children[0].Facts["projectOverview"] = true
 	if !a.projectContextReviewEnabled() || len(ws.reviewContext) == 0 {
 		return full
@@ -69,11 +71,11 @@ func (a *App) projectSectionContext(ws projectWorkspaceData) ui.ViewNode {
 }
 
 func (a *App) projectContextTableModel(ws projectWorkspaceData) *table.Model {
-	return a.buildContextSectionTable(projectContextTable, "context", ws, ws.contextItems, projectContextColumns)
+	return a.buildContextSectionTable(projectContextTable, "context", ws, ws.contextItems, a.projectContextColumns())
 }
 
 func (a *App) buildContextSectionTable(tableID, section string, ws projectWorkspaceData, items []CollectedContextItem, cols []table.Column) *table.Model {
-	cacheKey := fmt.Sprintf("ctx|%s|%s|%d|%d|%v|%s|%d", tableID, ws.projectKey, ws.contextRev, ws.cacheCtxGen, a.nav.showArchived, ws.cacheRailKey, len(items))
+	cacheKey := fmt.Sprintf("ctx|%s|%s|%d|%d|%v|%s|%d|%s", tableID, ws.projectKey, ws.contextRev, ws.cacheCtxGen, a.nav.showArchived, ws.cacheRailKey, len(items), a.contextOrderingName()) + fmt.Sprint(len(cols))
 	if tbl, ok := a.cachedProjectTable(tableID, cacheKey); ok && (len(items) == 0 || len(a.panes.projectCtxRows) > 0) {
 		a.panes.projectCtxGroup, a.panes.projectCtxRef = ws.groupName, ws.projRef
 		return tbl
@@ -118,6 +120,7 @@ func (a *App) buildContextSectionTable(tableID, section string, ws projectWorksp
 			Cells: map[string]any{
 				"tier": tier, "kind": it.Kind, "value": display, "status": status, "pane": it.PaneTitle,
 				"source": it.Source, "label": it.Label, "notes": it.Notes, "project": it.Project,
+				"occurrences":  occurrenceBadgeText(max(it.Total, it.Occurrences)),
 				views.AnyField: strings.Join([]string{tier, it.Kind, it.Language, it.Value, it.Label, it.Notes, it.PaneTitle, it.Source, status}, " "),
 			},
 			Facts: map[string]any{
@@ -205,6 +208,8 @@ func (a *App) projectUnifiedContextItems(ws projectWorkspaceData, scope data.Pro
 			Label: rec.Text("title"), Language: rec.Text("language"), Source: rec.Text("source"), ProjectID: ws.projectID, Project: ws.groupName,
 			Starred: rec.IsStarred() || a.isContextStarred(canon), Official: rec.Bool("official"), Pinned: rec.Bool("pinned"),
 			Notes: rec.Text("notes"), SeenAt: rec.UpdatedAt,
+			Occurrences: max(recordIntField(rec, data.ContextOccurrencesField), 1),
+			FirstSeenAt: rec.Time(data.ContextFirstSeenField), LastSeenAt: rec.Time(data.ContextLastSeenField),
 		}
 		if pRef, ok := rec.RefField("pane"); ok {
 			title, found := paneTitles[pRef.ID]
@@ -235,7 +240,7 @@ func (a *App) projectUnifiedContextItems(ws projectWorkspaceData, scope data.Pro
 		byVal["id:"+rec.ID], byVal[valueKey] = len(items), len(items)
 		items = append(items, item)
 	}
-	sortCollectedContext(items)
+	a.sortCollectedContext(items)
 	sortReviewContextNewestFirst(review)
 	return items, review, records
 }

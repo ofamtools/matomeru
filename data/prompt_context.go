@@ -63,7 +63,7 @@ func PromptContextMarks(rec Record, workspacePinned bool) map[string]bool {
 
 // PromptContextRecords returns the active context items of projectID's root
 // project (the workspace's unassociated context when projectID is empty)
-// that carry any mark of set, official first, then pinned, starred, title.
+// that carry any mark of set, in the context ordering (Store.OrderRecords).
 func (s *Store) PromptContextRecords(projectID, set string) ([]Record, error) {
 	marks := ParsePromptContextSet(set)
 	if len(marks) == 0 {
@@ -73,7 +73,7 @@ func (s *Store) PromptContextRecords(projectID, set string) ([]Record, error) {
 	if err != nil || len(candidates) == 0 {
 		return nil, err
 	}
-	pinned, err := s.workspacePinnedIDs()
+	pinned, err := s.workspacePinnedIDs(KindContext)
 	if err != nil {
 		return nil, err
 	}
@@ -87,8 +87,7 @@ func (s *Store) PromptContextRecords(projectID, set string) ([]Record, error) {
 			out = append(out, rec)
 		}
 	}
-	slices.SortStableFunc(out, comparePromptContext)
-	return out, nil
+	return out, s.OrderRecords(KindContext, out)
 }
 
 func (s *Store) promptContextCandidates(projectID string) ([]Record, error) {
@@ -108,25 +107,19 @@ func (s *Store) promptContextCandidates(projectID string) ([]Record, error) {
 	return out, nil
 }
 
-func (s *Store) workspacePinnedIDs() (map[string]bool, error) {
+// workspacePinnedIDs are the IDs of the records of kind the workspace pins.
+func (s *Store) workspacePinnedIDs(kind string) (map[string]bool, error) {
 	recs, err := s.RelatedRecords(WorkspaceRef, RelPinned, Outgoing)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]bool{}
 	for _, rec := range recs {
-		if rec.Kind == KindContext {
+		if rec.Kind == kind {
 			out[rec.ID] = true
 		}
 	}
 	return out, nil
-}
-
-func comparePromptContext(a, b Record) int {
-	if c := boolDesc(a.Bool("official"), b.Bool("official")); c != 0 {
-		return c
-	}
-	return compareOfficialContext(a, b)
 }
 
 // PromptContextBlock renders the prompt-context block of projectID for set;
