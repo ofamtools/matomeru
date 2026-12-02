@@ -29,6 +29,9 @@ type ExtensionController struct {
 	recordSources map[string]RecordSource
 	kindSources   map[string]string
 	sourceRevs    map[string]int64
+	// reader serves sourced records to the store's Show pages and
+	// references (data.ExternalReader; record_sources.go).
+	reader        *sourceReader
 	catalogIssues map[string][]string
 	extFetching   map[string]bool
 	recordActions map[string]actions.RecordActionSpec

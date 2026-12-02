@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Show pages of served nouns (harness, action, change, mounted extension nouns) present the source's current record: an edit made outside the app, such as `mtm harness edit`, shows on the next draw of the page, its tab and its crumbs, instead of the copy of the fields the store's shadow took when the page was first opened. The shadow still holds overrides, star, archive, notes and timestamps, and a served record without a shadow opens too.
+- Back-reference sections and reference chips read served nouns: a reference field on a served noun lists its records on the Show page of what it points at (local overrides of the field count), and a chip to a served record shows its current title.
+- `data.ExternalReader` (`Store.SetExternalReader`, `Store.GetCurrent`): the hook the app installs so the store reads served nouns from the record sources' read cache. The daemon and the CLI install none and read the store as before.
+- A record source whose read failed is read again when its revision moves, its nouns are marked stale or it is registered again (`R` on Extensions), not on every frame.
+
 ## v1.73.0
 
 - ochazuke v1.29.0. Zero-Field filter, sort and group draw in place in every record tree through ochazuke's tree query (plan "Search vs filter" Q3/Q5, tree slice), replacing the v1.71.0 app-side tree filter and sibling sort (`data.RefilterTree`, `data.SortTreeSiblings`, `applyTreeQuery` removed). Grouping a tree now draws group nodes in the tree (the 2 Work tree, the Portal outline, index trees, Portal section trees, the Features outline): a grouped index tree no longer switches to its table. Group nodes show the value (a reference by its target's title), the field and a count, and fold like any node.

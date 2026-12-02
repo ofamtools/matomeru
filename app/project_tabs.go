@@ -101,9 +101,10 @@ func (a *App) projectChildPaneViewEnabled() bool {
 func (a *App) topTabsCacheKey() string {
 	rev := a.storeRev()
 	pc := a.projectCtrl()
-	return fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%t|%d|%s|%s",
+	return fmt.Sprintf("%s|%d|%t|%t|%t|%t|%t|%t|%d|%s|%s|%d",
 		a.spaceTabSettingsKey(), rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
 		a.featuresPageActive(), a.remindersTopNavTabEnabled(), a.remindersPendingCount(), strings.Join(pc.openTabs, ","), a.viewTabsCacheKey(),
+		a.sourcedRevision(),
 	)
 }
 

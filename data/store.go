@@ -106,6 +106,7 @@ type Store struct {
 
 	localWriteSeq  atomic.Uint64
 	lastWrittenRev atomic.Int64
+	external       atomic.Pointer[externalReaderBox] // see store_external.go
 
 	wmu  sync.Mutex
 	last time.Time

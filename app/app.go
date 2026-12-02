@@ -500,7 +500,7 @@ func (a *App) schema(kind string) data.Schema {
 }
 
 func (a *App) title(ref core.Ref) string {
-	rec, err := a.Store.Get(ref)
+	rec, err := a.Store.GetCurrent(ref)
 	if err != nil {
 		return data.RefText(ref)
 	}
