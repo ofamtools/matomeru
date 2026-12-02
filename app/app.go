@@ -262,6 +262,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	if dir := opts.ConfigDir; dir != "" {
 		a.loadSchemas(dir)
 		a.loadUserActions(dir)
+		a.loadBindingDropIns(dir)
 		a.loadConfig(dir)
 		a.loadDrafts(dir)
 	}
