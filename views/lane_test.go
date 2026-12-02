@@ -374,10 +374,10 @@ func TestFormForRecordAllProps(t *testing.T) {
 		return out
 	}
 	if got, want := strings.Join(names(DefaultEditOptions()), " "),
-		"starStatus:string archiveStatus:string snoozedUntil:string estimate:int labels:list owner:ref urgent:bool zeta:string"; got != want {
+		"starStatus:string archiveStatus:string snoozedUntil:string pinStatus:string markStatus:string estimate:int labels:list owner:ref urgent:bool zeta:string"; got != want {
 		t.Fatalf("fields after the schema's = %q\nwant %q", got, want)
 	}
-	if got := strings.Join(names(EditOptions{ShowUniversalFields: true}), " "); got != "starStatus:string archiveStatus:string snoozedUntil:string" {
+	if got := strings.Join(names(EditOptions{ShowUniversalFields: true}), " "); got != "starStatus:string archiveStatus:string snoozedUntil:string pinStatus:string markStatus:string" {
 		t.Fatalf("universal only = %q", got)
 	}
 	if got := strings.Join(names(EditOptions{ShowExtraFields: true}), " "); got != "estimate:int labels:list owner:ref urgent:bool zeta:string" {
@@ -389,7 +389,7 @@ func TestFormForRecordAllProps(t *testing.T) {
 	}
 	// A new record has the universal fields at their defaults and no extras.
 	blank := FormForRecord(schema, nil)
-	if len(blank.Specs) != schemaFormFieldCount(schema)+3 || blank.Values[data.ColStarStatus] != data.StarUnstarred {
+	if len(blank.Specs) != schemaFormFieldCount(schema)+5 || blank.Values[data.ColStarStatus] != data.StarUnstarred {
 		t.Fatalf("new form: %d fields, star %v", len(blank.Specs), blank.Values[data.ColStarStatus])
 	}
 }
