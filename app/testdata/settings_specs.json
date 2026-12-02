@@ -1420,5 +1420,23 @@
     "type": "bool",
     "default": true,
     "description": "refresh a pane's handoff document when it crosses its context budget warning"
+  },
+  {
+    "name": "dailyOutline.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "enable the daily outline shortcut (g .) that opens today's YYYYMMDD subtask under the fixed Daily project"
+  },
+  {
+    "name": "dailyOutline.projectTitle",
+    "type": "string",
+    "default": "Daily",
+    "description": "title of the fixed top-level project that stores daily YYYYMMDD outline subtasks"
+  },
+  {
+    "name": "dailyOutline.dateFormat",
+    "type": "string",
+    "default": "20060102",
+    "description": "Go time layout for daily outline subtask titles under the fixed Daily project (default 20060102 = YYYYMMDD)"
   }
 ]

@@ -543,7 +543,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 	syncKey := ""
 	if !a.isExternalKind(kind) && a.Store != nil && a.trees != nil {
 		rev := a.storeRev()
-		syncKey = a.treeSyncKey(rev, kind, treeID, cs)
+		syncKey = a.treeSyncKey(rev, kind, treeID, cs) + treeHoistRootKey(tm)
 		if entry, ok := a.trees.syncCache[tm]; ok && entry.key == syncKey && (a.trees.foldInitialized[kind] || len(entry.nodes) == 0) {
 			if cs != nil {
 				tm.Folded = maps.Clone(a.trees.folded[kind])
@@ -560,7 +560,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 	}
 	a.initTreeFoldState(kind, allNodes)
 
-	nodes, builtNodes, opts := a.buildFilteredTreeNodes(schema, kind, treeID, a.visibleTreeRoots(allNodes, cs, kind))
+	nodes, builtNodes, opts := a.buildFilteredTreeNodes(schema, kind, treeID, includeHoistedRoot(a.visibleTreeRoots(allNodes, cs, kind), allNodes, tm))
 	tm.DefaultFolded = false
 	if cs != nil {
 		tm.Folded = maps.Clone(a.trees.folded[kind])

@@ -174,6 +174,7 @@
   {"mode": "normal", "keys": ["esc"], "command": "select.mark.clear", "when": "!facts.visualActive && facts.markedCount > 0", "hint": "clear marks"},
   {"mode": "normal", "keys": ["A"], "command": "archived.toggle", "hint": "show archived"},
   {"mode": "normal", "keys": ["T"], "command": "outline.open", "hint": "outline"},
+  {"mode": "normal", "keys": ["g","."], "command": "outline.open", "args": {"daily":true}, "hint": "daily outline"},
   {"mode": "normal", "keys": ["b"], "command": "outline.clean_slate", "hint": "blank outline"},
   {"mode": "normal", "keys": ["'"], "command": "pages.pick", "hint": "pages"},
   {"mode": "normal", "keys": [";"], "command": "record.actions", "hint": "record actions"},

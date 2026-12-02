@@ -49,6 +49,7 @@
   {"mode": "outline", "keys": ["esc"], "command": "modal.cancel", "args": {"via":"esc"}, "when": "!facts.visualActive && !(facts.markedCount > 0) && !facts.hoisted && !facts.cleanSlate", "hint": "close"},
   {"mode": "outline", "keys": ["q"], "command": "modal.cancel", "hint": "close"},
   {"mode": "outline", "keys": ["T"], "command": "modal.cancel", "hint": "close"},
+  {"mode": "outline", "keys": ["g","."], "command": "outline.open", "args": {"daily":true}, "hint": "daily outline"},
   {"mode": "outline-edit", "class": "printable", "command": "outline.edit.insert", "args": {"text":"$text"}},
   {"mode": "outline-edit", "class": "paste", "command": "outline.edit.insert", "args": {"text":"$text"}},
   {"mode": "outline-edit", "keys": ["backspace"], "command": "outline.edit.backspace", "hint": "erase"},

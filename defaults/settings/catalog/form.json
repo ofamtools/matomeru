@@ -211,7 +211,10 @@
     "agent.autoHandoff",
     "agent.handoffHarness",
     "agent.handoffEveryTurns",
-    "agent.handoffOnBudgetWarn"
+    "agent.handoffOnBudgetWarn",
+    "dailyOutline.enabled",
+    "dailyOutline.projectTitle",
+    "dailyOutline.dateFormat"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

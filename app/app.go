@@ -757,13 +757,11 @@ func (a *App) register() {
 	a.handle(CmdTermInput, a.termInput)
 
 	a.handle(CmdOutlineOpen, func(s core.State, c core.Command) core.StepResult {
-		tm := a.trees.outlineModel()
-		a.syncTreeModel(tm, data.KindTask, outlineTree)
+		var focusID string
 		if ref, ok := a.subject(s, c); ok && ref.Kind == data.KindTask {
-			revealTreeRecord(tm, ref.ID)
-			a.trees.folded[data.KindTask] = tm.Folded
+			focusID = ref.ID
 		}
-		return core.Next(a.pushModal(s, a.newOutlineModal()))
+		return a.outlineOpen(s, c, focusID)
 	})
 	a.handle(CmdOutlineJump, a.handleModal)
 	a.handle(CmdOutlineMoveDown, a.outlineMoveSibling(1))

@@ -67,6 +67,36 @@ func (a *App) visibleTreeRoots(all []data.TreeNode, cs *cleanSlateState, kind st
 	return filtered
 }
 
+// includeHoistedRoot ensures that when a tree is explicitly hoisted onto a
+// top-level root (such as the Daily outline), that root remains present even if
+// focus or project-scope filters narrow the default root set.
+func includeHoistedRoot(roots, all []data.TreeNode, tm *tree.Model) []data.TreeNode {
+	if tm == nil || len(tm.HoistStack) == 0 {
+		return roots
+	}
+	want := tm.HoistStack[0]
+	for _, nd := range roots {
+		if nd.Record.ID == want {
+			return roots
+		}
+	}
+	for _, nd := range all {
+		if nd.Record.ID == want {
+			out := make([]data.TreeNode, 0, len(roots)+1)
+			out = append(out, roots...)
+			return append(out, nd)
+		}
+	}
+	return roots
+}
+
+func treeHoistRootKey(tm *tree.Model) string {
+	if tm == nil || len(tm.HoistStack) == 0 {
+		return ""
+	}
+	return "|hoistRoot:" + tm.HoistStack[0]
+}
+
 func (a *App) activeCleanSlate(kind, treeID string) *cleanSlateState {
 	cs := a.cleanSlateStateFor(kind, treeID, false)
 	if cs == nil || !cs.active {

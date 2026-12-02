@@ -126,7 +126,20 @@
   },
   {
     "id": "outline.open",
-    "description": "Open the outline of every task"
+    "description": "Open the outline of every task, or today's daily outline when daily=true",
+    "params": [
+      {
+        "name": "daily",
+        "type": "bool",
+        "default": false,
+        "description": "Ensure the fixed Daily project and today's YYYYMMDD subtask exist and open the outline hoisted to today"
+      },
+      {
+        "name": "date",
+        "type": "string",
+        "description": "Optional date subtask title override (YYYYMMDD) when opening a daily outline"
+      }
+    ]
   },
   {
     "id": "outline.jump",

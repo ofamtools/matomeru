@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Daily outline (`g .` / `ctrl+a g .`):** fixed top-level `Daily` project with `YYYYMMDD` date subtasks auto-created on demand, opening the Outline modal hoisted onto today's outline (even under active focus/scope filters). Configurable via `dailyOutline.enabled` (opt-out), `dailyOutline.projectTitle` (default `"Daily"`), and `dailyOutline.dateFormat` (default `"20060102"`).
+
 ## v1.74.0
 
 - **All default bindings, modes, settings, and verb specs moved out of Go into JSON data (Law 3):**
