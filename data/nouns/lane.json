@@ -91,7 +91,10 @@
     {
       "name": "agentModel",
       "type": "string",
-      "description": "model the agent runs"
+      "description": "model the agent runs",
+      "refKinds": [
+        "model"
+      ]
     },
     {
       "name": "queueName",
@@ -233,6 +236,28 @@
           "copy": {
             "branch": "branch"
           }
+        }
+      ]
+    },
+    {
+      "kind": "model",
+      "title": "Model",
+      "targetKinds": [
+        "model"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "agentModel",
+          "match": "id"
+        },
+        {
+          "field": "agentModel",
+          "match": "name"
+        },
+        {
+          "field": "agentModel",
+          "match": "aliases"
         }
       ]
     },

@@ -47,7 +47,7 @@ func TestAgentProfileRecordsAreTheMergedCatalog(t *testing.T) {
 	}
 	for _, r := range recs {
 		p := cat.Profiles[r.ID]
-		if r.Fields["model"] != nullable(p.Model) || r.Fields[FieldSource] != "builtin" || r.Fields[FieldBuiltIn] != true {
+		if ref, _ := r.Fields["model"].(map[string]any); (p.Model != "" && (ref["kind"] != ModelKind || ref["id"] != p.Model)) || r.Fields[FieldSource] != "builtin" || r.Fields[FieldBuiltIn] != true {
 			t.Errorf("%s: fields %v do not match %+v", r.ID, r.Fields, p)
 		}
 		if ref, _ := r.Fields["harness"].(map[string]any); ref["kind"] != HarnessSourceName || ref["id"] != p.Harness {
@@ -60,13 +60,6 @@ func TestAgentProfileRecordsAreTheMergedCatalog(t *testing.T) {
 			t.Errorf("%s: default = %v", r.ID, r.Fields[FieldDefault])
 		}
 	}
-}
-
-func nullable(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }
 
 // The profile writer keeps only what differs from the built-in: one field

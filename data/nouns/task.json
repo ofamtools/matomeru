@@ -65,7 +65,10 @@
     {
       "name": "projectTheme",
       "type": "string",
-      "description": "optional theme override for this project portal"
+      "description": "optional theme override for this project portal",
+      "refKinds": [
+        "theme"
+      ]
     },
     {
       "name": "defaultContextMd",

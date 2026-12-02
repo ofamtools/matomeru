@@ -1,7 +1,6 @@
 package app
 
 import (
-	_ "embed"
 	"encoding/json"
 	"strings"
 
@@ -22,8 +21,9 @@ const (
 	setPaneStyleRules     = "ui.paneStyleRules"            // []paneStyleRule
 )
 
-//go:embed theme_tokens.json
-var defaultThemeTokens []byte
+// defaultThemeTokens are Matomeru's own theme tokens (internal/config's
+// theme_tokens.json), laid over the chosen preset.
+var defaultThemeTokens = agentcfg.DefaultThemeTokens
 
 // paneStyleRule maps a pane's facts to theme tokens: the first rule whose
 // When holds names the token of the pane's nav rows and of its border.

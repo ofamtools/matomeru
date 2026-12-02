@@ -145,7 +145,7 @@ Configuration lives in `$MTM_CONFIG_DIR`, or `~/.config/matomeru-next`. Version 
 | --- | --- |
 | `settings.json` | the settings you changed |
 | `bindings.json` | your binding rows, laid over the defaults |
-| `themes.json` | colour roles and tones laid over the chosen theme |
+| `themes.json` | colour roles and tones laid over the chosen theme, and your named themes under `themes` (the `theme` noun) |
 | `handlers.json` | rules for what opens which file, laid over the defaults |
 
 `S` opens the settings as a form. A change applies at once and is saved.

@@ -12,6 +12,7 @@ import (
 	"ofam.dev/matomeru/data"
 	settingsdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/matomeru/handlers"
+	mtmconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/internal/configfile"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
@@ -431,10 +432,15 @@ func cardBorderStyleValue(v string) string {
 func (a *App) theme() ui.Theme {
 	theme := ui.DefaultDarkTheme()
 	name := a.cfg.Settings.String(SetTheme, defaultThemeName)
+	presets := map[string]ui.Theme{}
 	for _, t := range ui.ThemePresets() {
-		if t.Name == name {
-			theme = t
-		}
+		presets[t.Name] = t
+	}
+	// A named theme of themes.json ("themes") starts from its base preset
+	// and is laid over everything else, last.
+	entry := mtmconfig.ThemeEntries(a.cfg.themeOverlay)[name]
+	if t, ok := presets[mtmconfig.ThemeBase(name, entry, presets)]; ok {
+		theme = t
 	}
 	if v, ok := a.cfg.userSettings[SetDensity].(string); ok && v != "" {
 		theme.Density = v
@@ -456,6 +462,9 @@ func (a *App) theme() ui.Theme {
 		if t, err := config.LoadTheme(a.cfg.themeOverlay, theme); err == nil {
 			theme = t
 		}
+	}
+	if len(entry) > 0 {
+		theme = mtmconfig.ApplyThemeEntry(theme, name, entry)
 	}
 	return theme
 }

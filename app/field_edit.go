@@ -200,6 +200,9 @@ func (a *App) pickEnumField(s core.State, t fieldTarget) core.StepResult {
 // field (or adds to a many-valued one), x removes, X clears.
 func (a *App) pickRefField(s core.State, t fieldTarget) core.StepResult {
 	selected := currentPickedRefs(t.value)
+	if id, isText := t.value.(string); isText && len(selected) == 0 && id != "" && len(t.spec.RefKinds) == 1 {
+		selected = []core.Ref{{Kind: t.spec.RefKinds[0], ID: id}} // a text field naming a record by ID
+	}
 	m := modal.NewRefPicker(modal.RefPickerOptions{
 		ID:          recordFieldRefModalID,
 		Title:       t.field,
@@ -211,7 +214,7 @@ func (a *App) pickRefField(s core.State, t fieldTarget) core.StepResult {
 		Resolver:    a.refResolver(),
 		CloseOnPick: a.refPickerCloseOnPick(),
 		OnChange: func(ch modal.RefChange) modal.Result {
-			a.patchFieldRow(t.ref, t.field, t.row, refFieldValue(ch.Refs, t.spec.Repeatable))
+			a.patchFieldRow(t.ref, t.field, t.row, refFieldValue(ch.Refs, t.spec))
 			return modal.Result{Handled: true}
 		},
 	})
@@ -312,11 +315,16 @@ func refStartKind(current []core.Ref, kinds []string) string {
 
 // refFieldValue is what a ref field stores for refs: one ref, a list of
 // "kind:id" for a many-valued field, nil when empty.
-func refFieldValue(refs []core.Ref, many bool) any {
+func refFieldValue(refs []core.Ref, spec data.FieldSpec) any {
 	if len(refs) == 0 {
 		return nil
 	}
-	if !many {
+	if !spec.Repeatable {
+		// A text field that names a record (refKinds on a string) keeps
+		// the picked record's ID, so its readers still see a name.
+		if spec.Type == core.ParamString {
+			return refs[len(refs)-1].ID
+		}
 		return refs[len(refs)-1]
 	}
 	out := make([]any, len(refs))

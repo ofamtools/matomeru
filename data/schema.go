@@ -354,6 +354,11 @@ type Schema struct {
 	// context block) sort by it through Store.OrderRecords.
 	Orderings       map[string][]OrderKey `json:"orderings,omitempty"`
 	DefaultOrdering string                `json:"defaultOrdering,omitempty"`
+
+	// SeedRecords are records the noun ships with (seed_records.go): the
+	// store makes each one once, when it keeps no record of the noun with
+	// that ID, so they are the noun's built-in instances as data.
+	SeedRecords []SeedRecord `json:"seedRecords,omitempty"`
 }
 
 // RecordSourceStore is the recordSource of a noun whose records live in

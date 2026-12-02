@@ -1,0 +1,165 @@
+{
+  "kind": "theme",
+  "title": "Theme",
+  "plural": "Themes",
+  "icon": "◐",
+  "recordSource": "theme",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "required": true,
+      "description": "theme name: the value ui.theme picks and the key in themes.json themes"
+    },
+    {
+      "name": "base",
+      "type": "ref",
+      "refKinds": [
+        "theme"
+      ],
+      "description": "theme a new theme starts from (default ochazuke-dark); a built-in starts from itself"
+    },
+    {
+      "name": "dark",
+      "type": "bool",
+      "description": "a dark palette"
+    },
+    {
+      "name": "density",
+      "type": "enum",
+      "enum": [
+        "compact",
+        "balanced",
+        "spacious"
+      ],
+      "description": "rows per form field and card spacing"
+    },
+    {
+      "name": "borderStyle",
+      "type": "enum",
+      "enum": [
+        "rounded",
+        "sharp",
+        "minimal",
+        "none"
+      ],
+      "description": "how panels and cards are framed"
+    },
+    {
+      "name": "cardBorderStyle",
+      "type": "enum",
+      "enum": [
+        "subtle",
+        "minimal",
+        "rounded",
+        "none"
+      ],
+      "description": "how record cards are framed; empty follows borderStyle"
+    },
+    {
+      "name": "roles",
+      "type": "object",
+      "description": "colour roles by name (accent, text, surface, ...); an edit keeps only the roles that differ from the built-in"
+    },
+    {
+      "name": "tones",
+      "type": "object",
+      "description": "token styles by name (badge.on, focus.border, ...): fg, bg, bold, ...; an edit keeps only the tokens that differ from the built-in"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "notes kept in the file",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "disabled",
+      "type": "bool",
+      "description": "left out of theme pickers; archive sets it"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "description": "the theme in use (settings.json ui.theme); set-default makes a theme the one in use"
+    },
+    {
+      "name": "builtIn",
+      "type": "bool",
+      "description": "one of the built-ins (ochazuke presets with Matomeru's tokens); derived, not written"
+    },
+    {
+      "name": "overrides",
+      "type": "bool",
+      "description": "a built-in the user's themes.json changes; derived, not written"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where it is defined: builtin or user-config; derived, not written"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file that defines it; derived, not written"
+    }
+  ],
+  "defaultColumns": [
+    "dark",
+    "density",
+    "borderStyle",
+    "base",
+    "source"
+  ],
+  "summaryField": "id",
+  "uniqueFields": [
+    "id"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.active == true",
+      "text": "active",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.overrides == true",
+      "text": "overridden",
+      "tone": "info"
+    },
+    {
+      "when": "fields.disabled == true",
+      "text": "disabled",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.disabled == true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "position": 386
+}
