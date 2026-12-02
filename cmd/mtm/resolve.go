@@ -117,7 +117,7 @@ func resolveRecordID(ctx context.Context, store *data.Store, kind, query string,
 		if !interactive {
 			return "", errors.New(usageMsg)
 		}
-		res, err := store.Query(data.Query{Kind: kind})
+		res, err := store.QueryCurrent(data.Query{Kind: kind})
 		if err != nil {
 			return "", err
 		}
@@ -136,13 +136,13 @@ func resolveRecordID(ctx context.Context, store *data.Store, kind, query string,
 	}
 
 	// Case 1 fast path: exact record ID.
-	if rec, err := store.Get(core.Ref{Kind: kind, ID: q}); err == nil {
+	if rec, err := store.GetCurrent(core.Ref{Kind: kind, ID: q}); err == nil {
 		return rec.ID, nil
 	} else if !errors.Is(err, data.ErrNotFound) {
 		return "", err
 	}
 
-	res, err := store.Query(data.Query{Kind: kind, IncludeArchived: true})
+	res, err := store.QueryCurrent(data.Query{Kind: kind, IncludeArchived: true})
 	if err != nil {
 		return "", err
 	}

@@ -563,9 +563,10 @@ func (d *DataTools) Schemas(args SchemasArgs) (*SchemasResult, error) {
 	return out, nil
 }
 
-// Query is data.query.
+// Query is data.query; a kind a record source serves lists as it serves it
+// now (QueryCurrent).
 func (d *DataTools) Query(args QueryArgs) (*data.QueryResult, error) {
-	res, err := d.store.Query(data.Query{
+	res, err := d.store.QueryCurrent(data.Query{
 		Kind: args.Kind, Parent: args.Parent, ParentField: args.ParentField, Roots: args.Roots,
 		Query: args.Query, FilterField: args.FilterField, MatchMode: data.MatchMode(args.MatchMode),
 		IncludeArchived: args.IncludeArchived, StarredOnly: args.StarredOnly, PinnedOnly: args.PinnedOnly,
@@ -588,13 +589,14 @@ func needRef(kind, id string) (core.Ref, error) {
 	return core.Ref{Kind: kind, ID: id}, nil
 }
 
-// Get is data.get.
+// Get is data.get; a served record is read as its source serves it now
+// (GetCurrent).
 func (d *DataTools) Get(args GetArgs) (*data.Record, error) {
 	ref, err := needRef(args.Kind, args.ID)
 	if err != nil {
 		return nil, err
 	}
-	return d.store.Get(ref)
+	return d.store.GetCurrent(ref)
 }
 
 // Related is data.related.

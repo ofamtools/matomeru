@@ -371,7 +371,17 @@ func (s *Store) Query(q Query) (QueryResult, error) {
 	if err := rows.Close(); err != nil {
 		return res, err
 	}
+	for i := range recs {
+		recs[i].Local = local[recs[i].Ref()]
+	}
+	return s.refine(q, parentField, recs)
+}
 
+// refine applies the parts of q that run in Go to recs: parent and roots,
+// pinned, marked and tag, the text query, the sort, and the page. Query
+// runs it over the rows SQL read; QueryCurrent over a source's records.
+func (s *Store) refine(q Query, parentField string, recs []Record) (QueryResult, error) {
+	var res QueryResult
 	keep := []func(Record) bool{}
 	if q.Parent != nil {
 		keep = append(keep, func(r Record) bool { ref, ok := r.RefField(parentField); return ok && ref == *q.Parent })
@@ -406,7 +416,6 @@ func (s *Store) Query(q Query) (QueryResult, error) {
 
 	items := recs[:0]
 	for _, rec := range recs {
-		rec.Local = local[rec.Ref()]
 		s.coerce(&rec)
 		if !slices.ContainsFunc(keep, func(ok func(Record) bool) bool { return !ok(rec) }) {
 			items = append(items, rec)

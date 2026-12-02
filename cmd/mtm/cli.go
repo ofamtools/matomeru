@@ -69,7 +69,7 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 		oden.WithStdio(stdin, stdout, stderr),
 		withCommands(
 			mtmVersionCommand(versionFlag),
-			mtmBindingCommand(),
+			withNounVerbs(mtmBindingCommand(), g),
 			mtmInspectCommand(),
 		),
 	)
@@ -84,7 +84,7 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 		mtmHookCommand(),
 		mtmDaemonCommand(g),
 		mtmWebCommand(),
-		mtmHarnessCommand(),
+		withNounVerbs(mtmHarnessCommand(), g),
 		mtmSetupCommand(),
 		mtmBackupCommand(g),
 		mtmMigrateCommand(g),
@@ -93,7 +93,9 @@ func newCLIApp(g globalOpts, args []string, cancel context.CancelFunc, stdin io.
 		mtmRedoCommand(g),
 		mtmTestFormatCommand(),
 	)
-	a.Add(mtmConfigCollectionCommands()...)
+	for _, cmd := range mtmConfigCollectionCommands() {
+		a.Add(withNounVerbs(cmd, g))
+	}
 	a.Add(mtmNounCommands(g)...)
 	a.Add(mtmSchemaCommands(g)...)
 	a.Add(mtmWorkIdeasCommand(g))
