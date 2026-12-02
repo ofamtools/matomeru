@@ -244,7 +244,7 @@ func CommandSpecs() []core.CommandSpec {
 		recordSpec(CmdYankPrimary, "Yank the focused record's main value (its title, URL or file) at once", nil, ""),
 		{ID: CmdMacroRecord, Description: "Record the keys pressed into a register (q then a letter)", Params: []core.ParamSpec{{Name: "reg", Type: core.ParamString}}, Meta: map[string]any{"internal": true}},
 		{ID: CmdMacroStop, Description: "Stop recording the macro", Meta: map[string]any{"internal": true}},
-		{ID: CmdMacroReplay, Description: "Replay a recorded macro (@ then its letter; @ @ the last one)", Params: []core.ParamSpec{{Name: "reg", Type: core.ParamString}}, Meta: map[string]any{"internal": true}},
+		{ID: CmdMacroReplay, Description: "Replay a recorded macro (@ then its letter; @ @ the last one)", Params: []core.ParamSpec{{Name: "reg", Type: core.ParamString}, {Name: "keys", Type: core.ParamString, Description: "Key string to press instead of a register (see key.feed)"}}, Meta: map[string]any{"internal": true}},
 		recordSpec(CmdOpenTarget, "Open what the focused record points at (file, URL, directory or its own text) with the first matching handler", nil, "facts.openable"),
 		recordSpec(CmdOpenWith, "Open with: pick among every handler that matches, or copy the path", nil, "facts.openable"),
 		{ID: CmdReaderBack, Description: "Go back to the document a link was followed from", Meta: map[string]any{"internal": true}},
@@ -428,7 +428,7 @@ func CommandSpecs() []core.CommandSpec {
 		spec(tree.CmdHoistOut, "Zoom out one level from the hoisted subtree"),
 		spec(tree.CmdHoistClear, "Clear all hoisting and return to the full tree"),
 		spec(CmdWorkLayoutToggle, "Toggle a noun index (2 Work, index:<kind>) between tree and table layout for hierarchical nouns"),
-	}...), append(append(append(append(append(append(append(append(append(append(append(append(sessionRecorderSpecs(), uxNotesSpecs()...), pageModeSpecs()...), fdSearchSpecs()...), paneSearchSpecs()...), projectHomeSpecs()...), projectTabsSpecs()...), featuresPageSpecs()...), composerContextSpecs()...), insertPickerSpecs()...), clipboardAttachSpecs()...), projectPortalSpecs()...), append(append(append(append(append(noteDeckSpecs(), changeSpecs()...), laneBarSpecs()...), bindingsKeyboardSpecs()...), outlineSuggestSpecs()...), outlineViewCommandSpecs()...)...)...)
+	}...), append(append(append(append(append(append(append(append(append(append(append(append(sessionRecorderSpecs(), uxNotesSpecs()...), pageModeSpecs()...), fdSearchSpecs()...), paneSearchSpecs()...), projectHomeSpecs()...), projectTabsSpecs()...), featuresPageSpecs()...), composerContextSpecs()...), insertPickerSpecs()...), clipboardAttachSpecs()...), projectPortalSpecs()...), append(append(append(append(append(noteDeckSpecs(), changeSpecs()...), laneBarSpecs()...), bindingsKeyboardSpecs()...), append(outlineSuggestSpecs(), keyFeedSpecs()...)...), outlineViewCommandSpecs()...)...)...)
 }
 
 // readerSpecs are the Markdown widget's own commands. They only make sense
