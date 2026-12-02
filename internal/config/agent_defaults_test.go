@@ -69,3 +69,22 @@ func TestRolesAliasLoadsAndSaves(t *testing.T) {
 		t.Errorf("saved file still has roleNudges: %s", raw)
 	}
 }
+
+// One file holding both keys: roles wins per role, other roleNudges survive.
+func TestRolesAndRoleNudgesInOneFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), AgentProfilesFileName)
+	body := `{"roleNudges":{"qa":{"enabled":true,"start":1,"every":1,"message":"old"},"verifier":{"enabled":true,"start":2,"every":2,"message":"keep"}},"roles":{"qa":{"enabled":true,"start":5,"every":5,"message":"new"}}}`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cat, err := LoadAgentProfiles(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := cat.RoleNudges["qa"]; n.Message != "new" || n.Start != 5 {
+		t.Errorf("qa = %+v, want roles to win", n)
+	}
+	if n := cat.RoleNudges["verifier"]; n.Message != "keep" {
+		t.Errorf("verifier = %+v, want roleNudges entry kept", n)
+	}
+}

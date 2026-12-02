@@ -15,9 +15,8 @@
       "message": "Architecture/review reminder: delegate implementation via mtm pane spawn and hand off with the neon-handoff skill. Keep this session focused on architecture, review and synthesis."
     }
   },
-  "profiles": [
-    {
-      "id": "neon-architect",
+  "profiles": {
+    "neon-architect": {
       "name": "Neon architect",
       "role": "architect-reviewer",
       "harness": "antigravity",
@@ -31,8 +30,7 @@
       ],
       "notes": "Neon quota is precious: architecture, interface design, pre-PR review and report synthesis only."
     },
-    {
-      "id": "opus-orchestrator",
+    "opus-orchestrator": {
       "name": "Opus orchestrator",
       "role": "orchestrator",
       "harness": "claude-opus",
@@ -44,8 +42,7 @@
         "orchestration"
       ]
     },
-    {
-      "id": "fable-implementer",
+    "fable-implementer": {
       "name": "Fable 5.2 implementer",
       "role": "implementer",
       "harness": "claude-fable",
@@ -59,8 +56,7 @@
       ],
       "notes": "For the hardest cross-cutting changes, or ones Opus could not get right."
     },
-    {
-      "id": "opus-implementer",
+    "opus-implementer": {
       "name": "Opus 5.5 implementer",
       "role": "implementer",
       "harness": "claude-opus",
@@ -75,8 +71,7 @@
       ],
       "notes": "Primary worker: features across several files, library mechanisms, research and triage."
     },
-    {
-      "id": "sol-worker",
+    "sol-worker": {
       "name": "Sol worker",
       "role": "implementer",
       "harness": "codex-sol",
@@ -91,8 +86,7 @@
       ],
       "notes": "Secondary worker; move lanes here once the Claude weekly usage passes about 60%."
     },
-    {
-      "id": "astra-worker",
+    "astra-worker": {
       "name": "Astra worker",
       "role": "verifier",
       "harness": "codex-astra",
@@ -106,8 +100,7 @@
       ],
       "notes": "Parallel verification and mockup worker."
     },
-    {
-      "id": "refiner-default",
+    "refiner-default": {
       "name": "Prompt refiner",
       "role": "refiner",
       "harness": "claude-opus",
@@ -120,8 +113,7 @@
         "brief"
       ]
     },
-    {
-      "id": "reviewer-neon",
+    "reviewer-neon": {
       "name": "Neon pre-PR reviewer",
       "role": "reviewer",
       "harness": "antigravity",
@@ -135,8 +127,7 @@
       ],
       "notes": "The hard pre-PR gate: no gh pr create until this profile approves."
     },
-    {
-      "id": "haiku-scanner",
+    "haiku-scanner": {
       "name": "Haiku scanner",
       "role": "researcher",
       "harness": "claude",
@@ -151,5 +142,5 @@
       ],
       "notes": "Never for code changes."
     }
-  ]
+  }
 }

@@ -56,7 +56,15 @@ const (
 )
 
 // ReasoningLevels lists the standard reasoning levels, lowest first.
-var ReasoningLevels = loadAgentDefaults().ReasoningLevels
+var ReasoningLevels = func() []string {
+	var f struct {
+		ReasoningLevels []string `json:"reasoningLevels"`
+	}
+	if err := json.Unmarshal(agentDefaultsJSON, &f); err != nil {
+		panic("config: agent_defaults.json: " + err.Error())
+	}
+	return f.ReasoningLevels
+}()
 
 // AgentProfile is one reusable, standard set of agent settings: which harness
 // and model run the agent, how hard it thinks, and what it is told.
@@ -110,38 +118,34 @@ const DefaultOrchestratorProfileID = "opus-orchestrator"
 //go:embed agent_defaults.json
 var agentDefaultsJSON []byte
 
-// agentDefaults is the shape of agent_defaults.json: the user file's shape
-// plus the standard reasoning levels.
-type agentDefaults struct {
-	AgentProfileFile
-	Profiles        []AgentProfile `json:"profiles"`
-	ReasoningLevels []string       `json:"reasoningLevels"`
-}
-
-func loadAgentDefaults() agentDefaults {
-	var d agentDefaults
-	if err := json.Unmarshal(agentDefaultsJSON, &d); err != nil {
+// loadAgentDefaults parses the embedded file through AgentProfileFile, the
+// shape and decoder of the user's agent_profiles.json. The profile IDs come
+// from the map keys and every entry is built in.
+func loadAgentDefaults() AgentProfileFile {
+	var f AgentProfileFile
+	if err := json.Unmarshal(agentDefaultsJSON, &f); err != nil {
 		panic("config: agent_defaults.json: " + err.Error())
 	}
-	return d
+	f.Roles = f.mergedRoles()
+	f.RoleNudges = nil
+	for id, p := range f.Profiles {
+		p.ID, p.BuiltIn = id, true
+		f.Profiles[id] = p
+	}
+	return f
 }
 
 // DefaultAgentProfiles returns the built-in profiles of the OFAM
 // multi-provider fleet, read from agent_defaults.json. Every field can be
 // overridden in agent_profiles.json.
 func DefaultAgentProfiles() map[string]AgentProfile {
-	list := loadAgentDefaults().Profiles
-	out := make(map[string]AgentProfile, len(list))
-	for _, p := range list {
-		p.BuiltIn = true
-		out[p.ID] = p
-	}
-	return out
+	return loadAgentDefaults().Profiles
 }
 
 // DefaultAgentProfileCatalog returns the built-in catalog with no overlay.
 func DefaultAgentProfileCatalog() AgentProfileCatalog {
-	return AgentProfileCatalog{Default: DefaultAgentProfileID, Profiles: DefaultAgentProfiles(), RoleNudges: DefaultRoleNudges()}
+	d := loadAgentDefaults()
+	return AgentProfileCatalog{Default: cmp.Or(d.Default, DefaultAgentProfileID), Profiles: d.Profiles, RoleNudges: d.Roles}
 }
 
 // MergeAgentProfiles overlays file onto the built-ins. A file entry that

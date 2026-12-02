@@ -91,26 +91,31 @@ type ComposedDispatch struct {
 //go:embed prompt_segment_defaults.json
 var promptSegmentDefaultsJSON []byte
 
+// loadPromptSegmentDefaults parses the embedded file through
+// PromptSegmentFile, the shape and decoder of the user's prompt_segments.json.
+// IDs come from the map keys and every entry is built in.
+func loadPromptSegmentDefaults() PromptSegmentFile {
+	var f PromptSegmentFile
+	if err := json.Unmarshal(promptSegmentDefaultsJSON, &f); err != nil {
+		panic("config: prompt_segment_defaults.json: " + err.Error())
+	}
+	for id, s := range f.Segments {
+		s.ID, s.BuiltIn = id, true
+		f.Segments[id] = s
+	}
+	return f
+}
+
 // DefaultPromptSegments returns the built-in types and tweaks, read from
 // prompt_segment_defaults.json.
 func DefaultPromptSegments() map[string]PromptSegment {
-	var file struct {
-		Segments []PromptSegment `json:"segments"`
-	}
-	if err := json.Unmarshal(promptSegmentDefaultsJSON, &file); err != nil {
-		panic("config: prompt_segment_defaults.json: " + err.Error())
-	}
-	out := make(map[string]PromptSegment, len(file.Segments))
-	for _, s := range file.Segments {
-		s.BuiltIn = true
-		out[s.ID] = s
-	}
-	return out
+	return loadPromptSegmentDefaults().Segments
 }
 
 // DefaultPromptSegmentCatalog returns the built-in catalog with no overlay.
 func DefaultPromptSegmentCatalog() PromptSegmentCatalog {
-	return PromptSegmentCatalog{Default: DefaultPromptSegmentID, Segments: DefaultPromptSegments()}
+	f := loadPromptSegmentDefaults()
+	return PromptSegmentCatalog{Default: cmp.Or(f.Default, DefaultPromptSegmentID), Segments: f.Segments}
 }
 
 // MergePromptSegments overlays file onto the built-ins field by field, as

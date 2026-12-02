@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- agent_profiles.json: `roleNudges` is read as `roles` (built-in agent profiles, roles and prompt segments are embedded JSON loaded through the same path as user files)
+
 ## v1.73.0
 
 - ochazuke v1.29.0. Zero-Field filter, sort and group draw in place in every record tree through ochazuke's tree query (plan "Search vs filter" Q3/Q5, tree slice), replacing the v1.71.0 app-side tree filter and sibling sort (`data.RefilterTree`, `data.SortTreeSiblings`, `applyTreeQuery` removed). Grouping a tree now draws group nodes in the tree (the 2 Work tree, the Portal outline, index trees, Portal section trees, the Features outline): a grouped index tree no longer switches to its table. Group nodes show the value (a reference by its target's title), the field and a count, and fold like any node.
