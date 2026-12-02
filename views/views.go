@@ -62,12 +62,16 @@ const FlagsField = "flags"
 // Scopes of the views themselves. A focused record always adds its own kind
 // as the innermost scope.
 const (
-	ScopeIndex   = "index"
-	ScopeShow    = "show"
-	ScopeEdit    = "edit"
-	ScopeSite    = "site"
-	ScopeTOC     = "toc"
-	ScopeOutline = "outline"
+	ScopeIndex = "index"
+	ScopeShow  = "show"
+	// ScopeShowField is a record page's field row (a field, a part of an
+	// object field or a record column; not a reference, which takes its
+	// target's kind): its facts (field, column, empty) reach key guards.
+	ScopeShowField = "show.field"
+	ScopeEdit      = "edit"
+	ScopeSite      = "site"
+	ScopeTOC       = "toc"
+	ScopeOutline   = "outline"
 )
 
 const timeLayout = "2006-01-02 15:04"
@@ -300,8 +304,8 @@ func ColumnFor(schema data.Schema, name string) table.Column {
 }
 
 // DefaultColumns are the columns a table of schema shows when nothing names
-// them: the schema's defaultColumns, else every field, else the ID; and the
-// flags column at the right end when flags are not drawn on the left.
+// them: the schema's defaultColumns, else every field, else the ID, in the
+// noun's field order (Schema.OrderFieldNames); and the flags column at the right end when flags are not drawn on the left.
 func DefaultColumns(schema data.Schema, opts StyleOptions) []table.Column {
 	names := schema.DefaultColumns
 	if len(names) == 0 {
@@ -312,6 +316,7 @@ func DefaultColumns(schema data.Schema, opts StyleOptions) []table.Column {
 	if len(names) == 0 {
 		names = []string{"id"}
 	}
+	names = schema.OrderFieldNames(names)
 	cols := make([]table.Column, len(names))
 	for i, name := range names {
 		cols[i] = ColumnFor(schema, name)
@@ -525,7 +530,7 @@ func seedInitialRelations(initial map[string]any, schema data.Schema, rels map[s
 
 // EditFields lists the specs of a record's Edit form: every schema
 // field, then declarative InForm relation fields, then the universal fields,
-// then the record's undeclared fields.
+// then the record's undeclared fields, in the noun's field order.
 func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.ParamSpec {
 	specs := make([]core.ParamSpec, 0, len(schema.Fields))
 	for _, f := range schema.Fields {
@@ -553,7 +558,21 @@ func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.P
 			specs = append(specs, spec)
 		}
 	}
-	return specs
+	return orderSpecs(schema, specs)
+}
+
+// orderSpecs puts specs in the noun's field order (Schema.OrderFieldNames).
+func orderSpecs(schema data.Schema, specs []core.ParamSpec) []core.ParamSpec {
+	names := make([]string, len(specs))
+	byName := make(map[string]core.ParamSpec, len(specs))
+	for i, sp := range specs {
+		names[i], byName[sp.Name] = sp.Name, sp
+	}
+	out := make([]core.ParamSpec, 0, len(specs))
+	for _, name := range schema.OrderFieldNames(names) {
+		out = append(out, byName[name])
+	}
+	return out
 }
 
 // FormForRecord builds the Edit form of a record from its schema's fields

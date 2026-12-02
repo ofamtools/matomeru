@@ -15,6 +15,7 @@ import (
 
 func TestTaskEditFormEditsReadiness(t *testing.T) {
 	a, d, s := newIdeasApp(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	task := makeNeedsMeRecord(t, s, data.KindTask, map[string]any{"title": "Legacy task"})
 	ref := task.Ref()
 	d.Send(core.CommandEvent{Command: core.Command{ID: views.CmdEdit, Target: &ref}})

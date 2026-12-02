@@ -276,6 +276,12 @@
       "default": "none"
     }
   ],
+  "fieldOrder": [
+    "title",
+    "workStatus",
+    "priority",
+    "parent"
+  ],
   "defaultColumns": [
     "title",
     "workStatus",

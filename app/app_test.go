@@ -153,6 +153,7 @@ func TestNewNoteIsAboutTheFocusedRecord(t *testing.T) {
 // A path field opens the path picker; changes stage in the form until ctrl+s.
 func TestEditPathFieldUsesThePathPicker(t *testing.T) {
 	a, d := demoLegacy(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	task := titled(t, a, data.KindTask, "ochazuke-v2")
 	d.Keys("2", "e", "j", "j", "j", "j", "j", "enter")
 	if a.Modal() != "path" || a.activePathPicker() == nil {
@@ -165,7 +166,8 @@ func TestEditPathFieldUsesThePathPicker(t *testing.T) {
 		t.Fatalf("staged defaultDir = %v, modal %q", got, a.Modal())
 	}
 	// A reference field opens a picker over the records it may point at.
-	d.Keys("k", "enter")
+	a.activeRecordForm().Model().FocusField("parent")
+	d.Keys("enter")
 	if pm := a.activePicker("ref"); a.Modal() != "ref" || pm == nil || pm.Model().Title != "Pick Parent" {
 		t.Fatalf("enter on parent: modal %q, picker %v", a.Modal(), pm)
 	}

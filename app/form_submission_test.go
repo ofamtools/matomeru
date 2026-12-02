@@ -14,6 +14,7 @@ import (
 // takes every part of it back.
 func TestFormSubmitIsOneUndoStep(t *testing.T) {
 	a, d := demoLegacy(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	d.Keys("2")
 	task := titled(t, a, data.KindTask, "ochazuke-v2")
 	d.Keys("g", "g", "e")
@@ -68,6 +69,7 @@ func sameTime(x, y *time.Time) bool {
 // store's pinned and marked relations, on and off.
 func TestEditFormWritesPinAndMarkStatuses(t *testing.T) {
 	a, d := newRouteApp(t, nil)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	lane := mkRec(t, a, data.KindLane, map[string]any{"title": "Pin me"})
 	if _, err := a.Store.Mark(lane.Ref(), User); err != nil {
 		t.Fatal(err)

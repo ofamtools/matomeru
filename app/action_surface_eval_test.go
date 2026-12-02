@@ -440,22 +440,22 @@ func TestActionSurfaceConsistencyEvals(t *testing.T) {
 			t.Fatal("expected focused task")
 		}
 
-		// record.edit via binding, help, palette all open the edit form modal cleanly
+		// record.edit via binding, help, palette all open the record page modal cleanly
 		d.Keys("e")
-		if a.Modal() != "form" {
-			t.Fatalf("binding e did not open edit form: modal=%q", a.Modal())
+		if a.Modal() != recordPageModalID {
+			t.Fatalf("binding e did not open the record page: modal=%q", a.Modal())
 		}
 		d.Keys("esc", "esc")
 
 		runViaHelp(t, a, d, views.CmdEdit, "e")
-		if a.Modal() != "form" {
-			t.Fatalf("help record.edit did not open edit form: modal=%q", a.Modal())
+		if a.Modal() != recordPageModalID {
+			t.Fatalf("help record.edit did not open the record page: modal=%q", a.Modal())
 		}
 		d.Keys("esc", "esc")
 
 		runViaPaletteInteractive(t, a, d, views.CmdEdit)
-		if a.Modal() != "form" {
-			t.Fatalf("palette record.edit did not open edit form: modal=%q", a.Modal())
+		if a.Modal() != recordPageModalID {
+			t.Fatalf("palette record.edit did not open the record page: modal=%q", a.Modal())
 		}
 		d.Keys("esc", "esc")
 

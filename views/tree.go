@@ -106,7 +106,7 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 			if rootTitle != "" && n.IsRoot() {
 				meta = append(meta, ui.TreeMeta{Text: strings.ToLower(rootTitle), Tone: "muted"})
 			}
-			for _, colName := range schema.DefaultColumns {
+			for _, colName := range schema.OrderFieldNames(schema.DefaultColumns) {
 				if colName == "" || colName == schema.SummaryField || colName == "title" || colName == "name" || colName == parentField {
 					continue
 				}

@@ -32,46 +32,45 @@ const maxJumpHistory = 100
 // Work history, global jump history, focus tracking, filtering, command line,
 // registers, and macros.
 type NavController struct {
-	tables                map[string]*table.Model
-	tableRecs             map[string][]data.Record
-	recCacheKeys          map[string]string
-	customColumns         map[string][]string // noun kind -> the user's ordered column keys
-	baseColumns           map[string][]string // table ID -> its column keys before the user's choice
-	presets               *table.PresetStore
-	activePreset          map[string]string
-	showCompact           bool
-	showEmptyFoldExpanded bool
-	showArchived          bool
-	history               []historyEntry
-	histPos               int
-	viewTabs              []*viewTab
-	showScrollRef         core.Ref
-	showRelatedOff        *int // explicit offset while the user scrolls show.related; nil: the renderer follows focus
-	showPropsOff          *int // explicit offset while the user scrolls show.props.scroll; nil: the renderer follows focus
-	jumps                 []jumpEntry
-	jumpPos               int
-	jumping               bool
-	indexFocus            string
-	lastFocus             map[string]string
-	splitRatios           map[string]float64
-	focusRegion           string
-	dynamicFilterIDs      map[string]bool
-	filters               *traits.FilterRegistry
-	filterModes           traits.ModeStack
-	filterTarget          string
-	filterSpec            *ui.FilterSpec
-	filterLine            input.Line
-	pageSearch            *pageSearchState
-	cmdline               *commandline.Model
-	lastFDSearch          map[string]any
-	Registers             core.Registers
-	Macros                core.MacroRecorder
-	replaying             int
-	syncPathRef           core.Ref
-	syncPathRev           int64
-	syncPathVal           string
-	syncPathValid         bool
-	routing               routeState
+	tables           map[string]*table.Model
+	tableRecs        map[string][]data.Record
+	recCacheKeys     map[string]string
+	customColumns    map[string][]string // noun kind -> the user's ordered column keys
+	baseColumns      map[string][]string // table ID -> its column keys before the user's choice
+	presets          *table.PresetStore
+	activePreset     map[string]string
+	showEmptyMode    string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
+	showArchived     bool
+	history          []historyEntry
+	histPos          int
+	viewTabs         []*viewTab
+	showScrollRef    core.Ref
+	showRelatedOff   *int // explicit offset while the user scrolls show.related; nil: the renderer follows focus
+	showPropsOff     *int // explicit offset while the user scrolls show.props.scroll; nil: the renderer follows focus
+	jumps            []jumpEntry
+	jumpPos          int
+	jumping          bool
+	indexFocus       string
+	lastFocus        map[string]string
+	splitRatios      map[string]float64
+	focusRegion      string
+	dynamicFilterIDs map[string]bool
+	filters          *traits.FilterRegistry
+	filterModes      traits.ModeStack
+	filterTarget     string
+	filterSpec       *ui.FilterSpec
+	filterLine       input.Line
+	pageSearch       *pageSearchState
+	cmdline          *commandline.Model
+	lastFDSearch     map[string]any
+	Registers        core.Registers
+	Macros           core.MacroRecorder
+	replaying        int
+	syncPathRef      core.Ref
+	syncPathRev      int64
+	syncPathVal      string
+	syncPathValid    bool
+	routing          routeState
 }
 
 func newNavController() *NavController {
@@ -158,7 +157,7 @@ func (a *App) defaultFocus(s core.State) string {
 // is shown, and remembers each region's last focus.
 func (a *App) settle(s core.State) core.State {
 	if len(s.Modals) > 0 {
-		return s
+		return a.settleModal(s)
 	}
 	if s.ActivePage != SpaceJobs && !a.canStartOnSpace(s.ActivePage) {
 		s.ActivePage = a.defaultStartSpace()
@@ -185,6 +184,15 @@ func (a *App) settle(s core.State) core.State {
 	}
 	a.viewMemo.gen++
 	return withPage(s, s.ActivePage, pick, "")
+}
+
+// settleModal keeps the top modal's focus valid when the modal draws
+// changing content (it implements SettleFocus): its frame follows.
+func (a *App) settleModal(s core.State) core.State {
+	if m, ok := a.modals.Top().(interface{ SettleFocus() bool }); ok && m.SettleFocus() {
+		return a.modals.SyncFrame(s)
+	}
+	return s
 }
 
 // step moves the focus by delta nodes in drawing order. Entering a list from

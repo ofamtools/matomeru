@@ -14,6 +14,7 @@ import (
 
 func TestContentHintsShowPageBodyPathFocusAndMultiAction(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // only what holds a value
 
 	const (
 		htmlPath = "/Users/unixsuperhero/hub/animations/clown-car-chips/index.html"

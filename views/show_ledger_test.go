@@ -131,7 +131,7 @@ func TestShowLedgerCatalogOnlyCustomNoun(t *testing.T) {
 			"host":       "vps2.internal",
 			"script":     "~/bin/deploy.sh",
 			"steps":      "1. Verify checks\n2. Roll out canary",
-			"secretNote": "should stay hidden",
+			"secretNote": "shown like every field",
 		},
 	}, owner)
 	if err != nil {
@@ -145,8 +145,8 @@ func TestShowLedgerCatalogOnlyCustomNoun(t *testing.T) {
 	if root.Find("show.content.steps") == nil {
 		t.Fatal("Role=body field on catalog-only noun should render as show.content.steps")
 	}
-	if root.Find("show.prop.secretNote") != nil || root.Find("show.content.secretNote") != nil {
-		t.Fatal("Role=hidden field should be omitted from Show page")
+	if root.Find("show.prop.secretNote") == nil && root.Find("show.content.secretNote") == nil {
+		t.Fatal("a role hidden field is still a row: no role hides a field (law 1)")
 	}
 	pathNode := root.Find("show.prop.script")
 	if pathNode == nil || pathNode.Facts["tokenType"] != "path" || pathNode.Facts["copy"] != "~/bin/deploy.sh" {

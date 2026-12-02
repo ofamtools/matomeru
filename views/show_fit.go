@@ -55,7 +55,7 @@ func runeLen(s string) int { return len([]rune(s)) }
 // status column (drawn as header badges). opts.KeepHeaderFieldsInProps opts
 // out (nil set).
 func headerFields(schema data.Schema, opts ShowOptions) map[string]bool {
-	if opts.KeepHeaderFieldsInProps {
+	if opts.KeepHeaderFieldsInProps || opts.ShowEmptyFields {
 		return nil
 	}
 	out := map[string]bool{}
@@ -101,16 +101,9 @@ func headerSummary(schema data.Schema, rec data.Record, rendered map[string]bool
 }
 
 // ledgerPropsLists reports whether the ledger Props region lists a field:
-// every field but the hidden-role ones.
-func ledgerPropsLists(schema data.Schema) func(string) bool {
-	return func(name string) bool {
-		for _, f := range schema.Fields {
-			if f.Name == name {
-				return f.EffectiveRole(schema.SummaryField) != data.FieldRoleHidden
-			}
-		}
-		return true
-	}
+// every field (no role hides one).
+func ledgerPropsLists(data.Schema) func(string) bool {
+	return func(string) bool { return true }
 }
 
 // classicPropsLists: the classic props table lists every field.

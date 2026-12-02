@@ -110,8 +110,8 @@ func (a *App) tabsMemoKey(s core.State) string {
 	if a.Shell != nil {
 		fmt.Fprintf(&b, "%dx%d|", a.Shell.W, a.Shell.H)
 	}
-	if a.nav != nil && a.nav.showEmptyFoldExpanded {
-		b.WriteString("|sf:1")
+	if a.nav != nil && a.nav.showEmptyMode != "" {
+		b.WriteString("|se:" + a.nav.showEmptyMode)
 	}
 	fmt.Fprintf(&b, "|tc:%t:%t", a.topChromeRedesignEnabled(), a.showLegacyPanesWorkPages())
 	if ak := a.archiveAnimCacheKey(); ak != "" {
@@ -829,7 +829,6 @@ func (a *App) showOptionsFor(ref core.Ref) views.ShowOptions {
 			opts.RelatedScrollOffset = a.nav.showRelatedOff
 			opts.PropsScrollOffset = a.nav.showPropsOff
 		}
-		opts.EmptyFoldExpanded = a.nav.showEmptyFoldExpanded
 	}
 	if opts.ShowContent && a.Store != nil {
 		if rec, err := a.Store.Get(ref); err == nil && rec != nil {

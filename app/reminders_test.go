@@ -305,6 +305,7 @@ func TestRemindersTopRightTemporary30sAndPersistentNotifications(t *testing.T) {
 func TestRemindersPageActionsCreateEditPauseFilterArchive(t *testing.T) {
 	f := newRemindersFixture(t)
 	a, d := f.app, f.drv
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 
 	d.Keys("g", "M")
 	// 1. Create a new reminder via n -> form modal.

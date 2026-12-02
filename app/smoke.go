@@ -244,9 +244,9 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("the index is focused on the first project", a.Focus() == workTable)
 	k.Keys("E")
 	shown, _ := a.Showing()
-	k.check("E opens the project's Show page", shown == project.Ref() && a.Focus() == showHeader && k.has("Tasks › ochazuke-v2", "Subtasks", "Props", "project"))
+	k.check("E opens the project's Show page", shown == project.Ref() && a.Focus() == showHeader && k.has("Tasks › ochazuke-v2", "Props", "Parent"))
 	k.keep("Project Show page")
-	for i := 0; i < 20 && !strings.HasPrefix(a.Focus(), "show.sec.task.parent.task:"); i++ {
+	for i := 0; i < 80 && !strings.HasPrefix(a.Focus(), "show.sec.task.parent.task:"); i++ {
 		k.Keys("j")
 	}
 	card := a.Focus()
@@ -254,7 +254,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("enter")
 	sub, _ := a.Showing()
 	k.check("enter on the card opens that record's own Show page", sub.Kind == data.KindTask && sub != project.Ref() && a.Focus() == showHeader && k.has("Tasks › ochazuke-v2 › Tier 0"))
-	for i := 0; i < 15 && a.Focus() != "show.field.parent"; i++ {
+	for i := 0; i < 80 && a.Focus() != "show.field.parent"; i++ {
 		k.Keys("j")
 	}
 	k.Keys("enter")
@@ -277,19 +277,23 @@ func RunSmoke(out io.Writer, dump bool) error {
 
 	k.section("5. edit, undo, redo")
 	k.Keys("e")
-	k.check("e opens the edit form inferred from the schema", a.Modal() == "form" && a.Mode() == ModeForm && k.has("Edit ochazuke-v2", "title", "workStatus", "defaultDir"))
+	k.check("e opens the record's page over the list", a.Mode() == ModeRecordPage)
+	k.Keys("z", "f")
+	k.check("z f opens the edit form inferred from the schema", a.Modal() == "form" && a.Mode() == ModeForm && k.has("Edit ochazuke-v2", "title", "workStatus", "defaultDir"))
 	k.Keys("i")
 	k.check("i types into the field", a.Mode() == ModeFormEdit)
 	k.Type(" rc1")
 	k.Keys("enter")
 	title := func() string { rec, _ := store.Get(project.Ref()); return rec.Text("title") }
 	k.check("leaving the field stages it without writing yet", a.Mode() == ModeForm && title() == "ochazuke-v2")
-	k.Keys("j", "j", "l")
+	k.Keys("j", "l") // task's fieldOrder: title, workStatus, priority, parent, then the rest
 	status := func() string { rec, _ := store.Get(project.Ref()); return rec.Text("workStatus") }
 	k.check("l picks the next status without writing yet", status() == "active")
 	k.keep("Edit form")
 	k.Keys("ctrl+s")
-	k.check("ctrl+s saves all changes atomically and closes the form", a.Modal() == "" && title() == "ochazuke-v2 rc1" && status() == "blocked" && k.has("ochazuke-v2 rc1", "blocked"))
+	k.check("ctrl+s saves all changes atomically and closes the form", a.Mode() == ModeRecordPage && title() == "ochazuke-v2 rc1" && status() == "blocked")
+	k.Keys("esc", "esc")
+	k.check("esc closes the record page", k.has("ochazuke-v2 rc1", "blocked"))
 	k.Keys("u")
 	k.check("u undoes the entire submission in one step", title() == "ochazuke-v2" && status() == "active")
 	k.Keys("ctrl+r")
@@ -424,9 +428,12 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("W goes to the next pane that waits for the owner", a.Space() == SpacePanes && sel != nil && sel.ID == pane.ID && k.has("wants you"))
 	k.Keys("ctrl+a", "L")
 	laneRef, _ := a.Showing()
-	k.check("ctrl+a L opens the pane's lane: its timeline and sublanes",
-		isViewTabID(a.Space()) && laneRef.Kind == data.KindLane && k.has("Matomeru v2 Step 2", "Timeline", "◇ decision", "◆ milestone", "Sublanes", "lane-schema"))
+	k.check("ctrl+a L opens the pane's lane: every field and record column first", laneRef.Kind == data.KindLane && k.has("Matomeru v2 Step 2", "Props", "Agent model"))
+	k.Keys("z", "e")
+	k.check("z e compacts it to what has a value: its timeline and sublanes",
+		a.showEmptyMode() == ShowEmptyCompact && k.has("Matomeru v2 Step 2", "Timeline", "◇ decision", "◆ milestone", "Sublanes", "lane-schema"))
 	k.keep("Lane Show page")
+	k.Keys("z", "e")
 	k.Keys("g", "n")
 	k.check("g n lists every noun with its count", a.Modal() == "nouns" && k.has("Nouns", "Tasks", "Lanes", "Panes", "Pages", "Notes", "Documents", "Schedules", "Occurrences", "Runs", "Extensions"))
 	k.Keys("/")
@@ -443,13 +450,18 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("n")
 	k.check("n makes a record of that noun", a.Modal() == "form" && k.has("New lane", "laneStatus", "worktree"))
 	k.Keys("esc", "esc", "e")
-	k.check("e edits every prop: the schema's, then star, archive and snooze", a.Modal() == "form" && k.has("Edit Matomeru v2 Step 2", "agentModel", "starStatus", "archiveStatus", "snoozedUntil"))
+	page := a.View(a.State())
+	k.check("e opens the lane's record page: every field set or not, and every record column", page.Find(recordPagePrefix+"show.col.starStatus") != nil)
+	k.Keys("z", "f")
+	k.check("z f edits every prop in the form: the schema's, then star, archive and snooze", a.Modal() == "form" && k.has("Edit Matomeru v2 Step 2", "agentModel", "starStatus", "archiveStatus", "snoozedUntil"))
 	for range slices.IndexFunc(a.activeRecordForm().Model().Specs, func(sp core.ParamSpec) bool { return sp.Name == data.ColStarStatus }) {
 		k.Keys("j")
 	}
 	k.Keys("l", "ctrl+s")
 	laneRec, _ := store.Get(laneRef)
-	k.check("changing starStatus in the form and submitting stars the record", a.Modal() == "" && laneRec != nil && laneRec.IsStarred() && strings.Contains(a.Status(), "saved lane"))
+	k.check("changing starStatus in the form and submitting stars the record", a.Mode() == ModeRecordPage && laneRec != nil && laneRec.IsStarred() && strings.Contains(a.Status(), "saved lane"))
+	k.Keys("esc", "esc")
+	k.check("esc closes the record page", a.Mode() == ModeNormal)
 	k.Keys("u", "2")
 	laneRec, _ = store.Get(laneRef)
 	k.check("u unstars; 2 is the tasks again", laneRec != nil && !laneRec.IsStarred() && a.Space() == SpaceWork && k.has("Tasks", "ochazuke-v2"))
@@ -473,14 +485,14 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("h", "j", "l")
 	k.check("the density changes the theme too", a.Shell.Theme.Name == defaultThemeName && a.Shell.Theme.Density == "spacious")
 	k.Keys("h", "esc", "esc", "1", "S")
-	for range 9 {
+	for range 12 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc")
 	k.check("panes.laneProgressBar on reveals the opt-in top bar",
 		a.cfg.Settings.Bool(SetLaneBar, false) && k.has("Matomeru v2 Step 2", "3/6", "50%") && !k.has2("Lane: Matomeru v2 Step 2"))
 	k.Keys("S")
-	for range 9 {
+	for range 12 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc", "2", "g", "g")

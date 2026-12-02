@@ -18,7 +18,7 @@
         "kind": "panel",
         "scope": "index",
         "title": "{{title}}",
-        "facts": {"nounKind": "{{kind}}", "focusRegion": true},
+        "facts": {"nounKind": "{{kind}}", "focusRegion": true, "enterFocusesPage": true},
         "border": true,
         "props": {"summaryOf": "{{route}}/noun.table"},
         "children": [

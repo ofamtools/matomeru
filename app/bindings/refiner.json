@@ -11,8 +11,6 @@
   {"mode": "outline", "scope": "task", "keys": ["alt+r"], "command": "refiner.review", "when": "facts.readiness == \"proposed\" && facts.archiveStatus == \"active\" || facts.hasOpenProposals", "hint": "review refinements"},
   {"mode": "form", "scope": "refiner.review", "keys": ["ctrl+n"], "command": "refiner.review.move", "args": {"dir":"next"}, "hint": "next proposal"},
   {"mode": "form", "scope": "refiner.review", "keys": ["ctrl+p"], "command": "refiner.review.move", "args": {"dir":"prev"}, "hint": "previous proposal"},
-  {"mode": "form-edit", "scope": "refiner.review", "keys": ["shift+enter"], "command": "form.insert", "args": {"text":"\n"}, "when": "facts.field == \"description\"", "hint": "insert line break"},
-  {"mode": "form-edit", "scope": "refiner.prompt", "keys": ["shift+enter"], "command": "form.insert", "args": {"text":"\n"}, "hint": "insert line break"},
   {"mode": "form", "scope": "refiner.review", "keys": ["alt+a"], "command": "refiner.approve", "when": "facts.hasCheckedProposals", "hint": "Approve"},
   {"mode": "form", "scope": "refiner.review", "keys": ["alt+q"], "command": "refiner.approve_queue", "when": "facts.hasCheckedProposals", "hint": "Approve & Queue"},
   {"mode": "form", "scope": "refiner.review", "keys": ["alt+l"], "command": "refiner.leave_raw", "when": "facts.hasCheckedProposals", "hint": "Leave raw"},

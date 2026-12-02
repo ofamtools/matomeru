@@ -33,6 +33,7 @@ func TestRepoMultiSelectRefPickerAndFormSubmit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	d := NewDriver(a, 120, 36)
 
 	rAlpha, _, err := store.Create(data.CreateInput{Kind: data.KindRepo, Fields: map[string]any{"name": "alpha", "source": "manual"}}, User)

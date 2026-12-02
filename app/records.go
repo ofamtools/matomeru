@@ -276,10 +276,22 @@ func (a *App) edit(s core.State, c core.Command) core.StepResult {
 		a.fail("edit", err)
 		return core.Next(s)
 	}
+	field, row := c.Arg("field"), c.Arg("field")
+	if field == "" {
+		field, row = a.focusedField(s)
+	}
+	if a.editSurface(c) == EditSurfacePage {
+		return core.Next(a.openRecordPage(s, ref, row))
+	}
 	schema := a.schema(ref.Kind)
-	rf := a.newRecordFormModal(ref.Kind, &ref, nil, views.FormForRecordWith(schema, rec, a.editOptionsFor(schema, rec)))
+	fm := views.FormForRecordWith(schema, rec, a.editOptionsFor(schema, rec))
+	rf := a.newRecordFormModal(ref.Kind, &ref, nil, fm)
 	a.say("ctrl+s saves · esc closes (saves draft)")
-	return core.Next(a.pushModal(s, rf))
+	s = a.pushModal(s, rf)
+	if field != "" && fm.FocusField(field) && boolArg(c.Args["start"]) {
+		return a.handleModal(s, core.Command{ID: form.CmdEdit})
+	}
+	return core.Next(s)
 }
 
 func boolArg(v any) bool {

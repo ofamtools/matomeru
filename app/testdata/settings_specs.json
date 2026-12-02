@@ -45,7 +45,17 @@
     "name": "show.emptyRelations",
     "type": "bool",
     "default": true,
-    "description": "Show pages keep relation sections that hold nothing"
+    "description": "alias for one release: false means show.empty=compact"
+  },
+  {
+    "name": "show.empty",
+    "type": "string",
+    "default": "show",
+    "enum": [
+      "show",
+      "compact"
+    ],
+    "description": "record pages (Show tab, index right pane, edit modal) list every field, record column and relation section set or not (show), or only what holds a value (compact); z e toggles it for the session"
   },
   {
     "name": "index.flagsColumn",
@@ -75,6 +85,22 @@
     "type": "bool",
     "default": true,
     "description": "Edit forms offer fields the schema does not declare"
+  },
+  {
+    "name": "edit.surface",
+    "type": "string",
+    "default": "page",
+    "enum": [
+      "page",
+      "form"
+    ],
+    "description": "what e (record.edit) opens: the record page in a modal, the same page the index right pane draws (page), or the edit form (form)"
+  },
+  {
+    "name": "show.enterEditsField",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a record page field row edits that field (in the edit form, focused on it); off keeps enter opening the record"
   },
   {
     "name": "panes.laneProgressBar",
@@ -538,6 +564,12 @@
     "description": "pressing enter on plain lists and tables opens the record's Show page (E always opens Show)"
   },
   {
+    "name": "index.enterFocusesPage",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a noun index row moves the focus into the record page beside the list (as l does); off keeps enter's older behaviour (tree rows edit the title)"
+  },
+  {
     "name": "tree.hlFolds",
     "type": "bool",
     "default": true,
@@ -718,7 +750,7 @@
     "name": "show.hideEmptyRelations",
     "type": "bool",
     "default": true,
-    "description": "collapse empty Show page relation sections behind one focusable toggle row"
+    "description": "in compact record pages (show.empty=compact), collapse empty relation sections behind one focusable row (enter shows them); off leaves them out"
   },
   {
     "name": "files.scanDepth",

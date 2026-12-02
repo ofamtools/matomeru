@@ -7,10 +7,12 @@ import (
 	"strings"
 )
 
-// SchemaOverlay adds nouns and extends the fields of registered nouns.
+// SchemaOverlay adds nouns, extends the fields of registered nouns and
+// overrides a noun's field order (Schema.UserFieldOrder).
 type SchemaOverlay struct {
-	Nouns  []Schema
-	Extend map[string][]FieldSpec
+	Nouns      []Schema
+	Extend     map[string][]FieldSpec
+	FieldOrder map[string][]string
 }
 
 // ApplySchemaOverlay applies an additive overlay in one registry update.
@@ -53,6 +55,12 @@ func (l *SchemaOverlayLayer) Replace(next SchemaOverlay, persist func() error) e
 }
 
 func (r *Registry) removeSchemaOverlay(overlay SchemaOverlay) {
+	for kind := range overlay.FieldOrder {
+		if schema, ok := r.byKey[kind]; ok {
+			schema.UserFieldOrder = nil
+			r.byKey[kind] = schema
+		}
+	}
 	for kind, fields := range overlay.Extend {
 		if schema, ok := r.byKey[kind]; ok {
 			schema.Fields = slices.DeleteFunc(slices.Clone(schema.Fields), func(f FieldSpec) bool {
@@ -93,6 +101,14 @@ func (r *Registry) addSchemaOverlay(overlay SchemaOverlay) error {
 			return err
 		}
 		r.byKey[kind] = extended
+	}
+	for _, kind := range slices.Sorted(maps.Keys(overlay.FieldOrder)) {
+		schema, exists := r.byKey[kind]
+		if !exists {
+			return fmt.Errorf("cannot order the fields of unregistered noun %q", kind)
+		}
+		schema.UserFieldOrder = slices.Clone(overlay.FieldOrder[kind])
+		r.byKey[kind] = schema
 	}
 	return nil
 }
