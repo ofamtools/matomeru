@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **`theme` noun**: every theme you can pick is a record (`mtm theme list|show|edit|duplicate|set-default|disable|enable`, the Themes index, MCP `data.query kind=theme`): the five ochazuke presets with Matomeru's tokens, plus the named themes of `themes.json` under a new `themes` key (`{"themes": {"mine": {"base": "ochazuke-light", "roles": {...}, "tones": {...}}}}`). Each record carries `roles` and `tones` (one row per token on the record page), `dark`, `density`, `borderStyle`, `cardBorderStyle`, `base` and `active`. An edit writes only the tokens that differ from the built-in (`tones.badge.on` writes that one key), with a dated backup and undo; `set-default` (or `active` on the record) writes `ui.theme` in `settings.json`. The top-level `roles`/`tones` of `themes.json` stay the overlay over every theme; a named theme's entry is laid over them, last. `theme_tokens.json` moved to `internal/config`.
+- **`model` noun**: models are stored records with `name`, `provider`, `family`, `contextLimit`, `aliases` and `harnesses` (refs). The built-ins are data (`seedRecords` in `data/nouns/model.json`: Claude Opus 5.5, Fable 5.2, Sonnet, Haiku 5.5, GPT-6.1 Sol, GPT-6.2 Sol, GPT-6 Astra, Gemini 4 Neon); the store makes each once when it keeps no record with its id (archive one to keep it out). New noun-file property `seedRecords` for any noun (`data.Store.EnsureSeedRecords`).
+- **Model and theme fields pick records**: `lane.agentModel` and `agent.profile.model` name a `model`, `task.projectTheme` and the `ui.theme` setting a `theme` (`refKinds`). A pick on a text field stores the record's id, so the field stays a name. Lanes relate to their model (`model` relation) by id, name or alias through link rules; link rules now match a list field (a model's `aliases`) item by item. `mtm record derive-links lane` backfills.
+- `mtm t` is now ambiguous (`task`, `theme`); `mtm ta` is task.
+
 ## v1.83.0
 
 - **Context items count their sightings**: context records gain `occurrences` (times seen in their pane), `firstSeenAt` and `lastSeenAt`. Every capture counts: a prompt each time it names the item; a pane's screen, a response page or a document only when the item reappears there (a URL that stays on screen across redraws is one sighting). A new pane still gets its own record; lists total the sightings across panes. The fields are bookkeeping: counting does not move `updatedAt`, so it neither reorders "recent" lists nor marks a read item unread (new field property `bookkeeping` in noun files).

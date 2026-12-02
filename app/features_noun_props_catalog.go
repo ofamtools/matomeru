@@ -30,14 +30,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("cursor", "int", "Cursor position in the text"),
 		nprop("updatedAt", "time", "When the draft last changed"),
 	},
-	"theme": {
-		nprop("name", "string", "Theme name picked by ui.theme"),
-		nprop("dark", "bool", "Whether the theme is dark"),
-		nprop("roles", "map", "Colour of each role: text, muted, accent, border, surface"),
-		nprop("tones", "map", "Style of each tone: badge.*, state.*, focus.*, row.*"),
-		nprop("density", "enum", "compact, balanced or spacious"),
-		nprop("borderStyle", "enum", "rounded, sharp, minimal or none"),
-	},
 	"handler": {
 		nprop("match", "string", "URL, file or path pattern the rule applies to"),
 		nprop("target", "enum", "Where it opens: browser, reader, editor or pane"),

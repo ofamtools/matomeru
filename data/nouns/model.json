@@ -1,0 +1,200 @@
+{
+  "kind": "model",
+  "title": "Model",
+  "plural": "Models",
+  "icon": "◇",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "display name"
+    },
+    {
+      "name": "provider",
+      "type": "string",
+      "description": "who serves the model (anthropic, openai, google, ...): open vocabulary"
+    },
+    {
+      "name": "family",
+      "type": "string",
+      "description": "model family (opus, fable, haiku, sol, astra, ...)"
+    },
+    {
+      "name": "contextLimit",
+      "type": "int",
+      "description": "context window in tokens"
+    },
+    {
+      "name": "aliases",
+      "type": "list",
+      "description": "other names the model goes by (a harness's --model value such as opus); link rules match them"
+    },
+    {
+      "name": "harnesses",
+      "type": "ref",
+      "refKinds": [
+        "harness"
+      ],
+      "repeatable": true,
+      "addLabel": "harness",
+      "description": "harnesses that run the model"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "notes",
+      "showFormat": "markdown"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "provider",
+    "family",
+    "contextLimit",
+    "harnesses"
+  ],
+  "summaryField": "name",
+  "relations": [
+    {
+      "kind": "model",
+      "title": "Used by",
+      "targetKinds": [
+        "lane"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "position": 349,
+  "seedRecords": [
+    {
+      "id": "claude-opus-5-5",
+      "fields": {
+        "name": "Claude Opus 5.5",
+        "provider": "anthropic",
+        "family": "opus",
+        "contextLimit": 200000,
+        "aliases": [
+          "opus"
+        ],
+        "harnesses": [
+          "harness:claude-opus"
+        ]
+      }
+    },
+    {
+      "id": "claude-fable-5-2",
+      "fields": {
+        "name": "Claude Fable 5.2",
+        "provider": "anthropic",
+        "family": "fable",
+        "contextLimit": 200000,
+        "aliases": [
+          "fable"
+        ],
+        "harnesses": [
+          "harness:claude-fable"
+        ]
+      }
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "fields": {
+        "name": "Claude Haiku 5.5",
+        "provider": "anthropic",
+        "family": "haiku",
+        "contextLimit": 200000,
+        "aliases": [
+          "haiku"
+        ]
+      }
+    },
+    {
+      "id": "claude-sonnet",
+      "fields": {
+        "name": "Claude Sonnet",
+        "provider": "anthropic",
+        "family": "sonnet",
+        "contextLimit": 200000,
+        "aliases": [
+          "sonnet"
+        ]
+      }
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "fields": {
+        "name": "GPT-6.1 Sol",
+        "provider": "openai",
+        "family": "sol",
+        "contextLimit": 400000,
+        "aliases": []
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "fields": {
+        "name": "GPT-6.2 Sol",
+        "provider": "openai",
+        "family": "sol",
+        "contextLimit": 400000,
+        "aliases": [
+          "sol"
+        ],
+        "harnesses": [
+          "harness:codex-sol"
+        ]
+      }
+    },
+    {
+      "id": "gpt-6-astra",
+      "fields": {
+        "name": "GPT-6 Astra",
+        "provider": "openai",
+        "family": "astra",
+        "contextLimit": 400000,
+        "aliases": [
+          "astra"
+        ],
+        "harnesses": [
+          "harness:codex-astra"
+        ]
+      }
+    },
+    {
+      "id": "gemini-4-neon",
+      "fields": {
+        "name": "Gemini 4 Neon",
+        "provider": "google",
+        "family": "neon",
+        "contextLimit": 1000000,
+        "aliases": [
+          "neon"
+        ],
+        "harnesses": [
+          "harness:agy"
+        ]
+      }
+    }
+  ]
+}

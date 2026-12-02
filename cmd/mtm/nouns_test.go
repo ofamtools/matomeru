@@ -186,14 +186,14 @@ func TestOdenUniquePrefixAndRichHelp(t *testing.T) {
 	t.Setenv("MTM_CONFIG_DIR", cfgDir)
 	c := cli{t: t, db: filepath.Join(dir, "mtm.db")}
 
-	// Unique prefix dispatch: "t c" -> task create, "t l" -> task list, "bi ch" -> binding check, "ins ac" -> inspect actions.
-	made := decode[record](t, c.ok("t", "c", "--title", "Prefix Task"))
+	// Unique prefix dispatch: "ta c" -> task create, "ta l" -> task list ("t" also starts theme), "bi ch" -> binding check, "ins ac" -> inspect actions.
+	made := decode[record](t, c.ok("ta", "c", "--title", "Prefix Task"))
 	if made.Kind != "task" || made.Fields["title"] != "Prefix Task" {
-		t.Fatalf("t c = %+v", made)
+		t.Fatalf("ta c = %+v", made)
 	}
-	listed := decode[[]record](t, c.ok("t", "l"))
+	listed := decode[[]record](t, c.ok("ta", "l"))
 	if len(listed) != 1 || listed[0].ID != made.ID {
-		t.Fatalf("t l = %+v", listed)
+		t.Fatalf("ta l = %+v", listed)
 	}
 	chk := c.ok("bi", "ch")
 	if !strings.Contains(chk, "0 errors") {

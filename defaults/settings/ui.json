@@ -3,7 +3,10 @@
     "name": "ui.theme",
     "type": "string",
     "default": "ochazuke-dark",
-    "description": "colour theme"
+    "refKinds": [
+      "theme"
+    ],
+    "description": "colour theme: a theme record (mtm theme list)"
   },
   {
     "name": "ui.density",

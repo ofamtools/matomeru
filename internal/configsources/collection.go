@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
@@ -61,6 +62,19 @@ type Collection struct {
 	Whole bool
 	// HasDefault means the file's "default" key names one id of Key.
 	HasDefault bool
+	// DefaultPath and DefaultKey say where the default id is kept when it is
+	// not the file's "default" key: another file's key (the theme in use is
+	// settings.json's ui.theme). DefaultField is the served field that says
+	// a record is the default ("default" when empty).
+	DefaultPath  string
+	DefaultKey   string
+	DefaultField string
+	// Objects are the fields holding an object (a theme's roles and tones):
+	// an entry keeps only the keys that differ from the built-in's, and a
+	// set of "field.key" writes that one key.
+	Objects []string
+	// Category groups the collection's CLI command ("Agents" when empty).
+	Category string
 	// Aliases are older top-level keys folded into newer ones on write
 	// (newer wins per id): roleNudges -> roles.
 	Aliases map[string]string
@@ -91,7 +105,7 @@ func (c Collection) Records(kind string) ([]data.Record, error) {
 			fields[FieldSource], fields[FieldDefinedIn] = data.ProvenanceUserConfig, c.Path
 		}
 		if c.HasDefault {
-			fields[FieldDefault] = id == cat.Default
+			fields[c.DefaultFieldName()] = id == cat.Default
 		}
 		out = append(out, data.Record{Kind: kind, ID: id, Fields: fields})
 	}
@@ -142,8 +156,8 @@ func (c Collection) Current(kind, id string) (map[string]any, map[string]any, bo
 	if owned == nil {
 		owned = map[string]any{}
 	}
-	if c.HasDefault && file[FieldDefault] == id {
-		owned[FieldDefault] = true
+	if c.HasDefault && c.defaultID(file) == id {
+		owned[c.DefaultFieldName()] = true
 	}
 	return served, owned, served != nil, nil
 }
@@ -157,6 +171,7 @@ func (c Collection) Write(_, id string, set map[string]any, unset []string) erro
 	if err != nil {
 		return err
 	}
+	before := maps.Clone(file)
 	entries := c.foldedEntries(file)
 	for old := range c.Aliases {
 		delete(file, old)
@@ -187,8 +202,68 @@ func (c Collection) Write(_, id string, set map[string]any, unset []string) erro
 	} else {
 		entries[id] = entry
 	}
-	file[c.Key] = entries
+	if len(entries) > 0 || file[c.Key] != nil {
+		file[c.Key] = entries
+	}
+	if pending, ok := file[pendingDefaultKey]; ok {
+		delete(file, pendingDefaultKey)
+		if err := c.writeDefault(id, pending.(bool)); err != nil {
+			return err
+		}
+	}
+	if equalJSON(before, file) {
+		return nil // nothing in the file changed: no write, no backup
+	}
 	_, err = configfile.Save(c.Path, file, 0o644, now(c.Now))
+	return err
+}
+
+// pendingDefaultKey carries, inside one Write, a default change kept in
+// another file (DefaultPath); it is never saved.
+const pendingDefaultKey = "\x00default"
+
+// DefaultFieldName is the served field that marks the default record.
+func (c Collection) DefaultFieldName() string {
+	if c.DefaultField != "" {
+		return c.DefaultField
+	}
+	return FieldDefault
+}
+
+// defaultID is the id the default names: the file's "default" key, or
+// DefaultKey of DefaultPath.
+func (c Collection) defaultID(file map[string]any) string {
+	if c.DefaultPath == "" {
+		id, _ := file[FieldDefault].(string)
+		return id
+	}
+	other := map[string]any{}
+	if err := config.ReadJSONC(c.DefaultPath, &other); err != nil {
+		return ""
+	}
+	id, _ := other[c.DefaultKey].(string)
+	return id
+}
+
+// writeDefault makes id the default in DefaultPath (on), or clears the key
+// when it names id (off), with a dated backup.
+func (c Collection) writeDefault(id string, on bool) error {
+	other := map[string]any{}
+	if err := config.ReadJSONC(c.DefaultPath, &other); err != nil {
+		return err
+	}
+	if other == nil {
+		other = map[string]any{}
+	}
+	switch {
+	case on && other[c.DefaultKey] != id:
+		other[c.DefaultKey] = id
+	case !on && other[c.DefaultKey] == id:
+		delete(other, c.DefaultKey)
+	default:
+		return nil
+	}
+	_, err := configfile.Save(c.DefaultPath, other, 0o644, now(c.Now))
 	return err
 }
 
@@ -198,9 +273,13 @@ func (c Collection) set(file, entry, base map[string]any, id, k string, v any, h
 		return nil // the entry's key is its id
 	case FieldSource, FieldDefinedIn, FieldOverrides, FieldBuiltIn:
 		return fmt.Errorf("%s is derived and is not written", k)
-	case FieldDefault:
+	case c.DefaultFieldName():
 		if !c.HasDefault {
 			return fmt.Errorf("%s has no default", c.Name)
+		}
+		if c.DefaultPath != "" {
+			file[pendingDefaultKey] = has && truthy(v)
+			return nil
 		}
 		if has && truthy(v) {
 			file[FieldDefault] = id
@@ -208,6 +287,12 @@ func (c Collection) set(file, entry, base map[string]any, id, k string, v any, h
 			delete(file, FieldDefault)
 		}
 		return nil
+	}
+	if field, key, ok := c.objectKey(k); ok {
+		return c.setObjectKey(entry, base, field, key, v, has)
+	}
+	if slices.Contains(c.Objects, k) {
+		return c.setObject(entry, base, k, v, has)
 	}
 	v = refID(v)
 	baseValue, inBase := base[k]
@@ -369,3 +454,58 @@ func now(f func() time.Time) time.Time {
 
 // ArchiveField is the collection's Archive field.
 func (c Collection) ArchiveField(string) string { return c.Archive }
+
+// objectKey splits "field.key" of an Objects field.
+func (c Collection) objectKey(k string) (string, string, bool) {
+	for _, field := range c.Objects {
+		if key, ok := strings.CutPrefix(k, field+"."); ok && key != "" {
+			return field, key, true
+		}
+	}
+	return "", "", false
+}
+
+// setObject writes an Objects field: the entry keeps the keys of v that
+// differ from the built-in's (a key the built-in has and v leaves out is
+// kept as the built-in has it; unset removes every key the entry holds).
+func (c Collection) setObject(entry, base map[string]any, field string, v any, has bool) error {
+	if !has || v == nil {
+		delete(entry, field)
+		return nil
+	}
+	m, ok := v.(map[string]any)
+	if !ok {
+		return fmt.Errorf("%s takes an object", field)
+	}
+	delete(entry, field)
+	for _, key := range slices.Sorted(maps.Keys(m)) {
+		if err := c.setObjectKey(entry, base, field, key, m[key], true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// setObjectKey writes one key of an Objects field: a value equal to the
+// built-in's (or unset) removes the key from the entry, an object left empty
+// is removed.
+func (c Collection) setObjectKey(entry, base map[string]any, field, key string, v any, has bool) error {
+	obj, _ := entry[field].(map[string]any)
+	obj = maps.Clone(obj)
+	if obj == nil {
+		obj = map[string]any{}
+	}
+	baseObj, _ := base[field].(map[string]any)
+	baseValue, inBase := baseObj[key]
+	if !has || v == nil || (inBase && equalJSON(v, baseValue)) {
+		delete(obj, key)
+	} else {
+		obj[key] = v
+	}
+	if len(obj) == 0 {
+		delete(entry, field)
+	} else {
+		entry[field] = obj
+	}
+	return nil
+}

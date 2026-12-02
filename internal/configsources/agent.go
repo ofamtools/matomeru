@@ -20,9 +20,13 @@ const (
 	promptSegmentDefaultsFile = "internal/config/prompt_segment_defaults.json"
 )
 
+// ModelKind is the stored model noun agent profiles name in "model".
+const ModelKind = "model"
+
 // Collections returns the config-file collections served as nouns over the
-// config directory dir: agent profiles and roles (agent_profiles.json) and
-// prompt segments (prompt_segments.json). They read the catalogs through the
+// config directory dir: agent profiles and roles (agent_profiles.json),
+// prompt segments (prompt_segments.json) and themes (themes.json, with the
+// theme in use in settings.json). They read the catalogs through the
 // loaders every dispatcher uses, so an edit is what `mtm agent profiles` and
 // `mtm agent compose` see next.
 func Collections(dir string, now func() time.Time) []Collection {
@@ -38,7 +42,7 @@ func Collections(dir string, now func() time.Time) []Collection {
 				return Catalog{Records: jsonMaps(cat.Profiles, FieldBuiltIn), Default: cat.Default}, err
 			},
 			Validate:   decodeStrict[config.AgentProfile],
-			Refs:       map[string]string{"role": AgentRoleSourceName, "harness": HarnessSourceName},
+			Refs:       map[string]string{"role": AgentRoleSourceName, "harness": HarnessSourceName, "model": ModelKind},
 			Archive:    "disabled",
 			HasDefault: true,
 			Now:        now,
@@ -72,6 +76,7 @@ func Collections(dir string, now func() time.Time) []Collection {
 			HasDefault: true,
 			Now:        now,
 		},
+		themeCollection(dir, now),
 	}
 }
 

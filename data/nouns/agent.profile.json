@@ -38,8 +38,11 @@
     },
     {
       "name": "model",
-      "type": "string",
-      "description": "model argument passed through the harness's modelFlag"
+      "type": "ref",
+      "description": "model argument passed through the harness's modelFlag",
+      "refKinds": [
+        "model"
+      ]
     },
     {
       "name": "reasoningLevel",

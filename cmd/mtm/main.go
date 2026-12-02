@@ -236,9 +236,16 @@ func openStore(path string) (*data.Store, error) {
 		configsources.Install(store, configDir()) // served nouns' edits write their config files
 		store.SetAutoLink(cliAutoLink())
 		app.ServeSources(store, configDir()) // served nouns list and show as the TUI has them
+		// The nouns' built-in instances (noun files' seedRecords), once.
+		if _, serr := store.EnsureSeedRecords(seedActor); serr != nil {
+			fmt.Fprintf(os.Stderr, "mtm: seed records: %v\n", serr)
+		}
 	}
 	return store, err
 }
+
+// seedActor writes the seed records of the noun files.
+var seedActor = core.Actor{Kind: "system", ID: "mtm.seed", Label: "seed records"}
 
 func openSeededStore(g globalOpts) (*data.Store, error) {
 	store, err := openStore(g.db)

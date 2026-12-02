@@ -25,7 +25,7 @@ import (
 func mtmConfigCollectionCommands() []oden.Command {
 	var out []oden.Command
 	for _, c := range configsources.Collections("", nil) {
-		out = append(out, configCollectionCommand(c.Name))
+		out = append(out, configCollectionCommand(c.Name, c.Category))
 	}
 	return out
 }
@@ -35,7 +35,10 @@ func configCollection(name string) configsources.Collection {
 	return c
 }
 
-func configCollectionCommand(name string) oden.Command {
+func configCollectionCommand(name, category string) oden.Command {
+	if category == "" {
+		category = "Agents"
+	}
 	children := []oden.Command{
 		{
 			Name:    "list",
@@ -98,7 +101,11 @@ func configCollectionCommand(name string) oden.Command {
 			}),
 		collectionWriter(name, "set-default", "<id>", "make it the file's default", 1, 1,
 			func(col configsources.Collection, args []string) (string, error) {
-				return args[0] + " is the default " + name, col.Write(name, args[0], map[string]any{configsources.FieldDefault: true}, nil)
+				msg := args[0] + " is the default " + name
+				if col.DefaultPath != "" {
+					msg += " (" + col.DefaultKey + " in " + col.DefaultPath + ")"
+				}
+				return msg, col.Write(name, args[0], map[string]any{col.DefaultFieldName(): true}, nil)
 			}),
 		collectionWriter(name, "disable", "<id>", "archive: set its archive field (disabled)", 1, 1,
 			func(col configsources.Collection, args []string) (string, error) {
@@ -112,7 +119,7 @@ func configCollectionCommand(name string) oden.Command {
 	return oden.Command{
 		Name:     name,
 		Summary:  "the " + name + " noun's records in the user's config file: list, show and write them",
-		Category: "Agents",
+		Category: category,
 		Children: children,
 	}
 }
@@ -199,7 +206,7 @@ func duplicateRecord(col configsources.Collection, name, id, newID string) (stri
 		return "", errors.New(name + " " + newID + " exists already")
 	}
 	fields := maps.Clone(served)
-	for _, k := range []string{"id", configsources.FieldSource, configsources.FieldDefinedIn, configsources.FieldOverrides, configsources.FieldBuiltIn, configsources.FieldDefault} {
+	for _, k := range []string{"id", configsources.FieldSource, configsources.FieldDefinedIn, configsources.FieldOverrides, configsources.FieldBuiltIn, configsources.FieldDefault, col.DefaultFieldName()} {
 		delete(fields, k)
 	}
 	if field := col.ArchiveField(name); field != "" {

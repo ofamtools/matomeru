@@ -237,6 +237,11 @@ func (p *linkPick) offer(c Record, n int) {
 func linkMatchLen(rule LinkRule, c Record, value string) int {
 	target := c.ID
 	if rule.Match != "id" {
+		if list, ok := c.Value(rule.Match); ok {
+			if items, isList := list.([]any); isList {
+				return linkListMatchLen(rule, items, value)
+			}
+		}
 		target = strings.TrimSpace(c.Text(rule.Match))
 	}
 	if target == "" {
@@ -253,6 +258,19 @@ func linkMatchLen(rule LinkRule, c Record, value string) int {
 		return len(target)
 	}
 	return -1
+}
+
+// linkListMatchLen matches value against each item of a list field (a
+// model's aliases): the longest matching item wins.
+func linkListMatchLen(rule LinkRule, items []any, value string) int {
+	best := -1
+	for _, item := range items {
+		single := Record{Fields: map[string]any{rule.Match: item}}
+		if n := linkMatchLen(rule, single, value); n > best {
+			best = n
+		}
+	}
+	return best
 }
 
 // createLinkTarget makes the record the rule names when none exists yet. Its
