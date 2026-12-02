@@ -498,8 +498,12 @@ func (a *App) macroStop(s core.State, c core.Command) core.StepResult {
 }
 
 // macroReplay feeds a recorded macro back through the engine, as if its
-// keys were pressed again.
+// keys were pressed again. With a keys arg it feeds that key string instead
+// (key.feed and norm are this handler under other ids).
 func (a *App) macroReplay(s core.State, c core.Command) core.StepResult {
+	if _, fed := c.Args["keys"]; fed {
+		return a.keyFeed(s, c)
+	}
 	reg := regOf(c)
 	if a.nav.replaying >= maxReplayDepth {
 		a.say("the macro replays itself: stopped")

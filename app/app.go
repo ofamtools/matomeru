@@ -595,10 +595,14 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 	})
 }
 
-// registerRouteOpen registers route.open and its aliases (routeOpenIDs).
-func (a *App) registerRouteOpen() {
+// registerSharedHandlers registers one handler under several ids: route.open
+// and its aliases (routeOpenIDs); macro.replay, key.feed and norm (a register, or a keys arg).
+func (a *App) registerSharedHandlers() {
 	for _, id := range a.routeOpenIDs() {
 		a.handle(id, a.routeOpen)
+	}
+	for _, id := range []string{CmdMacroReplay, CmdKeyFeed, CmdNorm} {
+		a.handle(id, a.macroReplay)
 	}
 }
 
@@ -630,7 +634,7 @@ func (a *App) register() {
 	a.handle(views.CmdNew, a.create)
 	a.handle(CmdNewHere, a.newHere)
 	a.handle(CmdAssign, a.assign)
-	a.registerRouteOpen()
+	a.registerSharedHandlers()
 	a.handle(CmdFilterFieldPick, a.fieldPick("filter"))
 	a.handle(CmdSortFieldPick, a.fieldPick("sort"))
 	a.handle(CmdGroupFieldPick, a.fieldPick("group"))
@@ -843,7 +847,6 @@ func (a *App) register() {
 	a.handle(CmdYankPrimary, a.yankPrimary)
 	a.handle(CmdMacroRecord, a.macroRecord)
 	a.handle(CmdMacroStop, a.macroStop)
-	a.handle(CmdMacroReplay, a.macroReplay)
 	a.handle(CmdOpenTarget, a.openTargetCmd)
 	a.handle(CmdOpenWith, a.openWith)
 	for _, id := range []string{markdown.CmdTOCToggle, markdown.CmdTOCNext, markdown.CmdTOCPrev, markdown.CmdHeadingJump, markdown.CmdLinkNext,
