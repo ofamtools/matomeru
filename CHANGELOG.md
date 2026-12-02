@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.78.0
 
 - The edit form's "N kept locally" badge is truthful: a record whose source has a writer (harness, agent profile, prompt segment, agent role) shows "edits write SOURCE" instead, because every field edit goes to the config file (`views.EditViewWith`, `data.Store.SourceWrites`). Records with no writer keep the count.
 - Built-in harnesses `claude-opus`, `claude-fable`, `codex-sol` and `codex-astra` (`harness/defaults.json`, the model chosen by a flag on `claude` / `codex`; a user entry with the same id still overlays it), so the built-in agent profiles no longer show "(missing harness)" on a fresh install. The Neon profiles name `agy` (the installed Antigravity harness) instead of `antigravity`; the daemon's invocation nudge accepts either id.
