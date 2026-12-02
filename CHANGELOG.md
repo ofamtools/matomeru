@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.77.0
 
 - **Agent profiles are a noun** (`agent.profile`, "Agent profiles"; plan "concept nouns served", lane B2), with **prompt segments** (`prompt.segment`) and **agent roles** (`agent.role`, a role and its step nudge). `g n` lists them like any noun: index page, Show page with notes, context and tags, the edit form with the universal statuses, archive. Records are the merged catalog (built-ins from `internal/config/agent_defaults.json` and `prompt_segment_defaults.json` overlaid by `agent_profiles.json` / `prompt_segments.json`), with `role`, `harness` and a segment's `profileId` as references and `source`, `definedIn`, `builtIn`, `overrides`, `default` on each. An edit writes the user's file field by field (a built-in id keeps only the fields that differ from the built-in; a value set back to the built-in's removes it), with a dated backup; archive sets `"disabled": true` (gone from `mtm agent profiles`, shown with `--all`); `u` undoes. `mtm agent profiles` and `mtm agent compose` read the same files, so they see TUI edits at once.
 - CLI writers for the three nouns, one command tree each built from the same data: `mtm agent.profile|prompt.segment|agent.role list|show|edit|duplicate|set-default|disable|enable`. Bundled catalog `defaults/catalogs/agent.json` makes palette verbs of them: `agent.profile.duplicate`, `agent.profile.set_default`, `prompt.segment.duplicate`, `prompt.segment.set_default`, `prompt.segment.compose`, `agent.role.duplicate`.
