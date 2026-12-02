@@ -31,6 +31,7 @@ func (a *App) notePageContent(page ui.ViewNode) {
 	a.viewMemo.Page = page
 	a.viewMemo.PageListID = pageListTableID(page, a.nav.tables)
 	a.viewMemo.PageTreeID = firstDrawnID(page, func(n ui.ViewNode) bool { return n.Kind == ui.KindTree })
+	a.viewMemo.PageQueryID = firstDrawnID(page, a.isQueryComponent)
 }
 
 // firstDrawnID returns the ID of the first node under root, in drawing

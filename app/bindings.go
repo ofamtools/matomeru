@@ -476,12 +476,14 @@ func DefaultBindings() []core.Binding {
 		bind(ModePage, traits.TraitScope(traits.TraitFilter), "M", CmdFilterMode, "match mode"),
 
 		// Lists: guarded on facts.listTarget so a page with no table hides
-		// these keys (they fall through) instead of refusing.
-		when(bind(n, all, "f", CmdFilterFieldPick, "filter field"), "facts.listTarget"),
+		// these keys (they fall through) instead of refusing. The field and
+		// Zero-Field keys act on trees too, so they are guarded on
+		// facts.queryTarget (a table or record tree is focused or drawn).
+		when(bind(n, all, "f", CmdFilterFieldPick, "filter field"), "facts.queryTarget"),
 		when(bind(n, all, "o", CmdSortCycle, "sort"), "facts.listTarget"),
 		when(bind(n, all, "O", CmdSortField, "sort column"), "facts.listTarget"),
-		when(bind(n, all, "g s", CmdSortFieldPick, "sort by any field"), "facts.listTarget"),
-		when(bind(n, all, "g b", CmdGroupFieldPick, "group by any field"), "facts.listTarget"),
+		when(bind(n, all, "g s", CmdSortFieldPick, "sort by any field"), "facts.queryTarget"),
+		when(bind(n, all, "g b", CmdGroupFieldPick, "group by any field"), "facts.queryTarget"),
 		when(bind(n, all, "g v", CmdTablePresetPick, "table presets"), "facts.listTarget"),
 		bind(ModeGlobal, all, "g f", CmdFocusHints, "focus jump hints"),
 		bind(ModeGlobal, all, "g h", CmdPaneHints, "screen hints"),

@@ -60,6 +60,7 @@ type treeController struct {
 	outlineViews       map[string]string
 	suggest            outlineSuggestState
 	featuresOutline    *featuresOutlineState
+	queryTrees         map[string]queryTreeTarget // record trees a Zero-Field query can act on, by tree ID
 }
 
 func newTreeController() *treeController {

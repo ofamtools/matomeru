@@ -6,6 +6,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
+	"ofam.dev/ochazuke/widgets/hints"
 	"ofam.dev/ochazuke/widgets/modal"
 )
 
@@ -14,7 +15,8 @@ import (
 //
 //	single  f g s (mode)  a A (any/all)  & | ! (and/or/not)  [ ] (group)
 //	        T (sort target)  R (reset)  S (save preset)  values: zfValueHints
-//	chords  e<c> (field)  x<f|g|s|1-9> (remove)  P<1-9> (preset)
+//	chords  e<label> (field; labels from zfFieldLabels, any count)
+//	        x<f|g|s|1-9> (remove)  P<1-9> (preset)
 var (
 	zfValueHints = []string{"q", "w", "r", "t", "y", "u", "i", "o", "h", "j", "k", "l", "z", "c", "v", "b", "n", "m"}
 	zfFieldChars = []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"}
@@ -238,18 +240,25 @@ func (m *zeroFieldModal) fieldActions() []zeroFieldAction {
 		}
 	}
 	tone := zfModeTones[m.draft.Mode][0]
+	labels := zfFieldLabels(len(m.fields))
 	var rows []zeroFieldAction
 	for i, fd := range m.fields {
-		if i >= len(zfFieldChars) {
-			break
-		}
 		if !m.draft.ShowsField(fd) {
 			continue
 		}
-		rows = append(rows, zeroFieldAction{Keys: zfChordField + zfFieldChars[i], Label: fd.Label + m.sortArrow(fd), Row: zfRowField,
+		rows = append(rows, zeroFieldAction{Keys: zfChordField + labels[i], Label: fd.Label + m.sortArrow(fd), Row: zfRowField,
 			Active: m.draft.FieldActive(fd), HasClause: hasClause[fd.Name], ActiveTone: tone, Cmd: zeroFieldCommand{Verb: zfVerbField, Arg: fd.Name}})
 	}
 	return rows
+}
+
+// zfFieldLabels are the hint labels of n field chips, after the field chord:
+// single keys while they last, then prefix-free longer labels, so every
+// field gets a chip however many the noun has. A field's label depends only
+// on its place in the one field list, so Filter, Group and Sort show the
+// same keys.
+func zfFieldLabels(n int) []string {
+	return hints.GenerateLabels(n, strings.Join(zfFieldChars, ""))
 }
 
 // sortArrow marks the direction a field orders by in Sort mode.

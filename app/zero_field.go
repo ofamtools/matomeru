@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -49,8 +50,10 @@ func zeroFieldSpecs() []core.CommandSpec {
 	text := []core.ParamSpec{{Name: "text", Type: core.ParamString}}
 	return []core.CommandSpec{
 		{ID: CmdZeroFieldOpen, Description: "Open the unified Zero-Field Filter / Group / Sort chip modal", Params: []core.ParamSpec{
-			{Name: "mode", Type: core.ParamString, Enum: []string{data.QueryModeFilter, data.QueryModeGroup, data.QueryModeSort}, Default: data.QueryModeFilter},
-			{Name: "table", Type: core.ParamString, Description: "target table ID (defaults to the focused or active page list)"},
+			{Name: "mode", Type: core.ParamString, Enum: []string{data.QueryModeFilter, data.QueryModeGroup, data.QueryModeSort}, Default: data.QueryModeFilter,
+				Description: "section the modal starts in: filter (narrow rows by field values), group (one group per value of a field) or sort (order by a field); f / g / s switch inside the modal"},
+			queryTargetParamSpec(),
+			queryTargetAliasSpec(),
 		}},
 		{ID: CmdZeroFieldKey, Description: "Process a Zero-Field hint key", Params: text, Meta: map[string]any{"internal": true}},
 		{ID: CmdZeroFieldApply, Description: "Apply Zero-Field query and close modal without discarding edits", Meta: map[string]any{"internal": true}},
@@ -71,7 +74,7 @@ func zeroFieldSpecs() []core.CommandSpec {
 func zeroFieldBindings() []core.Binding {
 	n, m := ModeNormal, ModeZeroField
 	return []core.Binding{
-		when(bind(n, "", "g z", CmdZeroFieldOpen, "zero-field filter/group/sort"), "facts.listTarget"),
+		when(bind(n, "", "g z", CmdZeroFieldOpen, "zero-field filter/group/sort"), "facts.queryTarget"),
 		{Mode: m, Class: core.ClassPrintable, Command: CmdZeroFieldKey, Args: map[string]any{"text": "$text"}},
 		bind(m, "", "esc", CmdZeroFieldApply, "apply & close"),
 		bind(m, "", "enter", CmdZeroFieldApply, "apply & close"),
@@ -100,23 +103,45 @@ func (a *App) registerZeroFieldHandlers() {
 	a.handle(CmdPresetList, a.presetListCmd)
 }
 
+// openZeroFieldForCommand opens Zero-Field on the command's target. The
+// dispatcher filled the target from context or answered the caller already
+// (fillContextArgs, missingSourcedArgs), so an empty one here does nothing.
 func (a *App) openZeroFieldForCommand(s core.State, startMode string, c core.Command) core.StepResult {
-	tbl, tableID := a.resolveTableForCommand(s, c)
-	if tbl == nil {
-		if isInteractiveCommandSource(c.Source) {
-			return a.promptListTargetForCommand(s, c)
-		}
-		return core.Next(s) // no list on the page: nothing to query
-	}
-	return a.openZeroFieldModalFor(s, startMode, tbl, tableID)
+	return a.openZeroFieldOn(s, startMode, queryTargetArg(c))
 }
 
 func (a *App) openZeroFieldModal(s core.State, startMode string) core.StepResult {
-	tbl, tableID := a.activeListTable(s)
-	if tbl == nil {
-		return core.Next(s) // no list on the page: nothing to query
+	return a.openZeroFieldOn(s, startMode, a.contextQueryTarget(s))
+}
+
+// openZeroFieldOn opens Zero-Field on the query target id: a table (built
+// on first use when it is lazy) or a record tree.
+func (a *App) openZeroFieldOn(s core.State, startMode, id string) core.StepResult {
+	if id == "" {
+		return core.Next(s)
 	}
-	return a.openZeroFieldModalFor(s, startMode, tbl, tableID)
+	tbl := a.queryTable(s, id)
+	if tbl == nil {
+		if _, ok := a.queryTree(id); !ok {
+			a.fail(CmdZeroFieldOpen, &MissingArgsError{Command: CmdZeroFieldOpen, Missing: []MissingArg{{Name: queryTargetParam, Choices: a.queryTargetChoices(s)}}})
+			return core.Next(s)
+		}
+	}
+	return a.openZeroFieldModalFor(s, startMode, tbl, id)
+}
+
+// queryTable is the table behind the query target id, or nil for a target
+// that is only a tree.
+func (a *App) queryTable(s core.State, id string) *table.Model {
+	if tbl := a.nav.tables[id]; tbl != nil {
+		return tbl
+	}
+	if _, tree := a.queryTree(id); tree && !a.lazyListTable(s, id) {
+		if _, configured := a.configuredTable(id); !configured {
+			return nil
+		}
+	}
+	return a.ensureTable(id)
 }
 
 func (a *App) openZeroFieldModalFor(s core.State, startMode string, tbl *table.Model, tableID string) core.StepResult {
@@ -124,8 +149,15 @@ func (a *App) openZeroFieldModalFor(s core.State, startMode string, tbl *table.M
 		a.initGenericPresets()
 	}
 	kind := a.kindOfTable(tableID)
+	var records []data.Record
+	var fields []data.QueryFieldDef
+	if tbl == nil {
+		t, _ := a.queryTree(tableID)
+		kind, records, fields = t.kind, t.records, a.queryFieldDefs(t.kind, tableID, nil)
+	} else {
+		records, fields = a.zeroFieldSource(tableID, kind, tbl)
+	}
 	schema := a.schema(kind)
-	records, fields := a.zeroFieldSource(tableID, kind, schema, tbl)
 	refs := a.Store.ResolveRefsFor(data.QueryRefs(schema, records))
 	refs.Presentations = a.presentations()
 	m := &zeroFieldModal{
@@ -137,7 +169,11 @@ func (a *App) openZeroFieldModalFor(s core.State, startMode string, tbl *table.M
 		fields:  fields,
 		labels:  data.NewClauseLabels(schema, records, refs),
 	}
-	m.draft = data.NewQueryDraft(startMode, tableQuerySpec(tbl, a.zeroFieldSpecs[tableID]), m.fields)
+	applied := a.zeroFieldSpecs[tableID]
+	if tbl != nil {
+		applied = tableQuerySpec(tbl, applied)
+	}
+	m.draft = data.NewQueryDraft(startMode, applied, m.fields)
 	a.say("zero-field %s · hint keys edit chips · S saves preset · esc applies", m.draft.Mode)
 	return core.Next(a.pushModal(s, m))
 }
@@ -151,25 +187,52 @@ func isPrimarySpaceTable(tableID string) bool {
 	return false
 }
 
-func (a *App) zeroFieldSource(tableID, kind string, schema data.Schema, tbl *table.Model) ([]data.Record, []data.QueryFieldDef) {
+// zeroFieldSource is the records a table's query runs over and its one
+// field list (queryFieldDefs).
+func (a *App) zeroFieldSource(tableID, kind string, tbl *table.Model) ([]data.Record, []data.QueryFieldDef) {
+	fields := a.queryFieldDefs(kind, tableID, tbl)
 	if isPrimarySpaceTable(tableID) {
-		return a.tableCandidates(kind), data.SchemaFieldDefs(schema)
+		return a.tableCandidates(kind), fields
 	}
 	if a.nav != nil {
 		if scoped, ok := a.nav.tableRecs[tableID]; ok {
-			return scoped, data.SchemaFieldDefs(schema)
+			return scoped, fields
 		}
 	}
 	if recs := recordsFromTableRows(a.Store, tbl); len(recs) > 0 {
-		if kind != "" {
-			return recs, data.SchemaFieldDefs(schema)
-		}
-		return recs, queryFieldDefsFromColumns(tbl)
+		return recs, fields
 	}
 	if kind != "" {
-		return a.tableCandidates(kind), data.SchemaFieldDefs(schema)
+		return a.tableCandidates(kind), fields
 	}
-	return nil, queryFieldDefsFromColumns(tbl)
+	return nil, fields
+}
+
+// queryFieldDefs is the one field list Filter, Group and Sort offer for a
+// target, in every mode and on every page: every field of the noun's schema
+// and of the record envelope (data.SchemaFieldDefs), then every other key
+// the table's columns and rows carry. No field is left out for its type or
+// for how many values it has.
+//
+// Workaround: plan "Search vs filter" lane Q5 turns this into a registered
+// field set per noun (query.RegisterFieldSet) and adds relation fields.
+func (a *App) queryFieldDefs(kind, tableID string, tbl *table.Model) []data.QueryFieldDef {
+	var defs []data.QueryFieldDef
+	if kind != "" {
+		defs = data.SchemaFieldDefs(a.schema(kind))
+	} else {
+		defs = queryFieldDefsFromColumns(tbl)
+	}
+	if tbl == nil {
+		return defs
+	}
+	for _, k := range a.tableKeys(tableID, tbl) {
+		if k == views.FlagsField || slices.ContainsFunc(defs, func(fd data.QueryFieldDef) bool { return fd.Name == k }) {
+			continue
+		}
+		defs = append(defs, data.QueryFieldDef{Name: k, Label: k, Type: "string", Substring: true})
+	}
+	return defs
 }
 
 func recordsFromTableRows(store *data.Store, tbl *table.Model) []data.Record {

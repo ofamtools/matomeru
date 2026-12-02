@@ -2,7 +2,6 @@ package app
 
 import (
 	"slices"
-	"strings"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -114,15 +113,6 @@ func (a *App) listTargetFact(s core.State) bool {
 
 func (a *App) hasActiveZeroFieldFilter(tableID string) bool {
 	return a != nil && len(a.zeroFieldSpecs[tableID].Tokens) > 0
-}
-
-func (a *App) resolveTableForCommand(s core.State, c core.Command) (*table.Model, string) {
-	if id := strings.TrimSpace(c.Arg("table")); id != "" {
-		if tbl := a.ensureTable(id); tbl != nil {
-			return tbl, id
-		}
-	}
-	return a.activeListTable(s)
 }
 
 func (a *App) knownTableChoices() []string {

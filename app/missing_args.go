@@ -45,6 +45,23 @@ func isInteractiveCommandSource(source string) bool {
 	return false
 }
 
+// isInteractiveDispatch reports whether a person can answer a form for c:
+// every source but MCP and the CLI.
+func isInteractiveDispatch(c core.Command) bool {
+	return c.Source != "mcp" && c.Source != "cli"
+}
+
+// missingArgsAnswer is the handler a non-interactive caller's command runs
+// when required params are still empty: it records the structured answer
+// (the params and their choices) as the command's failure, so the status
+// line and the action log carry it.
+func missingArgsAnswer(a *App, missing *MissingArgsError) core.Handler {
+	return func(s core.State, c core.Command) core.StepResult {
+		a.fail(c.ID, missing)
+		return core.Next(s)
+	}
+}
+
 func isEmptyParamValue(p core.ParamSpec, v any) bool {
 	if v == nil {
 		return true
@@ -85,6 +102,15 @@ func missingRequiredParams(params []core.ParamSpec, args map[string]any) []core.
 	return missing
 }
 
+// hasSourcedParam reports whether a param takes its value from a known
+// source (paramSources), which resolves it instead of the table prompt.
+func hasSourcedParam(params []core.ParamSpec) bool {
+	return slices.ContainsFunc(params, func(p core.ParamSpec) bool {
+		_, ok := paramSources[p.SourceQuery]
+		return ok
+	})
+}
+
 func hasParamNamed(params []core.ParamSpec, name string) bool {
 	for _, p := range params {
 		if p.Name == name {
@@ -95,7 +121,7 @@ func hasParamNamed(params []core.ParamSpec, name string) bool {
 }
 
 func (a *App) interceptMissingRequiredArgs(s core.State, c core.Command) (core.StepResult, bool) {
-	if c.Source == "mcp" || c.Source == "cli" {
+	if !isInteractiveDispatch(c) {
 		return core.StepResult{}, false
 	}
 	spec, ok := a.lookupCommandSpec(c.ID)
@@ -110,6 +136,15 @@ func (a *App) interceptMissingRequiredArgs(s core.State, c core.Command) (core.S
 	if !allow {
 		return core.StepResult{}, false
 	}
+	promptSpecs = a.sourcedParamChoices(s, promptSpecs)
+	for _, p := range promptSpecs {
+		if _, sourced := paramSources[p.SourceQuery]; sourced && len(p.Enum) == 0 {
+			// Nothing on this page can fill it: say so rather than offer an
+			// empty form.
+			a.fail(spec.ID, &MissingArgsError{Command: spec.ID, Missing: []MissingArg{{Name: p.Name}}})
+			return core.Next(s), true
+		}
+	}
 	return core.Next(a.openMissingArgsForm(s, spec, c, baseArgs, promptSpecs)), true
 }
 
@@ -119,7 +154,7 @@ func (a *App) prepareMissingArgPrompt(s core.State, c core.Command, spec core.Co
 		baseArgs = map[string]any{}
 	}
 	promptSpecs := slices.Clone(missing)
-	if !hasParamNamed(spec.Params, "table") {
+	if !hasParamNamed(spec.Params, "table") || hasSourcedParam(spec.Params) {
 		return baseArgs, a.enrichMissingArgSpecs(spec.ID, "", baseArgs, promptSpecs), true
 	}
 	tbl, tableID := a.focusedTableForPreset(s, c)
@@ -235,16 +270,4 @@ func (a *App) openMissingArgsForm(s core.State, spec core.CommandSpec, orig core
 	})
 	a.say("enter arguments for %s · ctrl+s runs · esc cancels", spec.ID)
 	return a.pushModal(s, mod)
-}
-
-func (a *App) promptListTargetForCommand(s core.State, orig core.Command) core.StepResult {
-	spec, ok := a.lookupCommandSpec(orig.ID)
-	if !ok {
-		spec = core.CommandSpec{ID: orig.ID, Description: "Choose a list to act on"}
-	}
-	baseArgs := maps.Clone(orig.Args)
-	if baseArgs == nil {
-		baseArgs = map[string]any{}
-	}
-	return core.Next(a.openMissingArgsForm(s, spec, orig, baseArgs, []core.ParamSpec{a.tableParamSpec()}))
 }

@@ -82,17 +82,12 @@ func (d QueryDraft) GroupSortBy() string {
 // GroupSortDir is the groups' order: "asc", "desc" or "".
 func (d QueryDraft) GroupSortDir() string { return d.Query.GroupSortDir }
 
-// ShowsField reports whether the current mode offers fd: Group mode only
-// groupable fields, Sort mode on groups only the group field.
-func (d QueryDraft) ShowsField(fd QueryFieldDef) bool {
-	switch {
-	case d.Mode == QueryModeGroup:
-		return fd.Groupable()
-	case d.SortingGroups():
-		return fd.Name == d.Query.GroupBy
-	}
-	return true
-}
+// ShowsField reports whether the current mode offers fd. Every mode offers
+// every field: Filter, Group and Sort show one field list with the same hint
+// keys, and grouping by a field whose values are all distinct gives one
+// group per value. The draft never decides for the user which fields are
+// worth grouping or sorting by.
+func (d QueryDraft) ShowsField(QueryFieldDef) bool { return true }
 
 // FieldActive reports whether fd is what the current mode has chosen.
 func (d QueryDraft) FieldActive(fd QueryFieldDef) bool {
@@ -120,11 +115,12 @@ func (d *QueryDraft) SelectField(field string) {
 	switch {
 	case d.Mode == QueryModeGroup:
 		d.toggleGroup(field)
-	case d.SortingGroups():
-		if field == d.Query.GroupBy {
-			d.Query.GroupSortDir = nextSortDir(d.Query.GroupSortDir)
-		}
+	case d.SortingGroups() && field == d.Query.GroupBy:
+		d.Query.GroupSortDir = nextSortDir(d.Query.GroupSortDir)
 	case d.Mode == QueryModeSort:
+		// Any other field sorts the records, so every field chip does
+		// something in Sort mode whichever target it was on.
+		d.SortTarget = SortTargetRecords
 		dir := ""
 		if d.Query.SortBy == field {
 			dir = d.Query.SortDir

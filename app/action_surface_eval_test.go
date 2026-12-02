@@ -139,17 +139,17 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 		if a.Modal() != "" {
 			t.Fatalf("esc did not apply/close Zero-Field: modal=%q", a.Modal())
 		}
-		if a.inIndexTree(a.State()) {
-			t.Fatal("2 Work stayed in unfiltered tree layout after applying Zero-Field filter")
+		if !a.inIndexTree(a.State()) {
+			t.Fatal("applying a Zero-Field filter switched 2 Work from its tree (filter.inPlaceTree draws it in the tree)")
 		}
 		if got := len(a.records(workTable, data.KindTask).Filtered()); got != wantMatched {
 			t.Fatalf("filtered work.table rows = %d, want %d", got, wantMatched)
 		}
 
-		// Clearing Zero-Field filter restores default tree layout.
+		// Clearing the Zero-Field filter keeps the tree.
 		d.Keys("f", "R", "esc")
 		if !a.inIndexTree(a.State()) {
-			t.Fatal("clearing Zero-Field filter did not restore 2 Work tree layout")
+			t.Fatal("clearing Zero-Field filter left 2 Work out of its tree layout")
 		}
 	})
 
@@ -207,10 +207,10 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 		}
 	})
 
-	t.Run("palette Zero-Field on page without table prompts for table via auto-form", func(t *testing.T) {
+	t.Run("palette Zero-Field on a page with no list or tree says so instead of offering other pages' tables", func(t *testing.T) {
 		a, d := openProjectTabOnNav(t, "home")
-		if a.viewMemo.PageListID != "" {
-			t.Fatalf("expected no page list on project home, got %q", a.viewMemo.PageListID)
+		if got := a.queryTargetChoices(a.State()); len(got) != 0 {
+			t.Fatalf("expected no query target on project home, got %v", got)
 		}
 		d.Send(core.CommandEvent{Command: core.Command{
 			ID:     CmdZeroFieldOpen,
@@ -218,19 +218,9 @@ func TestZeroFieldWorksInDefaultWorkTreeAndProjectNavTables(t *testing.T) {
 			Actor:  User,
 		}})
 		assertNoForbiddenStatus(t, "palette query.zerofield.open on home", a.Status())
-		if a.Modal() != missingArgsModalID {
-			t.Fatalf("expected missing.args form modal for table target, got modal=%q status=%q", a.Modal(), a.Status())
+		if a.Modal() != "" || !strings.Contains(a.Status(), "missing target, choices: none on this page") {
+			t.Fatalf("palette Zero-Field with nothing to query: modal=%q status=%q", a.Modal(), a.Status())
 		}
-		fm := a.activeForm(missingArgsModalID)
-		if fm == nil || len(fm.Model().Specs) != 1 || fm.Model().Specs[0].Name != "table" {
-			t.Fatalf("expected missing.args form with single 'table' field, got %+v", fm)
-		}
-		// Submit the pre-populated default table (work.table) -> opens Zero-Field cleanly.
-		d.Keys("ctrl+s")
-		if a.Modal() != zeroFieldModalID {
-			t.Fatalf("submitting table form did not open Zero-Field: modal=%q status=%q", a.Modal(), a.Status())
-		}
-		d.Keys("esc")
 	})
 }
 

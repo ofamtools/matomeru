@@ -218,7 +218,7 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 					t.Fatal("Group mode offers values or operators")
 				}
 			case "sort groups":
-				if !keys["T"] || len(chips(rows, zfRowField)) != 1 {
+				if !keys["T"] || len(chips(rows, zfRowField)) != len(state.fields) {
 					t.Fatalf("sorting groups offers %v", chips(rows, zfRowField))
 				}
 			}
@@ -419,4 +419,83 @@ func TestPickerPickerNounsAndVerbs(t *testing.T) {
 		t.Fatalf("Level 2 Verbs picker missing cycle verbs:\n%s", vFrame)
 	}
 	d.Keys("esc", "esc")
+}
+
+// 2 Work in its default tree layout draws a Zero-Field filter in place: the
+// tree stays a tree, matches stay, other records go, and the ancestors of a
+// match stay as context rows.
+func TestZeroFieldFiltersWorkTreeInPlace(t *testing.T) {
+	a, d := demoLegacy(t)
+	d.Keys("2")
+	if !a.inIndexTree(a.State()) {
+		t.Fatal("2 Work does not start as a tree")
+	}
+	before := d.Frame()
+	d.Keys("g", "z")
+	d.Keys(zfKeys(t, a, zfVerbField, "workStatus")...)
+	d.Keys(zfKeys(t, a, zfVerbValue, "todo")...)
+	d.Keys("esc")
+	after := d.Frame()
+	if !a.inIndexTree(a.State()) {
+		t.Fatal("applying a filter switched 2 Work to a table")
+	}
+	if after == before || !strings.Contains(after, "↳ context") {
+		t.Fatalf("the Work tree did not draw the filter with context ancestors:\n%s", after)
+	}
+	if strings.Contains(after, "Tier 0: trie") {
+		t.Fatalf("a done task is still drawn under workStatus=todo:\n%s", after)
+	}
+}
+
+// Filter, Group and Sort offer one field list with the same hint keys,
+// every field of the noun and of the record envelope, however many.
+func TestZeroFieldSameFieldsInEveryMode(t *testing.T) {
+	a, d := demoLegacy(t)
+	d.Keys("1") // Panes: the pane noun has more fields than single hint keys
+	d.Keys("g", "z")
+	m, ok := a.activeZeroFieldModal()
+	if !ok {
+		t.Fatalf("g z on Panes opened %q", a.Modal())
+	}
+	fieldRows := func() []string {
+		var out []string
+		for _, r := range m.actions() {
+			if r.Row == zfRowField {
+				out = append(out, r.Keys+"="+r.Cmd.Arg)
+			}
+		}
+		return out
+	}
+	filter := fieldRows()
+	if len(filter) != len(m.fields) || len(m.fields) <= len(zfFieldChars) {
+		t.Fatalf("filter mode shows %d of %d fields (want all, more than %d)", len(filter), len(m.fields), len(zfFieldChars))
+	}
+	for _, want := range []string{data.ColArchiveStatus, data.ColStarStatus, data.ColSnoozedUntil} {
+		if !slices.ContainsFunc(filter, func(r string) bool { return strings.HasSuffix(r, "="+want) }) {
+			t.Errorf("filter mode lacks %s", want)
+		}
+	}
+	for _, mode := range []string{"g", "s"} {
+		d.Keys(mode)
+		if got := fieldRows(); !slices.Equal(got, filter) {
+			t.Fatalf("mode %s fields differ from filter mode:\n%v\n%v", mode, got, filter)
+		}
+	}
+	d.Keys("g")
+	d.Keys(zfKeys(t, a, zfVerbField, data.ColArchiveStatus)...)
+	if m.draft.Query.GroupBy != data.ColArchiveStatus {
+		t.Fatalf("group by archiveStatus: GroupBy = %q", m.draft.Query.GroupBy)
+	}
+	d.Keys("esc")
+}
+
+// An MCP or CLI call with no target and nothing on the page to fill it gets
+// a structured answer naming the param and its choices, not a silent no-op.
+func TestZeroFieldMissingTargetAnswersAgents(t *testing.T) {
+	a, d := demoLegacy(t)
+	d.Keys("6") // Reminders: no table or record tree
+	d.Send(core.CommandEvent{Command: core.Command{ID: CmdZeroFieldOpen, Source: "mcp"}})
+	if a.Modal() != "" || !strings.Contains(a.Status(), "missing target, choices:") {
+		t.Fatalf("mcp call with no target: modal %q status %q", a.Modal(), a.Status())
+	}
 }

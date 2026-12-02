@@ -55,15 +55,26 @@ func (a *App) isIndexTable(id string) bool {
 }
 
 // tableShowsTree reports whether an index table of kind shows as a tree: its
-// noun resolves to tree layout and no table filter, sort or group is active.
+// noun resolves to tree layout and no table filter, sort or group the tree
+// cannot draw is active. With filter.inPlaceTree (the default) the tree draws
+// a `/` filter and a Zero-Field filter and sort itself; a group, or a sort
+// set on the table alone (o, O), still shows the table.
 func (a *App) tableShowsTree(id, kind string) bool {
 	if a.workLayoutFor(kind) != WorkTasksLayoutTree {
 		return false
 	}
-	if tbl := a.nav.tables[id]; tbl != nil && (tbl.SortField != "" || tbl.GroupField != "" || (tbl.Query != "" && !a.inPlaceTreeFilterEnabled())) {
+	inPlace := a.inPlaceTreeFilterEnabled()
+	if tbl := a.nav.tables[id]; tbl != nil && (tbl.GroupField != "" || (tbl.SortField != "" && !(inPlace && a.queryOwnsSort(id, tbl))) || (tbl.Query != "" && !inPlace)) {
 		return false
 	}
-	return !a.hasActiveZeroFieldFilter(id)
+	return inPlace || !a.hasActiveZeroFieldFilter(id)
+}
+
+// queryOwnsSort reports whether tbl's sort is the one its Zero-Field query
+// applied, which the tree draws as a sibling order.
+func (a *App) queryOwnsSort(id string, tbl *table.Model) bool {
+	keys := a.zeroFieldSpecs[id].SortKeys()
+	return len(keys) > 0 && tbl.SortField == keys[0].Field
 }
 
 // syncIndexTreeToTable selects the tree's focused record in its index table

@@ -163,7 +163,8 @@ type viewMemoState struct {
 	fileCache      *contentFileCache
 	// PageListID is the first table drawn on the page by the last build
 	// (pageListTableID), "" when the page draws none.
-	PageListID string
+	PageListID  string
+	PageQueryID string // first query target (table or record tree) drawn, or ""
 	// PageTreeID is the first tree drawn on the page by the last build, ""
 	// when it draws none; Page is that page (no modals), for the
 	// page-target fallbacks (page_target.go).
@@ -336,6 +337,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 			"pinnedProject":            a.pinnedProjectID(),
 			"pinnedProjectTitle":       a.pinnedProjectTitle(),
 			factListTarget:             a.listTargetFact(s),
+			factQueryTarget:            a.queryTargetFact(s),
 			factTreeTarget:             a.treeTargetFact(),
 			factSelectTarget:           a.selectTargetFact(s),
 			factHasRef:                 a.hasRefFact(s),
@@ -555,6 +557,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		beforeRev := a.beforeCommandUndoRev()
 		a.syncEscapeGuardModal(prevModal)
 		unreadNavTarget, hasUnreadNav := a.unreadNavTargetAt(s)
+		c, fn := a.resolveSourcedArgs(s, c, fn)
 		out, intercepted := a.interceptMissingRequiredArgs(s, c)
 		var logEntry *data.ActionLogEntry
 		if !intercepted {

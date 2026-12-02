@@ -133,8 +133,8 @@ func TestQueryDraftGroupAndSortTransitions(t *testing.T) {
 		t.Fatal("Group mode offers values")
 	}
 	for _, fd := range fields {
-		if d.ShowsField(fd) != fd.Groupable() {
-			t.Fatalf("Group mode ShowsField(%s) = %v", fd.Name, d.ShowsField(fd))
+		if !d.ShowsField(fd) {
+			t.Fatalf("Group mode hides %s: every mode offers every field", fd.Name)
 		}
 	}
 	d.SetMode(QueryModeSort)
@@ -163,8 +163,8 @@ func TestQueryDraftGroupAndSortTransitions(t *testing.T) {
 		t.Fatal("T did not switch to sorting groups")
 	}
 	for _, fd := range fields {
-		if d.ShowsField(fd) != (fd.Name == "workStatus") {
-			t.Fatalf("sorting groups shows %s", fd.Name)
+		if !d.ShowsField(fd) {
+			t.Fatalf("sorting groups hides %s", fd.Name)
 		}
 	}
 	d.SelectField("workStatus")

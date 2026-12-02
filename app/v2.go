@@ -101,23 +101,26 @@ func (a *App) fieldPick(what string) func(core.State, core.Command) core.StepRes
 	}
 }
 
+// openClassicFieldPickForCommand opens the classic field picker on the
+// command's target (filled by the dispatcher). A tree has no table field
+// to set, so on a tree target it opens Zero-Field in the same mode, which
+// filters, sorts and groups trees.
 func (a *App) openClassicFieldPickForCommand(s core.State, what string, c core.Command) core.StepResult {
-	tbl, id := a.resolveTableForCommand(s, c)
-	if tbl == nil {
-		if isInteractiveCommandSource(c.Source) {
-			return a.promptListTargetForCommand(s, c)
-		}
-		return core.Next(s)
-	}
-	return a.openClassicFieldPickFor(s, what, tbl, id)
+	return a.openClassicFieldPickOn(s, what, queryTargetArg(c))
 }
 
 func (a *App) openClassicFieldPick(s core.State, what string) core.StepResult {
-	tbl, id := a.activeListTable(s)
-	if tbl == nil {
-		return core.Next(s) // no list on the page: nothing to pick for
+	return a.openClassicFieldPickOn(s, what, a.contextQueryTarget(s))
+}
+
+func (a *App) openClassicFieldPickOn(s core.State, what, id string) core.StepResult {
+	if id == "" {
+		return core.Next(s)
 	}
-	return a.openClassicFieldPickFor(s, what, tbl, id)
+	if tbl := a.queryTable(s, id); tbl != nil {
+		return a.openClassicFieldPickFor(s, what, tbl, id)
+	}
+	return a.openZeroFieldOn(s, what, id)
 }
 
 func (a *App) refreshSpaceTable(id string, tbl *table.Model) *table.Model {
@@ -148,10 +151,12 @@ func (a *App) fieldPickItems(what, id string, tbl *table.Model) []picker.Item {
 	case "group":
 		items = append(items, picker.Item{ID: "", Title: "(not grouped)", Subtitle: "one flat list"})
 	}
-	schema := a.schema(a.kindOfTable(id))
-	for _, k := range a.tableKeys(id, tbl) {
+	kind := a.kindOfTable(id)
+	schema := a.schema(kind)
+	for _, fd := range a.queryFieldDefs(kind, id, tbl) {
+		k := fd.Name
 		item := picker.Item{ID: k, Title: k}
-		if _, declared := schema.Field(k); declared {
+		if _, declared := schema.Field(k); declared || kind != "" && slices.ContainsFunc(data.EnvelopeFieldDefs(), func(e data.QueryFieldDef) bool { return e.Name == k }) {
 			item.Subtitle = "field"
 		} else if slices.ContainsFunc(tbl.Columns, func(c table.Column) bool { return c.Key == k }) {
 			item.Subtitle = "column"

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"ofam.dev/matomeru/data"
@@ -42,24 +43,27 @@ func TestListVerbsOnNavRailActOnPageTable(t *testing.T) {
 	}
 }
 
-// Focus on the project nav rail beside the task outline (no table): the list
-// keys are hidden and a direct call does nothing, with no status message.
-func TestListVerbsWithNoPageTableAreSilent(t *testing.T) {
+// Focus on the project nav rail beside the task outline (no table): the
+// outline is the query target. The Zero-Field key is live, opens on the
+// outline (filled from the nearest drawn component), and the filter narrows
+// what the outline draws, keeping the project root as a context row.
+func TestZeroFieldFiltersPortalOutline(t *testing.T) {
 	a, d := openProjectTabOnNav(t, "tasks")
-	if a.viewMemo.PageListID != "" {
-		t.Fatalf("PageListID = %q, want none beside the outline", a.viewMemo.PageListID)
+	if got := a.queryTargetChoices(a.State()); len(got) != 1 || got[0] != projectOutlineTree {
+		t.Fatalf("query targets beside the outline = %v, want [%s]", got, projectOutlineTree)
 	}
-	for _, b := range a.activeKeyBindings(a.State()) {
-		switch b.command {
-		case CmdFilterFieldPick, CmdSortCycle, CmdSortField, CmdSortFieldPick, CmdGroupFieldPick, CmdZeroFieldOpen:
-			t.Errorf("%s is active on %q with no list on the page", b.command, b.keys)
-		}
+	// The binding help lists g z here, and its row opens a working modal on
+	// the outline (it used to list nothing, or edit an unseen table).
+	runViaHelp(t, a, d, CmdZeroFieldOpen, "g z")
+	m, ok := a.activeZeroFieldModal()
+	if !ok || m.tableID != projectOutlineTree {
+		t.Fatalf("help g z opened %q, want Zero-Field on the outline", a.Modal())
 	}
-	for _, id := range []string{CmdFilterFieldPick, CmdSortCycle, CmdGroupToggle, CmdZeroFieldOpen} {
-		before := a.Status()
-		d.Send(core.CommandEvent{Command: core.Command{ID: id, Actor: User}})
-		if a.Status() != before || a.Modal() != "" {
-			t.Errorf("%s with no list: status %q modal %q, want unchanged and none", id, a.Status(), a.Modal())
-		}
+	d.Keys(zfKeys(t, a, zfVerbField, "title")...)
+	d.Keys(zfKeys(t, a, zfVerbValue, "List Target Project")...)
+	d.Keys("esc")
+	frame := d.Frame()
+	if strings.Contains(frame, "Child") || !strings.Contains(frame, "List Target Project") {
+		t.Fatalf("the outline did not draw the query (title=List Target Project):\n%s", frame)
 	}
 }

@@ -3,7 +3,9 @@ package data
 import (
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"ofam.dev/ochazuke/core"
 )
@@ -107,8 +109,10 @@ func (fd QueryFieldDef) Groupable() bool {
 	return fd.Name != "id" && (!fd.Substring || fd.Type == "time")
 }
 
-// SchemaFieldDefs enumerates every queryable data point of a Schema in stable order:
-// id, kind, all declared schema fields, starStatus, archiveStatus, createdAt, updatedAt.
+// SchemaFieldDefs enumerates every queryable data point of a Schema in stable
+// order: id, kind, all declared schema fields, then the record envelope
+// (EnvelopeFieldDefs). It is the one field list Filter, Group and Sort offer:
+// no field is dropped for its type or for how many values it has.
 func SchemaFieldDefs(s Schema) []QueryFieldDef {
 	defs := []QueryFieldDef{
 		{Name: "id", Label: "id", Type: "string", Substring: true},
@@ -135,17 +139,27 @@ func SchemaFieldDefs(s Schema) []QueryFieldDef {
 		}
 		defs = append(defs, fd)
 	}
-	for _, extra := range []QueryFieldDef{
-		{Name: "starStatus", Label: "starred", Type: "enum", Options: []string{"starred", "unstarred"}},
-		{Name: "archiveStatus", Label: "archived", Type: "enum", Options: []string{"active", "archived"}},
-		{Name: "createdAt", Label: "createdAt", Type: "time", Substring: true},
-		{Name: "updatedAt", Label: "updatedAt", Type: "time", Substring: true},
-	} {
+	for _, extra := range EnvelopeFieldDefs() {
 		if !seen[extra.Name] {
 			defs = append(defs, extra)
 		}
 	}
 	return defs
+}
+
+// EnvelopeFieldDefs are the fields every record carries whatever its noun:
+// the common features (star, archive, snooze), the timestamps and the
+// revision. They come from the Record envelope, not from a schema.
+func EnvelopeFieldDefs() []QueryFieldDef {
+	return []QueryFieldDef{
+		{Name: ColStarStatus, Label: ColStarStatus, Type: "enum", Options: []string{StarStarred, "unstarred"}},
+		{Name: ColArchiveStatus, Label: ColArchiveStatus, Type: "enum", Options: []string{ArchiveActive, ArchiveArchived}},
+		{Name: ColSnoozedUntil, Label: ColSnoozedUntil, Type: "time", Substring: true},
+		{Name: "createdAt", Label: "createdAt", Type: "time", Substring: true},
+		{Name: "updatedAt", Label: "updatedAt", Type: "time", Substring: true},
+		{Name: "archivedAt", Label: "archivedAt", Type: "time", Substring: true},
+		{Name: "changeSetNumber", Label: "changeSetNumber", Type: "int"},
+	}
 }
 
 // FieldOptions returns candidate values for a field: declared enum/bool options
@@ -215,6 +229,15 @@ func RecordFieldText(rec Record, field string) string {
 			return ""
 		}
 		return rec.UpdatedAt.UTC().Format("2006-01-02")
+	case "archivedAt":
+		return dayText(rec.ArchivedAt)
+	case ColSnoozedUntil:
+		return dayText(rec.SnoozedUntil)
+	case "changeSetNumber":
+		if rec.ChangeSetNumber == 0 {
+			return ""
+		}
+		return strconv.FormatInt(rec.ChangeSetNumber, 10)
 	}
 	if v, ok := rec.Fields[field]; ok && v != nil {
 		if b, isBool := v.(bool); isBool {
@@ -226,6 +249,13 @@ func RecordFieldText(rec Record, field string) string {
 		return strings.TrimSpace(Text(v))
 	}
 	return ""
+}
+
+func dayText(t *time.Time) string {
+	if t == nil || t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format("2006-01-02")
 }
 
 // FormatClause returns a concise human-readable label for a clause token.

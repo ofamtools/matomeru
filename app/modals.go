@@ -746,7 +746,7 @@ func (a *App) paletteSpaceEntries() []palette.Entry {
 }
 
 func (a *App) paletteOpen(s core.State, _ core.Command) core.StepResult {
-	pal := palette.New("Commands", a.paletteEntries())
+	pal := palette.New("Commands", a.withSourcedParams(s, a.paletteEntries()))
 	pal.Placeholder = "a command · !cmd runs a shell command"
 	pal.Picker.PageSize = 10
 	var pm *modal.PaletteModal
