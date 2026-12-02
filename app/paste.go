@@ -38,31 +38,6 @@ func (p pastePlacement) preposition() string {
 	}
 }
 
-func pasteCommandSpecs() []core.CommandSpec {
-	regParam := []core.ParamSpec{
-		{Name: "reg", Type: core.ParamString, Description: "register name (default unnamed register \")"},
-	}
-	return []core.CommandSpec{
-		{
-			ID:          CmdPasteAfter,
-			Description: "Contextually paste the register after/at the focused item (clones or moves outline/lane items, relates on Show, enqueues in Queue, or inserts into terminal/input)",
-			Params:      regParam,
-		},
-		{
-			ID:          CmdPasteBefore,
-			Description: "Contextually paste the register before the focused item",
-			Tags:        []string{"editing"},
-			Params:      regParam,
-		},
-		{
-			ID:          CmdPasteInto,
-			Description: "Contextually paste the register inside/as a child of the focused item",
-			Tags:        []string{"editing"},
-			Params:      regParam,
-		},
-	}
-}
-
 var pasteInputModes = []string{
 	ModeComposer,
 	ModeFormEdit,

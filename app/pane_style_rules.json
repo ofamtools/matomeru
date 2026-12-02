@@ -1,7 +1,0 @@
-[
-  // ui.paneStyleRules: the first rule whose `when` holds over a pane's facts
-  // names the theme tokens of its nav rows (rowToken) and border (borderToken).
-  {"when": "deprecated", "rowToken": "pane.deprecated.nav", "borderToken": "pane.deprecated.border"},
-  {"when": "overBudget", "rowToken": "budget.over.nav", "borderToken": "budget.over.border"},
-  {"when": "warnBudget", "rowToken": "budget.warn.nav", "borderToken": "budget.warn.border"}
-]

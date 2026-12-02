@@ -270,30 +270,6 @@ func projectKeyFor(groupName string, projRef *core.Ref) string {
 	return "group:" + groupName
 }
 
-// projectHomeSpecs returns the CommandSpecs owned by the Project Page workspace.
-func projectHomeSpecs() []core.CommandSpec {
-	return append([]core.CommandSpec{
-		{
-			ID:          CmdProjectSectionSelect,
-			Description: "Select a Project Page left-navigation section and focus its content",
-			Params:      []core.ParamSpec{{Name: "section", Type: core.ParamString, Description: "section key (home, tasks, pages, context, ...)"}},
-		},
-		spec(CmdProjectNavToggle, "Expand or collapse the focused Project Page left-nav section or tree node"),
-		spec(CmdProjectPageBack, "Return from an open project page to the Pages index or Project nav"),
-		spec(CmdProjectContentOpen, "Open the focused item inside the Project Page content area"),
-		spec(CmdContextOfficialToggle, "Promote or demote the focused context item as Official Project Context", "editing"),
-		spec(CmdContextAddOfficial, "Add an Official Project Context link, Google Doc/Sheet, PR, or file", "editing"),
-		{
-			ID:          CmdProjectSectionPick,
-			Description: "Pick a section or drill down into any item of the active Project Portal workspace",
-			Params: []core.ParamSpec{
-				{Name: "section", Type: core.ParamString, Description: "optional section key to open directly at item level"},
-				{Name: "mode", Type: core.ParamString, Enum: []string{"default", "nested", "flat"}, Description: "picker mode (default, nested, or flat)"},
-			},
-		},
-	}, append(projectNavUnreadSpecs(), projectSectionPickerSpecs()...)...)
-}
-
 // registerProjectHomeHandlers registers all Project Page command handlers.
 func (a *App) registerProjectHomeHandlers() {
 	a.handle(CmdProjectSectionSelect, a.projectSectionSelect)

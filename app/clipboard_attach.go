@@ -48,16 +48,6 @@ var captureClipboardFunc func(attachDir, idPrefix string) (data.Attachment, stri
 
 var pngMagicHeader = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 
-func clipboardAttachSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdInputPasteClipboard,
-			Description: "Paste clipboard text or save clipboard image/file to the attachments directory as @path",
-			Meta:        map[string]any{"internal": true},
-		},
-	}
-}
-
 func (a *App) registerClipboardAttachHandlers() {
 	a.handle(CmdInputPasteClipboard, a.inputPasteClipboard)
 }

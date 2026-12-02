@@ -1,0 +1,823 @@
+[
+  {
+    "id": "input.line.start",
+    "description": "Move cursor to the start of the line",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.line.end",
+    "description": "Move cursor to the end of the line",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.char.left",
+    "description": "Move cursor back one character",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.char.right",
+    "description": "Move cursor forward one character",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.word.left",
+    "description": "Move cursor back one word",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.word.right",
+    "description": "Move cursor forward one word",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.backspace",
+    "description": "Delete the character before the cursor",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.delete.char",
+    "description": "Delete the character under the cursor",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.kill.word.back",
+    "description": "Delete the word before the cursor into the kill ring",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.kill.word.forward",
+    "description": "Delete the word after the cursor into the kill ring",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.kill.line.back",
+    "description": "Delete from the cursor to the start of the line",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.kill.line.forward",
+    "description": "Delete from the cursor to the end of the line",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.transpose",
+    "description": "Transpose the two characters before the cursor",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.yank.kill",
+    "description": "Insert the last killed text at the cursor",
+    "tags": [
+      "input",
+      "readline"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "store.undo",
+    "description": "Undo my last change on this page",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "store.redo",
+    "description": "Redo my last undone change on this page",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "undo.global",
+    "description": "Undo my last change globally across any page",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "redo.global",
+    "description": "Redo my last undone change globally across any page",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "history.back",
+    "description": "Go back in jump history (or Work Show stack)",
+    "params": [
+      {
+        "name": "scope",
+        "type": "string",
+        "default": "global",
+        "enum": [
+          "global",
+          "work"
+        ],
+        "description": "jump scope: global or work"
+      }
+    ]
+  },
+  {
+    "id": "history.forward",
+    "description": "Go forward in jump history (or Work Show stack)",
+    "params": [
+      {
+        "name": "scope",
+        "type": "string",
+        "default": "global",
+        "enum": [
+          "global",
+          "work"
+        ],
+        "description": "jump scope: global or work"
+      }
+    ]
+  },
+  {
+    "id": "pathpicker.select",
+    "description": "Choose the highlighted path",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.parent",
+    "description": "Go to the parent directory",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.open",
+    "description": "Enter the highlighted directory",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.hidden.toggle",
+    "description": "Show or hide hidden files",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.home",
+    "description": "Go to the home directory",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.preview.toggle",
+    "description": "Show or hide the path preview",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.select.current",
+    "description": "Choose the current directory",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "pathpicker.mode.cycle",
+    "description": "Change how the path picker matches",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.activate",
+    "description": "Change the active field or submit on the Submit row",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.submit",
+    "description": "Submit the form",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.edit",
+    "description": "Type into the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.stop",
+    "description": "Stop typing into the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.toggle",
+    "description": "Toggle the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.cycle",
+    "description": "Pick the next choice of the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.insert",
+    "description": "Type into the active field",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.backspace",
+    "description": "Erase the last character of the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.pick",
+    "description": "Pick a value for the active field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.draft.prev",
+    "description": "Load the previous saved draft",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.draft.next",
+    "description": "Step forward toward newer drafts or current edits",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.draft.discard",
+    "description": "Discard the currently loaded draft",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.item.add",
+    "description": "Add an item to the focused repeatable field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "form.item.remove",
+    "description": "Remove the focused item from a repeatable field",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.insert",
+    "description": "Type into the shell command bar",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.submit",
+    "description": "Run the shell command bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.cancel",
+    "description": "Close the shell command bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.register",
+    "description": "Paste a register into the shell command bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.history.prev",
+    "description": "Older shell command from history",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.history.next",
+    "description": "Newer shell command from history",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.complete.next",
+    "description": "Next completion in the shell command bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "commandline.complete.prev",
+    "description": "Previous completion in the shell command bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.insert",
+    "description": "Insert text into the prompt composer",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.backspace",
+    "description": "Erase before cursor in the prompt composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.enter",
+    "description": "Insert a newline or accept a completion in the prompt composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.submit",
+    "description": "Deliver the composed prompt using the active delivery mode",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.cancel",
+    "description": "Close the prompt composer and save a draft",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.mode.cycle",
+    "description": "Cycle prompt delivery mode (send, queue, interrupt)",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.complete",
+    "description": "Accept completion or cycle delivery mode in the prompt composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.up",
+    "description": "Move up in the prompt composer or completion list",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.down",
+    "description": "Move down in the prompt composer or completion list",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.draft.prev",
+    "description": "Load older draft or move up in completions",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.draft.next",
+    "description": "Load newer draft or move down in completions",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.attach.clipboard",
+    "description": "Attach clipboard image/file or paste clipboard text into the composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.attach.file",
+    "description": "Pick and attach a local file to the composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.attach.remove",
+    "description": "Remove the last attachment chip from the composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "confirm.accept",
+    "description": "Confirm the active confirmation dialog",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "confirm.cancel",
+    "description": "Cancel the active confirmation dialog",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.context.toggle",
+    "description": "Toggle curated official project context injection for this prompt",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "composer.context.pick",
+    "description": "Cherry-pick which project context items to include in this prompt",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.picker.file",
+    "description": "Open the file insert picker for the active text field",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.picker.open",
+    "description": "Open the universal insert picker chooser (or a named source) for the active text field",
+    "params": [
+      {
+        "name": "source",
+        "type": "string",
+        "description": "Optional picker source to open directly"
+      }
+    ],
+    "meta": {
+      "internal": true
+    },
+    "enumSources": {
+      "source": "insertSources"
+    }
+  },
+  {
+    "id": "input.picker.switch",
+    "description": "Switch the active insert picker to a different source while keeping the same target field",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "input.paste.clipboard",
+    "description": "Paste clipboard text or save clipboard image/file to the attachments directory as @path",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "change.pick",
+    "description": "Pick a change to undo, redo or undo back to (every change set, this page's first)"
+  },
+  {
+    "id": "change.list",
+    "description": "List every change, newest first"
+  },
+  {
+    "id": "change.show",
+    "description": "Show the change: who, when, every field change old → new, conflicts",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "change.open",
+    "description": "Open the first record the change touched",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "change.undo",
+    "description": "Undo this change alone; later changes stay (fields they wrote again are kept and reported)",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      },
+      {
+        "name": "onLater",
+        "type": "string",
+        "enum": [
+          "keep",
+          "overwrite",
+          "refuse"
+        ],
+        "description": "what to do with a field a later change also wrote (default: the undo.onLater setting)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "change.undo_to",
+    "description": "Undo back to this change: it and every later change of the same actor, newest first",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      },
+      {
+        "name": "onLater",
+        "type": "string",
+        "enum": [
+          "keep",
+          "overwrite",
+          "refuse"
+        ],
+        "description": "what to do with a field a later change also wrote (default: the undo.onLater setting)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "change.redo",
+    "description": "Redo what an undo of this change took back (or redo this undo)",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      },
+      {
+        "name": "onLater",
+        "type": "string",
+        "enum": [
+          "keep",
+          "overwrite",
+          "refuse"
+        ],
+        "description": "what to do with a field a later change also wrote (default: the undo.onLater setting)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "change.yank",
+    "description": "Yank the change as Markdown",
+    "params": [
+      {
+        "name": "number",
+        "type": "int",
+        "description": "change set number (default: the focused change)"
+      }
+    ],
+    "meta": {
+      "kinds": [
+        "change"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "key.feed",
+    "description": "Press keys from a string through the keymap, bindings, modes and guards, as if typed",
+    "params": [
+      {
+        "name": "keys",
+        "type": "string",
+        "required": true,
+        "description": "Keys to press: words are space-separated key names (\"g z\", \"ctrl+n\", \"esc\"), <esc> <enter> <space> <tab> <c-x> <a-x> <s-tab> <lt> forms work anywhere, and any other word is typed one key per character (\"jjk<enter>\")"
+      }
+    ]
+  },
+  {
+    "id": "norm",
+    "description": "Press keys from a string as if typed (like Vim :normal; alias of key.feed)",
+    "params": [
+      {
+        "name": "keys",
+        "type": "string",
+        "required": true,
+        "description": "Keys to press: words are space-separated key names (\"g z\", \"ctrl+n\", \"esc\"), <esc> <enter> <space> <tab> <c-x> <a-x> <s-tab> <lt> forms work anywhere, and any other word is typed one key per character (\"jjk<enter>\")"
+      }
+    ]
+  }
+]

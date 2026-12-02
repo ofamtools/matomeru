@@ -38,17 +38,6 @@ type outlineSuggestState struct {
 	selected int // -1 means none highlighted; enter creates a new item as usual
 }
 
-func outlineSuggestSpecs() []core.CommandSpec {
-	internal := func(id, desc string) core.CommandSpec {
-		return core.CommandSpec{ID: id, Description: desc, Meta: map[string]any{"internal": true}}
-	}
-	return []core.CommandSpec{
-		internal(CmdOutlineSuggestNext, "Highlight the next auto-suggest match in inline outline edit"),
-		internal(CmdOutlineSuggestPrev, "Highlight the previous auto-suggest match in inline outline edit"),
-		internal(CmdOutlineSuggestAccept, "Accept the highlighted auto-suggest match in inline outline edit"),
-	}
-}
-
 func (a *App) registerOutlineSuggestHandlers() {
 	a.handle(CmdOutlineSuggestNext, a.outlineSuggestStep(1))
 	a.handle(CmdOutlineSuggestPrev, a.outlineSuggestStep(-1))

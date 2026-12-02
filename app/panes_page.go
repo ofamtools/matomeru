@@ -22,16 +22,6 @@ const (
 	CmdTOCGroupToggle = "site.toc.group.toggle"
 )
 
-func pageModeSpecs() []core.CommandSpec {
-	out := []core.CommandSpec{
-		spec(CmdPageLeave, "Leave the locked canvas reading view and return to the pane TOC"),
-		spec(CmdPageItemNext, "Focus the next interactive block or control inside the active canvas"),
-		spec(CmdPageItemPrev, "Focus the previous interactive block or control inside the active canvas"),
-		spec(CmdTOCGroupToggle, "Collapse or expand the focused pane TOC group"),
-	}
-	return append(out, canvasSpecs()...)
-}
-
 func (a *App) activeSitePageID() string {
 	if a.Shell != nil {
 		return a.activeSitePageIDFor(a.Shell.State)

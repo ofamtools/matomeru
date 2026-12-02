@@ -1728,6 +1728,8 @@ const (
 	instViewsPageSpec  = "views *PageSpec structs"
 	instBindingRow     = "Go binding rows"
 	instModeLiteral    = "Go core.Mode literals"
+	instSettingSpec    = "Go setting specs"
+	instCommandSpec    = "Go command specs"
 )
 
 // writesSourceText reports whether an expression holds a literal written in
@@ -1750,21 +1752,94 @@ func isIdentNamed(expr ast.Expr, name string) bool {
 	return ok && id.Name == name
 }
 
+// specLiterals finds non-empty spec literals, including elided elements in
+// typed slices and maps. Empty values are used for failed lookups.
+func specLiterals(lit *ast.CompositeLit, name string) []*ast.CompositeLit {
+	matches := func(expr ast.Expr) bool {
+		if sel, ok := expr.(*ast.SelectorExpr); ok {
+			return sel.Sel.Name == name
+		}
+		return isIdentNamed(expr, name)
+	}
+	if len(lit.Elts) > 0 && matches(lit.Type) {
+		return []*ast.CompositeLit{lit}
+	}
+	switch typ := lit.Type.(type) {
+	case *ast.ArrayType:
+		if !matches(typ.Elt) {
+			return nil
+		}
+	case *ast.MapType:
+		if !matches(typ.Value) {
+			return nil
+		}
+	default:
+		return nil
+	}
+	var found []*ast.CompositeLit
+	for _, expr := range lit.Elts {
+		if kv, ok := expr.(*ast.KeyValueExpr); ok {
+			expr = kv.Value
+		}
+		if el, ok := expr.(*ast.CompositeLit); ok && el.Type == nil && len(el.Elts) > 0 {
+			found = append(found, el)
+		}
+	}
+	return found
+}
+
+// Setting metadata uses core.ParamSpec in the Settings form. Other forms and
+// verb arguments use the same type for parameters, so count it in setting
+// declarations and otherwise only when a Name refers to a setting key.
+func isSettingParam(lit *ast.CompositeLit) bool {
+	for _, field := range lit.Elts {
+		kv, ok := field.(*ast.KeyValueExpr)
+		if !ok || !isIdentNamed(kv.Key, "Name") {
+			continue
+		}
+		name := kv.Value
+		if sel, ok := name.(*ast.SelectorExpr); ok {
+			name = sel.Sel
+		}
+		if id, ok := name.(*ast.Ident); ok && strings.HasPrefix(id.Name, "Set") {
+			return true
+		}
+	}
+	return false
+}
+
 // codeDefinedInstanceCounts counts, by category, the instances still defined
 // in Go: noun schemas, registered spaces and standalone pages, per-page view
-// specs, binding rows with source-written text, and modes.
+// specs, binding rows with source-written text, modes, setting specs and command specs.
 func codeDefinedInstanceCounts(t *testing.T) map[string]int {
 	t.Helper()
-	counts := map[string]int{instSchemaLiteral: 0, instSpaceEntry: 0, instStandalonePage: 0, instViewsPageSpec: 0, instBindingRow: 0, instModeLiteral: 0}
+	counts := map[string]int{
+		instSchemaLiteral: 0, instSpaceEntry: 0, instStandalonePage: 0, instViewsPageSpec: 0,
+		instBindingRow: 0, instModeLiteral: 0, instSettingSpec: 0, instCommandSpec: 0,
+	}
 	fset := token.NewFileSet()
 	walkRepoGoFiles(t, false, func(rel string) {
 		if strings.HasPrefix(rel, "examples/") {
 			return
 		}
 		inData, inApp, inViews := strings.HasPrefix(rel, "data/"), strings.HasPrefix(rel, "app/"), strings.HasPrefix(rel, "views/")
+		var settingDeclEnd token.Pos
 		ast.Inspect(parseGoFile(t, fset, rel), func(n ast.Node) bool {
 			switch x := n.(type) {
+			case *ast.FuncDecl:
+				if strings.Contains(strings.ToLower(x.Name.Name), "setting") {
+					settingDeclEnd = x.End()
+				}
 			case *ast.CompositeLit:
+				if inApp {
+					counts[instCommandSpec] += len(specLiterals(x, "CommandSpec"))
+					counts[instSettingSpec] += len(specLiterals(x, "SettingSpec"))
+					for _, p := range specLiterals(x, "ParamSpec") {
+						if p.Pos() < settingDeclEnd || isSettingParam(p) {
+							counts[instSettingSpec]++
+						}
+					}
+				}
 				switch typ := x.Type.(type) {
 				case *ast.SelectorExpr:
 					if len(x.Elts) > 0 && isIdentNamed(typ.X, "data") && typ.Sel.Name == "Schema" {

@@ -17,12 +17,6 @@ const CmdRepoSync = "repo.sync"
 
 var repoSyncActor = core.Actor{Kind: "system", ID: "mtm.repo", Label: "repo sync"}
 
-func repoSyncSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdRepoSync, "Sync tracked repositories from base directories, o-proj, and existing records", "editing"),
-	}
-}
-
 type oProjEntry struct {
 	Name   string `json:"name"`
 	URL    string `json:"url"`

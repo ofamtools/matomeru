@@ -1,6 +1,84 @@
 [
-  {"id": "nouns.pick", "composedOf": [{"verb": "route.open", "args": {"pick": "kinds"}}],
-   "description": "pick any noun: its index page opens (route.open with pick=kinds)"},
-  {"id": "pane.jumpPinned", "composedOf": [{"verb": "route.open", "args": {"ref": "$facts.pinnedPane", "noRecord": "no pinned agent · press p on any pane to pin"}}],
-   "description": "jump to the active pinned agent pane at its default route (route.open with ref=$facts.pinnedPane)"}
+  {
+    "id": "pane.jumpPinned",
+    "description": "Jump straight to the active pinned agent pane from anywhere",
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "ref": "$facts.pinnedPane",
+          "noRecord": "no pinned agent · press p on any pane to pin"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nouns.pick",
+    "description": "Browse any noun: pick one and its index page opens (route.open with pick=kinds), or name its kind to open it directly",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "description": "noun kind, or its singular or plural title (empty opens the picker)"
+      },
+      {
+        "name": "view",
+        "type": "string",
+        "enum": [
+          "table",
+          "tree",
+          "archived"
+        ],
+        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "pick": "kinds"
+        }
+      }
+    ]
+  },
+  {
+    "id": "route.open",
+    "description": "Open a record at a route: its kind's default route, a named route, or a jump-to picker of every route",
+    "params": [
+      {
+        "name": "ref",
+        "type": "string",
+        "description": "record as kind:id or mtm://kind/id (defaults to the focused record)"
+      },
+      {
+        "name": "route",
+        "type": "string",
+        "description": "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show)"
+      },
+      {
+        "name": "pick",
+        "type": "string",
+        "enum": [
+          "routes",
+          "kinds"
+        ],
+        "description": "routes: pick any route for the record; kinds: pick a noun to browse"
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "description": "noun kind, or its singular or plural title (empty opens the picker)"
+      },
+      {
+        "name": "view",
+        "type": "string",
+        "enum": [
+          "table",
+          "tree",
+          "archived"
+        ],
+        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page"
+      }
+    ]
+  }
 ]

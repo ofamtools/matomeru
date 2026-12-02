@@ -26,24 +26,6 @@ const (
 	defaultPaneSearchMaxLogKB = 2048
 )
 
-func paneSearchSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdPaneSearch,
-			Description: "Search across all panes: live scrollback, chat turns, SQLite records, and agent transcripts",
-			Params: []core.ParamSpec{
-				{Name: "query", Type: core.ParamString, Description: "initial search query"},
-				{Name: "source", Type: core.ParamString, Enum: []string{"all", "scrollback", "chat", "records"}, Default: "all", Description: "source filter"},
-				{Name: "includeArchived", Type: core.ParamBool, Default: false, Description: "include archived panes"},
-			},
-		},
-		{ID: CmdPaneSearchAttach, Description: "Jump to the focused pane and attach its live terminal", Meta: map[string]any{"internal": true}},
-		{ID: CmdPaneSearchYank, Description: "Yank the top matching snippet for the focused pane", Meta: map[string]any{"internal": true}},
-		{ID: CmdPaneSearchSourceCycle, Description: "Cycle the pane search source filter (all -> scrollback -> chat -> records)", Meta: map[string]any{"internal": true}},
-		{ID: CmdPaneSearchArchivedToggle, Description: "Toggle archived panes in global pane search", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) paneSearchIncludeTranscripts() bool {
 	if a != nil && a.cfg != nil && a.cfg.Settings != nil {
 		return a.cfg.Settings.Bool(SetSearchPanesIncludeTranscripts, true)

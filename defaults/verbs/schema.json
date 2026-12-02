@@ -1,0 +1,82 @@
+[
+  {
+    "id": "schema.prop.add",
+    "description": "Add a property to a noun in schemas.json",
+    "params": [
+      {
+        "name": "noun",
+        "type": "string",
+        "required": true,
+        "description": "Noun kind"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Property name"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "required": true,
+        "description": "Property type"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "description": "Property help text"
+      },
+      {
+        "name": "enum",
+        "type": "list",
+        "description": "Allowed values"
+      },
+      {
+        "name": "default",
+        "type": "object",
+        "description": "Default value as JSON"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "enumSources": {
+      "type": "schemaFieldTypes"
+    }
+  },
+  {
+    "id": "schema.noun.add",
+    "description": "Add a noun to schemas.json",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "required": true,
+        "description": "Noun kind"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "Singular display title"
+      },
+      {
+        "name": "plural",
+        "type": "string",
+        "description": "Plural display title"
+      },
+      {
+        "name": "icon",
+        "type": "string",
+        "description": "Presentation icon"
+      },
+      {
+        "name": "summaryField",
+        "type": "string",
+        "description": "Property holding the record title"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  }
+]

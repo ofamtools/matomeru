@@ -27,13 +27,6 @@ const (
 
 var pointerTypes = data.DefaultTypeRegistry()
 
-func chipSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdChipInspect, "Inspect the focused pointer chip, its relationships, and available actions"),
-		spec(CmdChipAct, "Choose an action for the focused pointer chip"),
-	}
-}
-
 func (a *App) registerChipHandlers() {
 	a.handle(CmdChipInspect, a.openChipActions)
 	a.handle(CmdChipAct, a.openChipActions)

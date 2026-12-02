@@ -26,20 +26,6 @@ var bindingsKeyboardCommands = []string{
 	bindings.CmdPrefixClear, bindings.CmdShiftToggle, bindings.CmdKeySelect,
 }
 
-func bindingsKeyboardSpecs() []core.CommandSpec {
-	internal := map[string]any{"internal": true}
-	str := func(name string) []core.ParamSpec { return []core.ParamSpec{{Name: name, Type: core.ParamString}} }
-	return []core.CommandSpec{
-		{ID: bindings.CmdViewToggle, Description: "Switch the binding editor between the table and the keyboard layout", Meta: internal},
-		{ID: bindings.CmdPrefixNext, Description: "Show the next prefix layer on the keyboard", Meta: internal},
-		{ID: bindings.CmdPrefixPrev, Description: "Show the previous prefix layer on the keyboard", Meta: internal},
-		{ID: bindings.CmdPrefixSelect, Description: "Show one prefix layer on the keyboard", Params: str("prefix"), Meta: internal},
-		{ID: bindings.CmdPrefixClear, Description: "Show the keyboard's root layer", Meta: internal},
-		{ID: bindings.CmdShiftToggle, Description: "Show the shifted keys on the keyboard", Meta: internal},
-		{ID: bindings.CmdKeySelect, Description: "Inspect one key on the keyboard", Params: str("key"), Meta: internal},
-	}
-}
-
 // bindingsKeyboardOn reports whether the editor shows the keyboard layout.
 func bindingsKeyboardOn(ed *bindings.Model) bool {
 	return ed != nil && ed.ViewMode == bindings.ViewKeyboard

@@ -21,15 +21,17 @@ func TestWorkSettingDefaults(t *testing.T) {
 		SetWorkGutterColumns:    "attention,refinement,pipeline,flags,subtasks",
 		SetLineagePlaceAtSource: true, SetLineageJoinPlacement: data.JoinPlacementFirst, SetLineageRelateAuthor: true,
 	}
-	specs := workSettingSpecs()
-	if len(specs) != len(want) {
-		t.Fatalf("%d work settings, want %d", len(specs), len(want))
-	}
 	defaults := DefaultSettings()
-	for _, sp := range specs {
-		if def, ok := want[sp.Name]; !ok || sp.Default != def || defaults[sp.Name] != def || sp.Description == "" {
-			t.Errorf("%s: default %v (in DefaultSettings %v), want %v", sp.Name, sp.Default, defaults[sp.Name], def)
+	for _, sp := range SettingSpecs() {
+		if def, ok := want[sp.Name]; ok {
+			if sp.Default != def || defaults[sp.Name] != def || sp.Description == "" {
+				t.Errorf("%s: default %v (in DefaultSettings %v), want %v", sp.Name, sp.Default, defaults[sp.Name], def)
+			}
+			delete(want, sp.Name)
 		}
+	}
+	if len(want) != 0 {
+		t.Errorf("work settings missing: %v", want)
 	}
 	var a *App
 	if !a.unifiedWorkNavEnabled() || a.refinerAutoAccept() || a.workDefaultGrouping() != WorkGroupingDomainFeature || a.refinerAgentProfile() != "refiner-default" {
@@ -44,7 +46,7 @@ func TestRefinerSettingDefaultsMatchConfig(t *testing.T) {
 		SetRefinerAutoAccept: d.AutoAccept, SetRefinerFoldOriginals: d.FoldOriginals,
 		agentcfg.RefinerPreviewPromptKey: agentcfg.DefaultRefinerPreviewPrompt,
 	}
-	for _, sp := range workSettingSpecs() {
+	for _, sp := range SettingSpecs() {
 		if def, ok := want[sp.Name]; ok {
 			if sp.Default != def {
 				t.Errorf("%s: default %v, config says %v", sp.Name, sp.Default, def)

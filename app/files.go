@@ -208,26 +208,6 @@ func (a *App) recordPathUse(entry pathpicker.DirEntry) {
 	a.refreshFilesPaths()
 }
 
-func filesCommandSpecs() []core.CommandSpec {
-	return append([]core.CommandSpec{
-		spec(CmdFilesOpen, "Open Files & Directories"),
-		spec(CmdFilesFrecencyPick, "Pick a path from history and copy it"),
-		{ID: cmdFilesTabCycle, Description: "Switch the Files tab", Params: []core.ParamSpec{
-			{Name: "delta", Type: core.ParamInt, Default: 1},
-		}, Meta: map[string]any{"internal": true}},
-		{ID: cmdFilesRowsMove, Description: "Move the Files selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: map[string]any{"internal": true}},
-		spec(cmdFilesSortCycle, "Cycle the Files sort mode"),
-		spec(cmdFilesBaseAdd, "Pick and scan a base directory", "editing"),
-		spec(cmdFilesBaseRemove, "Remove the selected base directory and its discovered repositories", "editing"),
-		spec(cmdFilesScan, "Rescan registered base directories", "editing"),
-		spec(cmdFilesImport, "Import discovered repositories as projects", "editing"),
-		spec(cmdFilesYank, "Copy the selected file or directory path"),
-		{ID: cmdFrecencySortCycle, Description: "Cycle the path history picker's sort mode", Meta: map[string]any{"internal": true}},
-	}, filesBrowseCommandSpecs()...)
-}
-
 func (a *App) registerFiles() {
 	a.handle(CmdFilesOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceFiles))

@@ -1,0 +1,995 @@
+[
+  {
+    "id": "queue.open",
+    "description": "Open Queues & Dispatch"
+  },
+  {
+    "id": "queue.task.add",
+    "description": "Add a task to a named agent queue, optionally starting it or applying a preset",
+    "params": [
+      {
+        "name": "task",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "task; default is the focused task"
+      },
+      {
+        "name": "queue",
+        "type": "ref",
+        "refKinds": [
+          "queue"
+        ],
+        "description": "queue (record or name); omitted opens the queue picker"
+      },
+      {
+        "name": "start",
+        "type": "bool",
+        "default": false,
+        "description": "also dispatch the task to an agent"
+      },
+      {
+        "name": "preset",
+        "type": "string",
+        "description": "optional harness/model preset for dispatch"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.jump.attention",
+    "description": "Jump to the focused or next queue item needing attention (pane or open question)"
+  },
+  {
+    "id": "queue.tab.cycle",
+    "description": "Switch the named queue",
+    "params": [
+      {
+        "name": "delta",
+        "type": "int",
+        "default": 1
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "queue.rows.move",
+    "description": "Move the Queue selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "queue.group.cycle",
+    "description": "Cycle the Queue items grouping (none, status, project)"
+  },
+  {
+    "id": "queue.create",
+    "description": "Create a named agent queue",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.item.add",
+    "description": "Add a task to the active queue",
+    "params": [
+      {
+        "name": "start",
+        "type": "bool",
+        "default": false,
+        "description": "also dispatch the task to an agent"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.item.reorder",
+    "description": "Move the selected queue item up or down in the active queue",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.item.done",
+    "description": "Mark the selected queue item done",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.dispatch",
+    "description": "Dispatch the selected queue item (or the whole queue) to a new or existing agent",
+    "params": [
+      {
+        "name": "all",
+        "type": "bool",
+        "default": false,
+        "description": "dispatch every undispatched item of the active queue"
+      }
+    ]
+  },
+  {
+    "id": "queue.watch.configure",
+    "description": "Configure how an agent pane watches the queues (on_done, schedule, manual)",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "queue.agent.edit",
+    "description": "Edit the active queue's agent and prompt",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "work.view.cycle",
+    "description": "Cycle the Project Portal Work section's view (outline, queue, active, and lanes and threads with work.showExtraViews)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "string",
+        "default": "next",
+        "enum": [
+          "next",
+          "prev"
+        ],
+        "description": "Cycle direction"
+      }
+    ]
+  },
+  {
+    "id": "work.view.set",
+    "description": "Show one view of the Project Portal Work section (outline, queue, active, lanes, threads)",
+    "params": [
+      {
+        "name": "view",
+        "type": "string",
+        "default": "outline",
+        "description": "Work view"
+      }
+    ],
+    "enumSources": {
+      "view": "workViews"
+    }
+  },
+  {
+    "id": "work.grouping.cycle",
+    "description": "Cycle how the Work outline groups items (domain › feature, project tree, queue)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "string",
+        "default": "next",
+        "enum": [
+          "next",
+          "prev"
+        ],
+        "description": "Cycle direction"
+      }
+    ]
+  },
+  {
+    "id": "work.grouping.set",
+    "description": "Set how the Work outline groups items",
+    "params": [
+      {
+        "name": "grouping",
+        "type": "string",
+        "default": "domain_feature",
+        "enum": [
+          "domain_feature",
+          "project_tree",
+          "queue"
+        ],
+        "description": "Work outline grouping"
+      }
+    ]
+  },
+  {
+    "id": "refiner.run",
+    "description": "Refine selected raw work or raw work in the current project",
+    "meta": {
+      "cli": "mtm refiner run [ID...] [--project ID]",
+      "kinds": [
+        "task"
+      ],
+      "mcp": "refiner.run",
+      "record": true
+    }
+  },
+  {
+    "id": "refiner.review",
+    "description": "Review and edit open refinement proposals",
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "refiner.review.move",
+    "description": "Move between refinement proposals",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "refiner.review.commit",
+    "description": "Apply pending refinement edits",
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "refiner.approve",
+    "description": "Approve the selected refinement proposals",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "cli": "mtm refiner approve ID...",
+      "kinds": [
+        "task"
+      ],
+      "mcp": "refiner.approve",
+      "record": true
+    }
+  },
+  {
+    "id": "refiner.approve_queue",
+    "description": "Approve the selected proposals and add them to a queue",
+    "params": [
+      {
+        "name": "queue",
+        "type": "ref",
+        "refKinds": [
+          "queue"
+        ],
+        "description": "Queue (record, name or ID; leave empty to pick a queue)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "cli": "mtm refiner approve-queue ID... [--queue NAME]",
+      "kinds": [
+        "task"
+      ],
+      "mcp": "refiner.approve_queue",
+      "record": true
+    }
+  },
+  {
+    "id": "refiner.leave_raw",
+    "description": "Leave the selected sources raw and dismiss their open proposals",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "cli": "mtm refiner leave-raw ID...",
+      "kinds": [
+        "task"
+      ],
+      "mcp": "refiner.leave_raw",
+      "record": true
+    }
+  },
+  {
+    "id": "refiner.deny",
+    "description": "Deny and archive the selected refinement proposals",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "cli": "mtm refiner deny ID...",
+      "kinds": [
+        "task"
+      ],
+      "mcp": "refiner.deny",
+      "record": true
+    }
+  },
+  {
+    "id": "work.idea.mark",
+    "description": "Toggle selected work items between idea and raw",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "task ID; default is the current selection"
+      },
+      {
+        "name": "ids",
+        "type": "list",
+        "description": "task IDs to change together",
+        "repeatable": true
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "work.idea.promote",
+    "description": "Promote a task idea to a new raw item, keeping its source",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "task ID; default is the current selection"
+      },
+      {
+        "name": "ids",
+        "type": "list",
+        "description": "task IDs to change together",
+        "repeatable": true
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "work.ideas.promoted.toggle",
+    "description": "Show or hide task ideas that have already been promoted"
+  },
+  {
+    "id": "idea.capture",
+    "description": "Capture an idea: exploration only, never queued or dispatched to agents",
+    "params": [
+      {
+        "name": "title",
+        "type": "string",
+        "description": "the idea; omitted opens the capture form"
+      },
+      {
+        "name": "summary",
+        "type": "string",
+        "description": "short description"
+      },
+      {
+        "name": "project",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
+        "description": "project (root task); default is the active project"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "idea.promote",
+    "description": "Promote an idea into an actionable task linked back to the idea",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "idea (concept) ID; default is the selected idea"
+      },
+      {
+        "name": "selected",
+        "type": "bool",
+        "default": false,
+        "description": "promote the Ideas page's selected idea"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "idea.list",
+    "description": "Open the Ideas page: big-picture ideas agents never pick up"
+  },
+  {
+    "id": "idea.open",
+    "description": "Open the selected idea"
+  },
+  {
+    "id": "idea.rows.move",
+    "description": "Move the Ideas selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "work.readiness.cycle",
+    "description": "Step the selected tasks' readiness: refined, raw, idea (or set one with readiness)",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "task ID; default is the current selection"
+      },
+      {
+        "name": "ids",
+        "type": "list",
+        "description": "task IDs to change together",
+        "repeatable": true
+      },
+      {
+        "name": "readiness",
+        "type": "string",
+        "enum": [
+          "idea",
+          "raw",
+          "proposed",
+          "refined"
+        ],
+        "description": "readiness to set; omitted steps to the next of refined, raw, idea"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "work.needs_me.next",
+    "description": "Go to the next item needing you, oldest first"
+  },
+  {
+    "id": "work.mark_reviewed",
+    "description": "I reviewed the selected work items",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "task ID; default is the current selection"
+      },
+      {
+        "name": "ids",
+        "type": "list",
+        "description": "task IDs to change together",
+        "repeatable": true
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "kinds": [
+        "task"
+      ],
+      "record": true
+    }
+  },
+  {
+    "id": "work.legend",
+    "description": "Show the work mark legend: glyphs, colors and meanings"
+  },
+  {
+    "id": "work.extra.open",
+    "description": "Open the focused Extras row: a lane's claimed pane, or the source a work item was refined from"
+  },
+  {
+    "id": "threads.open",
+    "description": "Open Threads (conversations with agents)"
+  },
+  {
+    "id": "threads.rows.move",
+    "description": "Move the Threads selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.reply",
+    "description": "Reply in the selected thread and send it to the thread's agent",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "threads.new",
+    "description": "Start a new thread with a new or existing agent",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "threads.dispatch",
+    "description": "Dispatch the selected thread to a new or existing agent"
+  },
+  {
+    "id": "threads.read",
+    "description": "Mark the selected thread read",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "threads.show",
+    "description": "Open the selected thread in full-width chat Show view"
+  },
+  {
+    "id": "threads.back",
+    "description": "Return from the open thread Show view to the Threads index"
+  },
+  {
+    "id": "threads.pick",
+    "description": "Fuzzy-switch to any thread in the current scope"
+  },
+  {
+    "id": "threads.compose.start",
+    "description": "Focus and type a reply in the pinned inline thread composer",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "threads.compose.insert",
+    "description": "Insert text into the inline thread composer",
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "description": "text to insert"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.backspace",
+    "description": "Delete character before cursor in the inline thread composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.newline",
+    "description": "Insert a newline in the inline thread composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.up",
+    "description": "Move cursor up one line in the inline thread composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.down",
+    "description": "Move cursor down one line in the inline thread composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.send",
+    "description": "Send the inline thread composer reply to the thread and its agent",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.exit",
+    "description": "Leave typing mode and browse the chat while keeping the draft",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.cancel",
+    "description": "Clear the inline thread composer draft and leave typing mode",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "threads.compose.expand",
+    "description": "Expand the inline thread composer draft into the rich composer modal",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "focus.center.open",
+    "description": "Focus & Pomodoro Control Center (productivity & focus)"
+  },
+  {
+    "id": "focus.capture",
+    "description": "Capture a pop-up item into the Daily Capture Bucket, from anywhere"
+  },
+  {
+    "id": "focus.rows.move",
+    "description": "Move the Focus & Pomodoro Control Center selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "focus.priority.toggle",
+    "description": "Toggle the selected project in today's priority projects"
+  },
+  {
+    "id": "focus.pomodoro.start",
+    "description": "Start a Pomodoro locked to the selected project or today's priority projects"
+  },
+  {
+    "id": "focus.pomodoro.stop",
+    "description": "Stop the running Pomodoro"
+  },
+  {
+    "id": "focus.budget.edit",
+    "description": "Configure the selected project's time-budget guardrail (rolling minutes, daily maximum, cooldown)"
+  },
+  {
+    "id": "focus.window.edit",
+    "description": "Add or edit a scheduled focus window on the selected project (for example PR Reviews at 10:00)"
+  },
+  {
+    "id": "focus.window.toggle",
+    "description": "Turn the selected project's scheduled focus windows on or off"
+  },
+  {
+    "id": "focus.project.open",
+    "description": "Open the selected project's portal from the Focus & Pomodoro Control Center"
+  },
+  {
+    "id": "capture.compose",
+    "description": "Open the global Dictation / Compose Capture modal from anywhere",
+    "params": [
+      {
+        "name": "pane",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
+        "description": "optional target agent pane (defaults to active pinned agent)"
+      },
+      {
+        "name": "captureId",
+        "type": "string",
+        "description": "optional existing capture ID to view or edit"
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "default": "compose",
+        "enum": [
+          "compose",
+          "dictation"
+        ],
+        "description": "capture source (compose or dictation)"
+      },
+      {
+        "name": "initialText",
+        "type": "string",
+        "description": "optional initial text to pre-fill"
+      }
+    ]
+  },
+  {
+    "id": "capture.save",
+    "description": "Save capture to the persistent Captures log",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "capture.send.pinned",
+    "description": "Send capture to the active pinned agent and log it",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "capture.send.pick",
+    "description": "Pick an agent pane, send capture, and log it",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "captures.open",
+    "description": "Open the Captures Review log page"
+  },
+  {
+    "id": "captures.rows.move",
+    "description": "Move selection in the Captures Review log",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "captures.edit",
+    "description": "View or edit the selected capture in the Capture Compose modal"
+  },
+  {
+    "id": "captures.send",
+    "description": "Send or re-send the selected capture to the active pinned agent (or pick an agent)"
+  },
+  {
+    "id": "captures.send.pick",
+    "description": "Pick an agent pane and send the selected capture"
+  },
+  {
+    "id": "captures.archive",
+    "description": "Archive or restore the selected capture"
+  },
+  {
+    "id": "captures.yank",
+    "description": "Yank the selected capture's full body to the clipboard"
+  },
+  {
+    "id": "reminders.open",
+    "description": "Open the Reminders page (daily check-offs, scheduled notifications, history)"
+  },
+  {
+    "id": "reminders.rows.move",
+    "description": "Move selection on the Reminders page",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down",
+          "top",
+          "bottom"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "reminders.toggle",
+    "description": "Toggle today's daily check-off or acknowledge the selected pending alert",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.ack",
+    "description": "Acknowledge the selected pending persistent notification",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.ack_all",
+    "description": "Acknowledge all pending persistent notifications",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.new",
+    "description": "Create a new daily check-off or scheduled notification reminder",
+    "params": [
+      {
+        "name": "kind",
+        "type": "string",
+        "enum": [
+          "daily",
+          "remind"
+        ],
+        "description": "optional scheduleKind default (daily or remind)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.edit",
+    "description": "Edit the selected reminder",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.pause",
+    "description": "Pause or resume the selected reminder",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.test_fire",
+    "description": "Test-fire the selected reminder notification (OS + Matomeru top-right)",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.view.cycle",
+    "description": "Cycle the Reminders sub-view (all, daily, scheduled, pending, history)",
+    "params": [
+      {
+        "name": "dir",
+        "type": "int",
+        "default": 1,
+        "description": "direction: 1 (next) or -1 (prev)"
+      }
+    ]
+  },
+  {
+    "id": "reminders.archive",
+    "description": "Archive or restore the selected reminder",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "reminders.alert.focus",
+    "description": "Jump focus to the top-right persistent reminder notifications overlay"
+  },
+  {
+    "id": "reminders.alert.ack",
+    "description": "Acknowledge the selected persistent notification",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "reminders.alert.ack_all",
+    "description": "Acknowledge all persistent notifications",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "reminders.alert.open",
+    "description": "Open the Reminders page from the notification overlay",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "jobs.open",
+    "description": "Open Background Jobs"
+  },
+  {
+    "id": "jobs.tab.cycle",
+    "description": "Cycle Jobs tabs",
+    "params": [
+      {
+        "name": "delta",
+        "type": "int",
+        "default": 1
+      }
+    ],
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "jobs.refresh",
+    "description": "Refresh background jobs",
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "jobs.yank",
+    "description": "Yank the selected job summary",
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "jobs.actions.clear",
+    "description": "Clear the action log",
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "focus.hints",
+    "description": "Show focus-jump hint labels over visible focusable regions"
+  },
+  {
+    "id": "work.layout.toggle",
+    "description": "Toggle a noun index (2 Work, index:<kind>) between tree and table layout for hierarchical nouns"
+  }
+]

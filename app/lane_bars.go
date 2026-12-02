@@ -72,22 +72,6 @@ func (a *App) keepCompletedLaneBarsEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetPanesKeepCompletedLaneBars, true)
 }
 
-func laneBarSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdLaneBarDismiss,
-			Description: "Dismiss the focused lane progress bar above the pane's site for this session",
-			Params: []core.ParamSpec{
-				{Name: laneBarArgKey, Type: core.ParamString, Description: "bar to dismiss instead of the focused one (lane ID and phase, as the laneBarKey fact)"},
-				{Name: laneBarArgPane, Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "pane whose bar it is (default: the active pane)"},
-				{Name: laneBarArgAllCompleted, Type: core.ParamBool, Description: "dismiss every completed lane bar of the pane"},
-			},
-		},
-		spec(CmdLaneBarsDismissPick, "Pick lane progress bars of the active pane to dismiss (or dismiss all completed)"),
-		spec(CmdLaneBarsFocus, "Focus the lane progress bars above the active pane's site"),
-	}
-}
-
 func (a *App) registerLaneBarHandlers() {
 	a.handle(CmdLaneBarDismiss, a.laneBarDismiss)
 	a.handle(CmdLaneBarsDismissPick, a.laneBarsDismissPick)

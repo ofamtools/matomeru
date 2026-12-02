@@ -15,15 +15,6 @@ const (
 	CmdNorm = "norm"
 )
 
-func keyFeedSpecs() []core.CommandSpec {
-	params := []core.ParamSpec{{Name: "keys", Type: core.ParamString, Required: true,
-		Description: `Keys to press: words are space-separated key names ("g z", "ctrl+n", "esc"), <esc> <enter> <space> <tab> <c-x> <a-x> <s-tab> <lt> forms work anywhere, and any other word is typed one key per character ("jjk<enter>")`}}
-	return []core.CommandSpec{
-		{ID: CmdKeyFeed, Description: "Press keys from a string through the keymap, bindings, modes and guards, as if typed", Params: params},
-		{ID: CmdNorm, Description: "Press keys from a string as if typed (like Vim :normal; alias of key.feed)", Params: params},
-	}
-}
-
 // keyFeed replays the parsed keys through Engine.ReplayKeys, the path macros use.
 // macroReplay calls it for key.feed and norm.
 func (a *App) keyFeed(s core.State, c core.Command) core.StepResult {

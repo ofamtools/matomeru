@@ -32,40 +32,6 @@ const (
 	projectPinUnpinPickKey = "__unpin__"
 )
 
-func scopeModeCommandSpecs() []core.CommandSpec {
-	projParam := []core.ParamSpec{{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "optional project task (defaults to focused or active project)"}}
-	return []core.CommandSpec{
-		spec(CmdScopeCycle, "Cycle active scope mode (global -> today -> pinned project)"),
-		{
-			ID:          CmdScopeSet,
-			Description: "Set active scope mode (global, today, or project)",
-			Params: []core.ParamSpec{{
-				Name:        "mode",
-				Type:        core.ParamString,
-				Enum:        data.ScopeModes,
-				Required:    true,
-				Description: "Target scope mode (global, today, or project)",
-			}},
-		},
-		spec(CmdScopeToggleProject, "Toggle between Pinned Project scope mode and Global scope mode"),
-		{
-			ID:          CmdProjectPin,
-			Description: "Pin the focused/active project (or pick a project to pin)",
-			Params:      projParam,
-			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask}},
-		},
-		spec(CmdProjectUnpin, "Unpin the currently pinned project"),
-		{
-			ID:          CmdProjectTogglePin,
-			Description: "Toggle pin on the focused/active project (or open the project pin picker)",
-			Params:      projParam,
-			Meta:        map[string]any{"record": true, "kinds": []string{data.KindTask}},
-		},
-		spec(CmdProjectPinPick, "Pick a project to pin from all top-level projects"),
-		spec(CmdProjectJumpPinned, "Jump directly to the pinned project's Portal tab"),
-	}
-}
-
 func (a *App) registerScopeMode() {
 	a.handle(CmdScopeCycle, a.scopeCycle)
 	a.handle(CmdScopeSet, a.scopeSet)

@@ -32,11 +32,14 @@
     "userPath": "settings.json",
     "dropInDir": "",
     "patterns": [
-      "settings.json"
+      "settings.json",
+      "settings/*.json",
+      "settings/catalog/*.json"
     ],
     "initial": {},
     "description": "Settings overlaid by key.",
-    "countKey": ""
+    "countKey": "",
+    "valueFile": "settings.json"
   },
   {
     "kind": "nouns",

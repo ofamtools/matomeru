@@ -54,19 +54,6 @@ type queryTreeTarget struct {
 	lib     []query.FieldDef
 }
 
-// queryTargetParamSpec is the required target param of the query verbs.
-func queryTargetParamSpec() core.ParamSpec {
-	return core.ParamSpec{
-		Name: queryTargetParam, Type: core.ParamString, Required: true, SourceQuery: queryTargetSource,
-		Description: "list or tree to act on: a table or tree drawn on this page (filled from focus, then the nearest one)",
-	}
-}
-
-// queryTargetAliasSpec keeps the old `table` param readable.
-func queryTargetAliasSpec() core.ParamSpec {
-	return core.ParamSpec{Name: queryTargetAlias, Type: core.ParamString, Description: "former name of target (alias)"}
-}
-
 // noteQueryTree registers treeID as a query target over nodes (unfiltered).
 func (a *App) noteQueryTree(treeID, kind string, nodes []data.TreeNode) {
 	if a == nil || a.trees == nil || treeID == "" || kind == "" {

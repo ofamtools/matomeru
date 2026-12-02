@@ -7,6 +7,7 @@ import (
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
+	settingsdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/matomeru/harness"
 	agentcfg "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
@@ -24,9 +25,6 @@ const (
 //go:embed theme_tokens.json
 var defaultThemeTokens []byte
 
-//go:embed pane_style_rules.json
-var defaultPaneStyleRules []byte
-
 // paneStyleRule maps a pane's facts to theme tokens: the first rule whose
 // When holds names the token of the pane's nav rows and of its border.
 type paneStyleRule struct {
@@ -34,18 +32,6 @@ type paneStyleRule struct {
 	RowToken    string `json:"rowToken,omitempty"`
 	BorderToken string `json:"borderToken,omitempty"`
 	cond        expr.Expr
-}
-
-// paneAlertDefaultSettings are the defaults of the list settings above,
-// decoded afresh so no caller shares another's lists.
-func paneAlertDefaultSettings() map[string]any {
-	var rules []any
-	if err := json.Unmarshal(config.StripJSONC(defaultPaneStyleRules), &rules); err != nil {
-		panic("app: pane_style_rules.json: " + err.Error())
-	}
-	out := agentcfg.BudgetSettingDefaults()
-	out[setPaneStyleRules] = rules
-	return out
 }
 
 // paneAlertConfig is the budget and style rules read from one Settings value.
@@ -64,7 +50,7 @@ func (a *App) paneAlerts() *paneAlertConfig {
 		*c = paneAlertConfig{from: s, alert: true}
 		raw := func(key string) any {
 			if s == nil {
-				return paneAlertDefaultSettings()[key]
+				return settingsdefaults.MustLoad().Default(key)
 			}
 			v, _ := s.Raw(key)
 			return v

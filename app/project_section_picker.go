@@ -25,21 +25,6 @@ func (a *App) projectSectionPickerNestedEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectSectionPickerNested, true)
 }
 
-func projectSectionPickerSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdProjectSectionPickDrill,
-			Description: "Drill down into items of the focused Project Portal section",
-			Meta:        map[string]any{"internal": true},
-		},
-		{
-			ID:          CmdProjectSectionPickBack,
-			Description: "Step back to Project Portal sections inside the picker",
-			Meta:        map[string]any{"internal": true},
-		},
-	}
-}
-
 func (a *App) registerProjectSectionPickerHandlers() {
 	a.handle(CmdProjectSectionPickDrill, a.handleModal)
 	a.handle(CmdProjectSectionPickBack, a.handleModal)

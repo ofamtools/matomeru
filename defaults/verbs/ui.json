@@ -1,0 +1,625 @@
+[
+  {
+    "id": "markdown.toc.toggle",
+    "description": "Show or hide the table of contents",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.toc.next",
+    "description": "Select the next heading in the table of contents",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.toc.prev",
+    "description": "Select the previous heading in the table of contents",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.heading.jump",
+    "description": "Scroll to a heading (default: the selected one)",
+    "params": [
+      {
+        "name": "index",
+        "type": "int",
+        "description": "heading index"
+      }
+    ],
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.link.next",
+    "description": "Activate the next link",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.link.prev",
+    "description": "Activate the previous link",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.link.open",
+    "description": "Open the active link",
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "markdown.code.yank",
+    "description": "Copy the code block under the viewport",
+    "params": [
+      {
+        "name": "index",
+        "type": "int",
+        "description": "code block index"
+      }
+    ],
+    "tags": [
+      "markdown"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "palette.focus.form",
+    "description": "Move focus to the command arguments form",
+    "tags": [
+      "palette",
+      "focus"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "palette.focus.list",
+    "description": "Return focus to the command list",
+    "tags": [
+      "palette",
+      "focus"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "palette.toggle.focus",
+    "description": "Toggle focus between the command list and arguments form",
+    "tags": [
+      "palette",
+      "focus"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "view.cycle",
+    "description": "Cycle the focused component's view, layout, density, or saved presets",
+    "params": [
+      {
+        "name": "dir",
+        "type": "int",
+        "default": 1,
+        "description": "cycle direction: 1 (forward) or -1 (backward)"
+      }
+    ]
+  },
+  {
+    "id": "cycle",
+    "description": "Cycle the targeted or focused view, tabs, presets, or mode",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "description": "Optional ViewNode ID to target (defaults to the focused node)"
+      },
+      {
+        "name": "dir",
+        "type": "string",
+        "default": "next",
+        "enum": [
+          "next",
+          "prev"
+        ],
+        "description": "Cycle direction: next (1) or prev (-1)"
+      }
+    ]
+  },
+  {
+    "id": "toggle",
+    "description": "Toggle the targeted or focused view layout or panel option, or the boolean setting a row names",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "description": "Optional ViewNode ID to target (defaults to the focused node)"
+      },
+      {
+        "name": "setting",
+        "type": "string",
+        "description": "Optional boolean setting to flip and save instead of a view option"
+      }
+    ],
+    "enumSources": {
+      "setting": "booleanSettings"
+    }
+  },
+  {
+    "id": "actions.pick",
+    "description": "Open the Custom Actions picker (built-in recipes and parameterized actions.json actions)",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "Optional custom action ID to invoke directly"
+      }
+    ]
+  },
+  {
+    "id": "chip.inspect",
+    "description": "Inspect the focused pointer chip, its relationships, and available actions"
+  },
+  {
+    "id": "chip.act",
+    "description": "Choose an action for the focused pointer chip"
+  },
+  {
+    "id": "picker.picker",
+    "description": "Picker-Picker: pick any noun (or Verbs) then pick a verb and fill its arguments"
+  },
+  {
+    "id": "hints.content",
+    "description": "Show content action hints over visible paths, URLs, record IDs, and code spans on screen (copy, paste, open, reveal, or pick)",
+    "params": [
+      {
+        "name": "action",
+        "type": "string",
+        "default": "copy",
+        "enum": [
+          "copy",
+          "insert",
+          "open",
+          "reveal",
+          "pick"
+        ],
+        "description": "Action performed when activating a lowercase hint label (copy, insert, open, reveal, or pick)"
+      }
+    ]
+  },
+  {
+    "id": "view.tab.close",
+    "description": "Close the active closable Show/view tab and return to the previous page",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "optional view tab ID"
+      }
+    ]
+  },
+  {
+    "id": "pages.pick",
+    "description": "Pick a page of any pane"
+  },
+  {
+    "id": "palette.open",
+    "description": "Pick a command to run"
+  },
+  {
+    "id": "help.open",
+    "description": "List the bindings that work here"
+  },
+  {
+    "id": "modal.cancel",
+    "description": "Close the overlay"
+  },
+  {
+    "id": "settings.open",
+    "description": "Change the settings; each change applies at once and is saved"
+  },
+  {
+    "id": "bindings.open",
+    "description": "Browse, filter, rebind, unbind and reset the key bindings"
+  },
+  {
+    "id": "bindings.filter.start",
+    "description": "Type the binding editor's filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.filter.done",
+    "description": "Keep the binding editor's filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.filter.clear",
+    "description": "Clear the binding editor's filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.rebind.start",
+    "description": "Press new keys for the focused binding",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.rebind.key",
+    "description": "One key of the new sequence",
+    "params": [
+      {
+        "name": "key",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.rebind.done",
+    "description": "Set the keys pressed",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.rebind.cancel",
+    "description": "Leave the binding as it was",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.filter.mode.cycle",
+    "description": "Change how the binding editor's filter matches",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.unbind",
+    "description": "Unbind the focused binding",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.reset",
+    "description": "Reset the focused binding to what it was",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.undo",
+    "description": "Undo the last binding change",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.redo",
+    "description": "Redo the last undone binding change",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.filter.append",
+    "description": "Type into the binding editor's filter",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.filter.backspace",
+    "description": "Erase the last character of the binding editor's filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "open.target",
+    "description": "Open what the focused record points at (file, URL, directory or its own text) with the first matching handler",
+    "meta": {
+      "record": true,
+      "when": "facts.openable"
+    }
+  },
+  {
+    "id": "open.with",
+    "description": "Open with: pick among every handler that matches, or copy the path",
+    "meta": {
+      "record": true,
+      "when": "facts.openable"
+    }
+  },
+  {
+    "id": "reader.back",
+    "description": "Go back to the document a link was followed from",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "reader.heading.next",
+    "description": "Go to the next heading of the contents",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "reader.heading.prev",
+    "description": "Go to the previous heading of the contents",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "inspect.open",
+    "description": "Inspect a registry the app runs on: actions or modes",
+    "params": [
+      {
+        "name": "what",
+        "type": "string",
+        "default": "actions",
+        "enum": [
+          "actions",
+          "modes"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "inspect.filter.start",
+    "description": "Type the inspector's filter",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "inspect.bind",
+    "description": "Bind the focused action to a free key",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.insert",
+    "description": "Type into the picker",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.backspace",
+    "description": "Erase the last character of the picker's query",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.confirm",
+    "description": "Choose the highlighted item",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.mark.toggle",
+    "description": "Toggle selection mark on the highlighted picker item",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.mode.cycle",
+    "description": "Change how the picker matches",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.filter.start",
+    "description": "Enter filter mode in the picker",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.filter.stop",
+    "description": "Leave picker filter mode",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "picker.filter.clear",
+    "description": "Clear the picker's filter query",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "hints.key",
+    "description": "Process a key in terminal hint mode",
+    "params": [
+      {
+        "name": "key",
+        "type": "string"
+      },
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "hints.cancel",
+    "description": "Cancel terminal hint mode",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "hints.action.cycle",
+    "description": "Cycle the active hint action (copy, insert, open, reveal)",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "hints.action.set",
+    "description": "Set the active hint action for lowercase labels",
+    "params": [
+      {
+        "name": "action",
+        "type": "string",
+        "required": true,
+        "enum": [
+          "copy",
+          "insert",
+          "open",
+          "reveal",
+          "pick"
+        ],
+        "description": "Target hint action (copy, insert, open, reveal, or pick)"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "page.leave",
+    "description": "Leave the locked canvas reading view and return to the pane TOC"
+  },
+  {
+    "id": "page.item.next",
+    "description": "Focus the next interactive block or control inside the active canvas"
+  },
+  {
+    "id": "page.item.prev",
+    "description": "Focus the previous interactive block or control inside the active canvas"
+  },
+  {
+    "id": "bindings.view.toggle",
+    "description": "Switch the binding editor between the table and the keyboard layout",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.prefix.next",
+    "description": "Show the next prefix layer on the keyboard",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.prefix.prev",
+    "description": "Show the previous prefix layer on the keyboard",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.prefix.select",
+    "description": "Show one prefix layer on the keyboard",
+    "params": [
+      {
+        "name": "prefix",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.prefix.clear",
+    "description": "Show the keyboard's root layer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.shift.toggle",
+    "description": "Show the shifted keys on the keyboard",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "bindings.key.select",
+    "description": "Inspect one key on the keyboard",
+    "params": [
+      {
+        "name": "key",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  }
+]

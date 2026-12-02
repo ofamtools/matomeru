@@ -32,27 +32,6 @@ const (
 	upgradePreviewModalID   = "upgrade.preview"
 )
 
-func customActionsSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdActionsPick,
-			Description: "Open the Custom Actions picker (built-in recipes and parameterized actions.json actions)",
-			Params: []core.ParamSpec{
-				{Name: "id", Type: core.ParamString, Description: "Optional custom action ID to invoke directly"},
-			},
-		},
-		{
-			ID:          CmdWebOpen,
-			Description: "Open a local Markdown or Mermaid file, or a page written as Markdown, in the running MTM web viewer (mdweb)",
-			Params: []core.ParamSpec{
-				{Name: "file", Type: core.ParamPath, Description: "Local .md or .mmd file path (empty: the page)"},
-				{Name: "page", Type: core.ParamString, Description: "Page to write as Markdown and open when no file is given (default: the page in view); page.exportLive keeps the file current"},
-			},
-		},
-		spec(CmdUpgradePreview, "Preview pending g U upgrade (compare installed vs running binary version and changelog delta)"),
-	}
-}
-
 func (a *App) registerCustomActions() {
 	a.handle(CmdActionsPick, a.customActionsPick)
 	a.handle(CmdWebOpen, a.webOpen)

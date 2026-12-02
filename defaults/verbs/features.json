@@ -1,0 +1,326 @@
+[
+  {
+    "id": "features.suggest.prop",
+    "description": "Suggest a property for the active Features noun",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.suggest.view",
+    "description": "Suggest a view for the active Features page or component",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.suggest.concept",
+    "description": "Create a tracked concept",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.nav.select",
+    "description": "Activate the focused Features navigation item or toggle a group header",
+    "params": [
+      {
+        "name": "key",
+        "type": "string",
+        "description": "optional nav item key"
+      }
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.nav.group.toggle",
+    "description": "Collapse or expand the focused Features navigation group",
+    "params": [
+      {
+        "name": "group",
+        "type": "string",
+        "description": "optional nav group key"
+      }
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.capture.add",
+    "description": "Quick-capture a raw feature thought into the Features Wishlist outline",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.capture.focus",
+    "description": "Focus the Quick Capture (Features Wishlist) outline pane",
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.capture.expand",
+    "description": "Toggle the Quick Capture pane between docked and expanded layout",
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.item.open",
+    "description": "Open the focused linked record in 2 Work",
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.viewInCode",
+    "description": "Open the focused Features domain occurrence in the read-only Vim code viewer",
+    "params": [
+      {
+        "name": "file",
+        "type": "string",
+        "description": "optional file path override"
+      },
+      {
+        "name": "startLine",
+        "type": "int",
+        "description": "optional 1-based start line"
+      },
+      {
+        "name": "endLine",
+        "type": "int",
+        "description": "optional 1-based end line"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "optional display title"
+      }
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.capture.modal",
+    "description": "Open the centered Quick Capture modal to record a raw feature thought",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.edit",
+    "description": "Focus and type directly in the inline Raw Captured Thoughts note box",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.insert",
+    "description": "Insert text into the Features inline raw note box",
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "description": "text to insert"
+      }
+    ],
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.backspace",
+    "description": "Delete character before cursor in the Features inline raw note box",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.newline",
+    "description": "Insert a newline in the Features inline raw note box",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.up",
+    "description": "Move cursor up one line in the Features inline raw note box",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.down",
+    "description": "Move cursor down one line in the Features inline raw note box",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.submit",
+    "description": "Save the Features inline raw note into Features Wishlist",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.commit",
+    "description": "Save any non-empty Features inline raw note and exit typing mode",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.cancel",
+    "description": "Discard the current Features inline raw note draft and exit typing mode",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.note.expand",
+    "description": "Open the current Features inline raw note draft in the centered capture modal",
+    "meta": {
+      "internal": true,
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.outline.add",
+    "description": "Add a child idea or item inline in the unified Features outline",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.outline.comment",
+    "description": "Comment or add a note on the focused Feature, Concept, View, Prop, or Raw Idea",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "features.outline.thread.toggle",
+    "description": "Toggle inline comment threads on the focused Features outline item",
+    "meta": {
+      "selfHosted": true
+    }
+  },
+  {
+    "id": "notedeck.open",
+    "description": "Open the floating paged Note Composer deck for the focused item"
+  },
+  {
+    "id": "notedeck.insert",
+    "description": "Type into the note deck composer",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.backspace",
+    "description": "Erase in the note deck composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.newline",
+    "description": "Insert newline in the note deck composer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.prev",
+    "description": "Previous page in the note deck",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.next",
+    "description": "Next page in the note deck",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.mark",
+    "description": "Toggle dispatch mark on the current note page",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.mark.all",
+    "description": "Toggle mark-all across the note deck",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.save",
+    "description": "Save the current note deck page",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.dispatch",
+    "description": "Dispatch marked note pages to the active project agent",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "notedeck.close",
+    "description": "Save draft and close the note deck",
+    "meta": {
+      "internal": true
+    }
+  }
+]

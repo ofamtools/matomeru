@@ -16,31 +16,7 @@ const (
 
 // SchemaCommandSpecs describes the schema editing verbs for the palette and CLI.
 func SchemaCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID: CmdSchemaPropAdd, Description: "Add a property to a noun in schemas.json",
-			Tags: []string{"editing"},
-			Params: []core.ParamSpec{
-				{Name: "noun", Type: core.ParamString, Required: true, Description: "Noun kind"},
-				{Name: "name", Type: core.ParamString, Required: true, Description: "Property name"},
-				{Name: "type", Type: core.ParamString, Required: true, Enum: config.SchemaFieldTypes(), Description: "Property type"},
-				{Name: "description", Type: core.ParamString, Description: "Property help text"},
-				{Name: "enum", Type: core.ParamList, Description: "Allowed values"},
-				{Name: "default", Type: core.ParamObject, Description: "Default value as JSON"},
-			},
-		},
-		{
-			ID: CmdSchemaNounAdd, Description: "Add a noun to schemas.json",
-			Tags: []string{"editing"},
-			Params: []core.ParamSpec{
-				{Name: "kind", Type: core.ParamString, Required: true, Description: "Noun kind"},
-				{Name: "title", Type: core.ParamString, Description: "Singular display title"},
-				{Name: "plural", Type: core.ParamString, Description: "Plural display title"},
-				{Name: "icon", Type: core.ParamString, Description: "Presentation icon"},
-				{Name: "summaryField", Type: core.ParamString, Description: "Property holding the record title"},
-			},
-		},
-	}
+	return bundledCommandSpecs(CmdSchemaPropAdd, CmdSchemaNounAdd)
 }
 
 func (a *App) loadSchemas(dir string) {

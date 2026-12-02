@@ -1,0 +1,167 @@
+[
+  {
+    "id": "sessions.open",
+    "description": "AI sessions desk"
+  },
+  {
+    "id": "sessions.rows.move",
+    "description": "Move the AI sessions desk selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "sessions.compose",
+    "description": "Compose a prompt for the selected AI session without leaving the desk"
+  },
+  {
+    "id": "sessions.new",
+    "description": "Start a new AI session (new or existing agent) from the desk"
+  },
+  {
+    "id": "sessions.pane.open",
+    "description": "Open the selected AI session's live terminal pane"
+  },
+  {
+    "id": "sessions.group.cycle",
+    "description": "Cycle the AI sessions desk grouping (none, status, project, harness)"
+  },
+  {
+    "id": "sessions.sort.cycle",
+    "description": "Cycle the AI sessions desk order (attention, recent, project, title)"
+  },
+  {
+    "id": "upgrade.preview",
+    "description": "Preview pending g U upgrade (compare installed vs running binary version and changelog delta)"
+  },
+  {
+    "id": "app.wake",
+    "description": "Look at what changed off the UI goroutine",
+    "meta": {
+      "actionLog": false,
+      "internal": true
+    }
+  },
+  {
+    "id": "shell.open",
+    "description": "Open the shell I/O bar (! run, | pipe focused record, r! capture note)",
+    "params": [
+      {
+        "name": "prefix",
+        "type": "string",
+        "default": "!",
+        "enum": [
+          "!",
+          "|",
+          "r!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "daemon.reset",
+    "description": "Reset the local daemon: close all live panes, clear telemetry and archive dropped panes"
+  },
+  {
+    "id": "daemon.upgrade",
+    "description": "Upgrade the local daemon binary in place without killing live panes or subagents"
+  },
+  {
+    "id": "app.reload",
+    "description": "Reload the Matomeru TUI client binary in place without disturbing running daemon panes"
+  },
+  {
+    "id": "macro.start",
+    "description": "Record the keys pressed into a register (q then a letter)",
+    "params": [
+      {
+        "name": "reg",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "macro.stop",
+    "description": "Stop recording the macro",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "macro.replay",
+    "description": "Replay a recorded macro (@ then its letter; @ @ the last one)",
+    "params": [
+      {
+        "name": "reg",
+        "type": "string"
+      },
+      {
+        "name": "keys",
+        "type": "string",
+        "description": "Key string to press instead of a register (see key.feed)"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "app.about",
+    "description": "Show build versions, daemon status, live pane PIDs, storage paths, extensions, and harnesses"
+  },
+  {
+    "id": "session.record.save",
+    "description": "Save the buffered session recording as an o-sandbox/v1 JSONL file",
+    "params": [
+      {
+        "name": "dir",
+        "type": "path",
+        "description": "output directory (defaults to recordings under dataDir)"
+      }
+    ]
+  },
+  {
+    "id": "session.record.toggle",
+    "description": "Toggle in-memory session recording on or off"
+  },
+  {
+    "id": "session.record.clear",
+    "description": "Clear buffered session recording events"
+  },
+  {
+    "id": "session.record.status",
+    "description": "Show session recorder status and buffer usage"
+  },
+  {
+    "id": "session.note.capture",
+    "description": "Drop an in-context UX note freezing the current screen, focus, mode, and keystroke trail"
+  },
+  {
+    "id": "session.note.list",
+    "description": "Browse UX notes captured during this session"
+  },
+  {
+    "id": "session.sandbox.open",
+    "description": "Open the active session recording in o-sandbox for replay and triage",
+    "params": [
+      {
+        "name": "path",
+        "type": "path",
+        "description": "optional recording JSONL path (defaults to active session recording)"
+      }
+    ]
+  }
+]

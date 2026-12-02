@@ -82,19 +82,6 @@ func lookupInsertSource(id string) (insertSourceSpec, bool) {
 	return insertSourceSpec{}, false
 }
 
-func insertPickerSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{ID: CmdInsertPickerFile, Description: "Open the file insert picker for the active text field", Meta: map[string]any{"internal": true}},
-		{
-			ID:          CmdInsertPickerOpen,
-			Description: "Open the universal insert picker chooser (or a named source) for the active text field",
-			Params:      []core.ParamSpec{{Name: "source", Type: core.ParamString, Enum: insertSourceIDs(), Description: "Optional picker source to open directly"}},
-			Meta:        map[string]any{"internal": true},
-		},
-		{ID: CmdInsertPickerSwitch, Description: "Switch the active insert picker to a different source while keeping the same target field", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerInsertPickerHandlers() {
 	a.handle(CmdInsertPickerFile, a.insertPickerFile)
 	a.handle(CmdInsertPickerOpen, a.insertPickerOpen)

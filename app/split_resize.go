@@ -23,22 +23,6 @@ const (
 	splitRatioMax         = 0.85
 )
 
-func splitResizeSpecs() []core.CommandSpec {
-	stepParam := []core.ParamSpec{{
-		Name:        "step",
-		Type:        core.ParamInt,
-		Default:     5,
-		Description: "Percentage points to adjust the split by (default 5)",
-	}}
-	return []core.CommandSpec{
-		{ID: CmdSplitWiden, Description: "Widen the focused split pane horizontally", Params: stepParam},
-		{ID: CmdSplitNarrow, Description: "Narrow the focused split pane horizontally", Params: stepParam},
-		{ID: CmdSplitGrow, Description: "Grow the focused split pane vertically (falls back to horizontal split)", Params: stepParam},
-		{ID: CmdSplitShrink, Description: "Shrink the focused split pane vertically (falls back to horizontal split)", Params: stepParam},
-		spec(CmdSplitReset, "Reset resized UI splits on the current view to their default ratios"),
-	}
-}
-
 func (a *App) registerSplitResizeHandlers() {
 	a.handle(CmdSplitWiden, a.splitResize(1, false))
 	a.handle(CmdSplitNarrow, a.splitResize(-1, false))

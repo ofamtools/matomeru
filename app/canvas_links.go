@@ -24,22 +24,6 @@ const (
 	CmdCanvasHeadingPick = "canvas.heading.pick"
 )
 
-func canvasLinkSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdCanvasTabSelect,
-			Description: "Select a tab on an interactive canvas tabs panel",
-			Params: []core.ParamSpec{
-				{Name: "id", Type: core.ParamString, Description: "ID of the canvas tabs node"},
-				{Name: "active", Type: core.ParamString, Description: "Tab index, ID, or title to activate"},
-			},
-		},
-		spec(CmdCanvasHeadingNext, "Jump to the next Markdown heading on the active canvas"),
-		spec(CmdCanvasHeadingPrev, "Jump to the previous Markdown heading on the active canvas"),
-		spec(CmdCanvasHeadingPick, "Pick a Markdown heading to jump to on the active canvas"),
-	}
-}
-
 func canvasTreeNodesLen(raw any) int {
 	switch xs := raw.(type) {
 	case []ui.TreeNode:

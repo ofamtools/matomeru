@@ -1,0 +1,510 @@
+[
+  {
+    "id": "files.open",
+    "description": "Open Files & Directories"
+  },
+  {
+    "id": "files.frecency.pick",
+    "description": "Pick a path from history and copy it"
+  },
+  {
+    "id": "files.tab.cycle",
+    "description": "Switch the Files tab",
+    "params": [
+      {
+        "name": "delta",
+        "type": "int",
+        "default": 1
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "files.rows.move",
+    "description": "Move the Files selection",
+    "params": [
+      {
+        "name": "direction",
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "files.sort.cycle",
+    "description": "Cycle the Files sort mode"
+  },
+  {
+    "id": "files.basedirs.add",
+    "description": "Pick and scan a base directory",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "files.basedirs.remove",
+    "description": "Remove the selected base directory and its discovered repositories",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "files.basedirs.scan",
+    "description": "Rescan registered base directories",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "files.repos.import",
+    "description": "Import discovered repositories as projects",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "files.path.yank",
+    "description": "Copy the selected file or directory path"
+  },
+  {
+    "id": "files.frecency.sort.cycle",
+    "description": "Cycle the path history picker's sort mode",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "files.browse.open",
+    "description": "Browse the disk from a directory (default: where Browse last was, else home)",
+    "params": [
+      {
+        "name": "path",
+        "type": "path",
+        "description": "directory to browse: /, ~, or any path"
+      },
+      {
+        "name": "target",
+        "type": "string",
+        "enum": [
+          "",
+          "selection"
+        ],
+        "description": "selection: browse the focused Files row"
+      }
+    ]
+  },
+  {
+    "id": "files.browse.enter",
+    "description": "Enter the focused directory, or open the focused file"
+  },
+  {
+    "id": "files.browse.up",
+    "description": "Go up to the parent directory"
+  },
+  {
+    "id": "files.browse.root",
+    "description": "Browse the home directory or the disk root",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "default": "home",
+        "enum": [
+          "home",
+          "root"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "files.browse.jump",
+    "description": "Jump Browse to /, ~, the working directory or a base directory"
+  },
+  {
+    "id": "files.browse.hidden.toggle",
+    "description": "Show or hide dotfiles in Browse"
+  },
+  {
+    "id": "files.browse.sort.cycle",
+    "description": "Cycle the Browse sort: name, modified, size"
+  },
+  {
+    "id": "files.browse.target.open",
+    "description": "Open the focused file or directory with its first handler"
+  },
+  {
+    "id": "files.browse.target.openwith",
+    "description": "Open the focused file or directory with a chosen handler"
+  },
+  {
+    "id": "search.start",
+    "description": "Search visible lines and blocks on the current page without hiding non-matching items"
+  },
+  {
+    "id": "search.insert",
+    "description": "Type into the in-page search bar",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.backspace",
+    "description": "Erase before cursor in the in-page search bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.accept",
+    "description": "Keep active in-page search highlights and return to normal navigation",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.cancel",
+    "description": "Cancel in-page search edit and restore previous search",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.next",
+    "description": "Jump to the next in-page search match"
+  },
+  {
+    "id": "search.prev",
+    "description": "Jump to the previous in-page search match"
+  },
+  {
+    "id": "search.clear",
+    "description": "Clear the active in-page search query and highlights"
+  },
+  {
+    "id": "search.mode.cycle",
+    "description": "Cycle how in-page search matches: substring, fuzzy, regex"
+  },
+  {
+    "id": "code.open",
+    "description": "Open a file in the read-only Vim code viewer with optional highlighted source lines",
+    "params": [
+      {
+        "name": "file",
+        "type": "path",
+        "description": "File path to open (defaults to focused item's code location)"
+      },
+      {
+        "name": "startLine",
+        "type": "int",
+        "description": "Optional 1-based start line to highlight"
+      },
+      {
+        "name": "endLine",
+        "type": "int",
+        "description": "Optional 1-based end line to highlight"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "Optional viewer title override"
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "description": "Optional label for the source highlight"
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "description": "Optional context note for the source highlight"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "description": "Optional highlight color preset or #RRGGBB"
+      }
+    ]
+  },
+  {
+    "id": "code.back",
+    "description": "Close the code viewer and return to the previous page"
+  },
+  {
+    "id": "code.motion.word.next",
+    "description": "Move forward to the next word in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.motion.word.prev",
+    "description": "Move backward to the previous word in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.motion.word.end",
+    "description": "Move to the end of the word in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.motion.line.start",
+    "description": "Move to column 0 of the current line in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.motion.line.first",
+    "description": "Move to the first non-blank character on the line",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.motion.line.end",
+    "description": "Move to the end of the current line in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.visual.toggle",
+    "description": "Toggle visual character or line selection in the code viewer",
+    "params": [
+      {
+        "name": "mode",
+        "type": "string",
+        "default": "char",
+        "enum": [
+          "char",
+          "line"
+        ]
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.visual.clear",
+    "description": "Clear visual selection in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.annotate",
+    "description": "Add a durable code annotation on the selected range or current line",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "code.hunk.customize",
+    "description": "Customize the highlight color, label, and note of the hunk at cursor",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "code.hunk.toTask",
+    "description": "Promote the highlighted code hunk at cursor into a to-do task",
+    "tags": [
+      "editing"
+    ]
+  },
+  {
+    "id": "code.hunk.next",
+    "description": "Jump to the next highlighted hunk in the file",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.hunk.prev",
+    "description": "Jump to the previous highlighted hunk in the file",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.yank",
+    "description": "Yank the visual selection or current line from the code viewer"
+  },
+  {
+    "id": "code.search.start",
+    "description": "Start searching in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.insert",
+    "description": "Type into the code viewer search bar",
+    "params": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.backspace",
+    "description": "Erase in the code viewer search bar",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.commit",
+    "description": "Commit search and jump to match in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.cancel",
+    "description": "Cancel search input in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.next",
+    "description": "Jump to next search match in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "code.search.prev",
+    "description": "Jump to previous search match in the code viewer",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.files",
+    "description": "Search files using fd/fdfind with configurable flags and filters",
+    "params": [
+      {
+        "name": "dir",
+        "type": "path",
+        "description": "initial search directory"
+      }
+    ]
+  },
+  {
+    "id": "search.files.again",
+    "description": "Re-open the fd file search form pre-filled with the previous search"
+  },
+  {
+    "id": "search.files.result.yank",
+    "description": "Yank the focused search result's full path",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.files.result.openWith",
+    "description": "Pick a handler to open the focused search result",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.files.result.attach",
+    "description": "Attach the focused search result to the focused record",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.files.result.refine",
+    "description": "Refine the file search with previous form values",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.panes",
+    "description": "Search across all panes: live scrollback, chat turns, SQLite records, and agent transcripts",
+    "params": [
+      {
+        "name": "query",
+        "type": "string",
+        "description": "initial search query"
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "default": "all",
+        "enum": [
+          "all",
+          "scrollback",
+          "chat",
+          "records"
+        ],
+        "description": "source filter"
+      },
+      {
+        "name": "includeArchived",
+        "type": "bool",
+        "default": false,
+        "description": "include archived panes"
+      }
+    ]
+  },
+  {
+    "id": "search.panes.attach",
+    "description": "Jump to the focused pane and attach its live terminal",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.panes.yank",
+    "description": "Yank the top matching snippet for the focused pane",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.panes.source.cycle",
+    "description": "Cycle the pane search source filter (all -> scrollback -> chat -> records)",
+    "meta": {
+      "internal": true
+    }
+  },
+  {
+    "id": "search.panes.archived.toggle",
+    "description": "Toggle archived panes in global pane search",
+    "meta": {
+      "internal": true
+    }
+  }
+]

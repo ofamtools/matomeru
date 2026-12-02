@@ -20,14 +20,6 @@ const (
 	CmdProjectNavNewItemsToggle  = "project.nav.new_items.toggle"
 )
 
-func projectNavUnreadSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdProjectNavMarkRead, "Mark the focused Project Page left-nav item (or section) as read"),
-		spec(CmdProjectNavMarkSectionRead, "Mark all unread items in the focused Project Page left-nav section (or project) as read"),
-		spec(CmdProjectNavNewItemsToggle, "Turn the Project left nav's listing of new (unread) items on or off (projects.navShowNewItems); unread counts stay"),
-	}
-}
-
 func (a *App) projectNavSurfaceUnreadEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectsNavSurfaceUnread, true)
 }

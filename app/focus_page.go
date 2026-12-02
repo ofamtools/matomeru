@@ -191,23 +191,6 @@ func (a *App) focusSpace() ui.ViewNode {
 
 // --- specs, bindings, handlers -----------------------------------------------------
 
-func focusCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdFocusCenterOpen, "Focus & Pomodoro Control Center (productivity & focus)"),
-		spec(CmdFocusCaptureBucket, "Capture a pop-up item into the Daily Capture Bucket, from anywhere"),
-		{ID: cmdFocusRowsMove, Description: "Move the Focus & Pomodoro Control Center selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: map[string]any{"internal": true}},
-		spec(cmdFocusPriorityToggle, "Toggle the selected project in today's priority projects"),
-		spec(cmdFocusPomodoroStart, "Start a Pomodoro locked to the selected project or today's priority projects"),
-		spec(cmdFocusPomodoroStop, "Stop the running Pomodoro"),
-		spec(cmdFocusBudgetEdit, "Configure the selected project's time-budget guardrail (rolling minutes, daily maximum, cooldown)"),
-		spec(cmdFocusWindowEdit, "Add or edit a scheduled focus window on the selected project (for example PR Reviews at 10:00)"),
-		spec(cmdFocusWindowToggle, "Turn the selected project's scheduled focus windows on or off"),
-		spec(cmdFocusProjectOpen, "Open the selected project's portal from the Focus & Pomodoro Control Center"),
-	}
-}
-
 func (a *App) registerFocus() {
 	a.handle(CmdFocusCenterOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceFocus))

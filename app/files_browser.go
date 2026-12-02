@@ -117,25 +117,6 @@ func (a *App) browseSpec() views.BrowseViewSpec {
 	return views.BrowseViewSpec{Listing: l, SelectedIdx: a.files.list.SelectedIdx}
 }
 
-func filesBrowseCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{ID: CmdFilesBrowseOpen, Description: "Browse the disk from a directory (default: where Browse last was, else home)", Params: []core.ParamSpec{
-			{Name: "path", Type: core.ParamPath, Description: "directory to browse: /, ~, or any path"},
-			{Name: "target", Type: core.ParamString, Enum: []string{"", "selection"}, Description: "selection: browse the focused Files row"},
-		}},
-		spec(cmdFilesBrowseEnter, "Enter the focused directory, or open the focused file"),
-		spec(cmdFilesBrowseUp, "Go up to the parent directory"),
-		{ID: cmdFilesBrowseRoot, Description: "Browse the home directory or the disk root", Params: []core.ParamSpec{
-			{Name: "target", Type: core.ParamString, Enum: []string{"home", "root"}, Default: "home"},
-		}},
-		spec(cmdFilesBrowseJump, "Jump Browse to /, ~, the working directory or a base directory"),
-		spec(cmdFilesBrowseHidden, "Show or hide dotfiles in Browse"),
-		spec(cmdFilesBrowseSort, "Cycle the Browse sort: name, modified, size"),
-		spec(cmdFilesBrowseTarget, "Open the focused file or directory with its first handler"),
-		spec(cmdFilesBrowseWith, "Open the focused file or directory with a chosen handler"),
-	}
-}
-
 func (a *App) registerFilesBrowse() {
 	a.handle(CmdFilesBrowseOpen, a.filesBrowseOpen)
 	a.handle(cmdFilesBrowseEnter, a.filesBrowseEnter)

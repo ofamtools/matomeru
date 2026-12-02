@@ -25,15 +25,6 @@ func (a *App) projectPortalOnPEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetProjectPortalOnP, true)
 }
 
-func projectPortalSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdProjectEditDefaultContext, "Edit the project's default context Markdown prose (auto-injected into agent panes)", "editing"),
-		spec(CmdProjectPickDefaultDir, "Pick and set the project's default/base directory", "editing"),
-		spec(CmdProjectPickTheme, "Pick an optional theme override for this project portal", "editing"),
-		spec(CmdProjectSpawnAgent, "Start a new agent pane in this project portal with its default context injected", "editing"),
-	}
-}
-
 func (a *App) registerProjectPortalHandlers() {
 	a.handle(CmdProjectEditDefaultContext, a.projectEditDefaultContext)
 	a.handle(CmdProjectPickDefaultDir, a.projectPickDefaultDir)

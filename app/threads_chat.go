@@ -36,33 +36,6 @@ const (
 	cmdThreadsComposeExpand    = "threads.compose.expand"
 )
 
-func threadsChatSpecs() []core.CommandSpec {
-	internal := func(id, desc string, params ...core.ParamSpec) core.CommandSpec {
-		return core.CommandSpec{
-			ID:          id,
-			Description: desc,
-			Params:      params,
-			Meta:        map[string]any{"internal": true},
-		}
-	}
-	return []core.CommandSpec{
-		spec(cmdThreadsOpenThread, "Open the selected thread in full-width chat Show view"),
-		spec(cmdThreadsBack, "Return from the open thread Show view to the Threads index"),
-		spec(cmdThreadsPick, "Fuzzy-switch to any thread in the current scope"),
-		spec(cmdThreadsComposeStart, "Focus and type a reply in the pinned inline thread composer", "editing"),
-		internal(cmdThreadsComposeInsert, "Insert text into the inline thread composer",
-			core.ParamSpec{Name: "text", Type: core.ParamString, Description: "text to insert"}),
-		internal(cmdThreadsComposeBackspace, "Delete character before cursor in the inline thread composer"),
-		internal(cmdThreadsComposeNewline, "Insert a newline in the inline thread composer"),
-		internal(cmdThreadsComposeUp, "Move cursor up one line in the inline thread composer"),
-		internal(cmdThreadsComposeDown, "Move cursor down one line in the inline thread composer"),
-		internal(cmdThreadsComposeSend, "Send the inline thread composer reply to the thread and its agent"),
-		internal(cmdThreadsComposeExit, "Leave typing mode and browse the chat while keeping the draft"),
-		internal(cmdThreadsComposeCancel, "Clear the inline thread composer draft and leave typing mode"),
-		internal(cmdThreadsComposeExpand, "Expand the inline thread composer draft into the rich composer modal"),
-	}
-}
-
 func (a *App) registerThreadsChat() {
 	a.handle(cmdThreadsOpenThread, a.threadsOpenThread)
 	a.handle(cmdThreadsBack, a.threadsBack)

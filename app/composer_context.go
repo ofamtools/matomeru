@@ -19,21 +19,6 @@ const (
 	composerContextPickerID = "composer.context"
 )
 
-func composerContextSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{
-			ID:          CmdComposerContextToggle,
-			Description: "Toggle curated official project context injection for this prompt",
-			Meta:        map[string]any{"internal": true},
-		},
-		{
-			ID:          CmdComposerContextPick,
-			Description: "Cherry-pick which project context items to include in this prompt",
-			Meta:        map[string]any{"internal": true},
-		},
-	}
-}
-
 func (a *App) registerComposerContextHandlers() {
 	for _, id := range []string{CmdComposerContextToggle, CmdComposerContextPick} {
 		a.handle(id, a.handleModal)

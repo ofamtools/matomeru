@@ -64,52 +64,6 @@ type CodeOpenRequest struct {
 	TaskRef   *core.Ref
 }
 
-func codeViewerSpecs() []core.CommandSpec {
-	text := []core.ParamSpec{{Name: "text", Type: core.ParamString}}
-	return []core.CommandSpec{
-		{
-			ID:          CmdCodeOpen,
-			Description: "Open a file in the read-only Vim code viewer with optional highlighted source lines",
-			Params: []core.ParamSpec{
-				{Name: "file", Type: core.ParamPath, Description: "File path to open (defaults to focused item's code location)"},
-				{Name: "startLine", Type: core.ParamInt, Description: "Optional 1-based start line to highlight"},
-				{Name: "endLine", Type: core.ParamInt, Description: "Optional 1-based end line to highlight"},
-				{Name: "title", Type: core.ParamString, Description: "Optional viewer title override"},
-				{Name: "label", Type: core.ParamString, Description: "Optional label for the source highlight"},
-				{Name: "note", Type: core.ParamString, Description: "Optional context note for the source highlight"},
-				{Name: "color", Type: core.ParamString, Description: "Optional highlight color preset or #RRGGBB"},
-			},
-		},
-		spec(CmdCodeBack, "Close the code viewer and return to the previous page"),
-		{ID: CmdCodeMotionWordNext, Description: "Move forward to the next word in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeMotionWordPrev, Description: "Move backward to the previous word in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeMotionWordEnd, Description: "Move to the end of the word in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeMotionLineStart, Description: "Move to column 0 of the current line in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeMotionLineFirst, Description: "Move to the first non-blank character on the line", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeMotionLineEnd, Description: "Move to the end of the current line in the code viewer", Meta: map[string]any{"internal": true}},
-		{
-			ID:          CmdCodeVisualToggle,
-			Description: "Toggle visual character or line selection in the code viewer",
-			Params:      []core.ParamSpec{{Name: "mode", Type: core.ParamString, Enum: []string{views.CodeVisualChar, views.CodeVisualLine}, Default: views.CodeVisualChar}},
-			Meta:        map[string]any{"internal": true},
-		},
-		{ID: CmdCodeVisualClear, Description: "Clear visual selection in the code viewer", Meta: map[string]any{"internal": true}},
-		spec(CmdCodeAnnotate, "Add a durable code annotation on the selected range or current line", "editing"),
-		spec(CmdCodeHunkCustomize, "Customize the highlight color, label, and note of the hunk at cursor", "editing"),
-		spec(CmdCodeHunkToTask, "Promote the highlighted code hunk at cursor into a to-do task", "editing"),
-		{ID: CmdCodeHunkNext, Description: "Jump to the next highlighted hunk in the file", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeHunkPrev, Description: "Jump to the previous highlighted hunk in the file", Meta: map[string]any{"internal": true}},
-		spec(CmdCodeYank, "Yank the visual selection or current line from the code viewer"),
-		{ID: CmdCodeSearchStart, Description: "Start searching in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchInsert, Description: "Type into the code viewer search bar", Params: text, Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchBackspace, Description: "Erase in the code viewer search bar", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchCommit, Description: "Commit search and jump to match in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchCancel, Description: "Cancel search input in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchNext, Description: "Jump to next search match in the code viewer", Meta: map[string]any{"internal": true}},
-		{ID: CmdCodeSearchPrev, Description: "Jump to previous search match in the code viewer", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerCodeViewerHandlers() {
 	a.handle(CmdCodeOpen, a.codeOpenCmd)
 	for _, id := range []string{

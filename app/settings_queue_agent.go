@@ -5,14 +5,9 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/ochazuke/core"
 )
 
 const SetQueueShowAgentChip = "queue.showAgentChip"
-
-func queueAgentChipSetting() core.ParamSpec {
-	return core.ParamSpec{Name: SetQueueShowAgentChip, Type: core.ParamBool, Default: true, Description: "show the profile, prompt segment and approval mode on each queue"}
-}
 
 func (a *App) queueAgentChips(snap queueSnapshot) map[string]string {
 	if !a.cfg.Settings.Bool(SetQueueShowAgentChip, true) {

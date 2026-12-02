@@ -26,23 +26,6 @@ const (
 	CmdPaneRotate         = mcpui.ToolPaneRotate
 )
 
-func paneRotationCommandSpecs() []core.CommandSpec {
-	pane := core.ParamSpec{Name: "pane", Type: core.ParamRef, RefKinds: []string{data.KindPane}, Description: "optional pane (record, ID or title; defaults to focused or active pane)"}
-	meta := map[string]any{"record": true, "kinds": []string{data.KindPane}}
-	return []core.CommandSpec{
-		{ID: CmdPaneDeprecate, Description: "Mark the pane deprecated: still listed and readable, replaced by the pane that continues it", Params: []core.ParamSpec{pane}, Meta: meta},
-		{ID: CmdPaneUndeprecate, Description: "Clear the pane's deprecated state", Params: []core.ParamSpec{pane}, Meta: meta},
-		{ID: CmdPaneHandoffRefresh, Description: "Bring the pane's rolling handoff document up to date now (cheap background model)", Params: []core.ParamSpec{pane}, Meta: meta},
-		{
-			ID:          CmdPaneRotate,
-			Description: "Rotate the pane: refresh its handoff, deprecate it and start a fresh pane that continues from the handoff document",
-			Params: []core.ParamSpec{pane,
-				{Name: "harness", Type: core.ParamRef, RefKinds: []string{harnessKind}, Description: "harness of the new pane (record or ID; defaults to the old pane's)"}},
-			Meta: meta,
-		},
-	}
-}
-
 func (a *App) registerPaneRotation() {
 	a.handle(CmdPaneDeprecate, a.paneSetDeprecated(true))
 	a.handle(CmdPaneUndeprecate, a.paneSetDeprecated(false))

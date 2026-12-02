@@ -30,28 +30,6 @@ const (
 	tagsCell = "tags"
 )
 
-func tagSpecs() []core.CommandSpec {
-	params := func(what string) []core.ParamSpec {
-		return []core.ParamSpec{
-			{Name: "tag", Type: core.ParamString, Required: true, Description: "Tag to " + what + " (several separated by commas)"},
-			{Name: "ref", Type: core.ParamRef, Description: "Record to act on (defaults to the focused record or the selection)"},
-		}
-	}
-	add := recordSpec(CmdRecordTag, "Add a tag to the focused record or the selection", nil, "", "editing")
-	add.Params = params("add")
-	remove := recordSpec(CmdRecordUntag, "Remove a tag from the focused record or the selection", nil, "", "editing")
-	remove.Params = params("remove")
-	toggle := recordSpec(CmdRecordTagToggle, "Toggle a tag on the focused record or the selection: removed when every target carries it, added otherwise", nil, "", "editing")
-	toggle.Params = params("toggle")
-	return []core.CommandSpec{
-		recordSpec(CmdRecordTagPick, "Pick tags for the focused record or the selection: add, remove, or create by typing", nil, "", "editing"),
-		add,
-		remove,
-		toggle,
-		spec(CmdTagBrowse, "Browse every tag with its usage count and open the records it tags"),
-	}
-}
-
 func (a *App) registerTagVerbs() {
 	a.handle(CmdRecordTagPick, a.recordTagPick)
 	a.handle(CmdRecordTag, a.recordTagWrite(false))

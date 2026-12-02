@@ -48,40 +48,6 @@ var foldActionToTreeCmd = map[string]string{
 	"close_all": tree.CmdFoldCloseAll,
 }
 
-func standardVerbSpecs() []core.CommandSpec {
-	targetParam := core.ParamSpec{
-		Name:        "target",
-		Type:        core.ParamString,
-		Description: "Optional ViewNode ID to target (defaults to the focused node)",
-	}
-	return []core.CommandSpec{
-		{
-			ID:          CmdStandardCycle,
-			Description: "Cycle the targeted or focused view, tabs, presets, or mode",
-			Params: []core.ParamSpec{
-				targetParam,
-				{Name: "dir", Type: core.ParamString, Enum: []string{"next", "prev"}, Default: "next", Description: "Cycle direction: next (1) or prev (-1)"},
-			},
-		},
-		{
-			ID:          CmdStandardFold,
-			Description: "Fold or unfold the targeted or focused tree, group, or section",
-			Params: []core.ParamSpec{
-				targetParam,
-				{Name: "action", Type: core.ParamString, Enum: []string{"toggle", "open", "close", "open_all", "close_all"}, Default: "toggle", Description: "Fold action: toggle, open, close, open_all, or close_all"},
-			},
-		},
-		{
-			ID:          CmdStandardToggle,
-			Description: "Toggle the targeted or focused view layout or panel option, or the boolean setting a row names",
-			Params: []core.ParamSpec{
-				targetParam,
-				{Name: standardArgSetting, Type: core.ParamString, Enum: booleanSettingNames(), Description: "Optional boolean setting to flip and save instead of a view option"},
-			},
-		},
-	}
-}
-
 func (a *App) registerStandardVerbs() {
 	a.handle(CmdStandardCycle, a.standardCycle)
 	a.handle(CmdStandardFold, a.standardFold)

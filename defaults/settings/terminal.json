@@ -1,0 +1,65 @@
+[
+  {
+    "name": "terminal.autoArchiveOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "auto-detach and archive panes when their process exits"
+  },
+  {
+    "name": "terminal.closeOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "when a terminal's process exits, close the scratch, side split or pane screen showing it (nothing is started again); off leaves it open showing the exited terminal"
+  },
+  {
+    "name": "terminal.focusRailOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "when an active terminal or side split exits, detach, move focus to the left rail, and select the next pane"
+  },
+  {
+    "name": "terminal.focusRailOnDetach",
+    "type": "bool",
+    "default": true,
+    "description": "when detaching from a live terminal (ctrl+a d), move focus back to the left pane rail"
+  },
+  {
+    "name": "terminal.detachFocusTarget",
+    "type": "string",
+    "default": "left",
+    "enum": [
+      "left",
+      "rail",
+      "stay"
+    ],
+    "description": "where focus moves on terminal detach (ctrl+a d): one component left (TOC), pane rail, or stay"
+  },
+  {
+    "name": "yank.defaultFormat",
+    "type": "string",
+    "default": "ref",
+    "enum": [
+      "ref",
+      "title"
+    ],
+    "description": "what y y copies by default: canonical record ref (ref) or display title/primary field (title); y opens the picker for any field"
+  },
+  {
+    "name": "paste.contextual",
+    "type": "bool",
+    "default": true,
+    "description": "enable contextual paste (p / P / g p) using typed registers (off: plain-text paste only)"
+  },
+  {
+    "name": "mouse",
+    "type": "bool",
+    "default": true,
+    "description": "enable mouse input"
+  },
+  {
+    "name": "maxFPS",
+    "type": "int",
+    "default": 60,
+    "description": "maximum terminal frames per second"
+  }
+]

@@ -48,28 +48,6 @@ func (a *App) initIdeas() {
 	a.registerFilterable(views.IdeasListID, list)
 }
 
-func ideasCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		{ID: CmdWorkIdeaMark, Description: "Toggle selected work items between idea and raw", Tags: []string{"editing"}, Params: workTaskParams(), Meta: map[string]any{"record": true, "kinds": []string{data.KindTask}}},
-		{ID: CmdWorkIdeaPromote, Description: "Promote a task idea to a new raw item, keeping its source", Tags: []string{"editing"}, Params: workTaskParams(), Meta: map[string]any{"record": true, "kinds": []string{data.KindTask}}},
-		spec(CmdIdeasPromotedToggle, "Show or hide task ideas that have already been promoted"),
-		{ID: CmdIdeaCapture, Description: "Capture an idea: exploration only, never queued or dispatched to agents", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "title", Type: core.ParamString, Description: "the idea; omitted opens the capture form"},
-			{Name: "summary", Type: core.ParamString, Description: "short description"},
-			{Name: "project", Type: core.ParamRef, RefKinds: []string{data.KindTask}, Description: "project (root task); default is the active project"},
-		}},
-		{ID: CmdIdeaPromote, Description: "Promote an idea into an actionable task linked back to the idea", Tags: []string{"editing"}, Params: []core.ParamSpec{
-			{Name: "id", Type: core.ParamString, Description: "idea (concept) ID; default is the selected idea"},
-			{Name: "selected", Type: core.ParamBool, Default: false, Description: "promote the Ideas page's selected idea"},
-		}},
-		spec(CmdIdeaList, "Open the Ideas page: big-picture ideas agents never pick up"),
-		spec(cmdIdeaOpen, "Open the selected idea"),
-		{ID: cmdIdeaRowsMove, Description: "Move the Ideas selection", Params: []core.ParamSpec{
-			{Name: "direction", Type: core.ParamString, Enum: []string{"up", "down"}},
-		}, Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerIdeas() {
 	a.handle(CmdIdeaList, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceIdeas))

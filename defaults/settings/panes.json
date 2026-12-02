@@ -1,0 +1,278 @@
+[
+  {
+    "name": "panes.laneProgressBar",
+    "type": "bool",
+    "default": false,
+    "description": "the lane progress bar above a pane's site (opt-in; lane appears in TOC by default)"
+  },
+  {
+    "name": "panes.railAutoWiden",
+    "type": "bool",
+    "default": false,
+    "description": "the pane rail widens while it has the focus"
+  },
+  {
+    "name": "panes.railStateColumn",
+    "type": "bool",
+    "default": false,
+    "description": "show a separate spelled-out State column in the left pane rail instead of an inline status icon"
+  },
+  {
+    "name": "panes.showTOC",
+    "type": "bool",
+    "default": true,
+    "description": "the pane's Pages table of contents rail"
+  },
+  {
+    "name": "panes.group",
+    "type": "string",
+    "default": "project-pane",
+    "enum": [
+      "project-pane",
+      "flat"
+    ],
+    "description": "how panes are grouped in the rail"
+  },
+  {
+    "name": "panes.pageLockScroll",
+    "type": "bool",
+    "default": true,
+    "description": "lock reading and scrolling inside a ui.page until explicit detach (esc/q/ctrl+a d)"
+  },
+  {
+    "name": "panes.interactiveCanvas",
+    "type": "bool",
+    "default": true,
+    "description": "make canvas tables, Markdown links, and checkboxes interactive in reading mode"
+  },
+  {
+    "name": "panes.tocLivePreview",
+    "type": "bool",
+    "default": true,
+    "description": "live-preview the focused canvas in the right panel while moving through the middle rail"
+  },
+  {
+    "name": "panes.verboseHookBar",
+    "type": "bool",
+    "default": false,
+    "description": "show verbose tool, subagent, and summary text in the pane hook indicator"
+  },
+  {
+    "name": "panes.laneInTOC",
+    "type": "bool",
+    "default": true,
+    "description": "show the pane's active lane and progress counter inside the pane TOC"
+  },
+  {
+    "name": "panes.compactTOC",
+    "type": "bool",
+    "default": true,
+    "description": "render pane TOC entries as compact 1-line scannable rows"
+  },
+  {
+    "name": "panes.tocGrouped",
+    "type": "bool",
+    "default": true,
+    "description": "group pane TOC entries into collapsible Pinned / Active / Pages sections"
+  },
+  {
+    "name": "panes.railEnterMode",
+    "type": "string",
+    "default": "live",
+    "enum": [
+      "live",
+      "toc"
+    ],
+    "description": "what enter on a pane in the left rail does (live enters terminal, toc focuses pages)"
+  },
+  {
+    "name": "panes.sideTermSplit",
+    "type": "bool",
+    "default": true,
+    "description": "open ctrl+a t / ctrl+a v as a side-by-side split beside the active pane"
+  },
+  {
+    "name": "panes.inheritProjectTask",
+    "type": "bool",
+    "default": true,
+    "description": "auto-inherit the active top-level project task when creating records in 1 Panes"
+  },
+  {
+    "name": "panes.composerCompact",
+    "type": "bool",
+    "default": true,
+    "description": "use a compact, focused modal size for the prompt composer (false uses the large modal)"
+  },
+  {
+    "name": "panes.composerWrap",
+    "type": "bool",
+    "default": true,
+    "description": "soft-wrap long lines inside the prompt composer input"
+  },
+  {
+    "name": "panes.compactTopArea",
+    "type": "bool",
+    "default": true,
+    "description": "render a concise, prominent lane progress bar and trim verbose top-area chrome above live panes"
+  },
+  {
+    "name": "panes.keepCompletedLaneBars",
+    "type": "bool",
+    "default": true,
+    "description": "keep the bars of a pane's finished lanes stacked above its site until dismissed (needs panes.laneProgressBar)"
+  },
+  {
+    "name": "panes.tocStyle",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "compact",
+      "tight",
+      "spacious"
+    ],
+    "description": "pane Pages TOC style: auto (follows panes.compactTOC), compact (1-line rows), tight (compact bordered cards), or spacious (full bordered cards)"
+  },
+  {
+    "name": "agent.autoHandoff",
+    "type": "bool",
+    "default": true,
+    "description": "keep each agent pane's handoff document current in the background with a cheap model (off: only pane.handoff.refresh and pane.rotate write it)"
+  },
+  {
+    "name": "agent.handoffHarness",
+    "type": "string",
+    "default": "claude-fable",
+    "description": "harness whose headless command writes pane handoff documents (any harness id of harnesses.json, e.g. claude-fable, claude-sonnet, codex-astra, codex-sol)"
+  },
+  {
+    "name": "agent.handoffEveryTurns",
+    "type": "int",
+    "default": 10,
+    "description": "finished agent turns between automatic handoff refreshes (0 turns the turn cadence off)"
+  },
+  {
+    "name": "agent.handoffOnBudgetWarn",
+    "type": "bool",
+    "default": true,
+    "description": "refresh a pane's handoff document when it crosses its context budget warning"
+  },
+  {
+    "name": "agent.budgets",
+    "type": "list",
+    "default": [
+      {
+        "match": "*neon*",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "antigravity",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "agy",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "default",
+        "maxContextPctUsed": 85,
+        "warnContextPctUsed": 70
+      }
+    ],
+    "description": "prompt and context budget thresholds by model or harness"
+  },
+  {
+    "name": "agent.contextLimits",
+    "type": "list",
+    "default": [
+      {
+        "limit": 1000000,
+        "match": "*[1m]*"
+      },
+      {
+        "limit": 1000000,
+        "match": "*neon*"
+      },
+      {
+        "limit": 1000000,
+        "match": "*gemini*"
+      },
+      {
+        "limit": 400000,
+        "match": "*gpt*"
+      },
+      {
+        "limit": 200000,
+        "match": "*claude*"
+      },
+      {
+        "limit": 200000,
+        "match": "*opus*"
+      },
+      {
+        "limit": 200000,
+        "match": "*sonnet*"
+      },
+      {
+        "limit": 200000,
+        "match": "*haiku*"
+      },
+      {
+        "limit": 200000,
+        "match": "*fable*"
+      },
+      {
+        "limit": 1000000,
+        "match": "antigravity"
+      },
+      {
+        "limit": 1000000,
+        "match": "agy"
+      },
+      {
+        "limit": 1000000,
+        "match": "gemini"
+      },
+      {
+        "limit": 400000,
+        "match": "codex"
+      },
+      {
+        "limit": 200000,
+        "match": "default"
+      }
+    ],
+    "description": "context window sizes by model or harness"
+  },
+  {
+    "name": "ui.paneStyleRules",
+    "type": "list",
+    "default": [
+      {
+        "borderToken": "pane.deprecated.border",
+        "rowToken": "pane.deprecated.nav",
+        "when": "deprecated"
+      },
+      {
+        "borderToken": "budget.over.border",
+        "rowToken": "budget.over.nav",
+        "when": "overBudget"
+      },
+      {
+        "borderToken": "budget.warn.border",
+        "rowToken": "budget.warn.nav",
+        "when": "warnBudget"
+      }
+    ],
+    "description": "ordered pane style rules that map pane facts to theme tokens"
+  }
+]

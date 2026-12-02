@@ -29,15 +29,6 @@ const (
 	CmdRemindersAlertOpenPage = "reminders.alert.open"
 )
 
-func reminderAlertCommandSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdRemindersAlertFocus, "Jump focus to the top-right persistent reminder notifications overlay"),
-		{ID: CmdRemindersAlertAck, Description: "Acknowledge the selected persistent notification", Tags: []string{"editing"}, Meta: map[string]any{"internal": true}},
-		{ID: CmdRemindersAlertAckAll, Description: "Acknowledge all persistent notifications", Tags: []string{"editing"}, Meta: map[string]any{"internal": true}},
-		{ID: CmdRemindersAlertOpenPage, Description: "Open the Reminders page from the notification overlay", Meta: map[string]any{"internal": true}},
-	}
-}
-
 func (a *App) registerReminderAlertHandlers() {
 	a.handle(CmdRemindersAlertFocus, a.remindersAlertFocus)
 	a.handle(CmdRemindersAlertAck, a.handleModal)

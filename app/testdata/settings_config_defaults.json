@@ -1,0 +1,147 @@
+[
+  {
+    "name": "agent.budgets",
+    "type": "list",
+    "default": [
+      {
+        "match": "*neon*",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "antigravity",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "agy",
+        "maxContextPctUsed": 60,
+        "maxTurns": 100,
+        "warnContextPctUsed": 40,
+        "warnTurns": 50
+      },
+      {
+        "match": "default",
+        "maxContextPctUsed": 85,
+        "warnContextPctUsed": 70
+      }
+    ]
+  },
+  {
+    "name": "agent.contextLimits",
+    "type": "list",
+    "default": [
+      {
+        "limit": 1000000,
+        "match": "*[1m]*"
+      },
+      {
+        "limit": 1000000,
+        "match": "*neon*"
+      },
+      {
+        "limit": 1000000,
+        "match": "*gemini*"
+      },
+      {
+        "limit": 400000,
+        "match": "*gpt*"
+      },
+      {
+        "limit": 200000,
+        "match": "*claude*"
+      },
+      {
+        "limit": 200000,
+        "match": "*opus*"
+      },
+      {
+        "limit": 200000,
+        "match": "*sonnet*"
+      },
+      {
+        "limit": 200000,
+        "match": "*haiku*"
+      },
+      {
+        "limit": 200000,
+        "match": "*fable*"
+      },
+      {
+        "limit": 1000000,
+        "match": "antigravity"
+      },
+      {
+        "limit": 1000000,
+        "match": "agy"
+      },
+      {
+        "limit": 1000000,
+        "match": "gemini"
+      },
+      {
+        "limit": 400000,
+        "match": "codex"
+      },
+      {
+        "limit": 200000,
+        "match": "default"
+      }
+    ]
+  },
+  {
+    "name": "extensionDirs",
+    "type": "list",
+    "default": []
+  },
+  {
+    "name": "maxFPS",
+    "type": "int",
+    "default": 60
+  },
+  {
+    "name": "mouse",
+    "type": "bool",
+    "default": true
+  },
+  {
+    "name": "showArchived",
+    "type": "bool",
+    "default": false
+  },
+  {
+    "name": "snoozeHours",
+    "type": "int",
+    "default": 24
+  },
+  {
+    "name": "startSpace",
+    "type": "string",
+    "default": "projects"
+  },
+  {
+    "name": "ui.paneStyleRules",
+    "type": "list",
+    "default": [
+      {
+        "borderToken": "pane.deprecated.border",
+        "rowToken": "pane.deprecated.nav",
+        "when": "deprecated"
+      },
+      {
+        "borderToken": "budget.over.border",
+        "rowToken": "budget.over.nav",
+        "when": "overBudget"
+      },
+      {
+        "borderToken": "budget.warn.border",
+        "rowToken": "budget.warn.nav",
+        "when": "warnBudget"
+      }
+    ]
+  }
+]

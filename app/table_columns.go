@@ -31,25 +31,6 @@ const (
 	tableColumnsLastColumnMsg = "one column stays visible: show another before hiding this one"
 )
 
-func tableColumnsSpecs() []core.CommandSpec {
-	target := []core.ParamSpec{
-		{Name: "kind", Type: core.ParamString, Description: "noun kind (defaults to the focused table's noun)"},
-		{Name: "table", Type: core.ParamString, Description: "target table ID (defaults to focused table)"},
-	}
-	with := func(first core.ParamSpec) []core.ParamSpec { return append([]core.ParamSpec{first}, target...) }
-	return []core.CommandSpec{
-		{ID: CmdTableColumnsPick, Description: "Choose and order the columns of the focused table: every field can be a column", Params: target[1:]},
-		{ID: CmdTableColumnsSet, Description: "Set the exact ordered columns of a noun's tables",
-			Params: with(core.ParamSpec{Name: "columns", Type: core.ParamString, Required: true, Description: "column keys in order, comma-separated"})},
-		{ID: CmdTableColumnsToggle, Description: "Show or hide one column of a noun's tables",
-			Params: with(core.ParamSpec{Name: "column", Type: core.ParamString, Required: true, Description: "column key"})},
-		{ID: CmdTableColumnsReset, Description: "Return a noun's tables to their default columns", Params: target},
-		{ID: CmdColumnsPickerMoveUp, Description: "Move the highlighted column earlier in the columns picker", Meta: map[string]any{"internal": true}},
-		{ID: CmdColumnsPickerMoveDown, Description: "Move the highlighted column later in the columns picker", Meta: map[string]any{"internal": true}},
-		{ID: CmdColumnsPickerReset, Description: "Return to the default columns from the columns picker", Meta: map[string]any{"internal": true}},
-	}
-}
-
 // tableColumnsVerbs are the columns verbs tableCommand runs.
 func (a *App) tableColumnsVerbs() map[string]func(core.State, core.Command) core.StepResult {
 	return map[string]func(core.State, core.Command) core.StepResult{

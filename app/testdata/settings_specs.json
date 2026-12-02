@@ -1,0 +1,1424 @@
+[
+  {
+    "name": "ui.theme",
+    "type": "string",
+    "default": "ochazuke-dark",
+    "enum": [
+      "ochazuke-dark",
+      "ochazuke-dark-compact",
+      "ochazuke-dark-spacious",
+      "ochazuke-light",
+      "ochazuke-high-contrast-dark"
+    ],
+    "description": "colour theme"
+  },
+  {
+    "name": "ui.density",
+    "type": "string",
+    "default": "balanced",
+    "enum": [
+      "compact",
+      "balanced",
+      "spacious"
+    ],
+    "description": "rows per form field and card spacing"
+  },
+  {
+    "name": "ui.borderStyle",
+    "type": "string",
+    "default": "rounded",
+    "enum": [
+      "rounded",
+      "sharp",
+      "minimal",
+      "none"
+    ],
+    "description": "how panels and cards are framed"
+  },
+  {
+    "name": "show.metadata",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages list created, updated and revision"
+  },
+  {
+    "name": "show.emptyRelations",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages keep relation sections that hold nothing"
+  },
+  {
+    "name": "index.flagsColumn",
+    "type": "bool",
+    "default": true,
+    "description": "Index tables end with the flags column (unread, star, snooze, archive)"
+  },
+  {
+    "name": "index.defaultMatchMode",
+    "type": "string",
+    "default": "substring",
+    "enum": [
+      "substring",
+      "fuzzy",
+      "regex"
+    ],
+    "description": "how a new filter matches"
+  },
+  {
+    "name": "edit.showUniversalFields",
+    "type": "bool",
+    "default": true,
+    "description": "Edit forms offer star, archive and snooze"
+  },
+  {
+    "name": "edit.showExtraFields",
+    "type": "bool",
+    "default": true,
+    "description": "Edit forms offer fields the schema does not declare"
+  },
+  {
+    "name": "panes.laneProgressBar",
+    "type": "bool",
+    "default": false,
+    "description": "the lane progress bar above a pane's site (opt-in; lane appears in TOC by default)"
+  },
+  {
+    "name": "panes.railAutoWiden",
+    "type": "bool",
+    "default": false,
+    "description": "the pane rail widens while it has the focus"
+  },
+  {
+    "name": "panes.railStateColumn",
+    "type": "bool",
+    "default": false,
+    "description": "show a separate spelled-out State column in the left pane rail instead of an inline status icon"
+  },
+  {
+    "name": "panes.showTOC",
+    "type": "bool",
+    "default": true,
+    "description": "the pane's Pages table of contents rail"
+  },
+  {
+    "name": "panes.group",
+    "type": "string",
+    "default": "project-pane",
+    "enum": [
+      "project-pane",
+      "flat"
+    ],
+    "description": "how panes are grouped in the rail"
+  },
+  {
+    "name": "ui.toast",
+    "type": "bool",
+    "default": true,
+    "description": "show transient toast notifications"
+  },
+  {
+    "name": "ui.treeGuides",
+    "type": "bool",
+    "default": true,
+    "description": "draw box-drawing guide lines in tree views"
+  },
+  {
+    "name": "ui.rowSemanticStyling",
+    "type": "bool",
+    "default": true,
+    "description": "apply semantic row and cell tones from schema rules"
+  },
+  {
+    "name": "ui.statusIcons",
+    "type": "bool",
+    "default": true,
+    "description": "show declarative status icons in tables, trees, and pickers"
+  },
+  {
+    "name": "ui.treeTopLevelGap",
+    "type": "bool",
+    "default": true,
+    "description": "draw a blank line between top-level items in tree views"
+  },
+  {
+    "name": "confirm.quit",
+    "type": "bool",
+    "default": true,
+    "description": "prompt before quitting Matomeru"
+  },
+  {
+    "name": "confirm.daemonReset",
+    "type": "bool",
+    "default": true,
+    "description": "prompt before resetting the daemon and dropping all live panes"
+  },
+  {
+    "name": "terminal.autoArchiveOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "auto-detach and archive panes when their process exits"
+  },
+  {
+    "name": "ui.scrolloff",
+    "type": "int",
+    "default": 5,
+    "description": "context lines kept above and below the cursor when scrolling"
+  },
+  {
+    "name": "work.tasksLayout",
+    "type": "string",
+    "default": "tree",
+    "enum": [
+      "tree",
+      "table"
+    ],
+    "description": "how tasks are displayed in 2 Work (tree or table)"
+  },
+  {
+    "name": "work.hierarchyLayout",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "tree",
+      "table"
+    ],
+    "description": "how hierarchical nouns are displayed in 2 Work (auto, tree, or table)"
+  },
+  {
+    "name": "ui.pickerDefaultMode",
+    "type": "string",
+    "default": "normal",
+    "enum": [
+      "normal",
+      "all-normal",
+      "filter"
+    ],
+    "description": "initial mode when opening pickers (normal, all-normal, or filter)"
+  },
+  {
+    "name": "ui.viewCycle",
+    "type": "bool",
+    "default": true,
+    "description": "cycle focused component views, layouts, density, and saved presets with ( / ) (normal) / alt+v (insert)"
+  },
+  {
+    "name": "edit.reactiveFields",
+    "type": "bool",
+    "default": true,
+    "description": "evaluate reactive VisibleWhen predicates in forms (false shows all fields)"
+  },
+  {
+    "name": "session.record",
+    "type": "bool",
+    "default": true,
+    "description": "record session events into a bounded in-memory ring buffer"
+  },
+  {
+    "name": "session.promptSaveOnExit",
+    "type": "bool",
+    "default": false,
+    "description": "prompt to save the session recording before quitting"
+  },
+  {
+    "name": "tools.fdBinary",
+    "type": "string",
+    "default": "",
+    "description": "path or command name for fd/fdfind file search binary (empty auto-detects fd then fdfind)"
+  },
+  {
+    "name": "search.fdMaxResults",
+    "type": "int",
+    "default": 200,
+    "description": "default maximum results returned by fd file search (0 = unlimited)"
+  },
+  {
+    "name": "search.panesIncludeTranscripts",
+    "type": "bool",
+    "default": true,
+    "description": "include external agent session transcripts (Claude/Codex/Gemini) in global pane search (F)"
+  },
+  {
+    "name": "search.panesIncludeArchived",
+    "type": "bool",
+    "default": false,
+    "description": "include archived panes by default in global pane search (F)"
+  },
+  {
+    "name": "search.panesMaxLogKB",
+    "type": "int",
+    "default": 2048,
+    "description": "maximum tail size in KiB read per session transcript during global pane search"
+  },
+  {
+    "name": "session.uxNotes",
+    "type": "bool",
+    "default": true,
+    "description": "enable zero-interruption in-context UX note capture (alt+n) and session note replay"
+  },
+  {
+    "name": "panes.pageLockScroll",
+    "type": "bool",
+    "default": true,
+    "description": "lock reading and scrolling inside a ui.page until explicit detach (esc/q/ctrl+a d)"
+  },
+  {
+    "name": "panes.interactiveCanvas",
+    "type": "bool",
+    "default": true,
+    "description": "make canvas tables, Markdown links, and checkboxes interactive in reading mode"
+  },
+  {
+    "name": "panes.tocLivePreview",
+    "type": "bool",
+    "default": true,
+    "description": "live-preview the focused canvas in the right panel while moving through the middle rail"
+  },
+  {
+    "name": "nav.edgeFocusSpill",
+    "type": "bool",
+    "default": false,
+    "description": "allow j/k at list or pane edges to silently spill focus to adjacent panes"
+  },
+  {
+    "name": "nav.longJumpPolicy",
+    "type": "string",
+    "default": "half-page",
+    "enum": [
+      "half-page",
+      "jump"
+    ],
+    "description": "moving focus to an off-screen item first scrolls half a page toward it (half-page) or reveals it at once (jump)"
+  },
+  {
+    "name": "nav.scrollFollowTrait",
+    "type": "bool",
+    "default": true,
+    "description": "scroll areas keep their offset and follow focus with ui.scrolloff rows of padding (off: the focused item is pinned flush to the bottom edge from the top)"
+  },
+  {
+    "name": "panes.verboseHookBar",
+    "type": "bool",
+    "default": false,
+    "description": "show verbose tool, subagent, and summary text in the pane hook indicator"
+  },
+  {
+    "name": "panes.laneInTOC",
+    "type": "bool",
+    "default": true,
+    "description": "show the pane's active lane and progress counter inside the pane TOC"
+  },
+  {
+    "name": "panes.compactTOC",
+    "type": "bool",
+    "default": true,
+    "description": "render pane TOC entries as compact 1-line scannable rows"
+  },
+  {
+    "name": "panes.tocGrouped",
+    "type": "bool",
+    "default": true,
+    "description": "group pane TOC entries into collapsible Pinned / Active / Pages sections"
+  },
+  {
+    "name": "modal.escapeGuard",
+    "type": "string",
+    "default": "double",
+    "enum": [
+      "double",
+      "cooloff",
+      "both",
+      "off"
+    ],
+    "description": "guard against accidental esc modal close (double, cooloff, both, off)"
+  },
+  {
+    "name": "ui.wrapInputs",
+    "type": "bool",
+    "default": true,
+    "description": "wrap long text in form inputs so overflow stays visible"
+  },
+  {
+    "name": "ui.wrapOutline",
+    "type": "bool",
+    "default": true,
+    "description": "wrap long titles and multiline items in trees and outline"
+  },
+  {
+    "name": "outline.enterNewline",
+    "type": "bool",
+    "default": true,
+    "description": "pressing enter in inline outline edit commits the row and starts a new sibling below"
+  },
+  {
+    "name": "outline.markdown",
+    "type": "string",
+    "default": "rendered",
+    "enum": [
+      "rendered",
+      "raw-on-cursor",
+      "off"
+    ],
+    "description": "how outline rows show inline Markdown (rendered, raw-on-cursor, off); the row being edited is always raw"
+  },
+  {
+    "name": "outline.startCollapsed",
+    "type": "bool",
+    "default": true,
+    "description": "Start outlines and hierarchical trees collapsed to reduce visual noise"
+  },
+  {
+    "name": "ui.cardBorderStyle",
+    "type": "string",
+    "default": "subtle",
+    "enum": [
+      "subtle",
+      "rounded",
+      "minimal",
+      "none"
+    ],
+    "description": "how cards are framed (subtle, rounded, minimal, none)"
+  },
+  {
+    "name": "panes.railEnterMode",
+    "type": "string",
+    "default": "live",
+    "enum": [
+      "live",
+      "toc"
+    ],
+    "description": "what enter on a pane in the left rail does (live enters terminal, toc focuses pages)"
+  },
+  {
+    "name": "panes.sideTermSplit",
+    "type": "bool",
+    "default": true,
+    "description": "open ctrl+a t / ctrl+a v as a side-by-side split beside the active pane"
+  },
+  {
+    "name": "panes.inheritProjectTask",
+    "type": "bool",
+    "default": true,
+    "description": "auto-inherit the active top-level project task when creating records in 1 Panes"
+  },
+  {
+    "name": "terminal.closeOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "when a terminal's process exits, close the scratch, side split or pane screen showing it (nothing is started again); off leaves it open showing the exited terminal"
+  },
+  {
+    "name": "terminal.focusRailOnExit",
+    "type": "bool",
+    "default": true,
+    "description": "when an active terminal or side split exits, detach, move focus to the left rail, and select the next pane"
+  },
+  {
+    "name": "terminal.focusRailOnDetach",
+    "type": "bool",
+    "default": true,
+    "description": "when detaching from a live terminal (ctrl+a d), move focus back to the left pane rail"
+  },
+  {
+    "name": "extensions.showCatalog",
+    "type": "bool",
+    "default": true,
+    "description": "show uninstalled OFAM catalog tools as available in 4 Extensions"
+  },
+  {
+    "name": "extensions.goPrivate",
+    "type": "string",
+    "default": "ofam.dev",
+    "description": "GOPRIVATE value used when installing OFAM extensions via go install"
+  },
+  {
+    "name": "hints.focusStyle",
+    "type": "string",
+    "default": "inline",
+    "enum": [
+      "inline",
+      "overlay",
+      "both"
+    ],
+    "description": "how focus jump hints (g f) display labels: inline on screen, overlay picker, or both"
+  },
+  {
+    "name": "hints.focusDrilldown",
+    "type": "bool",
+    "default": false,
+    "description": "drill into focus hints from outside in (tabs & rails first, then items inside a chosen rail)"
+  },
+  {
+    "name": "hints.focusScope",
+    "type": "string",
+    "default": "all",
+    "enum": [
+      "all",
+      "layout",
+      "stops"
+    ],
+    "description": "what focus jump hints (g f) label: all labels every panel, focus stop, row and field at once; layout labels panels first, then everything inside the picked panel; stops labels focus stops only (rows unlabelled). hints.focusDrilldown=true means layout"
+  },
+  {
+    "name": "panes.composerCompact",
+    "type": "bool",
+    "default": true,
+    "description": "use a compact, focused modal size for the prompt composer (false uses the large modal)"
+  },
+  {
+    "name": "panes.composerWrap",
+    "type": "bool",
+    "default": true,
+    "description": "soft-wrap long lines inside the prompt composer input"
+  },
+  {
+    "name": "ui.archiveAnimation",
+    "type": "bool",
+    "default": true,
+    "description": "animate archived rows with a color-fade dissolve before removing them from lists"
+  },
+  {
+    "name": "ui.archiveAnimationMs",
+    "type": "int",
+    "default": 2500,
+    "description": "duration in milliseconds for the archive dissolve animation"
+  },
+  {
+    "name": "tasks.showNoteIndicators",
+    "type": "bool",
+    "default": true,
+    "description": "show note-count, unread-agent-note, and attachment indicators on task tree rows"
+  },
+  {
+    "name": "tasks.inlineNoteThreads",
+    "type": "bool",
+    "default": true,
+    "description": "allow expanding note threads inline beneath task rows"
+  },
+  {
+    "name": "tasks.lockThreadEdits",
+    "type": "bool",
+    "default": false,
+    "description": "enforce append-only conversation lock on thread notes and tasks with active note threads"
+  },
+  {
+    "name": "project.workspaceInPanes",
+    "type": "bool",
+    "default": true,
+    "description": "show the full Project Page workspace with left nav on project headers and P"
+  },
+  {
+    "name": "project.outlineAsPage",
+    "type": "bool",
+    "default": true,
+    "description": "render the Project Page Tasks section as an embedded outline todo page"
+  },
+  {
+    "name": "project.navSections",
+    "type": "string",
+    "default": "",
+    "description": "comma-separated override list of Project Page left-nav sections (blank shows all 15)"
+  },
+  {
+    "name": "context.autoInjectProjectContext",
+    "type": "bool",
+    "default": true,
+    "description": "automatically include curated official project context in prompts and agent task dispatch"
+  },
+  {
+    "name": "ui.enterOpensShow",
+    "type": "bool",
+    "default": false,
+    "description": "pressing enter on plain lists and tables opens the record's Show page (E always opens Show)"
+  },
+  {
+    "name": "tree.hlFolds",
+    "type": "bool",
+    "default": true,
+    "description": "use h/l to smart-fold/unfold trees, outlines, and grouped headers (spilling to regions at the edge)"
+  },
+  {
+    "name": "hints.modifierActions",
+    "type": "bool",
+    "default": true,
+    "description": "allow ctrl (open), Shift (insert into active/main input), and alt (reveal in Finder) modifiers on hint labels"
+  },
+  {
+    "name": "projects.topNavTab.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "show permanent 5 Projects tab in the top navigation bar"
+  },
+  {
+    "name": "projects.dynamicTabs.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "open selected projects as dedicated 6+ tabs in the top navigation bar"
+  },
+  {
+    "name": "projects.childPaneView.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "open project panes inline inside a Project Tab's content area"
+  },
+  {
+    "name": "selfHosted.featuresPage.enabled",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "on",
+      "off"
+    ],
+    "description": "enable the self-hosted Features page (auto detects local matomeru checkout, on forces visible, off hides)"
+  },
+  {
+    "name": "selfHosted.featuresPage.repoPath",
+    "type": "string",
+    "default": "",
+    "description": "override path to local matomeru checkout for Features page auto-detection"
+  },
+  {
+    "name": "projects.navTree",
+    "type": "bool",
+    "default": true,
+    "description": "allow expanding Project left-nav sections into interactive inline trees with live right-pane preview"
+  },
+  {
+    "name": "outline.gutter",
+    "type": "bool",
+    "default": true,
+    "description": "show a 1-character left gutter column on task outlines for queue, dispatch, and agent status indicators"
+  },
+  {
+    "name": "ui.chromeSystemStats",
+    "type": "bool",
+    "default": true,
+    "description": "show non-blocking CPU, RAM, and disk stats in the bottom chrome bar"
+  },
+  {
+    "name": "show.content",
+    "type": "bool",
+    "default": true,
+    "description": "Show pages render full Markdown body and long-text fields in readable panels"
+  },
+  {
+    "name": "projects.navSurfaceUnread",
+    "type": "bool",
+    "default": true,
+    "description": "surface unread/new items visibly underneath collapsed Project left-nav sections and parents"
+  },
+  {
+    "name": "hints.defaultAction",
+    "type": "string",
+    "default": "copy",
+    "enum": [
+      "copy",
+      "insert",
+      "open",
+      "reveal",
+      "pick"
+    ],
+    "description": "default action when activating a lowercase hint label (copy, insert, open, reveal, or pick)"
+  },
+  {
+    "name": "project.homeDashboard",
+    "type": "bool",
+    "default": true,
+    "description": "show interactive Project Page Home dashboard with decisions, new items, panes, recent prompts, and recent questions"
+  },
+  {
+    "name": "panes.compactTopArea",
+    "type": "bool",
+    "default": true,
+    "description": "render a concise, prominent lane progress bar and trim verbose top-area chrome above live panes"
+  },
+  {
+    "name": "filter.inPlaceTree",
+    "type": "bool",
+    "default": true,
+    "description": "filter task/pane/lane/outline trees in place as a tree instead of swapping 2 Work to a flat table"
+  },
+  {
+    "name": "query.treeGroupPlacement",
+    "type": "string",
+    "default": "parent",
+    "enum": [
+      "parent",
+      "root"
+    ],
+    "description": "where a grouped tree draws its group nodes: parent (each parent's children grouped under it) or root (groups at the top, items with their path); query.treeGroupPlacement.<tree id> overrides it for one tree"
+  },
+  {
+    "name": "input.clipboardAttachments",
+    "type": "bool",
+    "default": true,
+    "description": "paste clipboard images/files as @path attachments on ctrl+v in any text input"
+  },
+  {
+    "name": "attachments.dir",
+    "type": "string",
+    "default": "",
+    "description": "directory for pasted attachments (empty = XDG data dir matomeru/attachments)"
+  },
+  {
+    "name": "projects.navSurfaceContextUnread",
+    "type": "bool",
+    "default": false,
+    "description": "surface unread context items underneath the collapsed Context section in the Project left nav"
+  },
+  {
+    "name": "projects.navUnreadDotOnly",
+    "type": "bool",
+    "default": true,
+    "description": "color only the unread dot (●) on unread Project left-nav rows instead of tinting the whole row"
+  },
+  {
+    "name": "projects.navLaneProgressBar",
+    "type": "bool",
+    "default": true,
+    "description": "show a compact 4-character colored progress bar on lane rows in the Project left nav"
+  },
+  {
+    "name": "projects.navSectionMaxItems",
+    "type": "int",
+    "default": 7,
+    "description": "rows a Project left-nav section shows before it scrolls inside itself (0: unlimited)"
+  },
+  {
+    "name": "ui.filterBarBottomLeft",
+    "type": "bool",
+    "default": true,
+    "description": "anchor the active filter input in a fixed bottom-left bar instead of inline in the status breadcrumb"
+  },
+  {
+    "name": "project.contextReview",
+    "type": "bool",
+    "default": true,
+    "description": "show new Context items in a review block above the full Project Context table"
+  },
+  {
+    "name": "show.layout",
+    "type": "string",
+    "default": "ledger",
+    "enum": [
+      "ledger",
+      "stacked",
+      "classic"
+    ],
+    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, or classic 2-column opt-out"
+  },
+  {
+    "name": "show.hideEmptyRelations",
+    "type": "bool",
+    "default": true,
+    "description": "collapse empty Show page relation sections behind one focusable toggle row"
+  },
+  {
+    "name": "files.scanDepth",
+    "type": "int",
+    "default": 3,
+    "description": "default directory depth for Git repository auto-scan"
+  },
+  {
+    "name": "files.defaultSort",
+    "type": "string",
+    "default": "recent",
+    "enum": [
+      "recent",
+      "frequent",
+      "frecency",
+      "name"
+    ],
+    "description": "default sort order for Files & Frecency path picker"
+  },
+  {
+    "name": "files.browseShowHidden",
+    "type": "bool",
+    "default": false,
+    "description": "show dotfiles in the Files page Browse tab (. toggles them for the session)"
+  },
+  {
+    "name": "ui.topChromeRedesign",
+    "type": "bool",
+    "default": true,
+    "description": "clean top chrome: unnumbered page tabs, system stats + context/mode separator bar, hints above bottom-left bar"
+  },
+  {
+    "name": "ui.hintsNounFirst",
+    "type": "bool",
+    "default": true,
+    "description": "sort footer key hints with focused noun/component actions first and shared global actions last"
+  },
+  {
+    "name": "terminal.detachFocusTarget",
+    "type": "string",
+    "default": "left",
+    "enum": [
+      "left",
+      "rail",
+      "stay"
+    ],
+    "description": "where focus moves on terminal detach (ctrl+a d): one component left (TOC), pane rail, or stay"
+  },
+  {
+    "name": "ui.nounIndexRichHeader",
+    "type": "bool",
+    "default": true,
+    "description": "Index headers show a badge for every active view control (filter, sort, group, columns, preset) and a hint for each of their keys"
+  },
+  {
+    "name": "ui.flagsOnLeft",
+    "type": "bool",
+    "default": true,
+    "description": "place unread/star/snooze/archive flag marks on the left edge of tables beside focus"
+  },
+  {
+    "name": "ui.colorByRecency",
+    "type": "string",
+    "default": "cell",
+    "enum": [
+      "cell",
+      "row",
+      "off"
+    ],
+    "description": "color records by recency bucket (today/this week/last week/older): cell, row, or off"
+  },
+  {
+    "name": "ui.stickyTreeBreadcrumbs",
+    "type": "bool",
+    "default": true,
+    "description": "pin scrolled-off ancestor breadcrumb lines at the top of deep tree views"
+  },
+  {
+    "name": "ui.actionLogEnabled",
+    "type": "bool",
+    "default": true,
+    "description": "record executed actions, target, and context in the generic action log"
+  },
+  {
+    "name": "page.exportLive",
+    "type": "bool",
+    "default": true,
+    "description": "rewrite a page's Markdown file for mtm web as the page changes, once web.open has exported it (off: only when web.open runs)"
+  },
+  {
+    "name": "page.exportDebounceMs",
+    "type": "int",
+    "default": 500,
+    "description": "milliseconds a live page export waits after a change before rewriting the file"
+  },
+  {
+    "name": "ui.actionLogPage",
+    "type": "bool",
+    "default": false,
+    "description": "show the Action Log page (one folded entry per action that ran) as a top tab; off by default so the number keys keep their tabs (g ; opens it either way)"
+  },
+  {
+    "name": "actionLog.dispatchFields",
+    "type": "bool",
+    "default": true,
+    "description": "action log entries also keep the mode, modal, arguments, count, targets, actor, change sets and context chain the dispatch already held (off: key, verb, page, target and outcome only)"
+  },
+  {
+    "name": "features.itemization",
+    "type": "bool",
+    "default": true,
+    "description": "show itemized schema props and page views and enable suggestions for them in Features"
+  },
+  {
+    "name": "features.captureDocked",
+    "type": "bool",
+    "default": false,
+    "description": "restore the legacy docked bottom Quick Capture outline on the Features page instead of the inline Raw Captured Thoughts note box"
+  },
+  {
+    "name": "project.portalOnP",
+    "type": "bool",
+    "default": true,
+    "description": "pressing P or ctrl+a P opens the item's Project Portal tab (staying live from terminals)"
+  },
+  {
+    "name": "ui.pagedNoteComposer",
+    "type": "bool",
+    "default": true,
+    "description": "alt+n opens the floating paged Markdown Note Deck composer instead of the single-shot UX note form"
+  },
+  {
+    "name": "ui.livePointerChips",
+    "type": "bool",
+    "default": true,
+    "description": "show focusable pointer chips on file, worktree, and context selections"
+  },
+  {
+    "name": "runs.compactTestOutput",
+    "type": "bool",
+    "default": true,
+    "description": "summarize Go test events in Run output with one symbol per result"
+  },
+  {
+    "name": "ui.zeroFieldQueryDefault",
+    "type": "bool",
+    "default": true,
+    "description": "open the unified Zero-Field chip view by default on f / g s / g b (cycle views with ( / ))"
+  },
+  {
+    "name": "projects.homeQueueProgress",
+    "type": "bool",
+    "default": true,
+    "description": "show live segmented queue progress bars (queue, lanes, child lanes, AI checklist) on the Project Portal Homepage"
+  },
+  {
+    "name": "projects.homeStarredGrid",
+    "type": "bool",
+    "default": true,
+    "description": "Project Portal Home shows starred items grouped by type in a 3-column grid on top and one height-capped scrolling list card per type below (off: the previous Home dashboard)"
+  },
+  {
+    "name": "projects.homeCardMaxHeight",
+    "type": "int",
+    "default": 8,
+    "description": "list rows shown in each Project Portal Home type card before it scrolls inside (0 = uncapped)"
+  },
+  {
+    "name": "threads.imessageStyle",
+    "type": "bool",
+    "default": true,
+    "description": "show the Threads Page as a split rail and iMessage-style chat transcript (off: one compact linear thread list)"
+  },
+  {
+    "name": "threads.indexShow",
+    "type": "bool",
+    "default": true,
+    "description": "show Threads as a Google-style snippet index that opens into a full-width chat Show view with an inline bottom composer (off: legacy split rail + transcript)"
+  },
+  {
+    "name": "sessions.showChecklist",
+    "type": "bool",
+    "default": true,
+    "description": "show each session's live AI checklist (Progress bar and Active step columns) on the AI Sessions Control Desk"
+  },
+  {
+    "name": "questions.answerShowQuestion",
+    "type": "bool",
+    "default": true,
+    "description": "the answer modal shows the full question and its details above the answer fields"
+  },
+  {
+    "name": "projects.navPreselectTask",
+    "type": "bool",
+    "default": true,
+    "description": "moving over a task in the Project left nav keeps the full Tasks outline open with that task selected (off previews its Show page)"
+  },
+  {
+    "name": "projects.navShowNewItems",
+    "type": "bool",
+    "default": true,
+    "description": "the Project left nav auto-expands and lists new (unread) items; off keeps only the unread count badges"
+  },
+  {
+    "name": "show.titleAttachmentChips",
+    "type": "bool",
+    "default": true,
+    "description": "Show page headers lift @/path attachments out of a long title onto their own chip line"
+  },
+  {
+    "name": "panes.keepCompletedLaneBars",
+    "type": "bool",
+    "default": true,
+    "description": "keep the bars of a pane's finished lanes stacked above its site until dismissed (needs panes.laneProgressBar)"
+  },
+  {
+    "name": "focus.hideNonPriorityProjects",
+    "type": "bool",
+    "default": true,
+    "description": "while today has priority projects (g Z), every project list (Tasks outline, Projects page, Panes rail, cross-project tables, Queue) hides the other projects; the capture bucket and records with no project stay (g * toggles)"
+  },
+  {
+    "name": "focus.enforceLocks",
+    "type": "bool",
+    "default": true,
+    "description": "refuse to open a project locked by a Pomodoro, a scheduled focus window or a time-budget cooldown (off: locks are shown but not enforced)"
+  },
+  {
+    "name": "focus.chromeCountdown",
+    "type": "bool",
+    "default": true,
+    "description": "show a short Pomodoro countdown chip in the chrome while a Pomodoro runs"
+  },
+  {
+    "name": "ui.declarativePresentations",
+    "type": "bool",
+    "default": true,
+    "description": "draw references from each noun's declared presentation forms (chip, inline, row, card, detail; presentations.json) instead of raw kind:id text"
+  },
+  {
+    "name": "context.extractCodeBlocks",
+    "type": "bool",
+    "default": true,
+    "description": "extract fenced code blocks and inline code spans as code context items"
+  },
+  {
+    "name": "input.readlinePriority",
+    "type": "bool",
+    "default": true,
+    "description": "keep readline keys (ctrl+f/b/d/u/l) for editing and motions in text inputs instead of opening picker modals (use alt+p/alt+i/alt+o)"
+  },
+  {
+    "name": "input.filterScrollMotions",
+    "type": "bool",
+    "default": true,
+    "description": "use ctrl+f/b/d/u as page and half-page list motions while typing in filter fields (off: readline editing)"
+  },
+  {
+    "name": "ui.splitResize",
+    "type": "bool",
+    "default": true,
+    "description": "allow resizing UI splits interactively with ctrl+w >/< / +/- / ="
+  },
+  {
+    "name": "ui.contextBudgetAlert",
+    "type": "bool",
+    "default": true,
+    "description": "style a pane's border and its nav rows when it crosses its model's context/prompt budget (agent.budgets); off keeps the budget facts and drops the styling"
+  },
+  {
+    "name": "ui.projectNavCompact",
+    "type": "bool",
+    "default": true,
+    "description": "use a less dense Project Portal left nav: hide zero-count badges, cap auto-expanded unread previews, and add group spacing"
+  },
+  {
+    "name": "repo.autoHarvestPanes",
+    "type": "bool",
+    "default": true,
+    "description": "automatically register git repositories discovered from pane working directories"
+  },
+  {
+    "name": "ui.richAddToQueue",
+    "type": "bool",
+    "default": true,
+    "description": "open the named-queue picker (Add / Add & Start / Add with Preset) when adding a task to the queue (off: instant enqueue to default queue)"
+  },
+  {
+    "name": "ui.palette.runRow",
+    "type": "bool",
+    "default": true,
+    "description": "show a Run row under the command palette's arguments: enter on a field picks or edits it, enter on Run runs the command (off: no Run row; ctrl+s or ctrl+enter runs)"
+  },
+  {
+    "name": "ui.refPicker.fromHere",
+    "type": "bool",
+    "default": true,
+    "description": "list the focused record, the selection and the focused record's refs first in record pickers, badged \"from here\" (off: one flat list)"
+  },
+  {
+    "name": "panes.tocStyle",
+    "type": "string",
+    "default": "auto",
+    "enum": [
+      "auto",
+      "compact",
+      "tight",
+      "spacious"
+    ],
+    "description": "pane Pages TOC style: auto (follows panes.compactTOC), compact (1-line rows), tight (compact bordered cards), or spacious (full bordered cards)"
+  },
+  {
+    "name": "ui.searchHighlight",
+    "type": "bool",
+    "default": true,
+    "description": "highlight matching spans inline during non-destructive in-page search (\\)"
+  },
+  {
+    "name": "outline.autoSuggest",
+    "type": "bool",
+    "default": true,
+    "description": "suggest existing outline items while typing new items (re-anchors clean-slate top-level items to existing projects)"
+  },
+  {
+    "name": "features.outline",
+    "type": "bool",
+    "default": true,
+    "description": "render the Features page content as a unified interactive clean-slate outline across Features, Concepts, Views, Props, and Raw Ideas"
+  },
+  {
+    "name": "ui.projectNavPriorityOrder",
+    "type": "bool",
+    "default": true,
+    "description": "order Project Portal left nav as Home, Panes, Tasks, Lanes, Pages, Documents first (off restores legacy section grouping order)"
+  },
+  {
+    "name": "ui.projectNavMode",
+    "type": "string",
+    "default": "sections",
+    "enum": [
+      "sections",
+      "by-pane"
+    ],
+    "description": "Project Portal left-nav layout: sections (grouped by record type) or by-pane (panes as top-level items with pages, questions, lanes, and context grouped underneath)"
+  },
+  {
+    "name": "outline.cleanSlateProjectPicker",
+    "type": "bool",
+    "default": true,
+    "description": "start the Outline clean slate (b) from a nested project picker and root it at the picked project (off: instant blank canvas)"
+  },
+  {
+    "name": "actions.contextChainPicker",
+    "type": "bool",
+    "default": true,
+    "description": "open record actions (;) on a picker of the context chain and each item's direct relations, then drill into the actions of the highlighted one (off: actions of the focused record only)"
+  },
+  {
+    "name": "actions.contextRelationsLimit",
+    "type": "int",
+    "default": 8,
+    "description": "most direct relations listed under each context-chain item in the record actions (;) picker (1 to 50)"
+  },
+  {
+    "name": "ui.projectSectionPickerNested",
+    "type": "bool",
+    "default": true,
+    "description": "allow drilling down into section items inside the Project Portal g s picker (off: flat section-only picker)"
+  },
+  {
+    "name": "ui.captureComposeEnabled",
+    "type": "bool",
+    "default": true,
+    "description": "enable global dictation/compose capture modal (g i / alt+c) and persistent capture log"
+  },
+  {
+    "name": "ui.pinnedAgentChrome",
+    "type": "bool",
+    "default": true,
+    "description": "show active pinned agent indicator chip in the top chrome bar"
+  },
+  {
+    "name": "features.domainNav",
+    "type": "bool",
+    "default": true,
+    "description": "show the Domain navigation group (Everything, Indicators, Components, etc.) and related Domain sections in Features"
+  },
+  {
+    "name": "yank.defaultFormat",
+    "type": "string",
+    "default": "ref",
+    "enum": [
+      "ref",
+      "title"
+    ],
+    "description": "what y y copies by default: canonical record ref (ref) or display title/primary field (title); y opens the picker for any field"
+  },
+  {
+    "name": "paste.contextual",
+    "type": "bool",
+    "default": true,
+    "description": "enable contextual paste (p / P / g p) using typed registers (off: plain-text paste only)"
+  },
+  {
+    "name": "ui.remindersTopNavTab",
+    "type": "bool",
+    "default": true,
+    "description": "show top-level Reminders tab in the top navigation bar"
+  },
+  {
+    "name": "ui.reminderToasts",
+    "type": "bool",
+    "default": true,
+    "description": "show top-right Matomeru reminder notifications (temporary 30s toasts and persistent alerts)"
+  },
+  {
+    "name": "ui.outlineRescoping",
+    "type": "bool",
+    "default": true,
+    "description": "allow re-scoping outlines onto any subtask root, stepping up one level, and jumping back to root"
+  },
+  {
+    "name": "ui.showLegacyPanesWorkPages",
+    "type": "bool",
+    "default": false,
+    "description": "show legacy Panes and Work spaces in the top navigation bar (off hides them from default chrome; still reachable via commands/palette)"
+  },
+  {
+    "name": "pages.hydrateRefCards",
+    "type": "bool",
+    "default": true,
+    "description": "hydrate noun/record reference cards inside ui.page views with live store data (off: render raw fallback cards)"
+  },
+  {
+    "name": "ui.builtinCustomActions",
+    "type": "bool",
+    "default": true,
+    "description": "include built-in parameterized custom action recipes (Google Search, MTM Web Viewer, g U Upgrade Preview) in the Custom Actions picker (g a)"
+  },
+  {
+    "name": "ui.finalViewDimAncestors",
+    "type": "bool",
+    "default": true,
+    "description": "dim non-matching ancestor rows kept as hierarchy scaffolding in hide-final and only-final views"
+  },
+  {
+    "name": "ui.openShowInTab",
+    "type": "bool",
+    "default": true,
+    "description": "open full-page Show views in a new closable top-chrome tab (q closes back to previous page; off reuses 2 Work)"
+  },
+  {
+    "name": "ui.contextualUndo",
+    "type": "bool",
+    "default": true,
+    "description": "scope undo (u) and redo (ctrl+r) to the current screen and region instead of undoing edits from pages you left"
+  },
+  {
+    "name": "undo.onLater",
+    "type": "string",
+    "default": "keep",
+    "enum": [
+      "keep",
+      "overwrite",
+      "refuse"
+    ],
+    "description": "what undo (u, the g - picker, mtm undo --change, data.undo) does with a field a later change also wrote: keep the later value and report it, overwrite it, or refuse the undo"
+  },
+  {
+    "name": "undo.pickerStaysOpen",
+    "type": "bool",
+    "default": true,
+    "description": "keep the undo picker (g -) open after an undo or redo so several changes can be taken back in a row (off: close it after one)"
+  },
+  {
+    "name": "ui.scopeModeChrome",
+    "type": "bool",
+    "default": true,
+    "description": "show active scope mode and pinned project indicator chip in the top chrome bar"
+  },
+  {
+    "name": "ui.scopeModeDefault",
+    "type": "string",
+    "default": "global",
+    "enum": [
+      "global",
+      "today",
+      "project"
+    ],
+    "description": "default scope mode on startup when no explicit scope mode is saved (global, today, or project)"
+  },
+  {
+    "name": "queue.showAgentChip",
+    "type": "bool",
+    "default": true,
+    "description": "show the profile, prompt segment and approval mode on each queue"
+  },
+  {
+    "name": "ui.unifiedWorkNav",
+    "type": "bool",
+    "default": true,
+    "description": "show one Work entry in the Project Portal nav (off restores the separate Tasks, Lanes, Queues and Threads entries)"
+  },
+  {
+    "name": "work.defaultGrouping",
+    "type": "string",
+    "default": "domain_feature",
+    "enum": [
+      "domain_feature",
+      "project_tree",
+      "queue"
+    ],
+    "description": "how the unified Work outline groups items when it opens (domain_feature, project_tree, or queue)"
+  },
+  {
+    "name": "work.showExtrasInline",
+    "type": "bool",
+    "default": true,
+    "description": "show a work item's lanes, panes and notes inline beneath it in the Work outline"
+  },
+  {
+    "name": "work.queueInheritedBadge",
+    "type": "bool",
+    "default": true,
+    "description": "show the queue an item inherits from its parent as a badge beside the item"
+  },
+  {
+    "name": "work.unreviewedDoneDot",
+    "type": "bool",
+    "default": true,
+    "description": "mark finished work the owner has not reviewed yet with a ◦ badge"
+  },
+  {
+    "name": "work.hideFinalStatuses",
+    "type": "bool",
+    "default": false,
+    "description": "hide done and cancelled work items from the Work outline by default"
+  },
+  {
+    "name": "work.needsMeStrip",
+    "type": "bool",
+    "default": true,
+    "description": "show the what-needs-me strip on Work and Ideas"
+  },
+  {
+    "name": "work.taskIdeas",
+    "type": "bool",
+    "default": true,
+    "description": "include task ideas alongside concept ideas on Ideas"
+  },
+  {
+    "name": "work.ideasShowPromoted",
+    "type": "bool",
+    "default": false,
+    "description": "show retained task ideas that have already been promoted"
+  },
+  {
+    "name": "work.navLanes",
+    "type": "bool",
+    "default": true,
+    "description": "keep the Lanes entry and its lane rows (unread dots, progress, mark-read, previews) in the Project Portal nav beside the unified Work entry"
+  },
+  {
+    "name": "work.showExtraViews",
+    "type": "bool",
+    "default": true,
+    "description": "show the Lanes and Threads views in the Work tab strip and the alt+v cycle (off keeps them reachable by alt+4, alt+5 and work.view.set only)"
+  },
+  {
+    "name": "work.defaultCaptureReadiness",
+    "type": "string",
+    "default": "raw",
+    "enum": [
+      "raw",
+      "refined"
+    ],
+    "description": "default readiness stamped on newly captured tasks (raw or refined); legacy empty tasks continue reading as refined"
+  },
+  {
+    "name": "work.markGutter",
+    "type": "bool",
+    "default": true,
+    "description": "draw the Work gutter: fixed one-character columns (attention, refinement, pipeline, flags, subtasks) at the left of every outline row"
+  },
+  {
+    "name": "work.gutterColumns",
+    "type": "string",
+    "default": "attention,refinement,pipeline,flags,subtasks",
+    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks); a column left out is not drawn"
+  },
+  {
+    "name": "work.markBadge",
+    "type": "bool",
+    "default": true,
+    "description": "show the work mark as a readable word (raw, idea, proposal, queued, sent, running, needs you, ready) beside each outline row"
+  },
+  {
+    "name": "work.markGutterDedupe",
+    "type": "bool",
+    "default": true,
+    "description": "leave the pipeline gutter cell blank when the row's status icon is already the same glyph (a done row's ✓), so a row never shows the same symbol twice; the attention column is never blanked"
+  },
+  {
+    "name": "refiner.autoAccept",
+    "type": "bool",
+    "default": false,
+    "description": "accept the refiner's proposed items at once instead of waiting for the owner"
+  },
+  {
+    "name": "refiner.previewPrompt",
+    "type": "bool",
+    "default": true,
+    "description": "preview and edit the refiner prompt before sending it"
+  },
+  {
+    "name": "refiner.agentProfile",
+    "type": "string",
+    "default": "refiner-default",
+    "description": "agent profile (an id in agent_profiles.json) that refines raw items"
+  },
+  {
+    "name": "refiner.promptSegment",
+    "type": "string",
+    "default": "refiner",
+    "description": "prompt segment id the refiner uses (empty uses the profile's own prompt)"
+  },
+  {
+    "name": "refiner.foldOriginals",
+    "type": "bool",
+    "default": true,
+    "description": "archive raw originals once their rewrite, split or join is accepted (refiner approve, or task.rewrite/split/join)"
+  },
+  {
+    "name": "lineage.placeAtSource",
+    "type": "bool",
+    "default": true,
+    "description": "put rewritten, split, joined and refined tasks directly before their source in the outline (off puts them at the end)"
+  },
+  {
+    "name": "lineage.joinPlacement",
+    "type": "string",
+    "default": "first",
+    "enum": [
+      "first",
+      "shared"
+    ],
+    "description": "where a joined task goes: first (the place of the source that comes first in the outline) or shared (parent and project only when every source shares them)"
+  },
+  {
+    "name": "lineage.relateAuthorPane",
+    "type": "bool",
+    "default": true,
+    "description": "relate the pane that rewrote, split, joined or refined a task to the new task"
+  },
+  {
+    "name": "routes.archivedFallback",
+    "type": "bool",
+    "default": true,
+    "description": "@ on an archived record whose start route's guard fails tries the archived route before show, when that route declares no fallback (off: straight to show)"
+  },
+  {
+    "name": "routes.revealClearsFilter",
+    "type": "bool",
+    "default": true,
+    "description": "a route that selects a record hidden by a list filter clears the filter (off: the filter stays and the status line says so)"
+  },
+  {
+    "name": "routes.jumpStatusLine",
+    "type": "bool",
+    "default": true,
+    "description": "after @ or g @, the status line says which route opened and which routes were skipped and why"
+  },
+  {
+    "name": "extensions.showCatalogDiagnostics",
+    "type": "bool",
+    "default": true,
+    "description": "show rejected extension catalog rows in About"
+  },
+  {
+    "name": "web.md.autoRefresh",
+    "type": "bool",
+    "default": true,
+    "description": "automatically refresh registered Markdown web index sources (applies when starting the server)"
+  },
+  {
+    "name": "agent.autoHandoff",
+    "type": "bool",
+    "default": true,
+    "description": "keep each agent pane's handoff document current in the background with a cheap model (off: only pane.handoff.refresh and pane.rotate write it)"
+  },
+  {
+    "name": "agent.handoffHarness",
+    "type": "string",
+    "default": "claude-fable",
+    "description": "harness whose headless command writes pane handoff documents (any harness id of harnesses.json, e.g. claude-fable, claude-sonnet, codex-astra, codex-sol)"
+  },
+  {
+    "name": "agent.handoffEveryTurns",
+    "type": "int",
+    "default": 10,
+    "description": "finished agent turns between automatic handoff refreshes (0 turns the turn cadence off)"
+  },
+  {
+    "name": "agent.handoffOnBudgetWarn",
+    "type": "bool",
+    "default": true,
+    "description": "refresh a pane's handoff document when it crosses its context budget warning"
+  }
+]

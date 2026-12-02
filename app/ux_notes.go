@@ -43,20 +43,6 @@ type frozenUXContext struct {
 	Status  string
 }
 
-func uxNotesSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdSessionNoteCapture, "Drop an in-context UX note freezing the current screen, focus, mode, and keystroke trail"),
-		spec(CmdSessionNoteList, "Browse UX notes captured during this session"),
-		{
-			ID:          CmdSessionSandboxOpen,
-			Description: "Open the active session recording in o-sandbox for replay and triage",
-			Params: []core.ParamSpec{
-				{Name: "path", Type: core.ParamPath, Description: "optional recording JSONL path (defaults to active session recording)"},
-			},
-		},
-	}
-}
-
 func (a *App) uxNotesEnabled() bool {
 	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
 		return true

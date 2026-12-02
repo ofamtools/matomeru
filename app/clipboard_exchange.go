@@ -33,20 +33,6 @@ var clipKindOfRegister = map[string]string{
 	"refs": data.ClipKindRef,
 }
 
-func clipboardExchangeSpecs() []core.CommandSpec {
-	return []core.CommandSpec{
-		spec(CmdClipboardOpen, "Open the shared clipboard: copy what agents and the owner shared"),
-		{
-			ID:          CmdClipboardPush,
-			Description: "Push the last yank (or the system clipboard) to the shared clipboard for agents",
-			Tags:        []string{"editing"},
-			Params: []core.ParamSpec{
-				{Name: "text", Type: core.ParamString, Description: "text to share (default: the unnamed register, then the system clipboard)"},
-			},
-		},
-	}
-}
-
 func (a *App) registerClipboardExchangeHandlers() {
 	a.handle(CmdClipboardOpen, a.clipboardOpen)
 	a.handle(CmdClipboardPush, a.clipboardPush)

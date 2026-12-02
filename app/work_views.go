@@ -208,20 +208,6 @@ func (a *App) invalidateWorkOutline() {
 
 // --- specs, bindings, handlers ----------------------------------------------------
 
-func workSectionCommandSpecs() []core.CommandSpec {
-	dir := core.ParamSpec{Name: "dir", Type: core.ParamString, Enum: []string{"next", "prev"}, Default: "next", Description: "Cycle direction"}
-	return []core.CommandSpec{
-		{ID: CmdWorkViewCycle, Description: "Cycle the Project Portal Work section's view (outline, queue, active, and lanes and threads with work.showExtraViews)", Params: []core.ParamSpec{dir}},
-		{ID: CmdWorkViewSet, Description: "Show one view of the Project Portal Work section (outline, queue, active, lanes, threads)", Params: []core.ParamSpec{
-			{Name: "view", Type: core.ParamString, Enum: workViewIDs(true), Default: WorkViewOutline, Description: "Work view"},
-		}},
-		{ID: CmdWorkGroupingCycle, Description: "Cycle how the Work outline groups items (domain › feature, project tree, queue)", Params: []core.ParamSpec{dir}},
-		{ID: CmdWorkGroupingSet, Description: "Set how the Work outline groups items", Params: []core.ParamSpec{
-			{Name: "grouping", Type: core.ParamString, Enum: WorkGroupings, Default: WorkGroupingDomainFeature, Description: "Work outline grouping"},
-		}},
-	}
-}
-
 func (a *App) registerWorkSection() {
 	a.projectCtrl().work.route = a.routeWorkSection
 	a.handle(CmdWorkViewCycle, func(s core.State, c core.Command) core.StepResult {

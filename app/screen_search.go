@@ -56,21 +56,6 @@ type pageSearchState struct {
 	line       input.Line
 }
 
-func screenSearchSpecs() []core.CommandSpec {
-	textParam := []core.ParamSpec{{Name: "text", Type: core.ParamString}}
-	return []core.CommandSpec{
-		spec(CmdSearchStart, "Search visible lines and blocks on the current page without hiding non-matching items"),
-		{ID: CmdSearchInsert, Description: "Type into the in-page search bar", Params: textParam, Meta: map[string]any{"internal": true}},
-		{ID: CmdSearchBackspace, Description: "Erase before cursor in the in-page search bar", Meta: map[string]any{"internal": true}},
-		{ID: CmdSearchAccept, Description: "Keep active in-page search highlights and return to normal navigation", Meta: map[string]any{"internal": true}},
-		{ID: CmdSearchCancel, Description: "Cancel in-page search edit and restore previous search", Meta: map[string]any{"internal": true}},
-		spec(CmdSearchNext, "Jump to the next in-page search match"),
-		spec(CmdSearchPrev, "Jump to the previous in-page search match"),
-		spec(CmdSearchClear, "Clear the active in-page search query and highlights"),
-		spec(CmdSearchModeCycle, "Cycle how in-page search matches: substring, fuzzy, regex"),
-	}
-}
-
 func (a *App) registerScreenSearchHandlers() {
 	a.handle(CmdSearchStart, a.searchStart)
 	a.handle(CmdSearchInsert, a.searchEdit)

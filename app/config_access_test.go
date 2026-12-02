@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"ofam.dev/matomeru/data"
+	settingsdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/matomeru/ext"
 	"ofam.dev/matomeru/harness"
 	cfg "ofam.dev/matomeru/internal/config"
@@ -82,8 +83,35 @@ func TestConfigAccessDefaultsAndMaterialization(t *testing.T) {
 	if _, err := access.Defaults("not-a-kind"); err == nil {
 		t.Fatal("unknown kind accepted")
 	}
-	if _, err := access.Materialize("settings", dir); err != nil {
+	settingsDir := t.TempDir()
+	settingsManifest, err := access.Materialize("settings", settingsDir)
+	if err != nil {
 		t.Fatal(err)
+	}
+	for _, name := range []string{"general.json", "catalog/form.json"} {
+		exportPath := "settings/" + name
+		if !slices.Contains(settingsManifest.Files, exportPath) {
+			t.Errorf("settings export is missing %s", exportPath)
+			continue
+		}
+		original, err := fs.ReadFile(settingsdefaults.Files, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		written, err := os.ReadFile(filepath.Join(settingsDir, exportPath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var before, after any
+		if err := json.Unmarshal(original, &before); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(written, &after); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(before, after) {
+			t.Errorf("changed packaged data: %s", exportPath)
+		}
 	}
 }
 

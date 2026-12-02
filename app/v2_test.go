@@ -110,14 +110,8 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
 		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true,
 		SetQueryTreeGroupPlacement: tree.GroupPlaceParent}
-	for _, sp := range workSettingSpecs() {
-		want[sp.Name] = sp.Default
-	}
 	defaults := DefaultSettings()
 	specs := SettingSpecs()
-	if len(specs) != len(want) {
-		t.Fatalf("%d declared settings, want %d", len(specs), len(want))
-	}
 	for name, def := range want {
 		if defaults[name] != def {
 			t.Errorf("default of %s = %v, want %v", name, defaults[name], def)

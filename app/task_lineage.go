@@ -15,17 +15,6 @@ const (
 	CmdTaskJoin    = "task." + data.TaskTypeJoin
 )
 
-func taskLineageSpecs() []core.CommandSpec {
-	kinds := []string{data.KindTask}
-	rewrite := recordSpec(CmdTaskRewrite, "Create a rewrite of a task while preserving its source", kinds, "", "editing")
-	split := recordSpec(CmdTaskSplit, "Create smaller tasks linked to their source task", kinds, "", "editing")
-	join := recordSpec(CmdTaskJoin, "Combine tasks into a new task linked to all sources", kinds, "", "editing")
-	rewrite.Params = []core.ParamSpec{lineageTaskParam("sourceID", false), lineageTitleParam(false), lineageBodyParam()}
-	split.Params = []core.ParamSpec{lineageTaskParam("sourceID", false), lineagePartsParam(false)}
-	join.Params = []core.ParamSpec{lineageTaskParam("sourceIDs", true), lineageTitleParam(false), lineageBodyParam()}
-	return []core.CommandSpec{rewrite, split, join}
-}
-
 func lineageTaskParam(name string, repeatable bool) core.ParamSpec {
 	return core.ParamSpec{Name: name, Type: core.ParamRef, RefKinds: []string{data.KindTask}, Repeatable: repeatable,
 		Description: "source task", AddLabel: "source task"}

@@ -82,17 +82,6 @@ func (a *App) inFeaturesOutlineTree(s *core.State) bool {
 	return a != nil && s != nil && s.ActiveFrame().FocusID == featuresOutlineTree && !a.hasOpenModal()
 }
 
-func featuresOutlineSpecs() []core.CommandSpec {
-	sh := func(id, desc string, tags ...string) core.CommandSpec {
-		return core.CommandSpec{ID: id, Description: desc, Tags: tags, Meta: map[string]any{"selfHosted": true}}
-	}
-	return []core.CommandSpec{
-		sh(CmdFeaturesOutlineAdd, "Add a child idea or item inline in the unified Features outline", "editing"),
-		sh(CmdFeaturesOutlineComment, "Comment or add a note on the focused Feature, Concept, View, Prop, or Raw Idea", "editing"),
-		sh(CmdFeaturesOutlineToggleThread, "Toggle inline comment threads on the focused Features outline item"),
-	}
-}
-
 func (a *App) registerFeaturesOutlineHandlers() {
 	a.handle(CmdFeaturesOutlineAdd, a.featuresOutlineAddCmd)
 	a.handle(CmdFeaturesOutlineComment, a.featuresOutlineCommentCmd)
