@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -336,7 +335,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					return err
 				}
 				defer store.Close()
-				id, err := resolveRecordID(c.Context, store, kind, query, c.Stdin, use)
+				id, err := resolveStoredID(c.Context, store, kind, query, c.Stdin, use)
 				if err != nil {
 					return err
 				}
@@ -399,7 +398,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				rec, err := store.Get(core.Ref{Kind: kind, ID: id})
+				rec, err := store.GetCurrent(core.Ref{Kind: kind, ID: id})
 				if err != nil {
 					return err
 				}
@@ -453,7 +452,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					return err
 				}
 				defer store.Close()
-				id, err := resolveRecordID(c.Context, store, kind, query, c.Stdin, use)
+				id, err := resolveStoredID(c.Context, store, kind, query, c.Stdin, use)
 				if err != nil {
 					return err
 				}
@@ -501,7 +500,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					return err
 				}
 				defer store.Close()
-				id, err := resolveRecordID(c.Context, store, kind, query, c.Stdin, use)
+				id, err := resolveStoredID(c.Context, store, kind, query, c.Stdin, use)
 				if err != nil {
 					return err
 				}
@@ -899,96 +898,4 @@ func nounEdit(store *data.Store, kind, id string, p oden.Parsed, stdin io.Reader
 		}
 	}
 	return printRecordOne(w, store, kind, recordFormat(p), rec)
-}
-
-func mtmBindingCommand() oden.Command {
-	listParams := []oden.Parameter{
-		{Name: "all", Type: "bool", Description: "Include hidden and class bindings"},
-	}
-	return oden.Command{
-		Name:     "binding",
-		Aliases:  []string{"bindings"},
-		Summary:  "list and check key bindings",
-		Category: "Configuration",
-		Handle: func(c *oden.Ctx) error {
-			sub := c.Sub()
-			sub.Add(
-				oden.Command{
-					Name:       "list",
-					Summary:    "list effective key bindings",
-					Usage:      "[--all] [--json]",
-					Parameters: listParams,
-					Handle: func(sc *oden.Ctx) error {
-						p, err := sc.Parse(listParams)
-						if err != nil {
-							return err
-						}
-						if len(p.Positional()) != 0 {
-							return errors.New("usage: mtm binding list [--all] [--json]")
-						}
-						v, err := app.Inspect(app.InspectBindings, configDir())
-						if err != nil {
-							return err
-						}
-						rows, _ := v.([]core.Binding)
-						if !p.Bool("all") {
-							filtered := make([]core.Binding, 0, len(rows))
-							for _, b := range rows {
-								if (b.Hint == "" && b.As == "") || b.Class != "" {
-									continue
-								}
-								filtered = append(filtered, b)
-							}
-							rows = filtered
-						}
-						if p.Format() == "json" {
-							return printJSON(sc.Stdout, rows)
-						}
-						_, err = io.WriteString(sc.Stdout, app.InspectText(rows))
-						return err
-					},
-				},
-				oden.Command{
-					Name:    "check",
-					Summary: "validate key bindings and report errors",
-					Usage:   "[--json]",
-					Handle: func(sc *oden.Ctx) error {
-						p, err := sc.Parse(nil)
-						if err != nil {
-							return err
-						}
-						if len(p.Positional()) != 0 {
-							return errors.New("usage: mtm binding check [--json]")
-						}
-						rep, err := app.CheckBindings(configDir())
-						if err != nil {
-							return err
-						}
-						if p.Format() == "json" {
-							if err := printJSON(sc.Stdout, rep); err != nil {
-								return err
-							}
-						} else {
-							fmt.Fprintf(sc.Stdout, "bindings: %d total, %d errors, %d warnings\n", rep.Total, len(rep.Errors), len(rep.Warnings))
-							for _, e := range rep.Errors {
-								fmt.Fprintf(sc.Stdout, "ERROR [%s %s %s] %s: %s\n", e.Mode, e.Scope, e.Keys, e.Command, e.Message)
-							}
-						}
-						if len(rep.Errors) > 0 {
-							return fmt.Errorf("binding check found %d error(s)", len(rep.Errors))
-						}
-						return nil
-					},
-				},
-			)
-			if len(c.Args) == 1 && (c.Args[0] == "-h" || c.Args[0] == "--help") {
-				sub.Help(c.Stdout)
-				return nil
-			}
-			sub.Default = func(_ context.Context, _ []string) error {
-				return errors.New("usage: mtm binding list [--all] [--json] | mtm binding check [--json]")
-			}
-			return sub.Run(c.Context)
-		},
-	}
 }

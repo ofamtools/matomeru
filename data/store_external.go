@@ -132,3 +132,26 @@ func (s *Store) servedReferrers(kind, field string, target core.Ref, includeArch
 	}
 	return out, true
 }
+
+// QueryCurrent is Query for a list read by the CLI or MCP: when a source
+// serves q.Kind, the records it serves now, each with its shadow laid over
+// it (as GetCurrent reads one), filtered, sorted and paged as Query does;
+// else Query. A served kind with no reader, or one the reader has not read
+// yet, is answered by Query from the shadows the store keeps.
+func (s *Store) QueryCurrent(q Query) (QueryResult, error) {
+	recs, ok := s.externalRecords(q.Kind, nil)
+	if !ok {
+		return s.Query(q)
+	}
+	kept := make([]Record, 0, len(recs))
+	for _, rec := range recs {
+		if !q.IncludeArchived && rec.IsArchived() {
+			continue
+		}
+		if q.StarredOnly && rec.StarStatus != StarStarred {
+			continue
+		}
+		kept = append(kept, rec)
+	}
+	return s.refine(q, s.resolveParentField(q), kept)
+}

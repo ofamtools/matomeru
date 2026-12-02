@@ -235,6 +235,7 @@ func openStore(path string) (*data.Store, error) {
 	if err == nil {
 		configsources.Install(store, configDir()) // served nouns' edits write their config files
 		store.SetAutoLink(cliAutoLink())
+		app.ServeSources(store, configDir()) // served nouns list and show as the TUI has them
 	}
 	return store, err
 }
@@ -818,7 +819,7 @@ func recordListParsed(store *data.Store, kind string, p oden.Parsed, w io.Writer
 	default:
 		return fmt.Errorf("--mode %s is not substring, fuzzy or regex", p.String("mode"))
 	}
-	res, err := store.Query(data.Query{
+	res, err := store.QueryCurrent(data.Query{
 		Kind:            kind,
 		Query:           p.String("query"),
 		MatchMode:       mode,
