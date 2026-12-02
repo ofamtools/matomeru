@@ -152,15 +152,9 @@ func (a *App) fieldPickItems(what, id string, tbl *table.Model) []picker.Item {
 		items = append(items, picker.Item{ID: "", Title: "(not grouped)", Subtitle: "one flat list"})
 	}
 	kind := a.kindOfTable(id)
-	schema := a.schema(kind)
 	for _, fd := range a.queryFieldDefs(kind, id, tbl) {
 		k := fd.Name
-		item := picker.Item{ID: k, Title: k}
-		if _, declared := schema.Field(k); declared || kind != "" && slices.ContainsFunc(data.EnvelopeFieldDefs(), func(e data.QueryFieldDef) bool { return e.Name == k }) {
-			item.Subtitle = "field"
-		} else if slices.ContainsFunc(tbl.Columns, func(c table.Column) bool { return c.Key == k }) {
-			item.Subtitle = "column"
-		}
+		item := picker.Item{ID: k, Title: k, Subtitle: a.fieldPickSubtitle(kind, k, tbl)}
 		if k == current {
 			item.Badges = []ui.Badge{{Text: "now", Tone: "accent"}}
 		}
@@ -170,6 +164,21 @@ func (a *App) fieldPickItems(what, id string, tbl *table.Model) []picker.Item {
 		items[0].Badges = []ui.Badge{{Text: "now", Tone: "accent"}}
 	}
 	return items
+}
+
+// fieldPickSubtitle says where a picked key comes from: a field of the noun
+// (schema or record envelope), a table column, or neither.
+func (a *App) fieldPickSubtitle(kind, key string, tbl *table.Model) string {
+	if _, declared := a.schema(kind).Field(key); declared {
+		return "field"
+	}
+	if kind != "" && slices.ContainsFunc(data.EnvelopeFieldDefs(), func(e data.QueryFieldDef) bool { return e.Name == key }) {
+		return "field"
+	}
+	if slices.ContainsFunc(tbl.Columns, func(c table.Column) bool { return c.Key == key }) {
+		return "column"
+	}
+	return ""
 }
 
 func (a *App) openClassicFieldPickFor(s core.State, what string, tbl *table.Model, id string) core.StepResult {

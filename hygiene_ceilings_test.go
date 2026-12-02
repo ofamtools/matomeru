@@ -382,7 +382,6 @@ var cyclomaticCeilings = map[string]int{
 	"data/query.go:WithoutArchivedSubtrees":                                     13,
 	"data/query.go:buildQuerySQL":                                               15,
 	"data/query_expr.go:FieldOptions":                                           13,
-	"data/query_expr.go:RecordFieldText":                                        15,
 	"data/queue_progress.go:ComputeQueueProgress":                               29,
 	"data/queue_progress.go:QueueLanes":                                         14,
 	"data/schema.go:(Schema).PrimaryStatusField":                                16,

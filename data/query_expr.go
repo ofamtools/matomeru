@@ -202,42 +202,33 @@ func FieldOptions(s Schema, field string, records []Record, limit int) []string 
 	return out
 }
 
+// envelopeFieldText reads the fields every record carries from the Record
+// envelope, by name: a table of readers, not a switch.
+var envelopeFieldText = map[string]func(Record) string{
+	"id":   func(r Record) string { return r.ID },
+	"kind": func(r Record) string { return r.Kind },
+	ColStarStatus: func(r Record) string {
+		return cmpOr(r.StarStatus, "unstarred")
+	},
+	ColArchiveStatus: func(r Record) string {
+		return cmpOr(r.ArchiveStatus, ArchiveActive)
+	},
+	"createdAt":     func(r Record) string { return dayText(&r.CreatedAt) },
+	"updatedAt":     func(r Record) string { return dayText(&r.UpdatedAt) },
+	"archivedAt":    func(r Record) string { return dayText(r.ArchivedAt) },
+	ColSnoozedUntil: func(r Record) string { return dayText(r.SnoozedUntil) },
+	"changeSetNumber": func(r Record) string {
+		if r.ChangeSetNumber == 0 {
+			return ""
+		}
+		return strconv.FormatInt(r.ChangeSetNumber, 10)
+	},
+}
+
 // RecordFieldText extracts the string value of any schema or metadata field from rec.
 func RecordFieldText(rec Record, field string) string {
-	switch field {
-	case "id":
-		return rec.ID
-	case "kind":
-		return rec.Kind
-	case "starStatus":
-		if rec.StarStatus == "" {
-			return "unstarred"
-		}
-		return rec.StarStatus
-	case "archiveStatus":
-		if rec.ArchiveStatus == "" {
-			return "active"
-		}
-		return rec.ArchiveStatus
-	case "createdAt":
-		if rec.CreatedAt.IsZero() {
-			return ""
-		}
-		return rec.CreatedAt.UTC().Format("2006-01-02")
-	case "updatedAt":
-		if rec.UpdatedAt.IsZero() {
-			return ""
-		}
-		return rec.UpdatedAt.UTC().Format("2006-01-02")
-	case "archivedAt":
-		return dayText(rec.ArchivedAt)
-	case ColSnoozedUntil:
-		return dayText(rec.SnoozedUntil)
-	case "changeSetNumber":
-		if rec.ChangeSetNumber == 0 {
-			return ""
-		}
-		return strconv.FormatInt(rec.ChangeSetNumber, 10)
+	if read, ok := envelopeFieldText[field]; ok {
+		return read(rec)
 	}
 	if v, ok := rec.Fields[field]; ok && v != nil {
 		if b, isBool := v.(bool); isBool {
