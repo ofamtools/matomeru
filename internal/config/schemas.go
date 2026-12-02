@@ -31,6 +31,9 @@ type CustomNounSpec = data.Schema
 type SchemaOverlayFile struct {
 	Nouns  []CustomNounSpec             `json:"nouns,omitempty"`
 	Extend map[string][]CustomFieldSpec `json:"extend,omitempty"`
+	// FieldOrder overrides a registered noun's field order by kind: the
+	// record page, the edit form and the index's default columns follow it.
+	FieldOrder map[string][]string `json:"fieldOrder,omitempty"`
 }
 
 // LoadSchemas reads schemas.json. An absent file yields an empty overlay.
@@ -99,6 +102,11 @@ func ValidateSchemas(cfg SchemaOverlayFile) []string {
 		}
 		problems = append(problems, data.ValidateSchemaFields(kind, names, cfg.Extend[kind])...)
 	}
+	for _, kind := range slices.Sorted(maps.Keys(cfg.FieldOrder)) {
+		if strings.TrimSpace(kind) == "" {
+			problems = append(problems, "field order noun kind is empty")
+		}
+	}
 	return problems
 }
 
@@ -113,7 +121,7 @@ func validateSchemas(cfg SchemaOverlayFile) error {
 }
 
 func (cfg SchemaOverlayFile) overlay() data.SchemaOverlay {
-	overlay := data.SchemaOverlay{Extend: make(map[string][]data.FieldSpec, len(cfg.Extend))}
+	overlay := data.SchemaOverlay{Extend: make(map[string][]data.FieldSpec, len(cfg.Extend)), FieldOrder: cfg.FieldOrder}
 	for kind, fields := range cfg.Extend {
 		overlay.Extend[kind] = data.NormalizeSchema(data.Schema{Kind: kind, Fields: fields}).Fields
 	}

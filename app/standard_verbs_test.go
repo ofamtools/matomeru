@@ -109,11 +109,11 @@ func TestStandardCycleDirectionWrappingAndTargeting(t *testing.T) {
 			t.Fatal("expected Show page to be open")
 		}
 		execCmd(d, CmdStandardCycle, map[string]any{"target": "show"})
-		if !a.nav.showCompact {
+		if a.showEmptyMode() != ShowEmptyCompact {
 			t.Fatal("cycle target=show did not enable compact view")
 		}
 		execCmd(d, CmdStandardCycle, map[string]any{"target": "show"})
-		if a.nav.showCompact {
+		if a.showEmptyMode() != ShowEmptyShow {
 			t.Fatal("second cycle target=show did not restore full view")
 		}
 	})
@@ -282,20 +282,20 @@ func TestStandardFoldTargetsFocusedAndExplicit(t *testing.T) {
 		if a.Focus() != showHeader {
 			t.Fatalf("Show focus = %q, want %q", a.Focus(), showHeader)
 		}
-		if a.nav.showEmptyFoldExpanded {
-			t.Fatal("expected empty relations initially folded")
-		}
-		execCmd(d, CmdStandardFold, map[string]any{"target": "show.fold.empty", "action": "open"})
-		if !a.nav.showEmptyFoldExpanded {
-			t.Fatal("fold target=show.fold.empty action=open did not expand")
+		if a.showEmptyMode() != ShowEmptyShow {
+			t.Fatal("expected empty fields and relations shown by default (show.empty=show)")
 		}
 		execCmd(d, CmdStandardFold, map[string]any{"target": "show.fold.empty", "action": "close"})
-		if a.nav.showEmptyFoldExpanded {
-			t.Fatal("fold target=show.fold.empty action=close did not collapse")
+		if a.showEmptyMode() != ShowEmptyCompact {
+			t.Fatal("fold target=show.fold.empty action=close did not compact")
+		}
+		execCmd(d, CmdStandardFold, map[string]any{"target": "show.fold.empty", "action": "open"})
+		if a.showEmptyMode() != ShowEmptyShow {
+			t.Fatal("fold target=show.fold.empty action=open did not show empty")
 		}
 		execCmd(d, CmdStandardFold, map[string]any{"target": "show.fold.empty", "action": "toggle"})
-		if !a.nav.showEmptyFoldExpanded {
-			t.Fatal("fold target=show.fold.empty action=toggle did not expand")
+		if a.showEmptyMode() != ShowEmptyCompact {
+			t.Fatal("fold target=show.fold.empty action=toggle did not compact")
 		}
 	})
 

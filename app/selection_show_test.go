@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,20 +10,21 @@ import (
 	"ofam.dev/ochazuke/ui"
 )
 
-// An index page's right pane is the focused record's Show page (props, then
-// its relations): l at the list's edge moves the focus into it, its border
-// takes the focus, e edits the shown record, n in a relation section makes a
-// related record, and h or esc go back to the list.
+// An index page's right pane is the focused record's page (props, then its
+// relations): enter on a row (or l at the list's edge) moves the focus into
+// it, e opens the same page in a modal focused on the same row, enter on a
+// field row there edits that field in the form, z e shows and hides the
+// empty fields and sections, and esc walks back out to the list.
 func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false})
 	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
-	child := mkRec(t, a, data.KindLane, map[string]any{"title": "Child lane", "parentLane": parent.Ref()})
+	child := mkRec(t, a, data.KindLane, map[string]any{"title": "Child lane", "parentLane": parent.Ref(), "env": map[string]any{"FOO": "bar"}})
 	id := openIndexPage(t, a, d, data.KindLane)
 	a.trees.indexModel(id).Reveal(parent.ID)
-	d.Keys("j", "l") // on a leaf, l folds nothing and spills right
+	d.Keys("j", "enter")
 	pane := "index:lane/noun.detail/"
 	if !strings.HasPrefix(a.Focus(), pane) {
-		t.Fatalf("l did not move the focus into the Show pane: focus %q\n%s", a.Focus(), d.Frame())
+		t.Fatalf("enter did not move the focus into the record page pane: focus %q\n%s", a.Focus(), d.Frame())
 	}
 	if got, ok := a.subject(a.State(), core.Command{}); !ok || got != child.Ref() {
 		t.Fatalf("pane subject = %v, want %v", got, child.Ref())
@@ -34,16 +36,130 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	if text := ui.ExportMarkdown(*view.ByID("index:lane/noun.detail")); !strings.Contains(text, "Parent lane") {
 		t.Fatalf("the pane does not show the child's relations:\n%s", text)
 	}
-	d.Keys("e")
-	if rf := a.activeRecordForm(); rf == nil || rf.ref == nil || *rf.ref != child.Ref() {
-		t.Fatalf("e in the pane did not edit the shown record (status %q)", a.Status())
+	// Every column and every unset field is a row; an object is one row per key.
+	for _, row := range []string{"show.col.id", "show.col.createdAt", "show.col.archiveStatus", "show.prop.env.FOO", "show.prop.harness"} {
+		if view.ByID(pane+row) == nil {
+			t.Fatalf("the record page has no row %s", row)
+		}
 	}
-	for i := 0; i < 3 && a.Modal() != ""; i++ {
+
+	// e opens the record page in a modal: the same page, focused on the same row.
+	a.Shell.State = withFocus(a.State(), pane+"show.prop.env.FOO")
+	d.Keys("e")
+	m, _ := a.modals.Get(recordPageModalID).(*recordPageModal)
+	if m == nil || m.ref != child.Ref() || m.focus != "show.prop.env.FOO" {
+		t.Fatalf("e did not open the record page modal on the focused row (modal %q, status %q)", a.Modal(), a.Status())
+	}
+	view = a.View(a.State())
+	if paneIDs, modalIDs := showNodeIDs(view.ByID(pane+"show"), pane), showNodeIDs(view.ByID(recordPagePrefix+"show"), recordPagePrefix); !slices.Equal(paneIDs, modalIDs) {
+		t.Fatalf("the modal does not draw the pane's page:\npane  %v\nmodal %v", paneIDs, modalIDs)
+	}
+	d.Keys("j")
+	if m.focus == "show.prop.env.FOO" {
+		t.Fatalf("j did not move the focus inside the record page modal")
+	}
+
+	// z e hides the empty fields and the record columns, and shows them again.
+	d.Keys("z", "e")
+	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyCompact || view.ByID(recordPagePrefix+"show.col.id") != nil {
+		t.Fatalf("z e did not compact the record page (mode %q)", a.showEmptyMode())
+	}
+	d.Keys("z", "e")
+	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyShow || view.ByID(recordPagePrefix+"show.col.id") == nil {
+		t.Fatalf("second z e did not show the empty rows again (mode %q)", a.showEmptyMode())
+	}
+
+	// enter on a field row edits that field in the form, typing; shift+enter
+	// types a new line (the saved two-line value then draws as its own
+	// region, so the focused row goes away and the focus settles).
+	m.focus = "show.prop.branch"
+	a.Shell.State = a.modals.SyncFrame(a.State())
+	d.Keys("enter")
+	rf := a.activeRecordForm()
+	if rf == nil || rf.ref == nil || *rf.ref != child.Ref() || a.Mode() != ModeFormEdit {
+		t.Fatalf("enter on a field row did not edit it in the form (modal %q, mode %q)", a.Modal(), a.Mode())
+	}
+	if fm := rf.Model(); fm.Specs[fm.ActiveIdx].Name != "branch" {
+		t.Fatalf("the form edits %q, want branch", fm.Specs[fm.ActiveIdx].Name)
+	}
+	d.Type("one")
+	d.Keys("shift+enter")
+	d.Type("two")
+	if v, _ := rf.Model().Values["branch"].(string); v != "one\ntwo" {
+		t.Fatalf("shift+enter did not type a new line into the field: %q", v)
+	}
+	d.Keys("enter", "ctrl+s")
+	if a.Modal() != recordPageModalID {
+		t.Fatalf("saving the field did not return to the record page (modal %q)", a.Modal())
+	}
+	if view = a.View(a.State()); view.Find(a.Focus()) == nil {
+		t.Fatalf("after the save the record page's focus %q is not a row it draws", a.Focus())
+	}
+	for i := 0; i < 8 && a.Modal() != ""; i++ {
 		d.Keys("esc")
+	}
+	if a.Modal() != "" {
+		t.Fatalf("esc did not close the modals (still %q)", a.Modal())
 	}
 	d.Keys("esc")
 	if a.Focus() != id {
 		t.Fatalf("esc in the pane left the focus on %q, want the list %q", a.Focus(), id)
+	}
+}
+
+// showNodeIDs is every node ID of a Show page without its host's prefix.
+func showNodeIDs(n *ui.ViewNode, prefix string) []string {
+	if n == nil {
+		return nil
+	}
+	var out []string
+	var walk func(*ui.ViewNode)
+	walk = func(n *ui.ViewNode) {
+		if n.ID != "" {
+			out = append(out, strings.TrimPrefix(n.ID, prefix))
+		}
+		for i := range n.Children {
+			walk(&n.Children[i])
+		}
+	}
+	walk(n)
+	return out
+}
+
+// The opt-outs: edit.surface=form opens the edit form, index.enterFocusesPage
+// off leaves enter on the list, show.enterEditsField off keeps enter opening
+// the record, and show.empty=compact starts the page compact.
+func TestRecordPageOptOutSettings(t *testing.T) {
+	a, d := newRouteApp(t, map[string]any{SetEditSurface: EditSurfaceForm, SetIndexEnterFocusesPage: false, SetShowEnterEditsField: false, SetShowEmptyMode: ShowEmptyCompact})
+	mkRec(t, a, data.KindLane, map[string]any{"title": "Only lane", "branch": "main"})
+	id := openIndexPage(t, a, d, data.KindLane)
+	if a.showEmptyMode() != ShowEmptyCompact {
+		t.Fatalf("show.empty=compact: mode %q", a.showEmptyMode())
+	}
+	d.Keys("e")
+	if a.activeRecordForm() == nil {
+		t.Fatalf("edit.surface=form: e opened %q, not the form (status %q)", a.Modal(), a.Status())
+	}
+	for i := 0; i < 4 && a.Modal() != ""; i++ {
+		d.Keys("esc")
+	}
+	d.Keys("ctrl+w", "l")
+	pane := "index:lane/noun.detail/"
+	for i := 0; i < 40 && a.Focus() != pane+"show.prop.branch"; i++ {
+		d.Keys("j")
+	}
+	if a.Focus() != pane+"show.prop.branch" {
+		t.Fatalf("could not reach the branch row in the pane (focus %q, modal %q, mode %q, status %q)\n%s", a.Focus(), a.Modal(), a.Mode(), a.Status(), d.Frame())
+	}
+	d.Keys("enter")
+	if a.Modal() != "" {
+		t.Fatalf("show.enterEditsField=false: enter opened %q", a.Modal())
+	}
+	id = openIndexPage(t, a, d, data.KindLane)
+	a.Shell.State = withFocus(a.State(), id)
+	d.Keys("enter")
+	if strings.HasPrefix(a.Focus(), pane) {
+		t.Fatalf("index.enterFocusesPage=false: enter still moved into the pane")
 	}
 }
 

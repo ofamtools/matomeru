@@ -33,11 +33,21 @@ func (a *App) rebuildKeymap() error {
 		return err
 	}
 	km.CancelKey = cancelKey
+	km.Settings = a.guardSettings // "settings.<key>" in a row's when guard
 	a.bind.Keymap = km
 	if a.Engine != nil {
 		a.Engine.Keymap = km
 	}
 	return err
+}
+
+// guardSettings are the settings binding guards read (defaults overlaid
+// with the user's values).
+func (a *App) guardSettings() map[string]any {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return nil
+	}
+	return a.cfg.Settings.Merged()
 }
 
 // kindOfTable is the noun a table lists.

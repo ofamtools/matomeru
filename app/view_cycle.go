@@ -241,14 +241,10 @@ func (a *App) cycleWorkIndexView(s core.State, c core.Command, dir int) core.Ste
 	return core.Next(s)
 }
 
+// toggleShowCompact is the Show page's view cycle (( and )): it toggles the
+// record page's show-empty mode, as show.fold.toggle does.
 func (a *App) toggleShowCompact(s core.State) core.StepResult {
-	a.nav.showCompact = !a.nav.showCompact
-	if a.nav.showCompact {
-		a.say("show view: compact")
-	} else {
-		a.say("show view: full")
-	}
-	return core.Next(s)
+	return a.setShowEmpty(s, "toggle")
 }
 
 var formDensityCycle = []string{ui.DensityBalanced, ui.DensityCompact, ui.DensitySpacious}

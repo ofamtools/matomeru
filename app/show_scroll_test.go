@@ -271,6 +271,7 @@ func openRelatedHub(t *testing.T, a *App, d *Driver, n int) {
 
 func TestShowLedgerFoldYankRegionsAndClassicOptOut(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // only what holds a value
 	body := "## Findings\n\n- Line one with ~/proj/matomeru/views/show_ledger.go\n- Line two complete"
 	note, _, err := a.Store.Create(data.CreateInput{
 		Kind: data.KindNote,
@@ -309,15 +310,14 @@ func TestShowLedgerFoldYankRegionsAndClassicOptOut(t *testing.T) {
 		t.Fatal("] should jump focus from show.header to next Show region")
 	}
 
-	// Toggle empty relations fold via space.
+	// In compact mode the empty relations fold behind one row; space on it
+	// shows every empty field and section (show.fold.toggle is the
+	// show-empty toggle).
+	a.nav.showEmptyMode = ShowEmptyCompact
 	a.Shell.State = withFocus(a.State(), "show.fold.empty")
 	d.Keys("space")
-	if !a.nav.showEmptyFoldExpanded {
-		t.Fatal("space on show.fold.empty should expand empty relations")
-	}
-	d.Keys("space")
-	if a.nav.showEmptyFoldExpanded {
-		t.Fatal("second space on show.fold.empty should collapse empty relations")
+	if a.showEmptyMode() != ShowEmptyShow {
+		t.Fatal("space on show.fold.empty should show empty relations")
 	}
 
 	// Focused header y copies the title cleanly via facts.copy.
@@ -340,6 +340,7 @@ func TestShowLedgerFoldYankRegionsAndClassicOptOut(t *testing.T) {
 func TestShowLongRelationTitleDrawsOnOneRow(t *testing.T) {
 	for _, size := range [][2]int{{80, 24}, {120, 36}} {
 		a, _ := demo(t)
+		setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // only what holds a value
 		d := NewDriver(a, size[0], size[1])
 		parent, _, err := a.Store.Create(data.CreateInput{Kind: data.KindTask, ID: "voice-parent",
 			Fields: map[string]any{"title": "Voice notes"}}, User)

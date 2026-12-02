@@ -780,6 +780,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 
 func TestShowEmptySectionNewAndBreadcrumbs(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // only what holds a value
 	task := mkRec(t, a, data.KindTask, map[string]any{"title": "schedule target"})
 	sub := mkRec(t, a, data.KindTask, map[string]any{"title": "child step", "parent": task.Ref()})
 
@@ -834,11 +835,11 @@ func TestShowEmptySectionNewAndBreadcrumbs(t *testing.T) {
 	d.Keys("g", "g") // back to show.header
 	for i := 0; i < 2; i++ {
 		// Jump into subtask card, then back up via parent link card.
-		for j := 0; j < 10 && a.Focus() != "show.sec.task.parent."+data.RefText(sub.Ref()); j++ {
+		for j := 0; j < 80 && a.Focus() != "show.sec.task.parent."+data.RefText(sub.Ref()); j++ {
 			d.Keys("j")
 		}
 		d.Keys("enter")
-		for j := 0; j < 10 && a.Focus() != "show.field.parent"; j++ {
+		for j := 0; j < 80 && a.Focus() != "show.field.parent"; j++ {
 			d.Keys("j")
 		}
 		d.Keys("enter")
@@ -911,6 +912,7 @@ func TestRecordActionsPicker(t *testing.T) {
 
 func TestReadlineBindingsAcrossInputs(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	task := mkRec(t, a, data.KindTask, map[string]any{"title": "alpha beta gamma"})
 	browseTo(t, a, d, task)
 

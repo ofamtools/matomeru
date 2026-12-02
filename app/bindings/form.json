@@ -33,6 +33,7 @@
   {"mode": "form-edit", "keys": ["ctrl+enter"], "command": "form.submit"},
   {"mode": "form-edit", "keys": ["backspace"], "command": "form.backspace", "hint": "erase"},
   {"mode": "form-edit", "keys": ["shift+backspace"], "command": "form.backspace"},
+  {"mode": "form-edit", "keys": ["shift+enter"], "command": "form.insert", "args": {"text":"\n"}, "hint": "new line"},
   {"mode": "form-edit", "keys": ["enter"], "command": "form.stop", "hint": "done"},
   {"mode": "form-edit", "keys": ["esc"], "command": "form.stop", "hint": "done"}
 ]

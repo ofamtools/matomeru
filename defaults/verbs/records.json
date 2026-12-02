@@ -191,7 +191,7 @@
   },
   {
     "id": "record.edit",
-    "description": "Edit the focused record",
+    "description": "Edit the focused record: open its record page in a modal (the page the index right pane draws), focused on the focused field, or the edit form (setting edit.surface). Optional args: surface (page or form), field (the field to focus), start (true: start typing in it)",
     "tags": [
       "editing"
     ],
@@ -543,7 +543,7 @@
   },
   {
     "id": "show.fold.toggle",
-    "description": "Expand or collapse empty relation sections on a Show page"
+    "description": "Show or hide the record page's empty fields, record columns and empty relation sections together (default: setting show.empty). Optional arg to: show or compact sets that mode instead of toggling"
   },
   {
     "id": "show.yank",

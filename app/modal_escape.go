@@ -84,7 +84,7 @@ func isModalInsertMode(mode string) bool {
 
 func isModalNormalMode(mode string) bool {
 	switch mode {
-	case ModeForm, ModePicker, ModeOutline, ModeBindings:
+	case ModeForm, ModePicker, ModeOutline, ModeBindings, ModeRecordPage:
 		return true
 	default:
 		return false

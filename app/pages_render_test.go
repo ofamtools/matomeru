@@ -74,6 +74,7 @@ func TestPagePickerRendersMCPPage(t *testing.T) {
 	for _, name := range []string{"attached", "unattached", "missing pane"} {
 		t.Run(name, func(t *testing.T) {
 			a, d := demo(t)
+			setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // the page's content within the frame
 			paneID := ""
 			switch name {
 			case "attached":
@@ -116,6 +117,7 @@ func TestPagePickerRendersMCPPage(t *testing.T) {
 
 func TestPageCanvasLinkRendersPageWithoutPane(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // the page's content within the frame
 	pane, ok := a.SelectedPane()
 	if !ok {
 		t.Fatal("expected selected pane")
@@ -178,6 +180,7 @@ func TestPageCanvasStoredMarkdownRemainsInteractive(t *testing.T) {
 
 func TestPageShowRendersNestedContent(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetShowEmptyMode, ShowEmptyCompact) // only what holds a value
 	page, _, err := a.Store.Create(data.CreateInput{Kind: data.KindPage, Fields: map[string]any{
 		"title": "Show this page",
 		"root": ui.ViewNode{ID: "named-root-panel", Kind: ui.KindPanel, Children: []ui.ViewNode{

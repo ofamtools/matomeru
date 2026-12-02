@@ -66,6 +66,16 @@
       "description": "columns an index page shows first"
     },
     {
+      "name": "fieldOrder",
+      "type": "list",
+      "description": "field and record column names in the order the record page, the edit form and the index's default columns show them (unlisted fields follow in schema order)"
+    },
+    {
+      "name": "userFieldOrder",
+      "type": "list",
+      "description": "the user's field order from schemas.json fieldOrder; wins over fieldOrder when set"
+    },
+    {
       "name": "uniqueFields",
       "type": "list",
       "description": "natural keys of the noun"

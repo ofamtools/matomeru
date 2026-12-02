@@ -295,6 +295,14 @@ type Schema struct {
 	Relations      []RelationSpec `json:"relations,omitempty"`
 	SummaryField   string         `json:"summaryField,omitempty"`
 
+	// FieldOrder names the fields (and record columns such as id or
+	// createdAt) in the order the record page, the edit form and the index's
+	// default columns show them; unlisted fields follow in schema order.
+	// UserFieldOrder is the user's override from schemas.json ("fieldOrder"),
+	// which wins when set (EffectiveFieldOrder).
+	FieldOrder     []string `json:"fieldOrder,omitempty"`
+	UserFieldOrder []string `json:"userFieldOrder,omitempty"`
+
 	// Icon, when set, is the glyph every presentation form of the noun
 	// starts from; a form's own icon wins. Position orders the noun among
 	// the others (lowest first, then by kind).

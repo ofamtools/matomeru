@@ -47,13 +47,14 @@ func TestExplicitSubmitNoPrematureWrites(t *testing.T) {
 	}
 
 	// 2. Edit record: changing multiple fields stages them without writing until ctrl+s.
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	d.Keys("g", "g", "e")
 	if rf := a.activeRecordForm(); a.Modal() != "form" || rf == nil || !rf.Model().SubmitRow || rf.Model().SubmitLabel != "Save task" {
 		t.Fatalf("edit task form = modal:%q form:%v", a.Modal(), rf)
 	}
 	d.Keys("i")
 	d.Type(" updated")
-	d.Keys("enter", "j", "j", "l")
+	d.Keys("enter", "j", "l") // task's fieldOrder puts workStatus second
 	cur, _ := a.Store.Get(task.Ref())
 	if cur.Text("title") != "ochazuke-v2" || cur.Text("workStatus") != "active" {
 		t.Fatalf("edit prematurely wrote to SQLite: title=%q status=%q", cur.Text("title"), cur.Text("workStatus"))

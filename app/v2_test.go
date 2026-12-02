@@ -156,7 +156,9 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 	if a.nav.tables[workTable].MatchMode != "fuzzy" {
 		t.Fatalf("match mode of the open table = %q", a.nav.tables[workTable].MatchMode)
 	}
-	// Show and Edit follow their settings.
+	// Show and Edit follow their settings (compact: the metadata line and
+	// the empty relations fold are what the older knobs turn off).
+	a.nav.showEmptyMode = ShowEmptyCompact
 	d.Keys("E")
 	if !strings.Contains(d.Frame(), "Revision") || !strings.Contains(d.Frame(), "Lanes") {
 		t.Fatalf("show page before:\n%s", d.Frame())
@@ -167,7 +169,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		t.Fatalf("show.metadata and show.emptyRelations off:\n%s", frame)
 	}
 	set(SetEditUniversal, "space")
-	d.Keys("e")
+	d.Keys("z", "f") // the whole edit form
 	if a.Modal() != "form" || slices.ContainsFunc(a.activeRecordForm().Model().Specs, func(p core.ParamSpec) bool { return views.IsUniversalField(p.Name) }) {
 		t.Fatal("edit.showUniversalFields off still offers them")
 	}
@@ -259,7 +261,7 @@ func TestBindingEditor(t *testing.T) {
 	if a.Modal() != "bindings" || a.Mode() != ModeBindings || len(a.bind.bindEd.Filtered()) != len(DefaultBindings()) {
 		t.Fatalf("B: modal %q mode %s", a.Modal(), a.Mode())
 	}
-	filter("key:Z verb:record", 2)                  // snooze and unsnooze
+	filter("key:Z verb:record", 3)                  // snooze, unsnooze and z f (record.edit in the form)
 	filter("mode:terminal-leader key:d", 1)         // detach
 	filter("verb:record.star mode:normal key:m", 1) // one primary binding
 	if frame := d.Frame(); !strings.Contains(frame, "same-key-diff-when") {
@@ -373,6 +375,7 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 	}
 
 	// Notes: the edit form has the extra fields a lane.log note carries.
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	d.Keys("g", "n", "/")
 	d.Type("notes")
 	d.Keys("enter", "/")

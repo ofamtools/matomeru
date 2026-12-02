@@ -13,38 +13,34 @@ import (
 func (a *App) showOptions() views.ShowOptions {
 	showContent := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowContent, true)
 	layout := views.ShowLayoutLedger
-	hideEmpty := true
+	hideEmpty, metadata := true, true
 	if a.cfg != nil && a.cfg.Settings != nil {
 		layout = a.cfg.Settings.String(SetShowLayout, views.ShowLayoutLedger)
 		hideEmpty = a.cfg.Settings.Bool(SetShowHideEmptyRelations, true)
+		metadata = a.cfg.Settings.Bool(SetShowMetadata, true)
 	}
 	chips := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowTitleAttachmentChips, true)
-	if a.nav != nil && a.nav.showCompact {
-		return views.ShowOptions{
-			TitleAttachmentChips:     chips,
-			DeclarativePresentations: a.declarativePresentations(),
-
-			Layout:             layout,
-			HideEmptyRelations: hideEmpty,
-			GroupLabelsOnce:    true,
-			SectionTallies:     true,
-			ShowMetadata:       false,
-			ShowEmptyRelations: false,
-			ShowContent:        showContent,
-		}
-	}
-	return views.ShowOptions{
+	opts := views.ShowOptions{
 		TitleAttachmentChips:     chips,
 		DeclarativePresentations: a.declarativePresentations(),
 
-		Layout:             layout,
-		HideEmptyRelations: hideEmpty,
-		GroupLabelsOnce:    true,
-		SectionTallies:     true,
-		ShowMetadata:       a.cfg.Settings.Bool(SetShowMetadata, true),
-		ShowEmptyRelations: a.cfg.Settings.Bool(SetShowEmpty, true),
-		ShowContent:        showContent,
+		Layout:          layout,
+		GroupLabelsOnce: true,
+		SectionTallies:  true,
+		ShowMetadata:    metadata,
+		ShowContent:     showContent,
 	}
+	if a.showEmptyMode() == ShowEmptyShow {
+		// Every field, record column and relation section, set or not.
+		opts.ShowEmptyFields, opts.ShowEmptyRelations = true, true
+		return opts
+	}
+	// Compact: only what holds a value; empty relation sections fold behind
+	// one row (show.hideEmptyRelations) or are left out.
+	// show.emptyRelations=false (the older knob) leaves them out too.
+	keepEmpty := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowEmpty, true)
+	opts.HideEmptyRelations, opts.ShowEmptyRelations = hideEmpty, hideEmpty && keepEmpty
+	return opts
 }
 
 func (a *App) editOptions() views.EditOptions {

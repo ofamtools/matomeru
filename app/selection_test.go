@@ -47,6 +47,7 @@ func newSelectionTestApp(t *testing.T) (*App, *Driver, []*data.Record) {
 
 func TestViewCycleParenthesesForwardAndBackward(t *testing.T) {
 	a, d := demoLegacy(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	d.Keys("2")
 	_ = a.nav.presets.Save(workTable, table.Preset{Name: "p1", Filter: "tier"})
 	_ = a.nav.presets.Save(workTable, table.Preset{Name: "p2", Group: "workStatus"})

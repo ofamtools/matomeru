@@ -87,31 +87,15 @@ func relatedSections(snap data.ShowSnapshot, opts ShowOptions) []section {
 // (omitting fields already rendered in full show.content.* panels), then one
 // focusable link card per reference field that points somewhere.
 func propsPanel(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool) ui.ViewNode {
-	schema, rec := snap.Schema, snap.Record
-	merged := rec.MergedFields()
-	names := make([]string, 0, len(schema.Fields))
-	for _, f := range schema.Fields {
-		names = append(names, f.Name)
-	}
-	var extra []string // fields the schema does not declare are still shown
-	for name := range merged {
-		if !slices.Contains(names, name) {
-			extra = append(extra, name)
-		}
-	}
-	slices.Sort(extra)
-
+	rec := snap.Record
 	var rows []any
 	var links []ui.ViewNode
-	for _, name := range append(names, extra...) {
-		if omitted[name] {
-			continue
-		}
-		v, has := merged[name]
+	for _, row := range ShowPropRows(snap, opts, omitted) {
+		name, v := row.Name, row.Value
 		shown := "—"
-		if target, ok := data.AsRef(v); ok {
+		if target, ok := data.AsRef(v); ok && !row.Column {
 			link := ui.ViewNode{ID: "show.field." + name, Kind: ui.KindCard, Scope: target.Kind, Ref: &target, Focusable: true, Border: true,
-				Title: target.ID, Badges: []ui.Badge{{Text: fieldTitle(schema, name), Tone: "accent"}},
+				Title: target.ID, Badges: []ui.Badge{{Text: row.Label, Tone: "accent"}},
 				Facts: map[string]any{"field": name, "link": true}}
 			if other := snap.FieldLinks[name]; other.Record != nil {
 				link.Title = Title(other.Schema, *other.Record)
@@ -127,17 +111,17 @@ func propsPanel(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]boo
 			}
 			links = append(links, link)
 			shown = "→ " + link.Title
-		} else if has && v != nil {
+		} else if row.Has {
 			if s := oneLine(data.Text(v), 80); s != "" {
 				shown = s
 			}
 		}
-		if _, local := rec.Local[name]; local {
+		if _, local := rec.Local[row.Field]; local && !row.Column {
 			shown += "  (local)"
 		}
-		rows = append(rows, []any{fieldTitle(schema, name), shown})
+		rows = append(rows, []any{row.Label, shown})
 	}
-	if opts.ShowMetadata {
+	if opts.ShowMetadata && !opts.ShowEmptyFields {
 		rows = append(rows,
 			[]any{"Created", rec.CreatedAt.Format(timeLayout)},
 			[]any{"Updated", rec.UpdatedAt.Format(timeLayout)},
@@ -199,6 +183,11 @@ type ShowOptions struct {
 	SectionTallies bool
 	// ShowMetadata adds the Created, Updated and Revision rows to the props.
 	ShowMetadata bool
+	// ShowEmptyFields lists every field, set or not ("—" when unset), and
+	// every record column (id, kind, statuses, timestamps, revision) as a
+	// Props row; false lists only the fields that hold a value (the record
+	// page's show-empty toggle, setting show.empty).
+	ShowEmptyFields bool
 	// ShowEmptyRelations keeps the declared relation sections that hold
 	// nothing, so every association has its place; false leaves them out.
 	ShowEmptyRelations bool
@@ -540,11 +529,8 @@ func contentPanels(schema data.Schema, rec data.Record, opts ShowOptions) ([]ui.
 	usedFile := false
 
 	for _, name := range order {
-		if name == "id" || name == "legacyHash" || name == "legacyId" {
-			continue
-		}
 		f := byName[name]
-		if f != nil && (f.ContentFile || f.EffectiveRole(schema.SummaryField) == data.FieldRoleHidden) {
+		if f != nil && f.ContentFile {
 			continue
 		}
 		v, ok := merged[name]

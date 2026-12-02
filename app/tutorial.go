@@ -245,12 +245,12 @@ func RunTutorialSmoke(out io.Writer) error {
 	k.check("a, space, ctrl+s answers it", a.Modal() == "" && k.has("answered"))
 	k.Keys("ctrl+a", "L")
 	lane, _ := a.Showing()
-	k.check("ctrl+a L opens the lane with its timeline", lane.Kind == data.KindLane && k.has("Tutorial lane", "Timeline", "milestone", "Sublanes"))
+	k.check("ctrl+a L opens the lane with its timeline", lane.Kind == data.KindLane && strings.Contains(nodeText(a.View(a.State()), "show.timeline"), "milestone"))
 	k.Keys("2")
 	k.Keys("H")
 	k.check("Work lists the projects", a.Focus() == workTable && k.has("Learn Matomeru", "Sandbox project"))
 	k.Keys("E")
-	k.check("the project's page has one subtask per step", k.has("Subtasks", "1. Move between the four spaces") && len(TutorialSteps()) >= 10)
+	k.check("the project's page has one subtask per step", strings.Contains(nodeText(a.View(a.State()), "show.sec.task.parent"), "1. Move between the four spaces") && len(TutorialSteps()) >= 10)
 	k.Keys("g", "n")
 	k.check("g n lists every noun", a.Modal() == "nouns" && k.has("Tasks", "Lanes", "Notes", "Runs"))
 	k.Keys("esc", "esc", "3")
@@ -260,4 +260,14 @@ func RunTutorialSmoke(out io.Writer) error {
 	}
 	fmt.Fprintln(out, "tutorial: all checks passed")
 	return nil
+}
+
+// nodeText is the text of root's node id (and its children), "" when the
+// view draws no such node: a check on a region however far down the page it
+// is drawn.
+func nodeText(root ui.ViewNode, id string) string {
+	if n := root.Find(id); n != nil {
+		return ui.ExportMarkdown(*n)
+	}
+	return ""
 }

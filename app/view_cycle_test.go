@@ -86,19 +86,17 @@ func TestViewCycleWorkAndShow(t *testing.T) {
 	if _, showing := a.Showing(); !showing {
 		t.Fatal("E did not open Show page")
 	}
-	fullFrame := d.Frame()
-	if !strings.Contains(fullFrame, "Revision") || !strings.Contains(fullFrame, "Lanes") {
-		t.Fatalf("full Show page missing metadata/empty relations:\n%s", fullFrame)
+	if a.showEmptyMode() != ShowEmptyShow {
+		t.Fatalf("Show page starts in mode %q, want %q", a.showEmptyMode(), ShowEmptyShow)
 	}
 	d.Keys(")")
 	compactFrame := d.Frame()
-	if !a.nav.showCompact || strings.Contains(compactFrame, "Revision") || strings.Contains(compactFrame, "Lanes") || !strings.Contains(compactFrame, "Subtasks") {
-		t.Fatalf("compact Show page did not hide metadata/empty relations (compact=%v):\n%s", a.nav.showCompact, compactFrame)
+	if view := a.View(a.State()); a.showEmptyMode() != ShowEmptyCompact || view.Find("show.fold.empty") == nil || !strings.Contains(compactFrame, "Subtasks") {
+		t.Fatalf("compact Show page did not hide empty relations (mode=%q):\n%s", a.showEmptyMode(), compactFrame)
 	}
 	d.Keys(")")
-	restoredFrame := d.Frame()
-	if a.nav.showCompact || !strings.Contains(restoredFrame, "Revision") || !strings.Contains(restoredFrame, "Lanes") {
-		t.Fatalf("second ) did not restore full Show page (compact=%v):\n%s", a.nav.showCompact, restoredFrame)
+	if a.showEmptyMode() != ShowEmptyShow {
+		t.Fatalf("second ) did not restore the full Show page (mode=%q)", a.showEmptyMode())
 	}
 
 	// 4. A flat noun's index page (Notes): cycles saved presets, or informs when none exist.
@@ -259,6 +257,7 @@ func TestViewCyclePanesRailProjectContextSiteAndTables(t *testing.T) {
 
 func TestViewCycleModalFormDensityAndOptOuts(t *testing.T) {
 	a, d := demo(t)
+	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 
 	// 1. Modal Form open: ) (normal) and alt+v (insert/edit) cycle density balanced -> compact -> spacious -> balanced.
 	d.Keys("2", "e")

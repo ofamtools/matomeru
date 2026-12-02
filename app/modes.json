@@ -10,6 +10,7 @@
   {"name": "form", "base": "global"},
   {"name": "form-edit"},
   {"name": "outline", "base": "normal"},
+  {"name": "record-page", "base": "normal"},
   {"name": "outline-edit"},
   {"name": "features-note"},
   {"name": "threads-compose"},

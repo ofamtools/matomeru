@@ -183,10 +183,10 @@ func TestOutlineInPlaceVimAndScrollOff(t *testing.T) {
 		t.Fatalf("after normal-mode tab, expected parent to be set")
 	}
 
-	// 10. `e` opens the full metadata form when explicitly wanted.
+	// 10. `e` opens the record's page (every field) over the outline.
 	d.Keys("e")
-	if a.Modal() != "form" || a.Mode() != ModeForm {
-		t.Fatalf("after e in outline: modal=%q mode=%q, want form/form", a.Modal(), a.Mode())
+	if a.Modal() != recordPageModalID || a.Mode() != ModeRecordPage {
+		t.Fatalf("after e in outline: modal=%q mode=%q, want the record page", a.Modal(), a.Mode())
 	}
 	d.Keys("esc", "esc")
 }

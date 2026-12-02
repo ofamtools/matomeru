@@ -192,6 +192,12 @@
     "description": "duration in milliseconds for the archive dissolve animation"
   },
   {
+    "name": "index.enterFocusesPage",
+    "type": "bool",
+    "default": true,
+    "description": "enter on a noun index row moves the focus into the record page beside the list (as l does); off keeps enter's older behaviour (tree rows edit the title)"
+  },
+  {
     "name": "ui.enterOpensShow",
     "type": "bool",
     "default": false,

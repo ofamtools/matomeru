@@ -1,0 +1,4 @@
+[
+  {"mode": "record-page", "scope": "record.page", "keys": ["esc"], "command": "modal.cancel", "args": {"via":"esc"}, "hint": "close"},
+  {"mode": "record-page", "scope": "record.page", "keys": ["q"], "command": "modal.cancel", "hint": "close"}
+]

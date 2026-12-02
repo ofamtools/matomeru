@@ -2,7 +2,6 @@ package views
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -213,23 +212,6 @@ func entrySummaryCols(schema data.Schema, rec *data.Record, now time.Time) strin
 // focusable scalar, path, and reference tokens carrying truthful copy facts.
 func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool, stacked bool, now time.Time) ui.ViewNode {
 	schema, rec := snap.Schema, snap.Record
-	merged := rec.MergedFields()
-	names := make([]string, 0, len(schema.Fields))
-	byName := make(map[string]data.FieldSpec, len(schema.Fields))
-	for _, f := range schema.Fields {
-		byName[f.Name] = f
-		if f.EffectiveRole(schema.SummaryField) == data.FieldRoleHidden {
-			continue
-		}
-		names = append(names, f.Name)
-	}
-	var extra []string
-	for name := range merged {
-		if _, declared := byName[name]; !declared {
-			extra = append(extra, name)
-		}
-	}
-	slices.Sort(extra)
 
 	mw := opts.marginWidth()
 	var rows []ui.ViewNode
@@ -249,16 +231,15 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 	}
 
 	var copyLines []string
-	for _, name := range append(names, extra...) {
-		if omitted[name] || name == schema.SummaryField || name == "id" || name == "legacyHash" || name == "legacyId" {
+	for _, row := range ShowPropRows(snap, opts, omitted) {
+		name, v, label, fspec := row.Name, row.Value, row.Label, row.Spec
+		if row.Column || !row.Has {
+			rows = append(rows, ledgerPlainRow(row, prefixFor(), stacked, opts))
+			if row.Has {
+				copyLines = append(copyLines, label+": "+data.Text(v))
+			}
 			continue
 		}
-		v, has := merged[name]
-		if !has || v == nil {
-			continue
-		}
-		label := fieldTitle(schema, name)
-		fspec := byName[name]
 
 		if target, ok := data.AsRef(v); ok {
 			title := target.ID
@@ -311,12 +292,9 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		}
 
 		raw := strings.TrimSpace(data.Text(v))
-		if raw == "" {
-			continue
-		}
 		pref := prefixFor()
 		local := ""
-		if _, isLocal := rec.Local[name]; isLocal {
+		if _, isLocal := rec.Local[row.Field]; isLocal {
 			local = "  (local)"
 		}
 		shown := oneLine(raw, rowBudget(opts.Width, runeLen(pref)+15+runeLen(local)+2, 88, 12)) + local
@@ -324,10 +302,13 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		tone := ""
 		facts := map[string]any{
 			"kind":  "token",
-			"field": name,
+			"field": row.Field,
 			"label": label,
 			"copy":  raw,
 			"crumb": label + ": " + firstLine(raw, 28),
+		}
+		if row.Name != row.Field {
+			facts["subField"] = row.Name
 		}
 		if fspec.Type == core.ParamPath {
 			tokenType = "path"
@@ -354,6 +335,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		rows = append(rows, ui.ViewNode{
 			ID:        "show.prop." + name,
 			Kind:      ui.KindText,
+			Scope:     ScopeShowField,
 			Focusable: true,
 			Title:     shown,
 			Props:     map[string]any{"text": line, "wrap": false, "spans": spans},
@@ -361,7 +343,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		})
 	}
 
-	if opts.ShowMetadata {
+	if opts.ShowMetadata && !opts.ShowEmptyFields { // with empty fields shown, the columns are rows
 		metaLine := ledgerMetaLine(prefixFor(), rec, now, opts.Width)
 		rows = append(rows, ui.ViewNode{
 			ID:    "show.prop.meta",
@@ -384,6 +366,57 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 			"copy":  strings.Join(copyLines, "\n"),
 		},
 		Children: rows,
+	}
+}
+
+// ledgerPlainRow is a Props row with no token of its own: a record column
+// (ID "show.col.<name>") or a field that holds no value ("—").
+func ledgerPlainRow(row ShowPropRow, pref string, stacked bool, opts ShowOptions) ui.ViewNode {
+	shown := "—"
+	tone := "muted"
+	if row.Has {
+		shown, tone = oneLine(data.Text(row.Value), rowBudget(opts.Width, runeLen(pref)+17, 88, 12)), ""
+	}
+	line := fmt.Sprintf("%s%-14s %s", pref, row.Label, shown)
+	valStart := len([]rune(pref)) + 15
+	var spans []ui.ToneSpan
+	if !stacked && strings.HasPrefix(pref, "1 PROPS") {
+		spans = append(spans, ui.ToneSpan{From: 0, To: 7, Tone: "accent"})
+	}
+	spans = append(spans, ui.ToneSpan{From: len([]rune(pref)), To: valStart, Tone: "muted"})
+	if tone != "" {
+		spans = append(spans, ui.ToneSpan{From: valStart, Tone: tone})
+	}
+	id := "show.prop." + row.Name
+	tokenType := "empty"
+	if row.Column {
+		id, tokenType = "show.col."+row.Name, "column"
+	}
+	facts := map[string]any{
+		"kind":      "token",
+		"tokenType": tokenType,
+		"field":     row.Field,
+		"label":     row.Label,
+		"empty":     !row.Has,
+		"crumb":     row.Label,
+	}
+	if row.Column {
+		facts["column"] = true
+	}
+	if row.Has {
+		facts["copy"] = data.Text(row.Value)
+	}
+	if row.Name != row.Field {
+		facts["subField"] = row.Name
+	}
+	return ui.ViewNode{
+		ID:        id,
+		Kind:      ui.KindText,
+		Scope:     ScopeShowField,
+		Focusable: true,
+		Title:     shown,
+		Props:     map[string]any{"text": line, "wrap": false, "spans": spans},
+		Facts:     facts,
 	}
 }
 

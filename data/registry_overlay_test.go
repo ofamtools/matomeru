@@ -78,3 +78,24 @@ func TestSchemaOverlayLayerPublishesOnlyCompleteEdits(t *testing.T) {
 		t.Fatal("removed custom noun is still registered")
 	}
 }
+
+// A schemas.json fieldOrder overrides a noun's field order (UserFieldOrder
+// wins over the noun file's fieldOrder) and replacing the overlay drops it.
+func TestSchemaOverlayFieldOrder(t *testing.T) {
+	reg := DefaultSchemas()
+	layer := NewSchemaOverlayLayer(reg)
+	if err := layer.Replace(SchemaOverlay{FieldOrder: map[string][]string{KindTask: {"priority", "id"}}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	task, _ := reg.Get(KindTask)
+	if got := task.OrderFieldNames([]string{"title", "id", "priority"}); strings.Join(got, ",") != "priority,id,title" {
+		t.Fatalf("ordered = %v", got)
+	}
+	if err := layer.Replace(SchemaOverlay{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	task, _ = reg.Get(KindTask)
+	if task.UserFieldOrder != nil || task.OrderFieldNames([]string{"parent", "title"})[0] != "title" {
+		t.Fatalf("after removal: user order %v, noun file order %v", task.UserFieldOrder, task.FieldOrder)
+	}
+}

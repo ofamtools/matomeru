@@ -45,19 +45,17 @@ func showScrollOffsetText(off *int) string {
 	return strconv.Itoa(*off)
 }
 
+// setShowFold is the fold verbs on the Show page's empty-relations row: the
+// show-empty toggle (open shows, close compacts).
 func (a *App) setShowFold(s core.State, action string) core.StepResult {
-	a.nav.showEmptyFoldExpanded = resolveFoldNext(a.nav.showEmptyFoldExpanded, action)
-	a.viewMemo.gen++
-	if a.nav.showEmptyFoldExpanded {
-		a.say("showing empty relations")
-	} else {
-		a.say("hiding empty relations")
-	}
-	return core.Next(s)
+	return a.setShowEmpty(s, action)
 }
 
-func (a *App) showFoldToggle(s core.State, _ core.Command) core.StepResult {
-	return a.setShowFold(s, "toggle")
+// showFoldToggle is show.fold.toggle: it shows or hides the record page's
+// empty fields, record columns and empty relation sections together; its
+// "to" argument (show, compact) sets the mode instead of toggling.
+func (a *App) showFoldToggle(s core.State, c core.Command) core.StepResult {
+	return a.setShowEmpty(s, c.Arg("to"))
 }
 
 func (a *App) showYank(s core.State, _ core.Command) core.StepResult {
