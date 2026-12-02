@@ -2,7 +2,6 @@
 // Runs, Extensions) and the overlays reachable from any of them, wired from
 // the Data API, the MCP Open UI router and the view generators onto an
 // Ochazuke engine and its Bubble Tea shell.
-//
 // Everything the user does is a command; DefaultBindings maps keys to them
 // and a user's bindings.json is laid over it. Every write goes through the
 // data.Store, so every change can be undone.
@@ -598,8 +597,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 	})
 }
 
-// registerSharedHandlers registers one handler under several ids: route.open
-// and its aliases (routeOpenIDs); macro.replay, key.feed and norm (a register, or a keys arg).
+// registerSharedHandlers: route.open + aliases; macro.replay, key.feed, norm (register or keys arg).
 func (a *App) registerSharedHandlers() {
 	for _, id := range a.routeOpenIDs() {
 		a.handle(id, a.routeOpen)
