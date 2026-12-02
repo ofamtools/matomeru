@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/harness"
@@ -88,5 +89,56 @@ func TestHarnessNounSource(t *testing.T) {
 		if !slices.ContainsFunc(a.bind.specs, func(s core.CommandSpec) bool { return s.ID == id }) {
 			t.Errorf("verb %s not registered", id)
 		}
+	}
+}
+
+// A harness's Show page presents harnesses.json as it is now: after an edit
+// made outside the app (as `mtm harness edit` writes the file), the next
+// draw reads the file again and shows the new value, not the frozen copy the
+// shadow took when the page was first opened.
+func TestHarnessShowFollowsFile(t *testing.T) {
+	a, d := demo(t)
+	dir := t.TempDir()
+	a.opts.ConfigDir = dir
+	path := filepath.Join(dir, harnessesFileName)
+	edit := func(label string) {
+		t.Helper()
+		cfg, err := harness.LoadFile(path)
+		if err == nil {
+			err = harness.Edit(&cfg, "mine", "command", `["mine"]`)
+		}
+		if err == nil {
+			err = harness.Edit(&cfg, "mine", "label", label)
+		}
+		if err == nil {
+			_, err = harness.SaveWithBackup(path, cfg, time.Now())
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	settle := func() {
+		a.WaitBackground()
+		d.Send(wakeMsg())
+	}
+	edit("First label")
+	a.externalRecords("harness")
+	settle()
+	sendRouteOpen(d, map[string]any{"ref": "mtm://harness/mine"})
+	if frame := d.Frame(); !strings.Contains(frame, "First label") {
+		t.Fatalf("harness Show page (status %q):\n%s", a.Status(), frame)
+	}
+
+	edit("Second label")
+	d.Keys("j") // any key draws the page again
+	settle()
+	// The tab, the crumbs and the page title; the status line below still
+	// reports the open.
+	frame := d.Frame()
+	if page, _, _ := strings.Cut(frame, "PROPS"); strings.Count(page, "Second label") != 3 || strings.Contains(page, "First label") {
+		t.Fatalf("Show page after harnesses.json changed:\n%s", frame)
+	}
+	if shadow, err := a.Store.Get(core.Ref{Kind: "harness", ID: "mine"}); err != nil || shadow.Text("label") != "First label" {
+		t.Fatalf("the shadow keeps its own copy; got %+v, %v", shadow, err)
 	}
 }

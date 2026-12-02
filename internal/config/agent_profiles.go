@@ -1,6 +1,6 @@
 // Package config holds Matomeru's pure-data agent dispatch catalogs: standard
 // agent profiles (agent_profiles.json) and prompt segments
-// (prompt_segments.json). Built-in defaults ship in code; the user's files in
+// (prompt_segments.json). Built-in defaults ship as embedded JSON (agent_defaults.json, prompt_segment_defaults.json); the user's files in
 // the config directory overlay them field by field.
 //
 // Everything here is data plus pure functions over it. Nothing runs a
@@ -12,6 +12,7 @@ package config
 
 import (
 	"cmp"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -55,7 +56,7 @@ const (
 )
 
 // ReasoningLevels lists the standard reasoning levels, lowest first.
-var ReasoningLevels = []string{ReasoningLow, ReasoningMedium, ReasoningHigh, ReasoningXHigh, ReasoningInherit}
+var ReasoningLevels = loadAgentDefaults().ReasoningLevels
 
 // AgentProfile is one reusable, standard set of agent settings: which harness
 // and model run the agent, how hard it thinks, and what it is told.
@@ -80,8 +81,12 @@ type AgentProfile struct {
 // AgentProfileFile is the on-disk shape of agent_profiles.json. Profiles is
 // keyed by ID; a key that names a built-in overlays it, any other key adds a
 // profile.
+//
+// Roles holds the role nudges; RoleNudges is its older name, still read (Roles
+// wins per role) and folded into Roles when the file is saved.
 type AgentProfileFile struct {
 	Default    string                  `json:"default,omitempty"`
+	Roles      map[string]StepNudge    `json:"roles,omitempty"`
 	RoleNudges map[string]StepNudge    `json:"roleNudges,omitempty"`
 	Profiles   map[string]AgentProfile `json:"profiles,omitempty"`
 }
@@ -99,72 +104,33 @@ const DefaultAgentProfileID = "opus-implementer"
 // DefaultOrchestratorProfileID routes orchestration work to Opus.
 const DefaultOrchestratorProfileID = "opus-orchestrator"
 
-// DefaultAgentProfiles returns the built-in profiles of the OFAM
-// multi-provider fleet. Every field can be overridden in agent_profiles.json.
-func DefaultAgentProfiles() map[string]AgentProfile {
-	list := []AgentProfile{
-		{
-			ID: "neon-architect", Name: "Neon architect", Role: RoleArchitectReviewer,
-			Harness: "antigravity", Provider: "antigravity", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You own architecture, interface and API design, pre-PR review, owner alignment and synthesis of delegated reports. Delegate implementation via mtm pane spawn and hand off with the neon-handoff skill.",
-			Tags:         []string{"neon", "architecture", "review"},
-			Notes:        "Neon quota is precious: architecture, interface design, pre-PR review and report synthesis only.",
-		},
-		{
-			ID: DefaultOrchestratorProfileID, Name: "Opus orchestrator", Role: RoleOrchestrator,
-			Harness: "claude-opus", Provider: "anthropic", Model: "claude-opus-5-5", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You orchestrate: plan and route work, track lanes, review worker reports and coordinate verification. Delegate implementation to worker profiles and architecture and pre-PR review to the architect-reviewer.",
-			Tags:         []string{"orchestration"},
-		},
-		{
-			ID: "fable-implementer", Name: "Fable 5.2 implementer", Role: RoleImplementer,
-			Harness: "claude-fable", Provider: "anthropic", Model: "claude-fable-5-2", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You implement one lane in its own git worktree and branch. Commit on the lane branch; never merge, tag or open a PR.",
-			Tags:         []string{"implementation", "hard"},
-			Notes:        "For the hardest cross-cutting changes, or ones Opus could not get right.",
-		},
-		{
-			ID: "opus-implementer", Name: "Opus 5.5 implementer", Role: RoleImplementer,
-			Harness: "claude-opus", Provider: "anthropic", Model: "claude-opus-5-5", ReasoningLevel: ReasoningInherit,
-			SystemPrompt: "You implement one lane in its own git worktree and branch. Commit on the lane branch; never merge, tag or open a PR.",
-			Tags:         []string{"implementation", "research", "refactor"},
-			Notes:        "Primary worker: features across several files, library mechanisms, research and triage.",
-		},
-		{
-			ID: "sol-worker", Name: "Sol worker", Role: RoleImplementer,
-			Harness: "codex-sol", Provider: "openai", Model: "gpt-6.1-sol", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You implement one bounded lane in its own worktree and branch and report back through the mailbox.",
-			Tags:         []string{"implementation", "parallel", "overflow"},
-			Notes:        "Secondary worker; move lanes here once the Claude weekly usage passes about 60%.",
-		},
-		{
-			ID: "astra-worker", Name: "Astra worker", Role: RoleVerifier,
-			Harness: "codex-astra", Provider: "openai", ReasoningLevel: ReasoningMedium,
-			SystemPrompt: "You verify: reproduce, run the targeted checks, and report pass or fail with evidence. Do not widen scope.",
-			Tags:         []string{"verification", "mockup", "parallel"},
-			Notes:        "Parallel verification and mockup worker.",
-		},
-		{
-			ID: "refiner-default", Name: "Prompt refiner", Role: RoleRefiner,
-			Harness: "claude-opus", Provider: "anthropic", Model: "claude-opus-5-5", ReasoningLevel: ReasoningMedium,
-			SystemPrompt: "You refine a raw owner request into a self-contained brief: goal, files, rules, what to reuse, what done means and the checks to run. Do not implement it.",
-			Tags:         []string{"refine", "brief"},
-		},
-		{
-			ID: "reviewer-neon", Name: "Neon pre-PR reviewer", Role: RoleReviewer,
-			Harness: "antigravity", Provider: "antigravity", ReasoningLevel: ReasoningHigh,
-			SystemPrompt: "You review a pushed lane branch before any PR is opened. Push back on special cases, weak code and rule violations; approve or reject with a punch list.",
-			Tags:         []string{"neon", "review", "pre-pr"},
-			Notes:        "The hard pre-PR gate: no gh pr create until this profile approves.",
-		},
-		{
-			ID: "haiku-scanner", Name: "Haiku scanner", Role: RoleResearcher,
-			Harness: "claude", Provider: "anthropic", Model: "claude-haiku-5-5", ReasoningLevel: ReasoningLow,
-			SystemPrompt: "You run large, repetitive read-only investigations (scans, inventories, per-item audits) and return a compact table. Never edit code.",
-			Tags:         []string{"scan", "inventory", "readonly"},
-			Notes:        "Never for code changes.",
-		},
+// agentDefaultsJSON is the built-in fleet: profiles, role nudges and the
+// reasoning vocabulary, read by the same types as the user's file.
+//
+//go:embed agent_defaults.json
+var agentDefaultsJSON []byte
+
+// agentDefaults is the shape of agent_defaults.json: the user file's shape
+// plus the standard reasoning levels.
+type agentDefaults struct {
+	AgentProfileFile
+	Profiles        []AgentProfile `json:"profiles"`
+	ReasoningLevels []string       `json:"reasoningLevels"`
+}
+
+func loadAgentDefaults() agentDefaults {
+	var d agentDefaults
+	if err := json.Unmarshal(agentDefaultsJSON, &d); err != nil {
+		panic("config: agent_defaults.json: " + err.Error())
 	}
+	return d
+}
+
+// DefaultAgentProfiles returns the built-in profiles of the OFAM
+// multi-provider fleet, read from agent_defaults.json. Every field can be
+// overridden in agent_profiles.json.
+func DefaultAgentProfiles() map[string]AgentProfile {
+	list := loadAgentDefaults().Profiles
 	out := make(map[string]AgentProfile, len(list))
 	for _, p := range list {
 		p.BuiltIn = true
@@ -186,7 +152,7 @@ func MergeAgentProfiles(file AgentProfileFile) AgentProfileCatalog {
 	if file.Default != "" {
 		cat.Default = file.Default
 	}
-	for role, nudge := range file.RoleNudges {
+	for role, nudge := range file.mergedRoles() {
 		cat.RoleNudges[role] = nudge
 	}
 	for key, over := range file.Profiles {
@@ -201,6 +167,20 @@ func MergeAgentProfiles(file AgentProfileFile) AgentProfileCatalog {
 		cat.Profiles[id] = merged
 	}
 	return cat
+}
+
+// mergedRoles returns the role nudges of the file: the legacy roleNudges key
+// first, then roles over it.
+func (f AgentProfileFile) mergedRoles() map[string]StepNudge {
+	if len(f.Roles) == 0 {
+		return f.RoleNudges
+	}
+	out := maps.Clone(f.RoleNudges)
+	if out == nil {
+		out = make(map[string]StepNudge, len(f.Roles))
+	}
+	maps.Copy(out, f.Roles)
+	return out
 }
 
 func overlayProfile(base, over AgentProfile) AgentProfile {
@@ -305,7 +285,7 @@ func LoadAgentProfiles(path string) (AgentProfileCatalog, error) {
 // SaveAgentProfileFile writes the user overlay atomically. BuiltIn is a
 // derived field and is never written.
 func SaveAgentProfileFile(path string, file AgentProfileFile) error {
-	clean := AgentProfileFile{Default: file.Default, RoleNudges: file.RoleNudges, Profiles: make(map[string]AgentProfile, len(file.Profiles))}
+	clean := AgentProfileFile{Default: file.Default, Roles: file.mergedRoles(), Profiles: make(map[string]AgentProfile, len(file.Profiles))}
 	for k, p := range file.Profiles {
 		p.BuiltIn = false
 		clean.Profiles[k] = p

@@ -48,21 +48,57 @@
       "description": "atomic actions a composed verb runs, in order"
     },
     {
-      "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
+      "name": "namespace",
+      "type": "string",
+      "description": "group the id starts with, or the noun the verb declares"
+    },
+    {
+      "name": "tags",
+      "type": "list",
+      "description": "tags of the command (editing, motion, ...)"
+    },
+    {
+      "name": "params",
+      "type": "list",
+      "description": "parameters the verb takes"
+    },
+    {
+      "name": "keys",
+      "type": "list",
+      "description": "bindings that run it (mode: keys (scope))"
+    },
+    {
+      "name": "bound",
+      "type": "bool",
+      "description": "a key runs it"
+    },
+    {
+      "name": "mode",
+      "type": "ref",
+      "refKinds": [
+        "mode"
       ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "description": "mode it is mainly bound in"
+    },
+    {
+      "name": "when",
+      "type": "string",
+      "description": "guard expression that enables it"
+    },
+    {
+      "name": "internal",
+      "type": "bool",
+      "description": "only makes sense from its own key; the palette leaves it out"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -73,8 +109,8 @@
   ],
   "defaultColumns": [
     "id",
+    "keys",
     "noun",
-    "category",
     "source"
   ],
   "relations": [
@@ -102,5 +138,6 @@
   ],
   "summaryField": "id",
   "icon": "▸",
-  "position": 310
+  "position": 310,
+  "recordSource": "registry:verbs"
 }

@@ -215,7 +215,8 @@
     "agent.handoffOnBudgetWarn",
     "dailyOutline.enabled",
     "dailyOutline.projectTitle",
-    "dailyOutline.dateFormat"
+    "dailyOutline.dateFormat",
+    "extensions.mountOnStart"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

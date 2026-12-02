@@ -15,6 +15,9 @@ type Verb struct {
 	ID          string     `json:"id"`
 	ComposedOf  []VerbStep `json:"composedOf"`
 	Description string     `json:"description,omitempty"`
+	// DefinedIn is the file the verb is read from (defaults/verbs/<file>);
+	// Aliases stamps it.
+	DefinedIn string `json:"definedIn,omitempty"`
 }
 
 // VerbStep is one verb a composed verb runs.
@@ -27,9 +30,13 @@ func Aliases() ([]Verb, error) {
 		return nil, err
 	}
 	var out []Verb
+	files, err := verbdefaults.FilesByID()
+	if err != nil {
+		return nil, err
+	}
 	for _, v := range rows {
 		if len(v.ComposedOf) == 1 && v.ComposedOf[0].Verb == OpenVerb && strings.TrimSpace(v.ID) != "" {
-			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: v.ComposedOf})
+			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: v.ComposedOf, DefinedIn: "defaults/verbs/" + files[v.ID]})
 		}
 	}
 	return out, nil

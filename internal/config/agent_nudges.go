@@ -2,7 +2,7 @@ package config
 
 import "strings"
 
-// StepNudge is a soft reminder schedule. RoleNudges entries in
+// StepNudge is a soft reminder schedule. roles entries in
 // agent_profiles.json replace the whole schedule; enabled:false opts out.
 type StepNudge struct {
 	Enabled bool   `json:"enabled"`
@@ -11,13 +11,13 @@ type StepNudge struct {
 	Message string `json:"message"`
 }
 
+// DefaultRoleNudges returns the built-in role nudges from agent_defaults.json.
 func DefaultRoleNudges() map[string]StepNudge {
-	return map[string]StepNudge{
-		RoleArchitectReviewer: {
-			Enabled: true, Start: 50, Every: 25,
-			Message: "Architecture/review reminder: delegate implementation via mtm pane spawn and hand off with the neon-handoff skill. Keep this session focused on architecture, review and synthesis.",
-		},
+	out := loadAgentDefaults().Roles
+	if out == nil {
+		out = map[string]StepNudge{}
 	}
+	return out
 }
 
 // InvocationNudge resolves an explicit profile, or the first enabled profile

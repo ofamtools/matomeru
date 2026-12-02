@@ -23,6 +23,8 @@ type loadedExtCatalog struct {
 type scannedExtCatalogs struct {
 	loaded []loadedExtCatalog
 	issues map[string][]string
+	// failures are catalogs whose binary would not run or print a manifest.
+	failures map[string][]string
 }
 
 func (a *App) showExtensionCatalog() bool {
@@ -95,7 +97,7 @@ func (a *App) applyExtensionFacts(rec data.Record, facts map[string]any) {
 
 func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, store *data.Store) ([]ext.Result, scannedExtCatalogs, error) {
 	res, err := mgr.Discover(ctx, dirs, store)
-	catalogs := scannedExtCatalogs{issues: map[string][]string{}}
+	catalogs := scannedExtCatalogs{issues: map[string][]string{}, failures: map[string][]string{}}
 	for _, r := range res {
 		if r.Status != ext.StatusHealthy || r.Binary == "" {
 			continue
@@ -107,6 +109,8 @@ func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, 
 			for _, problem := range rejection.Problems {
 				catalogs.issues[r.Name] = append(catalogs.issues[r.Name], problem.Error())
 			}
+		case loadErr != nil:
+			catalogs.failures[r.Name] = append(catalogs.failures[r.Name], loadErr.Error())
 		case loadErr == nil && (len(m.Schemas) > 0 || len(m.Pages) > 0):
 			catalogs.loaded = append(catalogs.loaded, loadedExtCatalog{binary: r.Binary, manifest: m})
 		}
@@ -116,6 +120,7 @@ func rediscoverExtensions(ctx context.Context, mgr *ext.Manager, dirs []string, 
 
 func (a *App) mountLoadedCatalogs(catalogs scannedExtCatalogs) int {
 	a.ext.catalogIssues = catalogs.issues
+	a.ext.catalogFailures = catalogs.failures
 	mounted := 0
 	for _, lc := range catalogs.loaded {
 		if merr := a.MountCatalog(lc.binary, lc.manifest); merr == nil {
@@ -511,4 +516,22 @@ func InstallExtensions(ctx context.Context, store *data.Store, opts ExtInstallOp
 		}
 	}
 	return out, errors.Join(errs...)
+}
+
+// mountExtensionsOnStart mounts the healthy extension catalogs in the
+// background, as R on the Extensions page does, unless the setting is off.
+func (a *App) mountExtensionsOnStart() {
+	if a.ext.Extensions == nil || !a.cfg.Settings.Bool(SetExtensionsMountOnStart, true) {
+		return
+	}
+	a.syncLiveExtManager()
+	dirs := a.extensionDirs()
+	mgr, store := a.ext.Extensions, a.Store
+	a.background(func(ctx context.Context) func(core.State) core.State {
+		_, catalogs, _ := rediscoverExtensions(ctx, mgr, dirs, store)
+		return func(s core.State) core.State {
+			a.mountLoadedCatalogs(catalogs)
+			return s
+		}
+	})
 }

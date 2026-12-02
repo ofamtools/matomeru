@@ -61,21 +61,74 @@
       "description": "what the noun is for"
     },
     {
+      "name": "defaultColumns",
+      "type": "list",
+      "description": "columns an index page shows first"
+    },
+    {
+      "name": "uniqueFields",
+      "type": "list",
+      "description": "natural keys of the noun"
+    },
+    {
+      "name": "uniqueScope",
+      "type": "string",
+      "description": "reference field a unique value is unique within"
+    },
+    {
+      "name": "showTimeline",
+      "type": "bool",
+      "description": "Show pages list the record's timeline"
+    },
+    {
+      "name": "unreadField",
+      "type": "string",
+      "description": "field that marks a record unread"
+    },
+    {
+      "name": "factFields",
+      "type": "list",
+      "description": "fields exposed as facts to binding guards"
+    },
+    {
+      "name": "badgeRules",
+      "type": "list",
+      "description": "declarative badges on rows"
+    },
+    {
+      "name": "gutterRules",
+      "type": "list",
+      "description": "declarative gutter marks on rows"
+    },
+    {
+      "name": "styleRules",
+      "type": "list",
+      "description": "declarative row and cell tones"
+    },
+    {
+      "name": "hierarchy",
+      "type": "object",
+      "description": "how records nest into a tree"
+    },
+    {
+      "name": "presentations",
+      "type": "object",
+      "description": "the noun's own presentation forms (chip, inline, row, card, detail)"
+    },
+    {
+      "name": "fieldCount",
+      "type": "int",
+      "description": "how many fields the noun declares"
+    },
+    {
       "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
-      ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -115,5 +168,6 @@
   ],
   "summaryField": "kind",
   "icon": "◇",
-  "position": 300
+  "position": 300,
+  "recordSource": "registry:nouns"
 }

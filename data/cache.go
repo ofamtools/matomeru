@@ -35,6 +35,7 @@ type ReadCache struct {
 
 	mu      sync.RWMutex
 	entries map[string]Snapshot
+	puts    uint64
 }
 
 // NewReadCache returns an empty cache.
@@ -79,8 +80,18 @@ func (c *ReadCache) Put(key string, items []Record, total int) Snapshot {
 	}
 	snap := Snapshot{Items: slices.Clone(items), Total: total, UpdatedAt: c.now(), Generation: c.entries[key].Generation + 1}
 	c.entries[key] = snap
+	c.puts++
 	snap.Items = slices.Clone(snap.Items)
 	return snap
+}
+
+// Revision grows by one each time any key is filled, so a view memoized
+// over what the cache holds (a tab titled by a sourced record) can tell it
+// must draw again.
+func (c *ReadCache) Revision() uint64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.puts
 }
 
 // Drop forgets key.

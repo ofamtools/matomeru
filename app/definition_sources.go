@@ -1,0 +1,229 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"path/filepath"
+	"slices"
+	"sync"
+
+	"ofam.dev/matomeru/data"
+)
+
+// The registries the app runs on (its nouns and their fields, verbs,
+// bindings, modes, settings and routes) are served as the records of the
+// nouns that describe them. A noun file names its registry with
+// "recordSource": "registry:<name>"; each registry has one projection to
+// definitions, and everything else (snapshot, revision, provenance fields,
+// shadows for star, archive, notes and tags) is this one source.
+
+// definitionSourcePrefix starts the record source name of a registry.
+const definitionSourcePrefix = "registry:"
+
+// The kinds a definition's references point at, as their noun files name
+// them.
+const (
+	kindNoun  = "noun"
+	kindVerb  = "verb"
+	kindMode  = "mode"
+	kindTrait = "trait"
+)
+
+// Where built-in definitions are read from: the embedded data files, and the
+// Go packages that still define instances in code (debt under law 3).
+const (
+	appPackage          = "ofam.dev/matomeru/app"
+	defaultBindingsDir  = "app/bindings"
+	modesFile           = "app/modes.json"
+	defaultSettingsDir  = "defaults/settings"
+	ochazukeCorePackage = "ofam.dev/ochazuke/core"
+)
+
+// definition is one thing a registry defines, as a record of the noun that
+// describes it. Fields are named as that noun file names them; a single
+// reference is a {kind, id} value (refValue). Source and DefinedIn are its
+// D3 provenance: where it comes from (builtin, extension:<id>, user-config,
+// store) and the file that declares it.
+type definition struct {
+	ID        string
+	Fields    map[string]any
+	Source    string
+	DefinedIn string
+}
+
+// record is the definition as a record of kind, its provenance in the
+// noun file's source and definedIn fields.
+func (d definition) record(kind string) data.Record {
+	fields := make(map[string]any, len(d.Fields)+2)
+	maps.Copy(fields, d.Fields)
+	fields["source"], fields["definedIn"] = d.Source, d.DefinedIn
+	return data.Record{Kind: kind, ID: d.ID, Fields: fields}
+}
+
+// definitionSource serves one registry's definitions. stamp reads what
+// identifies the registry's current state: the values its writers replace
+// when it changes and their lengths (identityOf), never the contents. When
+// the stamp differs from the snapshot's, list projects the registry again.
+// Both run on the UI goroutine (Revision is called there), so Records, which
+// runs in the background, reads only the snapshot.
+type definitionSource struct {
+	app   *App
+	list  func(*App) []definition
+	stamp func(*App) []any
+
+	mu   sync.Mutex
+	seen []any
+	rev  int64
+	snap []definition
+}
+
+// registerDefinitionSource registers the record source "registry:<name>"
+// over one of the app's registries.
+func (a *App) registerDefinitionSource(name string, list func(*App) []definition, stamp func(*App) []any) {
+	a.RegisterRecordSource(definitionSourcePrefix+name, &definitionSource{app: a, list: list, stamp: stamp})
+}
+
+// Revision lists the registry again when its stamp moved, and returns the
+// revision of the snapshot.
+func (s *definitionSource) Revision(string) int64 {
+	stamp := s.stamp(s.app)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.rev == 0 || !slices.Equal(stamp, s.seen) {
+		s.snap, s.seen = plainDefinitions(s.list(s.app)), stamp
+		s.rev++
+	}
+	return s.rev
+}
+
+// Records returns the last snapshot as records of kind.
+func (s *definitionSource) Records(_ context.Context, kind string) ([]data.Record, error) {
+	s.mu.Lock()
+	defs := s.snap
+	s.mu.Unlock()
+	out := make([]data.Record, 0, len(defs))
+	for _, d := range defs {
+		out = append(out, d.record(kind))
+	}
+	return out, nil
+}
+
+// plainDefinitions turns every field into the plain JSON value the store
+// keeps (maps, lists, strings, numbers, bools), so a shadow can copy it and
+// the snapshot shares nothing with the app's registries. Empty values are
+// left out.
+func plainDefinitions(defs []definition) []definition {
+	for i := range defs {
+		defs[i].Fields = plainFields(defs[i].Fields)
+	}
+	return defs
+}
+
+func plainFields(in map[string]any) map[string]any {
+	out := make(map[string]any, len(in))
+	for k, v := range in {
+		if p := plainValue(v); p != nil && p != "" {
+			out[k] = p
+		}
+	}
+	return out
+}
+
+// plainValue is v as a plain JSON value: scalars as they are, maps and lists
+// copied value by value, anything else (structs, typed lists) through JSON.
+// A nil map or list is no value.
+func plainValue(v any) any {
+	switch x := v.(type) {
+	case nil, string, bool, int, int64, float64:
+		return x
+	case []string:
+		return stringList(x)
+	case map[string]any:
+		return plainMap(x)
+	case []any:
+		return plainList(x)
+	}
+	var out any
+	if b, err := json.Marshal(v); err == nil {
+		_ = json.Unmarshal(b, &out)
+	}
+	return out
+}
+
+func plainMap(m map[string]any) any {
+	if m == nil {
+		return nil
+	}
+	out := make(map[string]any, len(m))
+	for k, e := range m {
+		out[k] = plainValue(e)
+	}
+	return out
+}
+
+func plainList(values []any) any {
+	if values == nil {
+		return nil
+	}
+	out := make([]any, len(values))
+	for i, e := range values {
+		out[i] = plainValue(e)
+	}
+	return out
+}
+
+func stringList(values []string) any {
+	if values == nil {
+		return nil
+	}
+	out := make([]any, len(values))
+	for i, s := range values {
+		out[i] = s
+	}
+	return out
+}
+
+// refValue is a single reference to id of kind; no id is no reference.
+func refValue(kind, id string) any {
+	if id == "" {
+		return nil
+	}
+	return map[string]any{"kind": kind, "id": id}
+}
+
+// sliceIdentity tells one slice value from another without reading its
+// elements: a writer that replaces or grows the slice changes it. Holding it
+// keeps the old array alive, so its address cannot be reused by a new one.
+type sliceIdentity[T any] struct {
+	first *T
+	n     int
+}
+
+func identityOf[T any](s []T) any {
+	id := sliceIdentity[T]{n: len(s)}
+	if cap(s) > 0 {
+		id.first = &s[:1][0]
+	}
+	return id
+}
+
+// configPath is name in the configuration directory (just name when the app
+// runs without one).
+func (a *App) configPath(name string) string {
+	if a.opts.ConfigDir == "" {
+		return name
+	}
+	return filepath.Join(a.opts.ConfigDir, name)
+}
+
+// extensionID names an extension by its binary, as its provenance says it.
+func extensionID(binary string) string { return filepath.Base(binary) }
+
+// registerDefinitionSources registers the record source of every registry
+// a meta-noun file names.
+func (a *App) registerDefinitionSources() {
+	a.registerSchemaDefinitions()
+	a.registerKeymapDefinitions()
+	a.registerConfigDefinitions()
+}

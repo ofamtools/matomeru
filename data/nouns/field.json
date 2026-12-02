@@ -52,7 +52,7 @@
       "description": "kinds a ref field points at"
     },
     {
-      "name": "enumValues",
+      "name": "enum",
       "type": "list",
       "description": "choices of an enum field"
     },
@@ -62,21 +62,54 @@
       "description": "what the field holds"
     },
     {
+      "name": "default",
+      "type": "string",
+      "description": "default value"
+    },
+    {
+      "name": "sourceQuery",
+      "type": "string",
+      "description": "query that lists a ref field's choices"
+    },
+    {
+      "name": "showFormat",
+      "type": "string",
+      "description": "how a Show page renders the value (markdown, ...)"
+    },
+    {
+      "name": "showIncludeArchived",
+      "type": "bool",
+      "description": "a ref section on Show pages lists archived records too"
+    },
+    {
+      "name": "contentFile",
+      "type": "bool",
+      "description": "the value is kept in a content file"
+    },
+    {
+      "name": "visibleWhen",
+      "type": "string",
+      "description": "guard that shows the field in forms"
+    },
+    {
+      "name": "repeatable",
+      "type": "bool",
+      "description": "a form can add the field more than once"
+    },
+    {
+      "name": "addLabel",
+      "type": "string",
+      "description": "label of a repeatable field's add row"
+    },
+    {
       "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
-      ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -117,5 +150,6 @@
   ],
   "summaryField": "name",
   "icon": "⋯",
-  "position": 380
+  "position": 380,
+  "recordSource": "registry:fields"
 }

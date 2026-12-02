@@ -40,6 +40,7 @@ func clip(s string, w int) string {
 func (a *App) View(s core.State) ui.ViewNode {
 	a.syncLiveView(s)
 	defer a.syncShownPanes(s)
+	defer a.checkSourceReads()
 	if a.focusHintsActive() {
 		return a.build(s)
 	}

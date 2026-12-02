@@ -61,21 +61,42 @@
       "description": "hint text shown in help and the footer"
     },
     {
-      "name": "source",
-      "type": "enum",
-      "enum": [
-        "builtin",
-        "user",
-        "extension",
-        "mcp"
+      "name": "class",
+      "type": "string",
+      "description": "key class the row matches when it has no keys (digit, alpha, printable, ...)"
+    },
+    {
+      "name": "unbind",
+      "type": "bool",
+      "description": "the row suppresses later and outer bindings of the same key"
+    },
+    {
+      "name": "phase",
+      "type": "string",
+      "description": "capture (outer to inner) or bubble"
+    },
+    {
+      "name": "layer",
+      "type": "object",
+      "description": "key layer the row pushes instead of running a verb"
+    },
+    {
+      "name": "trait",
+      "type": "ref",
+      "refKinds": [
+        "trait"
       ],
-      "default": "builtin",
-      "description": "where the definition comes from: built in, a user config file, an extension, or an MCP client"
+      "description": "trait the row works in (scope trait.<name>)"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
     },
     {
       "name": "definedIn",
       "type": "path",
-      "description": "config file that declares it (for a built-in, the embedded file path)"
+      "description": "file that declares it: the repository path of a built-in file, the user's config file, an extension's binary, or the Go package that still defines it in code"
     },
     {
       "name": "notes",
@@ -116,5 +137,6 @@
   ],
   "summaryField": "key",
   "icon": "⌨",
-  "position": 320
+  "position": 320,
+  "recordSource": "registry:bindings"
 }

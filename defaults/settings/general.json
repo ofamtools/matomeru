@@ -18,6 +18,12 @@
     "description": "show rejected extension catalog rows in About"
   },
   {
+    "name": "extensions.mountOnStart",
+    "type": "bool",
+    "default": true,
+    "description": "mount healthy extension catalogs in the background at startup (off: only R on Extensions and installs mount them)"
+  },
+  {
     "name": "web.md.autoRefresh",
     "type": "bool",
     "default": true,

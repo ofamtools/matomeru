@@ -1,0 +1,155 @@
+{
+  "default": "opus-implementer",
+  "reasoningLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "inherit"
+  ],
+  "roles": {
+    "architect-reviewer": {
+      "enabled": true,
+      "start": 50,
+      "every": 25,
+      "message": "Architecture/review reminder: delegate implementation via mtm pane spawn and hand off with the neon-handoff skill. Keep this session focused on architecture, review and synthesis."
+    }
+  },
+  "profiles": [
+    {
+      "id": "neon-architect",
+      "name": "Neon architect",
+      "role": "architect-reviewer",
+      "harness": "antigravity",
+      "provider": "antigravity",
+      "reasoningLevel": "high",
+      "systemPrompt": "You own architecture, interface and API design, pre-PR review, owner alignment and synthesis of delegated reports. Delegate implementation via mtm pane spawn and hand off with the neon-handoff skill.",
+      "tags": [
+        "neon",
+        "architecture",
+        "review"
+      ],
+      "notes": "Neon quota is precious: architecture, interface design, pre-PR review and report synthesis only."
+    },
+    {
+      "id": "opus-orchestrator",
+      "name": "Opus orchestrator",
+      "role": "orchestrator",
+      "harness": "claude-opus",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "reasoningLevel": "high",
+      "systemPrompt": "You orchestrate: plan and route work, track lanes, review worker reports and coordinate verification. Delegate implementation to worker profiles and architecture and pre-PR review to the architect-reviewer.",
+      "tags": [
+        "orchestration"
+      ]
+    },
+    {
+      "id": "fable-implementer",
+      "name": "Fable 5.2 implementer",
+      "role": "implementer",
+      "harness": "claude-fable",
+      "provider": "anthropic",
+      "model": "claude-fable-5-2",
+      "reasoningLevel": "high",
+      "systemPrompt": "You implement one lane in its own git worktree and branch. Commit on the lane branch; never merge, tag or open a PR.",
+      "tags": [
+        "implementation",
+        "hard"
+      ],
+      "notes": "For the hardest cross-cutting changes, or ones Opus could not get right."
+    },
+    {
+      "id": "opus-implementer",
+      "name": "Opus 5.5 implementer",
+      "role": "implementer",
+      "harness": "claude-opus",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "reasoningLevel": "inherit",
+      "systemPrompt": "You implement one lane in its own git worktree and branch. Commit on the lane branch; never merge, tag or open a PR.",
+      "tags": [
+        "implementation",
+        "research",
+        "refactor"
+      ],
+      "notes": "Primary worker: features across several files, library mechanisms, research and triage."
+    },
+    {
+      "id": "sol-worker",
+      "name": "Sol worker",
+      "role": "implementer",
+      "harness": "codex-sol",
+      "provider": "openai",
+      "model": "gpt-6.1-sol",
+      "reasoningLevel": "high",
+      "systemPrompt": "You implement one bounded lane in its own worktree and branch and report back through the mailbox.",
+      "tags": [
+        "implementation",
+        "parallel",
+        "overflow"
+      ],
+      "notes": "Secondary worker; move lanes here once the Claude weekly usage passes about 60%."
+    },
+    {
+      "id": "astra-worker",
+      "name": "Astra worker",
+      "role": "verifier",
+      "harness": "codex-astra",
+      "provider": "openai",
+      "reasoningLevel": "medium",
+      "systemPrompt": "You verify: reproduce, run the targeted checks, and report pass or fail with evidence. Do not widen scope.",
+      "tags": [
+        "verification",
+        "mockup",
+        "parallel"
+      ],
+      "notes": "Parallel verification and mockup worker."
+    },
+    {
+      "id": "refiner-default",
+      "name": "Prompt refiner",
+      "role": "refiner",
+      "harness": "claude-opus",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "reasoningLevel": "medium",
+      "systemPrompt": "You refine a raw owner request into a self-contained brief: goal, files, rules, what to reuse, what done means and the checks to run. Do not implement it.",
+      "tags": [
+        "refine",
+        "brief"
+      ]
+    },
+    {
+      "id": "reviewer-neon",
+      "name": "Neon pre-PR reviewer",
+      "role": "reviewer",
+      "harness": "antigravity",
+      "provider": "antigravity",
+      "reasoningLevel": "high",
+      "systemPrompt": "You review a pushed lane branch before any PR is opened. Push back on special cases, weak code and rule violations; approve or reject with a punch list.",
+      "tags": [
+        "neon",
+        "review",
+        "pre-pr"
+      ],
+      "notes": "The hard pre-PR gate: no gh pr create until this profile approves."
+    },
+    {
+      "id": "haiku-scanner",
+      "name": "Haiku scanner",
+      "role": "researcher",
+      "harness": "claude",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "reasoningLevel": "low",
+      "systemPrompt": "You run large, repetitive read-only investigations (scans, inventories, per-item audits) and return a compact table. Never edit code.",
+      "tags": [
+        "scan",
+        "inventory",
+        "readonly"
+      ],
+      "notes": "Never for code changes."
+    }
+  ]
+}

@@ -81,6 +81,16 @@ type showSections struct {
 	sections []ShowSection
 }
 
+// referrers returns the records of kind whose field points at ref: from the
+// store's reader when a source serves kind, else from the store.
+func (s *Store) referrers(kind string, f FieldSpec, ref core.Ref) ([]Record, error) {
+	if recs, ok := s.servedReferrers(kind, f.Name, ref, f.ShowIncludeArchived); ok {
+		return recs, nil
+	}
+	res, err := s.Query(Query{Kind: kind, Parent: &ref, ParentField: f.Name, IncludeArchived: f.ShowIncludeArchived})
+	return res.Items, err
+}
+
 // addReferenceSections adds one section per reference field, in any schema,
 // that can point at ref.
 func (b *showSections) addReferenceSections(ref core.Ref) error {
@@ -89,7 +99,7 @@ func (b *showSections) addReferenceSections(ref core.Ref) error {
 			if f.Type != core.ParamRef || !slices.Contains(f.RefKinds, ref.Kind) {
 				continue
 			}
-			res, err := b.store.Query(Query{Kind: src.Kind, Parent: &ref, ParentField: f.Name, IncludeArchived: f.ShowIncludeArchived})
+			items, err := b.store.referrers(src.Kind, f, ref)
 			if err != nil {
 				return err
 			}
@@ -98,7 +108,7 @@ func (b *showSections) addReferenceSections(ref core.Ref) error {
 			if src.Kind == ref.Kind {
 				sec.Title = "Sub" + strings.ToLower(src.Plural)
 			}
-			for _, item := range res.Items {
+			for _, item := range items {
 				if b.seen[item.Ref()] {
 					continue
 				}
@@ -215,20 +225,23 @@ func (s *Store) showFieldLinks(rec Record) map[string]ShowLink {
 //     when empty, so an association always has its place;
 //  3. one section per other relation kind the record is on either end of.
 //
-// A record already held by an earlier section is not repeated.
+// A record already held by an earlier section is not repeated. A kind a
+// record source serves is read through the store's ExternalReader, so its
+// Show page and sections present what the source serves now.
 func (s *Store) LoadShowSnapshot(ref core.Ref) (ShowSnapshot, error) {
-	rec, err := s.Get(ref)
+	cur, err := s.GetCurrent(ref)
 	if err != nil {
 		return ShowSnapshot{}, err
 	}
-	snap := ShowSnapshot{Record: *rec, Schema: s.reg.schemaOrBare(ref.Kind), FieldLinks: s.showFieldLinks(*rec)}
-	snap.Presentation = s.Presentations().Resolve(*rec, snap.Schema, FormDetail)
+	rec := *cur
+	snap := ShowSnapshot{Record: rec, Schema: s.reg.schemaOrBare(ref.Kind), FieldLinks: s.showFieldLinks(rec)}
+	snap.Presentation = s.Presentations().Resolve(rec, snap.Schema, FormDetail)
 
 	sections := showSections{store: s, seen: map[core.Ref]bool{ref: true}}
 	if err := sections.addReferenceSections(ref); err != nil {
 		return ShowSnapshot{}, err
 	}
-	rels, err := s.RecordRelationMatches(*rec)
+	rels, err := s.RecordRelationMatches(rec)
 	if err != nil {
 		return ShowSnapshot{}, err
 	}

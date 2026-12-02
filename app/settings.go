@@ -179,6 +179,7 @@ const (
 	SetExtensionCatalogDiagnostics     = "extensions.showCatalogDiagnostics"
 	SetWebMDAutoRefresh                = "web.md.autoRefresh"
 	SetExtensionsGoPrivate             = "extensions.goPrivate"
+	SetExtensionsMountOnStart          = "extensions.mountOnStart"
 	SetFocusHintsStyle                 = "hints.focusStyle"
 	SetFocusHintsDrilldown             = "hints.focusDrilldown"
 	SetFocusHintsScope                 = "hints.focusScope"

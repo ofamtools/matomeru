@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
+	"sync"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/ext"
@@ -69,7 +71,8 @@ func (extRecordSource) Revision(string) int64 { return 0 }
 
 // RegisterRecordSource registers src under name. Every noun whose schema
 // names it in recordSource is then read from it; registering again replaces
-// the source and marks its nouns stale.
+// the source and reads its nouns again (a failed read too). The first
+// registration installs the store's ExternalReader (sourceReader).
 func (a *App) RegisterRecordSource(name string, src RecordSource) {
 	name = strings.TrimSpace(name)
 	if name == "" || src == nil {
@@ -79,12 +82,15 @@ func (a *App) RegisterRecordSource(name string, src RecordSource) {
 		a.ext.recordSources = map[string]RecordSource{}
 	}
 	a.ext.recordSources[name] = src
-	if a.ext.readCache == nil {
-		a.ext.readCache = data.NewReadCache()
-	}
+	a.sourceReader().register(name)
 	for _, kind := range a.ext.readCache.Keys() {
 		if n, _ := a.recordSourceFor(kind); n == name {
 			a.ext.readCache.MarkStale(kind)
+		}
+	}
+	for kind := range a.ext.sourceRevs {
+		if n, _ := a.recordSourceFor(kind); n == name {
+			delete(a.ext.sourceRevs, kind) // read again, a failed read too
 		}
 	}
 	a.viewMemo.gen++
@@ -97,10 +103,9 @@ func (a *App) bindKindSource(kind, source string) {
 		a.ext.kindSources = map[string]string{}
 	}
 	a.ext.kindSources[kind] = source
-	if a.ext.readCache == nil {
-		a.ext.readCache = data.NewReadCache()
-	}
+	a.sourceReader().bind(kind, source)
 	a.ext.readCache.MarkStale(kind)
+	delete(a.ext.sourceRevs, kind)
 }
 
 // recordSourceFor returns the name and source serving kind: the one bound
@@ -110,12 +115,11 @@ func (a *App) recordSourceFor(kind string) (string, RecordSource) {
 	if kind == "" {
 		return "", nil
 	}
-	name := a.ext.kindSources[kind]
-	if name == "" && a.Store != nil {
-		if sc, ok := a.Store.Registry().Get(kind); ok {
-			name = strings.TrimSpace(sc.RecordSource)
-		}
+	var reg *data.Registry
+	if a.Store != nil {
+		reg = a.Store.Registry()
 	}
+	name := sourceNameFor(kind, a.ext.kindSources, reg)
 	if name == "" {
 		return "", nil
 	}
@@ -124,6 +128,18 @@ func (a *App) recordSourceFor(kind string) (string, RecordSource) {
 		return "", nil
 	}
 	return name, src
+}
+
+// sourceNameFor is the name of the source serving kind: the one bound to it
+// at mount time, else the one its schema names ("" for neither).
+func sourceNameFor(kind string, bound map[string]string, reg *data.Registry) string {
+	if name := bound[kind]; name != "" {
+		return name
+	}
+	if sc, ok := reg.Get(kind); ok {
+		return strings.TrimSpace(sc.RecordSource)
+	}
+	return ""
 }
 
 // recordSourceLabel is the badge a sourced noun carries in pickers and the
@@ -155,21 +171,14 @@ func (a *App) isExternalKind(kind string) bool {
 }
 
 // externalRecords returns the cached records of a sourced noun with the
-// store's shadows laid over them, starting a background refresh when there
-// is no snapshot, the snapshot is stale, or the source's revision moved.
+// store's shadows laid over them, starting a background read when one is
+// due (readSourced).
 func (a *App) externalRecords(kind string) ([]data.Record, bool) {
 	_, src := a.recordSourceFor(kind)
 	if src == nil {
 		return nil, false
 	}
-	if a.ext.readCache == nil {
-		a.ext.readCache = data.NewReadCache()
-	}
-	snap, ok := a.ext.readCache.Get(kind)
-	rev := src.Revision(kind)
-	if !ok || snap.Stale || rev != a.ext.sourceRevs[kind] {
-		a.fetchExternal(kind, src, rev)
-	}
+	snap := a.readSourced(kind, src)
 	items := make([]data.Record, 0, len(snap.Items))
 	for _, raw := range snap.Items {
 		rec := ext.Overlay(a.Store, raw)
@@ -179,6 +188,32 @@ func (a *App) externalRecords(kind string) ([]data.Record, bool) {
 		items = append(items, rec)
 	}
 	return items, true
+}
+
+// sourcedRevision moves each time a sourced noun's records are read again,
+// so chrome titled by a sourced record (a Show tab) draws its current title.
+func (a *App) sourcedRevision() uint64 {
+	if a.ext.readCache == nil {
+		return 0
+	}
+	return a.ext.readCache.Revision()
+}
+
+// readSourced returns kind's snapshot and starts a background read of it
+// when one is due: kind was never read, its snapshot is marked stale, or its
+// source's revision moved since the last read. A read that failed is tried
+// again only then, so a failing source is not asked on every frame.
+func (a *App) readSourced(kind string, src RecordSource) data.Snapshot {
+	if a.ext.readCache == nil {
+		a.ext.readCache = data.NewReadCache()
+	}
+	snap, ok := a.ext.readCache.Get(kind)
+	rev := src.Revision(kind)
+	readRev, read := a.ext.sourceRevs[kind]
+	if !read || rev != readRev || (ok && snap.Stale) {
+		a.fetchExternal(kind, src, rev)
+	}
+	return snap
 }
 
 func (a *App) fetchExternal(kind string, src RecordSource, rev int64) {
@@ -194,15 +229,15 @@ func (a *App) fetchExternal(kind string, src RecordSource, rev int64) {
 		items, err := src.Records(ctx, kind)
 		return func(s core.State) core.State {
 			delete(a.ext.extFetching, kind)
+			if a.ext.sourceRevs == nil {
+				a.ext.sourceRevs = map[string]int64{}
+			}
+			a.ext.sourceRevs[kind] = rev
 			if err != nil {
 				a.fail("query "+kind, err)
 				return s
 			}
 			cache.Put(kind, items, len(items))
-			if a.ext.sourceRevs == nil {
-				a.ext.sourceRevs = map[string]int64{}
-			}
-			a.ext.sourceRevs[kind] = rev
 			a.viewMemo.gen++
 			return s
 		}
@@ -231,6 +266,116 @@ func (a *App) sourcesOf(kinds []string) map[string]RecordSource {
 		}
 	}
 	return out
+}
+
+// sourceReader is the store's data.ExternalReader: a Show page, a reference
+// chip or a back-reference section reads a sourced noun from the ReadCache
+// its list draws from, with each kept record's shadow laid over it
+// (ext.Overlay). It is safe from any goroutine: it keeps its own copy of the
+// registered and bound source names, and it notes each served kind it is
+// asked about for the UI goroutine to read when due (checkSourceReads), as
+// a list reads its own kind.
+type sourceReader struct {
+	cache *data.ReadCache
+	store *data.Store
+
+	mu    sync.Mutex
+	names map[string]bool   // registered source names
+	bound map[string]string // kind → source bound to it at mount time
+	asked map[string]bool   // served kinds asked about since the last check
+}
+
+// sourceReader returns the app's reader, installing it on the store first.
+func (a *App) sourceReader() *sourceReader {
+	if a.ext.readCache == nil {
+		a.ext.readCache = data.NewReadCache()
+	}
+	if a.ext.reader == nil {
+		a.ext.reader = &sourceReader{cache: a.ext.readCache, store: a.Store,
+			names: map[string]bool{}, bound: map[string]string{}, asked: map[string]bool{}}
+		if a.Store != nil {
+			a.Store.SetExternalReader(a.ext.reader)
+		}
+	}
+	return a.ext.reader
+}
+
+func (r *sourceReader) register(name string) {
+	r.mu.Lock()
+	r.names[name] = true
+	r.mu.Unlock()
+}
+
+func (r *sourceReader) bind(kind, name string) {
+	r.mu.Lock()
+	r.bound[kind] = name
+	r.mu.Unlock()
+}
+
+// serves reports whether a registered source serves kind, noting it as
+// asked about when one does.
+func (r *sourceReader) serves(kind string) bool {
+	var reg *data.Registry
+	if r.store != nil {
+		reg = r.store.Registry()
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.names[sourceNameFor(kind, r.bound, reg)] {
+		return false
+	}
+	r.asked[kind] = true
+	return true
+}
+
+// ExternalRecords returns the cached records of a served kind that keep
+// accepts, each with its shadow laid over it; false when no source serves
+// kind or it has not been read yet.
+func (r *sourceReader) ExternalRecords(kind string, keep func(data.Record) bool) ([]data.Record, bool) {
+	if !r.serves(kind) {
+		return nil, false
+	}
+	snap, ok := r.cache.Get(kind)
+	if !ok {
+		return nil, false
+	}
+	out := make([]data.Record, 0, len(snap.Items))
+	for _, raw := range snap.Items {
+		if keep == nil || keep(raw) {
+			out = append(out, ext.Overlay(r.store, raw))
+		}
+	}
+	return out, true
+}
+
+// takeAsked returns the kinds asked about since the last call, sorted, and
+// forgets them.
+func (r *sourceReader) takeAsked() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	kinds := make([]string, 0, len(r.asked))
+	for kind := range r.asked {
+		kinds = append(kinds, kind)
+	}
+	clear(r.asked)
+	slices.Sort(kinds)
+	return kinds
+}
+
+// checkSourceReads reads again, in the background, each served kind the
+// store's reader was asked about since the last check whose read is due
+// (readSourced), so a Show page or a reference section fills on its first
+// draw and follows its source after an edit made outside the app. It runs on
+// the UI goroutine after each build of the view.
+func (a *App) checkSourceReads() {
+	if a.ext.reader == nil {
+		return
+	}
+	for _, kind := range a.ext.reader.takeAsked() {
+		if _, src := a.recordSourceFor(kind); src != nil {
+			a.readSourced(kind, src)
+		}
+	}
 }
 
 // mountBuiltinCatalogs mounts the bundled catalogs (ext.BundledManifests)

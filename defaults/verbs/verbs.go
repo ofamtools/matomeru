@@ -2,6 +2,7 @@ package verbs
 
 import (
 	"fmt"
+	"io/fs"
 
 	"ofam.dev/matomeru/defaults"
 	"ofam.dev/ochazuke/core"
@@ -77,6 +78,26 @@ func stringList(value any) ([]string, error) {
 			return nil, fmt.Errorf("expected a string, got %T", item)
 		}
 		out = append(out, s)
+	}
+	return out, nil
+}
+
+// FilesByID maps each verb ID to the top-level JSON file it is read from, so a
+// verb record can say where it is defined.
+func FilesByID() (map[string]string, error) {
+	names, err := fs.Glob(Files, "*.json")
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, name := range names {
+		rows, err := defaults.ReadJSON[[]Verb](Files, name)
+		if err != nil {
+			return nil, fmt.Errorf("defaults/verbs: %w", err)
+		}
+		for _, v := range rows {
+			out[v.ID] = name
+		}
 	}
 	return out, nil
 }
