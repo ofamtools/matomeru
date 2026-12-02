@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.81.0
 
 - **Change a record's type** (`record.retype {kind, ref}`, `g t` on a Show page, palette; CLI `mtm record retype <kind:id> <new-kind>` and `mtm <noun> retype <id> <new-kind>`; MCP `data.retype {ref, kind}`; `data.Store.Retype`). The record keeps its ID, values (props the new kind does not declare stay as extra props), local overrides, star/archive/snooze and creation time; declared props of the new kind it lacks get their declared default (a prop with no default stays unset, as on create). Relations in both directions, `{kind, id}` references in other records' fields and local overrides (at any depth), and the record's history index follow it; the new kind's link rules run as on create. One change set: `u` gives the record its old kind back. A record of a served kind (config-file or registry nouns), or a retype into one, answers that its record source cannot change a record's type; a taken ID in the new kind answers "already exists".
 
