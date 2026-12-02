@@ -39,17 +39,6 @@ func splitResizeSpecs() []core.CommandSpec {
 	}
 }
 
-func splitResizeBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		when(bind(n, all, "ctrl+w >", CmdSplitWiden, "widen split"), "facts.splitResize"),
-		when(bind(n, all, "ctrl+w <", CmdSplitNarrow, "narrow split"), "facts.splitResize"),
-		when(bind(n, all, "ctrl+w +", CmdSplitGrow, "grow split"), "facts.splitResize"),
-		when(bind(n, all, "ctrl+w -", CmdSplitShrink, "shrink split"), "facts.splitResize"),
-		when(bind(n, all, "ctrl+w =", CmdSplitReset, "reset splits"), "facts.splitResize"),
-	}
-}
-
 func (a *App) registerSplitResizeHandlers() {
 	a.handle(CmdSplitWiden, a.splitResize(1, false))
 	a.handle(CmdSplitNarrow, a.splitResize(-1, false))

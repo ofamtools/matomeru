@@ -1727,7 +1727,23 @@ const (
 	instStandalonePage = "standalonePages entries"
 	instViewsPageSpec  = "views *PageSpec structs"
 	instBindingRow     = "Go binding rows"
+	instModeLiteral    = "Go core.Mode literals"
 )
+
+// writesSourceText reports whether an expression holds a literal written in
+// the Go source (a string or number). A binding row built only from values
+// read at run time (another row, a catalog entry, a computed free key) is
+// not an instance; a row whose keys, command or hint are spelled in Go is.
+func writesSourceText(expr ast.Expr) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if _, ok := n.(*ast.BasicLit); ok {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
 
 func isIdentNamed(expr ast.Expr, name string) bool {
 	id, ok := expr.(*ast.Ident)
@@ -1736,10 +1752,10 @@ func isIdentNamed(expr ast.Expr, name string) bool {
 
 // codeDefinedInstanceCounts counts, by category, the instances still defined
 // in Go: noun schemas, registered spaces and standalone pages, per-page view
-// specs, and binding rows.
+// specs, binding rows with source-written text, and modes.
 func codeDefinedInstanceCounts(t *testing.T) map[string]int {
 	t.Helper()
-	counts := map[string]int{instSchemaLiteral: 0, instSpaceEntry: 0, instStandalonePage: 0, instViewsPageSpec: 0, instBindingRow: 0}
+	counts := map[string]int{instSchemaLiteral: 0, instSpaceEntry: 0, instStandalonePage: 0, instViewsPageSpec: 0, instBindingRow: 0, instModeLiteral: 0}
 	fset := token.NewFileSet()
 	walkRepoGoFiles(t, false, func(rel string) {
 		if strings.HasPrefix(rel, "examples/") {
@@ -1754,8 +1770,11 @@ func codeDefinedInstanceCounts(t *testing.T) map[string]int {
 					if len(x.Elts) > 0 && isIdentNamed(typ.X, "data") && typ.Sel.Name == "Schema" {
 						counts[instSchemaLiteral]++
 					}
-					if len(x.Elts) > 0 && inApp && isIdentNamed(typ.X, "core") && typ.Sel.Name == "Binding" {
+					if len(x.Elts) > 0 && inApp && isIdentNamed(typ.X, "core") && typ.Sel.Name == "Binding" && writesSourceText(x) {
 						counts[instBindingRow]++
+					}
+					if len(x.Elts) > 0 && isIdentNamed(typ.X, "core") && typ.Sel.Name == "Mode" {
+						counts[instModeLiteral]++
 					}
 				case *ast.Ident:
 					if len(x.Elts) > 0 && inData && typ.Name == "Schema" {
@@ -1768,6 +1787,9 @@ func codeDefinedInstanceCounts(t *testing.T) map[string]int {
 						counts[instStandalonePage]++
 					}
 				case *ast.ArrayType:
+					if sel, ok := typ.Elt.(*ast.SelectorExpr); ok && isIdentNamed(sel.X, "core") && sel.Sel.Name == "Mode" {
+						counts[instModeLiteral] += len(x.Elts)
+					}
 					if inApp && isIdentNamed(typ.Elt, "spaceDef") {
 						counts[instSpaceEntry] += len(x.Elts)
 					}

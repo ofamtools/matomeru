@@ -1,0 +1,22 @@
+[
+  {"mode": "global", "keys": ["\\"], "command": "search.start", "hint": "search page"},
+  {"mode": "normal", "keys": ["n"], "command": "search.next", "when": "facts.hasSearch && !facts.hasFilter", "hint": "next search match"},
+  {"mode": "normal", "keys": ["N"], "command": "search.prev", "when": "facts.hasSearch && !facts.hasFilter", "hint": "prev search match"},
+  {"mode": "normal", "keys": ["esc"], "command": "search.clear", "when": "facts.hasSearch && !facts.visualActive && !(facts.markedCount > 0)", "hint": "clear search"},
+  {"mode": "page", "keys": ["n"], "command": "search.next", "when": "facts.hasSearch", "hint": "next search match"},
+  {"mode": "page", "keys": ["N"], "command": "search.prev", "when": "facts.hasSearch", "hint": "prev search match"},
+  {"mode": "reader", "keys": ["n"], "command": "search.next", "when": "facts.hasSearch", "hint": "next search match"},
+  {"mode": "reader", "keys": ["N"], "command": "search.prev", "when": "facts.hasSearch", "hint": "prev search match"},
+  {"mode": "search", "class": "printable", "command": "search.insert", "args": {"text":"$text"}},
+  {"mode": "search", "class": "paste", "command": "search.insert", "args": {"text":"$text"}},
+  {"mode": "search", "keys": ["backspace"], "command": "search.backspace", "hint": "erase"},
+  {"mode": "search", "keys": ["shift+backspace"], "command": "search.backspace"},
+  {"mode": "search", "keys": ["enter"], "command": "search.accept", "hint": "keep search"},
+  {"mode": "search", "keys": ["esc"], "command": "search.cancel", "hint": "cancel"},
+  {"mode": "search", "keys": ["ctrl+x"], "command": "search.clear", "hint": "clear"},
+  {"mode": "search", "keys": ["tab"], "command": "search.mode.cycle", "hint": "match mode"},
+  {"mode": "search", "keys": ["down"], "command": "search.next", "hint": "next match"},
+  {"mode": "search", "keys": ["up"], "command": "search.prev", "hint": "prev match"},
+  {"mode": "search", "keys": ["ctrl+n"], "command": "search.next"},
+  {"mode": "search", "keys": ["ctrl+p"], "command": "search.prev"}
+]

@@ -1,0 +1,5 @@
+[
+  {"mode": "normal", "scope": "pointer-chip", "keys": ["enter"], "command": "chip.inspect", "hint": "inspect pointer"},
+  {"mode": "normal", "scope": "pointer-chip", "keys": ["."], "command": "chip.act", "hint": "pointer actions"},
+  {"mode": "normal", "keys": ["g","X"], "command": "focus.to", "args": {"id":"$facts.pointerChipFocus"}, "when": "facts.pointerChipFocus", "hint": "focus pointer chip"}
+]

@@ -55,25 +55,6 @@ func pinnedAgentsCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func pinnedAgentsBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		// Global anywhere bindings (automatically mirrored by ctrl+a leader in live terminal/editor).
-		bind(n, all, "g k", CmdPaneJumpPinned, "jump to pinned agent"),
-		bind(n, all, "g K", CmdPaneSendToPinned, "send to pinned agent"),
-		bind(n, all, "g >", CmdPaneCyclePinnedNext, "next pinned agent"),
-		bind(n, all, "g <", CmdPaneCyclePinnedPrev, "prev pinned agent"),
-		bind(n, all, "g B", CmdPaneTogglePin, "pin/unpin agent pane"),
-
-		// Contextual p on pane surfaces (also mirrored as ctrl+a p inside live terminal).
-		when(bind(n, ScopeRail, "p", CmdPaneTogglePin, "pin/unpin agent"), "facts.onPane"),
-		bind(n, scopeProjectPanes, "p", CmdPaneTogglePin, "pin/unpin agent"),
-		when(bind(n, views.ScopeProjectNav, "p", CmdPaneTogglePin, "pin/unpin agent"), "facts.section == \"panes\" && facts.navNode"),
-		when(bind(n, views.ScopeProjectTab, "p", CmdPaneTogglePin, "pin/unpin agent"), "facts.inChildPaneView"),
-		bind(n, "terminal", "p", CmdPaneTogglePin, "pin/unpin agent"),
-	}
-}
-
 func (a *App) registerPinnedAgents() {
 	a.handle(CmdPanePin, a.panePin)
 	a.handle(CmdPaneUnpin, a.paneUnpin)

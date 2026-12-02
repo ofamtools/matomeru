@@ -181,7 +181,11 @@ func TestRenderPerfBindingsForParityAndCache(t *testing.T) {
 	checkParity("project-nav", nil, "")
 
 	// 3. Leader-style exclude tags and prefix
-	checkParity("leader-exclude", leader.ExcludeTags, "ctrl+a ")
+	lb, ok := terminalLayerBinding(a.bind.bindings)
+	if !ok {
+		t.Fatal("no terminal leader layer row in the keymap")
+	}
+	checkParity("leader-exclude", lb.Layer.ExcludeTags, "ctrl+a ")
 
 	// 4. Work space
 	d.Keys("2")

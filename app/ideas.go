@@ -70,20 +70,6 @@ func ideasCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func ideasBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeIdeas
-	sel := "facts.hasSelection"
-	return []core.Binding{
-		bind(n, "", "g I", CmdIdeaList, "ideas"),
-		bind(n, scope, "n", CmdIdeaCapture, "capture idea"),
-		hidden(bind(n, scope, "c", CmdIdeaCapture, "capture idea")),
-		when(with(bind(n, scope, "P", CmdIdeaPromote, "promote to task"), map[string]any{"selected": true}), sel),
-		when(bind(n, scope, "enter", cmdIdeaOpen, "open idea"), sel),
-		with(bind(n, scope, "j", cmdIdeaRowsMove, "next idea"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdIdeaRowsMove, "previous idea"), map[string]any{"direction": "up"}),
-	}
-}
-
 func (a *App) registerIdeas() {
 	a.handle(CmdIdeaList, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceIdeas))

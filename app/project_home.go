@@ -294,35 +294,6 @@ func projectHomeSpecs() []core.CommandSpec {
 	}, append(projectNavUnreadSpecs(), projectSectionPickerSpecs()...)...)
 }
 
-// projectHomeBindings returns key bindings strictly scoped to the Project Page
-// workspace regions so work.table and panes.rail footer hints stay clean.
-func projectHomeBindings() []core.Binding {
-	n := ModeNormal
-	return append([]core.Binding{
-		bind(n, views.ScopeProjectNav, "enter", CmdProjectSectionSelect, "open section"),
-		bind(n, views.ScopeProjectNav, "space", CmdProjectNavToggle, "expand / collapse"),
-		when(bind(n, views.ScopeProjectNav, "r", CmdProjectNavMarkRead, "mark read"), "facts.unread || facts.sectionUnread"),
-		when(bind(n, views.ScopeProjectNav, "R", CmdProjectNavMarkSectionRead, "mark section read"), "facts.unread || facts.sectionUnread || (facts.section == \"home\" && facts.projectUnread)"),
-		when(bind(n, views.ScopeProjectNav, "z u", CmdProjectNavNewItemsToggle, "new items on/off"), "facts.section == \"home\""),
-		when(bind(n, views.ScopeProjectContent, "esc", CmdProjectPageBack, "back to pages"), "facts.projectOpenPage && !facts.inChildPaneView"),
-		hidden(when(bind(n, views.ScopeProjectContent, "h", CmdProjectPageBack, "back to pages"), "facts.projectOpenPage && !facts.inChildPaneView")),
-		hidden(when(bind(n, views.ScopeProjectContent, "esc", CmdProjectPageBack, "back to nav"), "!facts.projectOpenPage && !facts.inChildPaneView && !facts.visualActive && !(facts.markedCount > 0)")),
-		bind(n, scopeProjectPages, "enter", CmdProjectContentOpen, "open page"),
-		bind(n, scopeProjectPanes, "enter", CmdProjectContentOpen, "jump to pane"),
-		bind(n, scopeProjectDocuments, "enter", CmdProjectContentOpen, "read document"),
-		bind(n, scopeProjectWorktrees, "enter", CmdProjectContentOpen, "open worktree"),
-		when(bind(n, ScopeProjectContext, "p", CmdContextOfficialToggle, "toggle official"), "facts.contextItem"),
-		when(bind(n, ScopeProjectContext, "r", CmdProjectNavMarkRead, "mark read"), "facts.contextItem && facts.unread"),
-		hidden(when(bind(n, ScopeProjectOverview, "p", CmdContextOfficialToggle, "toggle official"), "facts.contextItem")),
-		when(bind(n, views.ScopeProjectNav, "m", CmdProjectContextStar, "star context item"), "facts.contextItem"),
-		hidden(when(bind(n, views.ScopeProjectNav, "*", CmdProjectContextStar, "star context item"), "facts.contextItem")),
-		when(bind(n, views.ScopeProjectContent, "N", CmdContextAddOfficial, "add official context"), "facts.section == \"context\" || facts.section == \"pinned\" || facts.contextItem"),
-		hidden(bind(n, ScopeProjectOverview, "N", CmdContextAddOfficial, "add official context")),
-		bind(n, views.ScopeProjectNav, "g s", CmdProjectSectionPick, "jump to section"),
-		bind(n, views.ScopeProjectContent, "g s", CmdProjectSectionPick, "jump to section"),
-	}, append(append(projectHomeDashboardBindings(), projectSectionPickerBindings()...), cleanSlatePickerBindings()...)...)
-}
-
 // registerProjectHomeHandlers registers all Project Page command handlers.
 func (a *App) registerProjectHomeHandlers() {
 	a.handle(CmdProjectSectionSelect, a.projectSectionSelect)

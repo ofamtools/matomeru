@@ -1,0 +1,16 @@
+[
+  {"mode": "note-deck", "class": "printable", "command": "notedeck.insert", "args": {"text":"$text"}},
+  {"mode": "note-deck", "class": "paste", "command": "notedeck.insert", "args": {"text":"$text"}},
+  {"mode": "note-deck", "keys": ["backspace"], "command": "notedeck.backspace", "hint": "erase"},
+  {"mode": "note-deck", "keys": ["shift+backspace"], "command": "notedeck.backspace"},
+  {"mode": "note-deck", "keys": ["enter"], "command": "notedeck.newline", "hint": "newline"},
+  {"mode": "note-deck", "keys": ["ctrl+p"], "command": "notedeck.prev", "hint": "prev page"},
+  {"mode": "note-deck", "keys": ["alt+["], "command": "notedeck.prev"},
+  {"mode": "note-deck", "keys": ["ctrl+n"], "command": "notedeck.next", "hint": "next page"},
+  {"mode": "note-deck", "keys": ["alt+]"], "command": "notedeck.next"},
+  {"mode": "note-deck", "keys": ["ctrl+m"], "command": "notedeck.mark", "hint": "mark page"},
+  {"mode": "note-deck", "keys": ["ctrl+a"], "command": "notedeck.mark.all", "hint": "mark all"},
+  {"mode": "note-deck", "keys": ["ctrl+s"], "command": "notedeck.save", "hint": "save"},
+  {"mode": "note-deck", "keys": ["ctrl+d"], "command": "notedeck.dispatch", "hint": "dispatch marked"},
+  {"mode": "note-deck", "keys": ["esc"], "command": "notedeck.close", "hint": "save & close"}
+]

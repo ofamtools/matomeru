@@ -228,28 +228,6 @@ func filesCommandSpecs() []core.CommandSpec {
 	}, filesBrowseCommandSpecs()...)
 }
 
-func filesBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeFiles
-	return append(filesBrowseBindings(), []core.Binding{
-		bind(n, "", "g d", CmdFilesOpen, "files & directories"),
-		bind(n, "", "g /", CmdFilesFrecencyPick, "path history"),
-		bind(n, scope, "tab", cmdFilesTabCycle, "next files tab"),
-		bind(n, scope, "]", cmdFilesTabCycle, "next files tab"),
-		with(bind(n, scope, "[", cmdFilesTabCycle, "previous files tab"), map[string]any{"delta": -1}),
-		when(bind(n, scope, "s", cmdFilesSortCycle, "cycle path sort"), "facts.filesTab != "+fmt.Sprintf("%q", views.FilesTabBrowse)),
-		bind(n, scope, "a", cmdFilesBaseAdd, "add base directory"),
-		when(bind(n, scope, "d", cmdFilesBaseRemove, "remove base directory"), "facts.filesTab == "+fmt.Sprintf("%q", views.FilesTabBaseDirs)+" && facts.hasSelection"),
-		bind(n, scope, "r", cmdFilesScan, "rescan base directories"),
-		bind(n, scope, "P", cmdFilesImport, "import projects"),
-		bind(n, scope, "y", cmdFilesYank, "yank path"),
-		with(bind(n, scope, "j", cmdFilesRowsMove, "next path"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdFilesRowsMove, "previous path"), map[string]any{"direction": "up"}),
-		when(with(bind(n, scope, "n", cmdFilesRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
-		when(with(bind(n, scope, "N", cmdFilesRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
-		bind(ModePicker, frecencyPickerID, "s", cmdFrecencySortCycle, "cycle path sort"),
-	}...)
-}
-
 func (a *App) registerFiles() {
 	a.handle(CmdFilesOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceFiles))

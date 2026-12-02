@@ -475,36 +475,6 @@ func queueCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func queueBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeQueuePage
-	return []core.Binding{
-		bind(n, "", "g q", CmdQueueOpen, "queues & dispatch"),
-		hidden(when(bind(n, data.KindTask, "g Q", CmdQueueTaskAdd, "add to named queue"), whenWorkRecordRow)),
-		bind(n, scope, "tab", cmdQueueTabCycle, "next queue"),
-		bind(n, scope, "]", cmdQueueTabCycle, "next queue"),
-		with(bind(n, scope, "[", cmdQueueTabCycle, "previous queue"), map[string]any{"delta": -1}),
-		when(bind(n, scope, "enter", CmdQueueJumpAttention, "jump to needs-you"), "facts.hasSelection && facts.selectedNeedsYou"),
-		when(bind(n, scope, "enter", cmdQueueDispatch, "dispatch item"), "facts.hasSelection && !facts.selectedNeedsYou"),
-		bind(n, scope, "J", CmdQueueJumpAttention, "jump to needs-you"),
-		when(with(bind(n, scope, "D", cmdQueueDispatch, "dispatch queue"), map[string]any{"all": true}), "facts.count > 0"),
-		bind(n, scope, "a", cmdQueueItemAdd, "add task"),
-		with(bind(n, scope, "A", cmdQueueItemAdd, "add & start"), map[string]any{"start": true}),
-		bind(n, scope, "C", cmdQueueCreate, "new queue"),
-		bind(n, scope, "W", cmdQueueWatch, "agent watch cadence"),
-		bind(n, scope, "P", cmdQueueAgentEdit, "queue agent & prompt"),
-		bind(n, scope, "b", cmdQueueGroupCycle, "group items"),
-		when(with(bind(n, scope, "<", cmdQueueItemReorder, "move up"), map[string]any{"direction": "up"}), "facts.hasSelection"),
-		when(with(bind(n, scope, ">", cmdQueueItemReorder, "move down"), map[string]any{"direction": "down"}), "facts.hasSelection"),
-		hidden(when(with(bind(n, scope, "shift+up", cmdQueueItemReorder, "move up"), map[string]any{"direction": "up"}), "facts.hasSelection")),
-		hidden(when(with(bind(n, scope, "shift+down", cmdQueueItemReorder, "move down"), map[string]any{"direction": "down"}), "facts.hasSelection")),
-		when(bind(n, scope, "x", cmdQueueItemDone, "mark done"), "facts.hasSelection"),
-		with(bind(n, scope, "j", cmdQueueRowsMove, "next item"), map[string]any{"direction": "down"}),
-		with(bind(n, scope, "k", cmdQueueRowsMove, "previous item"), map[string]any{"direction": "up"}),
-		when(with(bind(n, scope, "n", cmdQueueRowsMove, "next match"), map[string]any{"direction": "down"}), "facts.hasFilter"),
-		when(with(bind(n, scope, "N", cmdQueueRowsMove, "previous match"), map[string]any{"direction": "up"}), "facts.hasFilter"),
-	}
-}
-
 func (a *App) registerQueue() {
 	a.handle(CmdQueueOpen, func(s core.State, _ core.Command) core.StepResult {
 		return core.Next(a.openSpace(s, SpaceQueue))

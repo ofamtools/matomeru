@@ -1,0 +1,6 @@
+[
+  {"mode": "hints", "class": "any", "command": "hints.key", "args": {"key":"$key","text":"$text"}},
+  {"mode": "hints", "keys": ["tab"], "command": "hints.action.cycle", "hint": "cycle hint action"},
+  {"mode": "hints", "keys": ["esc"], "command": "hints.cancel", "hint": "cancel hints"},
+  {"mode": "hints", "keys": ["ctrl+c"], "command": "hints.cancel", "hint": "cancel hints"}
+]

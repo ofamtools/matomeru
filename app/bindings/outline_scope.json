@@ -1,0 +1,10 @@
+[
+  {"mode": "normal", "scope": "index", "keys": ["z","i"], "command": "outline.scope.into", "when": "facts.isTree && facts.outlineRescoping"},
+  {"mode": "normal", "scope": "index", "keys": ["z","u"], "command": "outline.scope.up", "when": "facts.isTree && facts.hoisted && facts.outlineRescoping"},
+  {"mode": "normal", "scope": "index", "keys": ["z","r"], "command": "outline.scope.root", "when": "facts.isTree && facts.hoisted && facts.outlineRescoping"},
+  {"mode": "normal", "scope": "index", "keys": ["_"], "command": "outline.scope.root", "when": "facts.isTree && facts.hoisted && facts.outlineRescoping"},
+  {"mode": "outline", "keys": ["z","i"], "command": "outline.scope.into", "when": "facts.outlineRescoping", "hint": "scope into item"},
+  {"mode": "outline", "keys": ["z","u"], "command": "outline.scope.up", "when": "facts.hoisted && facts.outlineRescoping", "hint": "scope up one level"},
+  {"mode": "outline", "keys": ["z","r"], "command": "outline.scope.root", "when": "facts.hoisted && facts.outlineRescoping", "hint": "jump to root"},
+  {"mode": "outline", "keys": ["_"], "command": "outline.scope.root", "when": "facts.hoisted && facts.outlineRescoping"}
+]

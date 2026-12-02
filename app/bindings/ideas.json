@@ -1,0 +1,9 @@
+[
+  {"mode": "normal", "keys": ["g","I"], "command": "idea.list", "hint": "ideas"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["n"], "command": "idea.capture", "hint": "capture idea"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["c"], "command": "idea.capture"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["P"], "command": "idea.promote", "args": {"selected":true}, "when": "facts.hasSelection", "hint": "promote to task"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["enter"], "command": "idea.open", "when": "facts.hasSelection", "hint": "open idea"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["j"], "command": "idea.rows.move", "args": {"direction":"down"}, "hint": "next idea"},
+  {"mode": "normal", "scope": "ideas.page", "keys": ["k"], "command": "idea.rows.move", "args": {"direction":"up"}, "hint": "previous idea"}
+]

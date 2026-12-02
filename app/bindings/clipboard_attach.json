@@ -1,0 +1,10 @@
+[
+  {"mode": "form-edit", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "outline-edit", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "features-note", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "threads-compose", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "filter", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "picker-filter", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "bindings-filter", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"},
+  {"mode": "commandline", "keys": ["ctrl+v"], "command": "input.paste.clipboard", "hint": "paste or attach clipboard"}
+]

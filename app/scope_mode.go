@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
@@ -64,22 +63,6 @@ func scopeModeCommandSpecs() []core.CommandSpec {
 		},
 		spec(CmdProjectPinPick, "Pick a project to pin from all top-level projects"),
 		spec(CmdProjectJumpPinned, "Jump directly to the pinned project's Portal tab"),
-	}
-}
-
-func scopeModeBindings() []core.Binding {
-	n, all := ModeNormal, ""
-	return []core.Binding{
-		// Global anywhere bindings (automatically mirrored via ctrl+a leader in live terminal/editor).
-		bind(n, all, "g E", CmdScopeCycle, "cycle scope mode"),
-		bind(n, all, "g w", CmdScopeToggleProject, "toggle project/global scope"),
-		bind(n, all, "g J", CmdProjectTogglePin, "pin/unpin project"),
-		bind(n, all, "g H", CmdProjectJumpPinned, "jump to pinned project"),
-
-		// Contextual p on project surfaces (Projects directory, Project Portal).
-		// Outline and task trees keep p for paste.after.
-		bind(n, views.ScopeProjectsDir, "p", CmdProjectTogglePin, "pin/unpin project"),
-		when(bind(n, views.ScopeProjectTab, "p", CmdProjectTogglePin, "pin/unpin project"), "!facts.inChildPaneView"),
 	}
 }
 

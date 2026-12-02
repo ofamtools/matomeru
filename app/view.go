@@ -412,11 +412,13 @@ func (a *App) activeKeyBindings(s core.State) []activeBinding {
 	chain := ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.Shell.AppFacts(s))
 	out := a.bindingsFor(s, chain, a.bind.Keymap.ModeChain(a.Engine.Mode(s)), nil, "")
 	if a.Engine.Mode(s) == ModeTerminal {
-		var modes []string
-		for _, m := range leader.Modes {
-			modes = append(modes, a.bind.Keymap.ModeChain(m)...)
+		if lb, ok := terminalLayerBinding(a.bind.bindings); ok {
+			var modes []string
+			for _, m := range lb.Layer.Modes {
+				modes = append(modes, a.bind.Keymap.ModeChain(m)...)
+			}
+			out = append(out, a.bindingsFor(s, chain, modes, lb.Layer.ExcludeTags, strings.Join(lb.Keys, " ")+" ")...)
 		}
-		out = append(out, a.bindingsFor(s, chain, modes, leader.ExcludeTags, "ctrl+a ")...)
 	}
 	return out
 }

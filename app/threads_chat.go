@@ -63,38 +63,6 @@ func threadsChatSpecs() []core.CommandSpec {
 	}
 }
 
-func threadsChatBindings() []core.Binding {
-	n, m, scope, all := ModeNormal, ModeThreadsCompose, views.ScopeThreads, ""
-	return []core.Binding{
-		// Normal mode on Threads Index & Show (declarative facts guards).
-		when(bind(n, scope, "enter", cmdThreadsOpenThread, "open chat"), "facts.threadsIndexShow && !facts.threadOpen && facts.hasSelection"),
-		hidden(when(bind(n, scope, "l", cmdThreadsOpenThread, "open chat"), "facts.threadsIndexShow && !facts.threadOpen && facts.hasSelection")),
-		when(bind(n, scope, "enter", cmdThreadsComposeStart, "type reply"), "facts.threadsIndexShow && facts.threadOpen && facts.threadComposer"),
-		when(bind(n, scope, "i", cmdThreadsComposeStart, "type reply"), "facts.threadsIndexShow && facts.threadOpen"),
-		hidden(when(bind(n, scope, "a", cmdThreadsComposeStart, "type reply"), "facts.threadsIndexShow && facts.threadOpen")),
-		hidden(when(bind(n, scope, "o", cmdThreadsComposeStart, "type reply"), "facts.threadsIndexShow && facts.threadOpen")),
-		when(bind(n, scope, "r", cmdThreadsComposeStart, "reply"), "facts.threadsIndexShow && (facts.threadOpen || facts.hasSelection)"),
-		when(bind(n, scope, "R", cmdThreadsReply, "rich reply modal"), "facts.hasSelection"),
-		when(bind(n, scope, "esc", cmdThreadsBack, "back to threads"), "facts.threadsIndexShow && facts.threadOpen"),
-		hidden(when(bind(n, scope, "h", cmdThreadsBack, "back to threads"), "facts.threadsIndexShow && facts.threadOpen")),
-		when(bind(n, scope, "p", cmdThreadsPick, "switch thread"), "facts.threadsIndexShow"),
-
-		// Inline bottom composer typing mode.
-		{Mode: m, Class: core.ClassPrintable, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}},
-		{Mode: m, Class: core.ClassPaste, Command: cmdThreadsComposeInsert, Args: map[string]any{"text": "$text"}},
-		bind(m, all, "backspace", cmdThreadsComposeBackspace, "erase"),
-		hidden(bind(m, all, "shift+backspace", cmdThreadsComposeBackspace, "erase")),
-		bind(m, all, "enter", cmdThreadsComposeNewline, "newline"),
-		bind(m, all, "up", cmdThreadsComposeUp, "up"),
-		bind(m, all, "down", cmdThreadsComposeDown, "down"),
-		bind(m, all, "ctrl+s", cmdThreadsComposeSend, "send reply"),
-		hidden(bind(m, all, "ctrl+enter", cmdThreadsComposeSend, "send reply")),
-		bind(m, all, "esc", cmdThreadsComposeExit, "browse chat"),
-		bind(m, all, "ctrl+c", cmdThreadsComposeCancel, "clear draft"),
-		bind(m, all, "ctrl+g", cmdThreadsComposeExpand, "rich modal"),
-	}
-}
-
 func (a *App) registerThreadsChat() {
 	a.handle(cmdThreadsOpenThread, a.threadsOpenThread)
 	a.handle(cmdThreadsBack, a.threadsBack)

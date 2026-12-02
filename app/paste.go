@@ -63,40 +63,6 @@ func pasteCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func pasteBindings() []core.Binding {
-	n := ModeNormal
-	out := []core.Binding{
-		// Outline overlay: p after, P before, g p as child.
-		bind(ModeOutline, "", "p", CmdPasteAfter, "paste after"),
-		bind(ModeOutline, "", "P", CmdPasteBefore, "paste before"),
-		bind(ModeOutline, "", "g p", CmdPasteInto, "paste as child"),
-
-		// Tree indices (2 Work tasks/lanes tree, embedded Project Outline).
-		when(bind(n, views.ScopeIndex, "p", CmdPasteAfter, "paste after"), "facts.isTree"),
-		hidden(when(bind(n, views.ScopeIndex, "g O", CmdPasteBefore, "paste before"), "facts.isTree")),
-		when(bind(n, views.ScopeIndex, "g p", CmdPasteInto, "paste as child"), "facts.isTree"),
-
-		// Project Portal hierarchical section trees (e.g. Lanes; panes keeps p for pin/unpin).
-		when(bind(n, views.ScopeProjectContent, "p", CmdPasteAfter, "paste after"), "facts.isTree && facts.section != \"panes\""),
-		hidden(when(bind(n, views.ScopeProjectContent, "g O", CmdPasteBefore, "paste before"), "facts.isTree && facts.section != \"panes\"")),
-		when(bind(n, views.ScopeProjectContent, "g p", CmdPasteInto, "paste as child"), "facts.isTree && facts.section != \"panes\""),
-
-		// Show page: p and g p relate yanked refs to the open record.
-		bind(n, views.ScopeShow, "p", CmdPasteAfter, "paste / relate"),
-		hidden(bind(n, views.ScopeShow, "g p", CmdPasteInto, "paste / relate")),
-
-		// Queue page: p enqueues yanked task/capture refs or text prompt.
-		bind(n, views.ScopeQueue, "p", CmdPasteAfter, "paste / enqueue"),
-
-		// Terminal screen: g p pastes contextually (and mirrors as ctrl+a g p inside ModeTerminal).
-		bind(n, "terminal", "g p", CmdPasteAfter, "paste register"),
-	}
-	for _, mode := range pasteInputModes {
-		out = append(out, bind(mode, "", "alt+y", CmdPasteAfter, "paste register"))
-	}
-	return out
-}
-
 var pasteInputModes = []string{
 	ModeComposer,
 	ModeFormEdit,

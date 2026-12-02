@@ -1,0 +1,8 @@
+[
+  {"mode": "normal", "keys": ["P"], "command": "project.page.open", "hint": "open project portal"},
+  {"mode": "normal", "scope": "project.content", "keys": ["c"], "command": "project.context.default.edit", "when": "facts.section == \"home\"", "hint": "edit default context"},
+  {"mode": "normal", "scope": "project.content", "keys": ["d"], "command": "project.dir.pick", "when": "facts.section == \"home\"", "hint": "set default dir"},
+  {"mode": "normal", "scope": "project.content", "keys": ["t"], "command": "project.theme.pick", "when": "facts.section == \"home\"", "hint": "set project theme"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["A"], "command": "project.agent.spawn", "hint": "start project agent"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["A"], "command": "project.agent.spawn", "hint": "start project agent"}
+]

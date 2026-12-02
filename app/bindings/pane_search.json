@@ -1,0 +1,7 @@
+[
+  {"mode": "normal", "keys": ["F"], "command": "search.panes", "hint": "find in panes"},
+  {"mode": "picker", "scope": "pane.search", "keys": ["o"], "command": "search.panes.attach", "hint": "open live terminal"},
+  {"mode": "picker", "scope": "pane.search", "keys": ["y"], "command": "search.panes.yank", "hint": "yank snippet"},
+  {"mode": "picker", "scope": "pane.search", "keys": ["s"], "command": "search.panes.source.cycle", "hint": "cycle source"},
+  {"mode": "picker", "scope": "pane.search", "keys": ["a"], "command": "search.panes.archived.toggle", "hint": "toggle archived"}
+]

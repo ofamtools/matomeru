@@ -26,17 +26,6 @@ var bindingsKeyboardCommands = []string{
 	bindings.CmdPrefixClear, bindings.CmdShiftToggle, bindings.CmdKeySelect,
 }
 
-func bindingsKeyboardBindings() []core.Binding {
-	m, all := ModeBindings, ""
-	return []core.Binding{
-		bind(m, all, "v", bindings.CmdViewToggle, "table / keyboard"),
-		when(bind(m, all, "]", bindings.CmdPrefixNext, "next layer"), whenBindingsKbd),
-		when(bind(m, all, "[", bindings.CmdPrefixPrev, "previous layer"), whenBindingsKbd),
-		when(bind(m, all, "0", bindings.CmdPrefixClear, "root layer"), whenBindingsKbd),
-		when(bind(m, all, "s", bindings.CmdShiftToggle, "shift"), whenBindingsKbd),
-	}
-}
-
 func bindingsKeyboardSpecs() []core.CommandSpec {
 	internal := map[string]any{"internal": true}
 	str := func(name string) []core.ParamSpec { return []core.ParamSpec{{Name: name, Type: core.ParamString}} }

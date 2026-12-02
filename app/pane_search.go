@@ -44,16 +44,6 @@ func paneSearchSpecs() []core.CommandSpec {
 	}
 }
 
-func paneSearchBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeNormal, "", "F", CmdPaneSearch, "find in panes"),
-		bind(ModePicker, paneSearchModalID, "o", CmdPaneSearchAttach, "open live terminal"),
-		bind(ModePicker, paneSearchModalID, "y", CmdPaneSearchYank, "yank snippet"),
-		bind(ModePicker, paneSearchModalID, "s", CmdPaneSearchSourceCycle, "cycle source"),
-		bind(ModePicker, paneSearchModalID, "a", CmdPaneSearchArchivedToggle, "toggle archived"),
-	}
-}
-
 func (a *App) paneSearchIncludeTranscripts() bool {
 	if a != nil && a.cfg != nil && a.cfg.Settings != nil {
 		return a.cfg.Settings.Bool(SetSearchPanesIncludeTranscripts, true)

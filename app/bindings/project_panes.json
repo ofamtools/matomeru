@@ -1,0 +1,22 @@
+[
+  {"mode": "normal", "scope": "project.panes", "keys": ["C"], "command": "record.new", "args": {"defaults":{"harness":"zsh"},"kind":"pane","submit":true}, "hint": "new terminal"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["n"], "command": "record.new", "args": {"excludeChoices":{"harness":["zsh"]},"kind":"pane","title":"New Agent"}, "hint": "new agent"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["c"], "command": "pane.compose", "hint": "compose prompt"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["L"], "command": "pane.associate", "hint": "associate pane with task"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["Y"], "command": "pane.approve", "when": "facts.hasPendingApproval", "hint": "approve"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["D"], "command": "pane.deny", "when": "facts.hasPendingApproval", "hint": "deny"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["z","a"], "command": "tree.fold.toggle", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["z","o"], "command": "tree.fold.open", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["z","c"], "command": "tree.fold.close", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["z","R"], "command": "tree.fold.open.all", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["z","M"], "command": "tree.fold.close.all", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["C"], "command": "record.new", "args": {"defaults":{"harness":"zsh"},"kind":"pane","submit":true}, "when": "facts.section == \"panes\"", "hint": "new terminal"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["n"], "command": "record.new", "args": {"excludeChoices":{"harness":["zsh"]},"kind":"pane","title":"New Agent"}, "when": "facts.section == \"panes\"", "hint": "new agent"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["c"], "command": "pane.compose", "when": "facts.section == \"panes\" && facts.navNode", "hint": "compose prompt"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["L"], "command": "pane.associate", "when": "facts.section == \"panes\" && facts.navNode", "hint": "associate pane with task"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["Y"], "command": "pane.approve", "when": "facts.section == \"panes\" && facts.hasPendingApproval", "hint": "approve"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["D"], "command": "pane.deny", "when": "facts.section == \"panes\" && facts.hasPendingApproval", "hint": "deny"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["C"], "command": "record.new", "args": {"defaults":{"harness":"zsh"},"kind":"pane","submit":true}, "when": "facts.inChildPaneView", "hint": "new terminal"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["n"], "command": "record.new", "args": {"excludeChoices":{"harness":["zsh"]},"kind":"pane","title":"New Agent"}, "when": "facts.inChildPaneView", "hint": "new agent"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["L"], "command": "pane.associate", "when": "facts.inChildPaneView", "hint": "associate pane with task"}
+]

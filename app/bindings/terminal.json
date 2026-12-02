@@ -1,0 +1,17 @@
+[
+  {"mode": "terminal", "keys": ["ctrl+a"], "layer": {"name":"leader","modes":["terminal-leader","normal"],"excludeTags":["motion","editing"]}, "hint": "leader"},
+  {"mode": "terminal-leader", "keys": ["d"], "command": "terminal.detach", "hint": "detach"},
+  {"mode": "terminal-leader", "keys": ["z"], "command": "pane.zoom", "hint": "zoom the pane"},
+  {"mode": "terminal-leader", "keys": ["f"], "command": "pane.hints", "hint": "terminal hints"},
+  {"mode": "terminal-leader", "keys": ["c"], "command": "pane.compose", "hint": "compose prompt"},
+  {"mode": "terminal-leader", "keys": ["L"], "command": "lane.show", "hint": "the pane's lane"},
+  {"mode": "terminal-leader", "keys": ["esc"], "command": "terminal.escape", "hint": "send esc"},
+  {"mode": "terminal-leader", "keys": ["["], "command": "terminal.prefix", "args": {"key":"["}, "hint": "copy mode"},
+  {"mode": "terminal-leader", "keys": ["t"], "command": "terminal.prefix", "args": {"key":"t"}, "hint": "side terminal"},
+  {"mode": "terminal-leader", "keys": ["v"], "command": "terminal.prefix", "args": {"key":"v"}, "hint": "side vim"},
+  {"mode": "terminal-leader", "keys": ["o"], "command": "pane.side.switch", "hint": "switch side split"},
+  {"mode": "terminal-leader", "keys": ["x"], "command": "pane.side.close", "hint": "close side split"},
+  {"mode": "terminal-leader", "keys": ["ctrl+a"], "command": "terminal.prefix", "args": {"key":"ctrl+a"}},
+  {"mode": "terminal-leader", "keys": ["S"], "command": "scratch.toggle", "args": {"role":"scratch-term"}, "hint": "scratch terminal"},
+  {"mode": "terminal-leader", "keys": ["V"], "command": "scratch.toggle", "args": {"role":"scratch-vim"}, "hint": "scratch notes"}
+]

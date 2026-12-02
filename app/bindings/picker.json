@@ -1,4 +1,4 @@
 [
-  {"mode": "picker", "keys": ["l"], "command": "motion.right", "hint": "drill in"},
-  {"mode": "picker", "keys": ["h"], "command": "motion.left", "hint": "step back"}
+  {"mode": "picker", "keys": ["l"], "command": "motion.right"},
+  {"mode": "picker", "keys": ["h"], "command": "motion.left"}
 ]

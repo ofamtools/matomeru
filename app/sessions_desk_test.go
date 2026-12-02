@@ -169,7 +169,7 @@ func TestSessionsDeskOpensOnGSAndListsEverySession(t *testing.T) {
 func TestSessionsDeskBindingsAndCommandSpecs(t *testing.T) {
 	var gS []core.Binding
 	for _, b := range DefaultBindings() {
-		if b.Mode == ModeNormal && slices.Equal(b.Keys, keys("g S")) {
+		if b.Mode == ModeNormal && slices.Equal(b.Keys, strings.Fields("g S")) {
 			gS = append(gS, b)
 		}
 	}
@@ -181,7 +181,7 @@ func TestSessionsDeskBindingsAndCommandSpecs(t *testing.T) {
 		ids[sp.ID] = true
 	}
 	bound := map[string]string{}
-	for _, b := range sessionsBindings() {
+	for _, b := range bindingFile("sessions.json") {
 		if !ids[b.Command] {
 			t.Errorf("binding %v runs %q, which has no command spec", b.Keys, b.Command)
 		}

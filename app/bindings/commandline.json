@@ -1,0 +1,13 @@
+[
+  {"mode": "commandline", "class": "printable", "command": "input.insert", "args": {"text":"$text"}},
+  {"mode": "commandline", "class": "paste", "command": "input.insert", "args": {"text":"$text"}},
+  {"mode": "commandline", "keys": ["enter"], "command": "commandline.submit", "hint": "run"},
+  {"mode": "commandline", "keys": ["esc"], "command": "commandline.cancel", "hint": "cancel"},
+  {"mode": "commandline", "keys": ["ctrl+r"], "command": "commandline.register", "hint": "paste register"},
+  {"mode": "commandline", "keys": ["up"], "command": "commandline.history.prev", "hint": "older"},
+  {"mode": "commandline", "keys": ["down"], "command": "commandline.history.next", "hint": "newer"},
+  {"mode": "commandline", "keys": ["ctrl+p"], "command": "commandline.history.prev"},
+  {"mode": "commandline", "keys": ["ctrl+n"], "command": "commandline.history.next"},
+  {"mode": "commandline", "keys": ["tab"], "command": "commandline.complete.next", "hint": "complete"},
+  {"mode": "commandline", "keys": ["shift+tab"], "command": "commandline.complete.prev"}
+]

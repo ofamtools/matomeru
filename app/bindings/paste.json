@@ -1,0 +1,22 @@
+[
+  {"mode": "outline", "keys": ["p"], "command": "paste.after", "hint": "paste after"},
+  {"mode": "outline", "keys": ["P"], "command": "paste.before", "hint": "paste before"},
+  {"mode": "outline", "keys": ["g","p"], "command": "paste.into", "hint": "paste as child"},
+  {"mode": "normal", "scope": "index", "keys": ["p"], "command": "paste.after", "when": "facts.isTree", "hint": "paste after"},
+  {"mode": "normal", "scope": "index", "keys": ["g","O"], "command": "paste.before", "when": "facts.isTree"},
+  {"mode": "normal", "scope": "index", "keys": ["g","p"], "command": "paste.into", "when": "facts.isTree", "hint": "paste as child"},
+  {"mode": "normal", "scope": "project.content", "keys": ["p"], "command": "paste.after", "when": "facts.isTree && facts.section != \"panes\"", "hint": "paste after"},
+  {"mode": "normal", "scope": "project.content", "keys": ["g","O"], "command": "paste.before", "when": "facts.isTree && facts.section != \"panes\""},
+  {"mode": "normal", "scope": "project.content", "keys": ["g","p"], "command": "paste.into", "when": "facts.isTree && facts.section != \"panes\"", "hint": "paste as child"},
+  {"mode": "normal", "scope": "show", "keys": ["p"], "command": "paste.after", "hint": "paste / relate"},
+  {"mode": "normal", "scope": "show", "keys": ["g","p"], "command": "paste.into"},
+  {"mode": "normal", "scope": "queue.page", "keys": ["p"], "command": "paste.after", "hint": "paste / enqueue"},
+  {"mode": "normal", "scope": "terminal", "keys": ["g","p"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "composer", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "form-edit", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "outline-edit", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "features-note", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "threads-compose", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "filter", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"},
+  {"mode": "picker-filter", "keys": ["alt+y"], "command": "paste.after", "hint": "paste register"}
+]

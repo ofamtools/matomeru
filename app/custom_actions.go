@@ -53,13 +53,6 @@ func customActionsSpecs() []core.CommandSpec {
 	}
 }
 
-func customActionsBindings() []core.Binding {
-	return []core.Binding{
-		bind(ModeGlobal, "", "g a", CmdActionsPick, "custom actions"),
-		bind(ModeForm, customActionSingleScope, "enter", form.CmdSubmit, "run"),
-	}
-}
-
 func (a *App) registerCustomActions() {
 	a.handle(CmdActionsPick, a.customActionsPick)
 	a.handle(CmdWebOpen, a.webOpen)

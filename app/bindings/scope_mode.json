@@ -1,0 +1,8 @@
+[
+  {"mode": "normal", "keys": ["g","E"], "command": "scope.cycle", "hint": "cycle scope mode"},
+  {"mode": "normal", "keys": ["g","w"], "command": "scope.toggleProject", "hint": "toggle project/global scope"},
+  {"mode": "normal", "keys": ["g","J"], "command": "project.togglePin", "hint": "pin/unpin project"},
+  {"mode": "normal", "keys": ["g","H"], "command": "project.jumpPinned", "hint": "jump to pinned project"},
+  {"mode": "normal", "scope": "projects.dir", "keys": ["p"], "command": "project.togglePin", "hint": "pin/unpin project"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["p"], "command": "project.togglePin", "when": "!facts.inChildPaneView", "hint": "pin/unpin project"}
+]

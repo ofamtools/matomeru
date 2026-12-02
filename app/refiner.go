@@ -18,25 +18,6 @@ const (
 	refinerReviewKey  = "alt+r"
 )
 
-func refinerBindings() []core.Binding {
-	var out []core.Binding
-	for _, mode := range []string{ModeNormal, ModeOutline} {
-		// The readiness fact, not the summary mark: a queued, running or done
-		// proposal carries another mark and must keep its settle keys.
-		proposal := `facts.readiness == "proposed" && facts.archiveStatus == "active"`
-		raw := "facts.hasOpenProposals"
-		out = append(out,
-			when(bind(mode, data.KindTask, refinerApproveKey, cmdRefinerApprove, "approve proposal"), proposal),
-			when(bind(mode, data.KindTask, refinerQueueKey, cmdRefinerApproveQueue, "approve & queue proposal"), proposal),
-			when(bind(mode, data.KindTask, refinerDenyKey, cmdRefinerDeny, "deny proposal"), proposal),
-			when(bind(mode, data.KindTask, refinerRawKey, cmdRefinerLeaveRaw, "leave source raw"), raw),
-			when(bind(mode, data.KindTask, refinerReviewKey, cmdRefinerReview, "review refinements"), proposal+" || "+raw),
-		)
-	}
-	// R (refiner.run) is a row of bindings/work.json.
-	return append(out, refinerModalBindings()...)
-}
-
 const (
 	cmdRefinerRun          = mcpui.ToolRefinerRun
 	cmdRefinerApprove      = mcpui.ToolRefinerApprove

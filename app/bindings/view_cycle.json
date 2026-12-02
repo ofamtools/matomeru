@@ -1,0 +1,13 @@
+[
+  {"mode": "normal", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev view"},
+  {"mode": "normal", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next view"},
+  {"mode": "form", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev density"},
+  {"mode": "form", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next density"},
+  {"mode": "picker", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev view"},
+  {"mode": "picker", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next view"},
+  {"mode": "form-edit", "keys": ["alt+v"], "command": "view.cycle", "hint": "cycle form density"},
+  {"mode": "filter", "keys": ["alt+v"], "command": "view.cycle", "hint": "cycle view"},
+  {"mode": "picker-filter", "keys": ["alt+v"], "command": "view.cycle", "hint": "cycle view"},
+  {"mode": "form", "keys": ["+"], "command": "form.item.add", "when": "facts.repeatable", "hint": "add item"},
+  {"mode": "form", "keys": ["x"], "command": "form.item.remove", "when": "facts.repeatable && facts.itemIndex >= 0", "hint": "remove item"}
+]

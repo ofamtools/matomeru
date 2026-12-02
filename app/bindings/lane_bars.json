@@ -1,0 +1,6 @@
+[
+  {"mode": "normal", "scope": "lanebar", "keys": ["d"], "command": "lane.bar.dismiss", "when": "facts.dismissable", "hint": "dismiss bar"},
+  {"mode": "normal", "scope": "lanebar", "keys": ["x"], "command": "lane.bar.dismiss", "when": "facts.dismissable"},
+  {"mode": "normal", "scope": "lanebar", "keys": ["D"], "command": "lane.bars.dismiss.pick", "hint": "dismiss bars…"},
+  {"mode": "normal", "scope": "panes", "keys": ["g","l"], "command": "lane.bars.focus"}
+]

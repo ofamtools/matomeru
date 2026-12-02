@@ -49,16 +49,6 @@ func outlineSuggestSpecs() []core.CommandSpec {
 	}
 }
 
-func outlineSuggestBindings() []core.Binding {
-	m, all := ModeOutlineEdit, ""
-	return []core.Binding{
-		bind(m, all, "ctrl+n", CmdOutlineSuggestNext, "next suggestion"),
-		bind(m, all, "ctrl+p", CmdOutlineSuggestPrev, "prev suggestion"),
-		hidden(bind(m, all, "down", CmdOutlineSuggestNext, "next suggestion")),
-		hidden(bind(m, all, "up", CmdOutlineSuggestPrev, "prev suggestion")),
-	}
-}
-
 func (a *App) registerOutlineSuggestHandlers() {
 	a.handle(CmdOutlineSuggestNext, a.outlineSuggestStep(1))
 	a.handle(CmdOutlineSuggestPrev, a.outlineSuggestStep(-1))

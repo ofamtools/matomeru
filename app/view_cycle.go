@@ -7,7 +7,6 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
-	"ofam.dev/ochazuke/widgets/form"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/table"
 )
@@ -24,22 +23,6 @@ func viewCycleSpecs() []core.CommandSpec {
 				{Name: "dir", Type: core.ParamInt, Default: 1, Description: "cycle direction: 1 (forward) or -1 (backward)"},
 			},
 		},
-	}
-}
-
-func viewCycleBindings() []core.Binding {
-	return []core.Binding{
-		with(bind(ModeNormal, "", "(", CmdViewCycle, "prev view"), map[string]any{"dir": -1}),
-		with(bind(ModeNormal, "", ")", CmdViewCycle, "next view"), map[string]any{"dir": 1}),
-		with(bind(ModeForm, "", "(", CmdViewCycle, "prev density"), map[string]any{"dir": -1}),
-		with(bind(ModeForm, "", ")", CmdViewCycle, "next density"), map[string]any{"dir": 1}),
-		with(bind(ModePicker, "", "(", CmdViewCycle, "prev view"), map[string]any{"dir": -1}),
-		with(bind(ModePicker, "", ")", CmdViewCycle, "next view"), map[string]any{"dir": 1}),
-		bind(ModeFormEdit, "", "alt+v", CmdViewCycle, "cycle form density"),
-		bind(ModeFilter, "", "alt+v", CmdViewCycle, "cycle view"),
-		bind(ModePickerFilter, "", "alt+v", CmdViewCycle, "cycle view"),
-		when(bind(ModeForm, "", "+", form.CmdItemAdd, "add item"), "facts.repeatable"),
-		when(bind(ModeForm, "", "x", form.CmdItemRemove, "remove item"), "facts.repeatable && facts.itemIndex >= 0"),
 	}
 }
 

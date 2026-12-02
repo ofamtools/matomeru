@@ -34,18 +34,6 @@ func projectPortalSpecs() []core.CommandSpec {
 	}
 }
 
-func projectPortalBindings() []core.Binding {
-	n := ModeNormal
-	return []core.Binding{
-		bind(n, "", "P", CmdProjectPageOpen, "open project portal"),
-		when(bind(n, views.ScopeProjectContent, "c", CmdProjectEditDefaultContext, "edit default context"), "facts.section == \"home\""),
-		when(bind(n, views.ScopeProjectContent, "d", CmdProjectPickDefaultDir, "set default dir"), "facts.section == \"home\""),
-		when(bind(n, views.ScopeProjectContent, "t", CmdProjectPickTheme, "set project theme"), "facts.section == \"home\""),
-		bind(n, views.ScopeProjectTab, "A", CmdProjectSpawnAgent, "start project agent"),
-		bind(n, views.ScopeProjectNav, "A", CmdProjectSpawnAgent, "start project agent"),
-	}
-}
-
 func (a *App) registerProjectPortalHandlers() {
 	a.handle(CmdProjectEditDefaultContext, a.projectEditDefaultContext)
 	a.handle(CmdProjectPickDefaultDir, a.projectPickDefaultDir)

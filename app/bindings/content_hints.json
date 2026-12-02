@@ -1,0 +1,4 @@
+[
+  {"mode": "global", "keys": [","], "command": "hints.content", "hint": "content hints"},
+  {"mode": "hints", "keys": ["space"], "command": "hints.action.set", "args": {"action":"pick"}, "hint": "pick action menu"}
+]

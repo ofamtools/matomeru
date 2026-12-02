@@ -32,56 +32,6 @@ func pageModeSpecs() []core.CommandSpec {
 	return append(out, canvasSpecs()...)
 }
 
-func pageModeBindings() []core.Binding {
-	all := ""
-	return []core.Binding{
-		// Pane-locked canvas interaction & scrolling (zero g-prefixed keys).
-		bind(ModePage, all, "j", "motion.down", "next row / scroll down"),
-		bind(ModePage, all, "k", "motion.up", "prev row / scroll up"),
-		when(bind(ModePage, all, "l", CmdCanvasLinkNext, "next link"), "facts.hasLinks"),
-		when(bind(ModePage, all, "h", CmdCanvasLinkPrev, "prev link"), "facts.hasLinks"),
-		bind(ModePage, all, "]", CmdCanvasHeadingNext, "next heading"),
-		bind(ModePage, all, "[", CmdCanvasHeadingPrev, "prev heading"),
-		bind(ModePage, all, "H", CmdCanvasHeadingPick, "headings"),
-		bind(ModePage, all, "ctrl+e", "motion.scroll.down", "scroll down"),
-		bind(ModePage, all, "ctrl+y", "motion.scroll.up", "scroll up"),
-		bind(ModePage, all, "ctrl+d", "motion.half.down", "half page down"),
-		bind(ModePage, all, "ctrl+u", "motion.half.up", "half page up"),
-		bind(ModePage, all, "ctrl+f", "motion.page.down", "page down"),
-		bind(ModePage, all, "ctrl+b", "motion.page.up", "page up"),
-		when(bind(ModePage, all, "space", CmdCanvasToggleCheck, "toggle checkbox"), "facts.canvasMarkdown && facts.onCheckbox"),
-		hidden(when(bind(ModePage, all, "space", "motion.page.down", "page down"), "!(facts.canvasMarkdown && facts.onCheckbox)")),
-		when(bind(ModePage, all, "x", CmdCanvasToggleCheck, "toggle checkbox"), "facts.canvasMarkdown && facts.hasCheckboxes"),
-		bind(ModePage, all, "T", "motion.top", "top"),
-		hidden(bind(ModePage, all, "home", "motion.top", "top")),
-		bind(ModePage, all, "G", "motion.bottom", "bottom"),
-		hidden(bind(ModePage, all, "end", "motion.bottom", "bottom")),
-		bind(ModePage, all, "tab", CmdPageItemNext, "next block"),
-		bind(ModePage, all, "shift+tab", CmdPageItemPrev, "prev block"),
-		when(bind(ModePage, all, "n", CmdQuestionNext, "next question"), "!facts.hasSearch && facts.hasQuestions"),
-		when(bind(ModePage, all, "p", CmdQuestionPrev, "prev question"), "facts.hasQuestions"),
-		when(bind(ModePage, all, "n", CmdCanvasLinkNext, "next link"), "!facts.hasSearch && !facts.hasQuestions && facts.hasLinks"),
-		when(bind(ModePage, all, "p", CmdCanvasLinkPrev, "prev link"), "!facts.hasQuestions && facts.hasLinks"),
-		when(bind(ModePage, "question", "enter", CmdAnswer, "answer"), "!facts.recordCard"),
-		when(bind(ModePage, "question", "a", CmdAnswer, "answer"), "!facts.recordCard"),
-		when(bind(ModePage, all, "enter", views.CmdOpen, "open record"), "facts.recordCard"),
-		when(bind(ModePage, all, "enter", CmdCanvasActivate, "open / inspect"), "facts.canvasTable || facts.canvasMarkdown || facts.canvasTree || facts.canvasText"),
-		when(bind(ModePage, all, "o", CmdCanvasActivate, "open / inspect"), "facts.canvasTable || facts.canvasMarkdown || facts.canvasTree || facts.canvasText"),
-		when(bind(ModePage, all, "y", CmdCanvasYank, "yank"), "facts.canvasTable || facts.canvasMarkdown || facts.canvasTree || facts.canvasText"),
-		when(bind(ModePage, all, "enter", CmdAnswer, "answer"), "facts.hasQuestions && !facts.recordCard && !facts.canvasTable && !facts.canvasMarkdown && !facts.canvasTree && !facts.canvasText"),
-		when(bind(ModePage, all, "a", CmdAnswer, "answer"), "facts.hasQuestions"),
-		when(bind(ModePage, all, "ctrl+s", CmdQuestionSubmitAll, "submit all answers"), "facts.hasQuestions"),
-		bind(ModePage, all, "esc", CmdPageLeave, "leave canvas"),
-		bind(ModePage, all, "q", CmdPageLeave, "leave canvas"),
-		hidden(when(bind(ModePage, all, "h", CmdPageLeave, "leave canvas"), "!facts.hasLinks && facts.projectOpenPage")),
-		hidden(bind(ModePage, all, "backspace", CmdPageLeave, "leave canvas")),
-		{Mode: ModePage, Keys: keys("ctrl+a"), Layer: &leader, Hint: "leader"},
-
-		// Collapsible TOC group toggle.
-		when(bind(ModeNormal, views.ScopeTOC, "space", CmdTOCGroupToggle, "fold/unfold TOC group"), "facts.tocGroup != null"),
-	}
-}
-
 func (a *App) activeSitePageID() string {
 	if a.Shell != nil {
 		return a.activeSitePageIDFor(a.Shell.State)

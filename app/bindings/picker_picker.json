@@ -1,0 +1,3 @@
+[
+  {"mode": "normal", "keys": ["g","V"], "command": "picker.picker", "hint": "picker-picker (noun/verb)"}
+]

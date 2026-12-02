@@ -1,0 +1,8 @@
+[
+  {"mode": "normal", "keys": ["g","F"], "command": "search.files", "hint": "search files (fd)"},
+  {"mode": "picker", "scope": "fd.results", "keys": ["y"], "command": "search.files.result.yank", "hint": "yank path"},
+  {"mode": "picker", "scope": "fd.results", "keys": ["o"], "command": "search.files.result.openWith", "hint": "open with"},
+  {"mode": "picker", "scope": "fd.results", "keys": ["a"], "command": "search.files.result.attach", "hint": "attach to record"},
+  {"mode": "picker", "scope": "fd.results", "keys": ["r"], "command": "search.files.result.refine", "hint": "refine search"},
+  {"mode": "picker", "scope": "fd.results", "keys": ["e"], "command": "search.files.result.refine"}
+]

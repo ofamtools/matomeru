@@ -1,0 +1,9 @@
+[
+  {"mode": "normal", "scope": "view.tab", "keys": ["q"], "command": "view.tab.close", "when": "facts.closableTab && !facts.recording", "hint": "close tab"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["x"], "command": "view.tab.close", "when": "facts.closableTab", "hint": "close tab"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["ctrl+w","c"], "command": "view.tab.close", "when": "facts.closableTab"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["n"], "command": "record.new.here", "when": "!facts.hasFilter && !facts.hasSearch", "hint": "new"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["backspace"], "command": "history.back", "args": {"scope":"work"}, "hint": "back"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["H"], "command": "history.back", "args": {"scope":"work"}, "hint": "back"},
+  {"mode": "normal", "scope": "view.tab", "keys": ["L"], "command": "history.forward", "args": {"scope":"work"}, "hint": "forward"}
+]

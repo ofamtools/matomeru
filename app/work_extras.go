@@ -24,14 +24,6 @@ func workExtrasCommandSpecs() []core.CommandSpec {
 	return []core.CommandSpec{spec(CmdWorkExtraOpen, "Open the focused Extras row: a lane's claimed pane, or the source a work item was refined from")}
 }
 
-func workExtrasBindings() []core.Binding {
-	openable := " && facts.workExtraKind != \"header\""
-	return []core.Binding{
-		hidden(when(bind(ModeNormal, views.ScopeIndex, "enter", CmdWorkExtraOpen, "open"), whenWorkExtra+openable)),
-		when(bind(ModeOutline, "", "enter", CmdWorkExtraOpen, "open"), "facts.workExtra"+openable),
-	}
-}
-
 func (a *App) registerWorkExtras() { a.handle(CmdWorkExtraOpen, a.workExtraOpen) }
 
 type workExtrasSnapshot struct {

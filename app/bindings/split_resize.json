@@ -1,0 +1,7 @@
+[
+  {"mode": "normal", "keys": ["ctrl+w",">"], "command": "split.widen", "when": "facts.splitResize", "hint": "widen split"},
+  {"mode": "normal", "keys": ["ctrl+w","<"], "command": "split.narrow", "when": "facts.splitResize", "hint": "narrow split"},
+  {"mode": "normal", "keys": ["ctrl+w","+"], "command": "split.grow", "when": "facts.splitResize", "hint": "grow split"},
+  {"mode": "normal", "keys": ["ctrl+w","-"], "command": "split.shrink", "when": "facts.splitResize", "hint": "shrink split"},
+  {"mode": "normal", "keys": ["ctrl+w","="], "command": "split.reset", "when": "facts.splitResize", "hint": "reset splits"}
+]

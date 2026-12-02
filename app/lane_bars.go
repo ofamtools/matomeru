@@ -88,16 +88,6 @@ func laneBarSpecs() []core.CommandSpec {
 	}
 }
 
-func laneBarBindings() []core.Binding {
-	n := ModeNormal
-	return []core.Binding{
-		when(bind(n, views.ScopeLaneBar, "d", CmdLaneBarDismiss, "dismiss bar"), "facts.dismissable"),
-		hidden(when(bind(n, views.ScopeLaneBar, "x", CmdLaneBarDismiss, "dismiss bar"), "facts.dismissable")),
-		bind(n, views.ScopeLaneBar, "D", CmdLaneBarsDismissPick, "dismiss bars…"),
-		hidden(bind(n, SpacePanes, "g l", CmdLaneBarsFocus, "lane bars")),
-	}
-}
-
 func (a *App) registerLaneBarHandlers() {
 	a.handle(CmdLaneBarDismiss, a.laneBarDismiss)
 	a.handle(CmdLaneBarsDismissPick, a.laneBarsDismissPick)

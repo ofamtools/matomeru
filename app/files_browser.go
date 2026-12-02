@@ -136,29 +136,6 @@ func filesBrowseCommandSpecs() []core.CommandSpec {
 	}
 }
 
-func filesBrowseBindings() []core.Binding {
-	n, scope := ModeNormal, views.ScopeFiles
-	in := "facts.filesTab == " + `"` + views.FilesTabBrowse + `"`
-	out := "facts.filesTab != " + `"` + views.FilesTabBrowse + `"`
-	inSel := in + " && facts.hasSelection"
-	return []core.Binding{
-		bind(n, "", "g ~", CmdFilesBrowseOpen, "browse disk"),
-		when(with(bind(n, scope, "enter", CmdFilesBrowseOpen, "browse directory"), map[string]any{"target": "selection"}), out+" && facts.selectedIsDir"),
-		when(bind(n, scope, "enter", cmdFilesBrowseEnter, "enter / open"), inSel),
-		hidden(when(bind(n, scope, "l", cmdFilesBrowseEnter, "enter directory"), inSel+" && facts.selectedIsDir")),
-		when(bind(n, scope, "h", cmdFilesBrowseUp, "parent directory"), in),
-		hidden(when(bind(n, scope, "-", cmdFilesBrowseUp, "parent directory"), in)),
-		hidden(when(bind(n, scope, "backspace", cmdFilesBrowseUp, "parent directory"), in)),
-		when(bind(n, scope, "~", cmdFilesBrowseRoot, "home"), in),
-		when(with(bind(n, scope, `\`, cmdFilesBrowseRoot, "disk root"), map[string]any{"target": "root"}), in),
-		when(bind(n, scope, "b", cmdFilesBrowseJump, "jump to…"), in),
-		when(bind(n, scope, ".", cmdFilesBrowseHidden, "dotfiles"), in),
-		when(bind(n, scope, "s", cmdFilesBrowseSort, "cycle sort"), in),
-		when(bind(n, scope, "o", cmdFilesBrowseTarget, "open"), inSel),
-		when(bind(n, scope, "O", cmdFilesBrowseWith, "open with"), inSel),
-	}
-}
-
 func (a *App) registerFilesBrowse() {
 	a.handle(CmdFilesBrowseOpen, a.filesBrowseOpen)
 	a.handle(cmdFilesBrowseEnter, a.filesBrowseEnter)

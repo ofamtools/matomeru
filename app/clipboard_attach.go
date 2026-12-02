@@ -58,24 +58,6 @@ func clipboardAttachSpecs() []core.CommandSpec {
 	}
 }
 
-func clipboardAttachBindings() []core.Binding {
-	modes := []string{
-		ModeFormEdit,
-		ModeOutlineEdit,
-		ModeFeaturesNote,
-		ModeThreadsCompose,
-		ModeFilter,
-		ModePickerFilter,
-		ModeBindingsFilter,
-		ModeCommandLine,
-	}
-	out := make([]core.Binding, 0, len(modes))
-	for _, mode := range modes {
-		out = append(out, bind(mode, "", "ctrl+v", CmdInputPasteClipboard, "paste or attach clipboard"))
-	}
-	return out
-}
-
 func (a *App) registerClipboardAttachHandlers() {
 	a.handle(CmdInputPasteClipboard, a.inputPasteClipboard)
 }

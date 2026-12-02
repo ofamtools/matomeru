@@ -57,46 +57,6 @@ func uxNotesSpecs() []core.CommandSpec {
 	}
 }
 
-func uxNotesBindings() []core.Binding {
-	modes := []string{
-		ModeNormal,
-		ModeFilter,
-		ModePicker,
-		ModePickerFilter,
-		ModeForm,
-		ModeFormEdit,
-		ModeOutlineEdit,
-		ModeFeaturesNote,
-		ModeThreadsCompose,
-		ModeBindings,
-		ModeBindingsFilter,
-		ModeReader,
-		ModeInspect,
-		ModeCommandLine,
-		ModeComposer,
-		ModeConfirm,
-		ModeAbout,
-		ModePage,
-	}
-	out := make([]core.Binding, 0, len(modes)+5)
-	for _, m := range modes {
-		b := bind(m, "", "alt+n", CmdSessionNoteCapture, "UX note")
-		if m != ModeNormal {
-			b = hidden(b)
-		}
-		out = append(out, b)
-	}
-	// Quick-note modal ergonomics: enter or ctrl+s submits immediately, esc cancels,
-	// tab advances to optional tag/severity fields.
-	out = append(out,
-		bind(ModeFormEdit, uxNoteModalID, "enter", form.CmdSubmit, "save UX note"),
-		bind(ModeFormEdit, uxNoteModalID, "esc", CmdModalCancel, "cancel UX note"),
-		bind(ModeFormEdit, uxNoteModalID, "tab", "motion.down", "next field"),
-		bind(ModeForm, uxNoteModalID, "enter", form.CmdSubmit, "save UX note"),
-	)
-	return out
-}
-
 func (a *App) uxNotesEnabled() bool {
 	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
 		return true
