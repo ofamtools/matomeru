@@ -352,11 +352,15 @@ func TestImportMissingTables(t *testing.T) {
 	}
 }
 
-// TestImportRealFile dry-runs the owner's v1 database when there is one, then
-// applies it into a temporary store. The file is only ever opened read-only.
+// TestImportRealFile dry-runs a real v1 database, then applies it into a
+// temporary store. It never reads live data by default: set
+// MTM_IMPORT_REAL_FILE to the path of a v1 database to opt in. The file is only
+// ever opened read-only.
 func TestImportRealFile(t *testing.T) {
-	home, _ := os.UserHomeDir()
-	src := filepath.Join(home, ".local", "share", "matomeru", "mtm.db")
+	src := os.Getenv("MTM_IMPORT_REAL_FILE")
+	if src == "" {
+		t.Skip("set MTM_IMPORT_REAL_FILE to a v1 database to run this test")
+	}
 	info, err := os.Stat(src)
 	if err != nil {
 		t.Skip("no v1 database at " + src)

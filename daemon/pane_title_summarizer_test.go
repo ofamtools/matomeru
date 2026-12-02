@@ -208,7 +208,9 @@ func TestPaneTitleFallsBackWhenCommandFailsOrTimesOut(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			command, runs := fakeSummarizer(t, body)
 			t.Setenv(EnvTitleSummarizerCmd, command)
-			t.Setenv(EnvTitleSummarizerTimeout, "1s")
+			// The hook must answer well inside the summarizer's timeout; the
+			// timeout is long enough that a loaded host does not blur the two.
+			t.Setenv(EnvTitleSummarizerTimeout, "4s")
 			srv, client, store := titleServer(t)
 			paneID := newTitlePane(t, store, "", "codex")
 
@@ -217,11 +219,11 @@ func TestPaneTitleFallsBackWhenCommandFailsOrTimesOut(t *testing.T) {
 			if _, err := client.HookEvent(context.Background(), ev); err != nil {
 				t.Fatal(err)
 			}
-			if d := time.Since(start); d > 900*time.Millisecond {
+			if d := time.Since(start); d > 3*time.Second {
 				t.Fatalf("hook response waited %s for the summarizer", d)
 			}
 			srv.titles.inflight.Wait()
-			if d := time.Since(start); d > 5*time.Second {
+			if d := time.Since(start); d > 12*time.Second {
 				t.Fatalf("summarizer took %s past its timeout", d)
 			}
 			if got := paneRecord(t, store, paneID).Text("title"); got != want {

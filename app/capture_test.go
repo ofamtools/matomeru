@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,12 +15,15 @@ import (
 )
 
 type captureTestHost struct {
+	mu       sync.Mutex
 	sessions map[string]bool
 	writes   map[string][]string
 	writeErr error
 }
 
 func (h *captureTestHost) Open(id, _, _ string, _, _ int) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	if h.sessions == nil {
 		h.sessions = map[string]bool{}
 	}
@@ -27,6 +31,8 @@ func (h *captureTestHost) Open(id, _, _ string, _, _ int) error {
 	return nil
 }
 func (h *captureTestHost) Write(id string, p []byte) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	if h.writeErr != nil {
 		return h.writeErr
 	}
@@ -38,13 +44,32 @@ func (h *captureTestHost) Write(id string, p []byte) error {
 }
 func (h *captureTestHost) Resize(string, int, int) error { return nil }
 func (h *captureTestHost) Snapshot(id string) (ptyhost.Frame, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	if !h.sessions[id] {
 		return ptyhost.Frame{}, false
 	}
 	return ptyhost.Frame{ID: id}, true
 }
-func (h *captureTestHost) Close(id string) error { delete(h.sessions, id); return nil }
-func (h *captureTestHost) CloseAll()             { clear(h.sessions) }
+func (h *captureTestHost) Close(id string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.sessions, id)
+	return nil
+}
+func (h *captureTestHost) CloseAll() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	clear(h.sessions)
+}
+
+// written returns a copy of what was written to pane id, safe against a
+// concurrent Write from the app's send goroutine.
+func (h *captureTestHost) written(id string) []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return append([]string(nil), h.writes[id]...)
+}
 
 type captureFixture struct {
 	t      *testing.T
@@ -173,7 +198,7 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	// before counting writes so it is not mistaken for a later send.
 	f.app.WaitBackground()
 
-	if got := strings.Join(f.host.writes[f.paneA.ID], ""); !strings.Contains(got, "Ship the pinned prompt") {
+	if got := strings.Join(f.host.written(f.paneA.ID), ""); !strings.Contains(got, "Ship the pinned prompt") {
 		t.Fatalf("expected pinned paneA to receive prompt, got %q", got)
 	}
 	res, err := f.app.Store.Query(data.Query{Kind: data.KindCapture})
@@ -192,14 +217,14 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	}
 
 	// 2) alt+s saves to log even when an agent is pinned (without sending).
-	writesBefore := len(f.host.writes[f.paneA.ID])
+	writesBefore := len(f.host.written(f.paneA.ID))
 	f.driver.Keys("alt+c")
 	if f.app.Modal() != captureComposeModalID {
 		t.Fatalf("alt+c modal = %q, want %q", f.app.Modal(), captureComposeModalID)
 	}
 	f.driver.Type("Save only note")
 	f.driver.Keys("alt+s")
-	if len(f.host.writes[f.paneA.ID]) != writesBefore {
+	if len(f.host.written(f.paneA.ID)) != writesBefore {
 		t.Fatal("alt+s should save without sending to pinned pane")
 	}
 
@@ -213,7 +238,7 @@ func TestCaptureSendToPinnedSaveOverrideAndPickAgent(t *testing.T) {
 	// paneA is pinned so it is first; j selects paneB, enter confirms.
 	f.driver.Keys("j", "enter")
 	f.app.WaitBackground()
-	if got := strings.Join(f.host.writes[f.paneB.ID], ""); !strings.Contains(got, "Send to picked beta") {
+	if got := strings.Join(f.host.written(f.paneB.ID), ""); !strings.Contains(got, "Send to picked beta") {
 		t.Fatalf("expected picked paneB to receive prompt, got %q", got)
 	}
 
@@ -294,7 +319,7 @@ func TestCapturesReviewPageNavigationFilterEditResendYankArchive(t *testing.T) {
 	// s with a pinned agent sends/re-sends immediately.
 	f.driver.Send(core.CommandEvent{Command: core.Command{ID: CmdPanePin, Args: map[string]any{"pane": f.paneA.ID}, Actor: User}})
 	f.driver.Keys("s")
-	if got := strings.Join(f.host.writes[f.paneA.ID], ""); !strings.Contains(got, "Newer dictation") {
+	if got := strings.Join(f.host.written(f.paneA.ID), ""); !strings.Contains(got, "Newer dictation") {
 		t.Fatalf("expected s on review page to send to pinned paneA, got %q", got)
 	}
 

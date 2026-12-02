@@ -40,6 +40,66 @@ type BindingCheckReport struct {
 	Warnings []BindingIssue `json:"warnings"`
 }
 
+// add files an issue under Errors or Warnings by its severity.
+func (r *BindingCheckReport) add(issue BindingIssue) {
+	if issue.Severity == string(config.SevError) {
+		r.Errors = append(r.Errors, issue)
+	} else {
+		r.Warnings = append(r.Warnings, issue)
+	}
+}
+
+// bindingRowIssue builds an issue for diagnostic d, filling the row fields from
+// rows[d.Index] when the index is valid.
+func bindingRowIssue(d config.BindingDiagnostic, msg string, rows []core.Binding) BindingIssue {
+	issue := BindingIssue{Severity: string(d.Severity), Message: msg}
+	if d.Index >= 0 && d.Index < len(rows) {
+		issue.Mode = rows[d.Index].Mode
+		issue.Scope = rows[d.Index].Scope
+		issue.Keys = strings.Join(rows[d.Index].Keys, " ")
+		issue.Command = bindingCommandLabel(rows[d.Index])
+	}
+	return issue
+}
+
+func errorIssue(msg string) BindingIssue {
+	return BindingIssue{Severity: "error", Message: msg}
+}
+
+// checkConfigDirBindings folds the actions file, drop-ins and bindings.json of
+// configDir into rows and specs, recording diagnostics in rep.
+func checkConfigDirBindings(configDir string, modes []core.Mode, rows []core.Binding, specs []core.CommandSpec, rep *BindingCheckReport) ([]core.Binding, []core.CommandSpec, error) {
+	if defs, aerr := actions.LoadFile(filepath.Join(configDir, actions.ActionsFile)); aerr != nil {
+		rep.Errors = append(rep.Errors, errorIssue(fmt.Sprintf("%s: %v", actions.ActionsFile, aerr)))
+	} else if len(defs) > 0 {
+		specs = append(specs, actions.ToCommandSpecs(defs)...)
+	}
+	dropIns, problems := loadBindingDropIns(configDir)
+	for _, err := range problems {
+		rep.Errors = append(rep.Errors, errorIssue(err.Error()))
+	}
+	for _, d := range config.CheckBindings(modes, dropIns, specs...) {
+		rep.add(BindingIssue{Severity: string(d.Severity), Message: fmt.Sprintf("bindings/ row %d: %s", d.Index+1, d.Message)})
+	}
+	rows = config.MergeBindings(rows, dropIns)
+	b, err := os.ReadFile(filepath.Join(configDir, bindingsFileName))
+	if os.IsNotExist(err) {
+		return rows, specs, nil
+	}
+	if err != nil {
+		return rows, specs, err
+	}
+	user, err := config.LoadBindings(b)
+	if err != nil {
+		rep.Errors = append(rep.Errors, errorIssue(fmt.Sprintf("%s: %v", bindingsFileName, err)))
+		return nil, specs, nil
+	}
+	for _, d := range config.CheckBindings(modes, user, specs...) {
+		rep.add(bindingRowIssue(d, fmt.Sprintf("user row %d: %s", d.Index+1, d.Message), user))
+	}
+	return config.MergeBindings(rows, user), specs, nil
+}
+
 // CheckBindings validates the effective bindings (defaults + user overrides
 // in configDir) using config.CheckBindings and bindings.AnalyzeBindings.
 func CheckBindings(configDir string) (BindingCheckReport, error) {
@@ -52,77 +112,22 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 	}
 
 	if configDir != "" {
-		if defs, aerr := actions.LoadFile(filepath.Join(configDir, actions.ActionsFile)); aerr != nil {
-			rep.Errors = append(rep.Errors, BindingIssue{
-				Severity: "error",
-				Message:  fmt.Sprintf("%s: %v", actions.ActionsFile, aerr),
-			})
-		} else if len(defs) > 0 {
-			specs = append(specs, actions.ToCommandSpecs(defs)...)
-		}
-		dropIns, problems := loadBindingDropIns(configDir)
-		for _, err := range problems {
-			rep.Errors = append(rep.Errors, BindingIssue{Severity: "error", Message: err.Error()})
-		}
-		for _, d := range config.CheckBindings(modes, dropIns, specs...) {
-			issue := BindingIssue{Severity: string(d.Severity), Message: fmt.Sprintf("bindings/ row %d: %s", d.Index+1, d.Message)}
-			if d.Severity == config.SevError {
-				rep.Errors = append(rep.Errors, issue)
-			} else {
-				rep.Warnings = append(rep.Warnings, issue)
-			}
-		}
-		rows = config.MergeBindings(rows, dropIns)
-		b, err := os.ReadFile(filepath.Join(configDir, bindingsFileName))
-		if err != nil && !os.IsNotExist(err) {
+		var err error
+		rows, specs, err = checkConfigDirBindings(configDir, modes, rows, specs, &rep)
+		if err != nil {
 			return rep, err
 		}
-		if err == nil {
-			user, err := config.LoadBindings(b)
-			if err != nil {
-				rep.Errors = append(rep.Errors, BindingIssue{
-					Severity: "error",
-					Message:  fmt.Sprintf("%s: %v", bindingsFileName, err),
-				})
-				return rep, nil
-			}
-			for _, d := range config.CheckBindings(modes, user, specs...) {
-				issue := BindingIssue{
-					Severity: string(d.Severity),
-					Message:  fmt.Sprintf("user row %d: %s", d.Index+1, d.Message),
-				}
-				if d.Index >= 0 && d.Index < len(user) {
-					issue.Mode = user[d.Index].Mode
-					issue.Scope = user[d.Index].Scope
-					issue.Keys = strings.Join(user[d.Index].Keys, " ")
-					issue.Command = bindingCommandLabel(user[d.Index])
-				}
-				if d.Severity == config.SevError {
-					rep.Errors = append(rep.Errors, issue)
-				} else {
-					rep.Warnings = append(rep.Warnings, issue)
-				}
-			}
-			rows = config.MergeBindings(rows, user)
+		if rows == nil {
+			// bindings.json did not parse; the error is already recorded.
+			return rep, nil
 		}
 	}
 
 	rep.Total = len(rows)
 	for _, d := range config.CheckBindings(modes, rows, specs...) {
-		if d.Severity != config.SevError {
-			continue
+		if d.Severity == config.SevError {
+			rep.Errors = append(rep.Errors, bindingRowIssue(d, d.Message, rows))
 		}
-		issue := BindingIssue{
-			Severity: string(d.Severity),
-			Message:  d.Message,
-		}
-		if d.Index >= 0 && d.Index < len(rows) {
-			issue.Mode = rows[d.Index].Mode
-			issue.Scope = rows[d.Index].Scope
-			issue.Keys = strings.Join(rows[d.Index].Keys, " ")
-			issue.Command = bindingCommandLabel(rows[d.Index])
-		}
-		rep.Errors = append(rep.Errors, issue)
 	}
 
 	for i, an := range bindings.AnalyzeBindings(modes, rows, nil, specs...) {
@@ -131,15 +136,14 @@ func CheckBindings(configDir string) (BindingCheckReport, error) {
 			row = rows[i]
 		}
 		for _, cf := range an.Conflicts {
-			issue := BindingIssue{
+			rep.Warnings = append(rep.Warnings, BindingIssue{
 				Severity: "warning",
 				Mode:     row.Mode,
 				Scope:    row.Scope,
 				Keys:     strings.Join(row.Keys, " "),
 				Command:  bindingCommandLabel(row),
 				Message:  cf.Message,
-			}
-			rep.Warnings = append(rep.Warnings, issue)
+			})
 		}
 	}
 	return rep, nil

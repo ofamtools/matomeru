@@ -171,7 +171,7 @@ func TestServeStdioSession(t *testing.T) {
 			seen[name] = true
 		}
 	}
-	want := []string{ToolCreatePage, ToolUpdatePage, ToolAsk, ToolListPages, ToolLaneStart, ToolLaneUpdate, ToolLaneLog, ToolLaneAttach,
+	want := []string{ToolCreatePage, ToolUpdatePage, ToolAsk, ToolListPages, ToolLaneStart, ToolLaneUpdate, ToolLaneLog, ToolLaneAttach, "config.defaults", "config.sources",
 		ToolWorkIdeaMark, ToolWorkIdeaPromote, ToolWorkMarkReviewed,
 		ToolRefinerRun, ToolRefinerPropose, ToolRefinerApprove, ToolRefinerApproveQueue, ToolRefinerLeaveRaw, ToolRefinerDeny,
 		ToolSchemas, ToolQuery, ToolGet, ToolRelated,

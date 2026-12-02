@@ -77,9 +77,7 @@ func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
 	if err != nil {
 		return err
 	}
-	if _, err := t.s.loadRecord(t.tx, to); err == nil {
-		return fmt.Errorf("%w: %s", ErrExists, RefText(to))
-	} else if !errors.Is(err, ErrNotFound) {
+	if err := t.requireFree(to); err != nil {
 		return err
 	}
 	rels, err := relationsOf(t.tx, from, "", Both)
@@ -103,23 +101,12 @@ func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
 	if rec.Local != nil {
 		next.Local, _ = retargetRef(rec.Local, from, to).(map[string]any)
 	}
-	if schema, ok := t.s.reg.Get(to.Kind); ok {
-		for _, f := range schema.Fields {
-			if _, set := next.Fields[f.Name]; !set && f.Default != nil {
-				next.Fields[f.Name] = f.Default
-				res.Defaulted = append(res.Defaulted, f.Name)
-			}
-		}
-	}
+	t.applyKindDefaults(&next, to.Kind, res)
 	if err := t.apply(FieldChange{Ref: to, Op: OpCreate, New: next}); err != nil {
 		return err
 	}
-	for _, rel := range rels {
-		moved := rel
-		moved.From, moved.To = retargetEnd(rel.From, from, to), retargetEnd(rel.To, from, to)
-		if err := t.apply(FieldChange{Ref: moved.From, Op: OpRelate, New: moved}); err != nil {
-			return err
-		}
+	if err := t.moveRelations(rels, from, to); err != nil {
+		return err
 	}
 	res.Relations = len(rels)
 	// The new kind's link rules run as they do on create.
@@ -133,75 +120,69 @@ func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
 	return err
 }
 
+// requireFree fails with ErrExists when a record already has the identity ref.
+func (t *txn) requireFree(ref core.Ref) error {
+	_, err := t.s.loadRecord(t.tx, ref)
+	if err == nil {
+		return fmt.Errorf("%w: %s", ErrExists, RefText(ref))
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	return nil
+}
+
+// applyKindDefaults fills the fields of next the new kind defaults and next
+// leaves unset, noting their names in res.
+func (t *txn) applyKindDefaults(next *Record, kind string, res *RetypeResult) {
+	schema, ok := t.s.reg.Get(kind)
+	if !ok {
+		return
+	}
+	for _, f := range schema.Fields {
+		if _, set := next.Fields[f.Name]; !set && f.Default != nil {
+			next.Fields[f.Name] = f.Default
+			res.Defaulted = append(res.Defaulted, f.Name)
+		}
+	}
+}
+
+// moveRelations re-creates rels with from's identity replaced by to's.
+func (t *txn) moveRelations(rels []Relation, from, to core.Ref) error {
+	for _, rel := range rels {
+		moved := rel
+		moved.From, moved.To = retargetEnd(rel.From, from, to), retargetEnd(rel.To, from, to)
+		if err := t.apply(FieldChange{Ref: moved.From, Op: OpRelate, New: moved}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // retypeInbound rewrites every reference to from held in another record's
 // fields or local overrides so it names to, and returns how many records
 // changed.
+// inboundHit is one reference to rewrite: the record, the change op, the field
+// and its retargeted value.
+type inboundHit struct {
+	ref   core.Ref
+	op    string
+	field string
+	value any
+}
+
 func (t *txn) retypeInbound(from, to core.Ref) (int, error) {
 	pattern := "%" + likeEscape(`"`+from.ID+`"`) + "%"
-	type hit struct {
-		ref   core.Ref
-		op    string
-		field string
-		value any
-	}
-	var hits []hit
-	rows, err := t.tx.Query(`SELECT kind, id, fields FROM records WHERE fields LIKE ? ESCAPE '\'`, pattern)
+	hits, err := t.inboundFieldHits(pattern, from, to)
 	if err != nil {
 		return 0, err
 	}
-	for rows.Next() {
-		var ref core.Ref
-		var raw string
-		if err := rows.Scan(&ref.Kind, &ref.ID, &raw); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		if ref == from {
-			continue
-		}
-		var fields map[string]any
-		if err := json.Unmarshal([]byte(raw), &fields); err != nil {
-			rows.Close()
-			return 0, fmt.Errorf("data: fields of %s: %w", RefText(ref), err)
-		}
-		for name, v := range fields {
-			if nv := retargetRef(v, from, to); !equalJSON(nv, v) {
-				hits = append(hits, hit{ref: ref, op: OpField, field: name, value: nv})
-			}
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
-	}
-	rows, err = t.tx.Query(`SELECT kind, id, field, value FROM local_overrides WHERE value LIKE ? ESCAPE '\'`, pattern)
+	local, err := t.inboundLocalHits(pattern, from, to)
 	if err != nil {
 		return 0, err
 	}
-	for rows.Next() {
-		var ref core.Ref
-		var field, raw string
-		if err := rows.Scan(&ref.Kind, &ref.ID, &field, &raw); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		if ref == from {
-			continue
-		}
-		var v any
-		if err := json.Unmarshal([]byte(raw), &v); err != nil {
-			rows.Close()
-			return 0, fmt.Errorf("data: local override %s.%s: %w", RefText(ref), field, err)
-		}
-		if nv := retargetRef(v, from, to); !equalJSON(nv, v) {
-			hits = append(hits, hit{ref: ref, op: OpLocal, field: field, value: nv})
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
-	}
-	slices.SortFunc(hits, func(a, b hit) int {
+	hits = append(hits, local...)
+	slices.SortFunc(hits, func(a, b inboundHit) int {
 		return strings.Compare(RefText(a.ref)+"\x00"+a.op+"\x00"+a.field, RefText(b.ref)+"\x00"+b.op+"\x00"+b.field)
 	})
 	changed := map[core.Ref]bool{}
@@ -212,6 +193,64 @@ func (t *txn) retypeInbound(from, to core.Ref) (int, error) {
 		changed[h.ref] = true
 	}
 	return len(changed), nil
+}
+
+// inboundFieldHits finds the fields of other records that name from.
+func (t *txn) inboundFieldHits(pattern string, from, to core.Ref) ([]inboundHit, error) {
+	var hits []inboundHit
+	rows, err := t.tx.Query(`SELECT kind, id, fields FROM records WHERE fields LIKE ? ESCAPE '\'`, pattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ref core.Ref
+		var raw string
+		if err := rows.Scan(&ref.Kind, &ref.ID, &raw); err != nil {
+			return nil, err
+		}
+		if ref == from {
+			continue
+		}
+		var fields map[string]any
+		if err := json.Unmarshal([]byte(raw), &fields); err != nil {
+			return nil, fmt.Errorf("data: fields of %s: %w", RefText(ref), err)
+		}
+		for name, v := range fields {
+			if nv := retargetRef(v, from, to); !equalJSON(nv, v) {
+				hits = append(hits, inboundHit{ref: ref, op: OpField, field: name, value: nv})
+			}
+		}
+	}
+	return hits, rows.Err()
+}
+
+// inboundLocalHits finds the local overrides of other records that name from.
+func (t *txn) inboundLocalHits(pattern string, from, to core.Ref) ([]inboundHit, error) {
+	var hits []inboundHit
+	rows, err := t.tx.Query(`SELECT kind, id, field, value FROM local_overrides WHERE value LIKE ? ESCAPE '\'`, pattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ref core.Ref
+		var field, raw string
+		if err := rows.Scan(&ref.Kind, &ref.ID, &field, &raw); err != nil {
+			return nil, err
+		}
+		if ref == from {
+			continue
+		}
+		var v any
+		if err := json.Unmarshal([]byte(raw), &v); err != nil {
+			return nil, fmt.Errorf("data: local override %s.%s: %w", RefText(ref), field, err)
+		}
+		if nv := retargetRef(v, from, to); !equalJSON(nv, v) {
+			hits = append(hits, inboundHit{ref: ref, op: OpLocal, field: field, value: nv})
+		}
+	}
+	return hits, rows.Err()
 }
 
 // retargetRef returns v with every stored reference to from ({kind, id},

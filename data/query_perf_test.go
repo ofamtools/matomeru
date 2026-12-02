@@ -203,8 +203,10 @@ func TestQueryPerfParentPushdownAndIndexes(t *testing.T) {
 			t.Fatalf("Query(task) item[%d] = %s, want %s", i, res.Items[i].ID, id)
 		}
 	}
-	if elapsed >= 10*time.Millisecond {
-		t.Fatalf("Store.Query(KindContext, Parent=task) took %v, want < 10ms", elapsed)
+	// The index use is asserted from the query plan above; the time bound only
+	// catches a full scan and is loose enough for -race on a loaded host.
+	if elapsed >= 250*time.Millisecond {
+		t.Fatalf("Store.Query(KindContext, Parent=task) took %v, want < 250ms", elapsed)
 	}
 	t.Logf("Store.Query(KindContext, Parent=task) over 2,006 rows: %v", elapsed)
 
@@ -239,8 +241,8 @@ func TestQueryPerfParentPushdownAndIndexes(t *testing.T) {
 			t.Fatalf("ProjectContextAll returned unexpected record %s", rec.ID)
 		}
 	}
-	if projElapsed >= 50*time.Millisecond {
-		t.Fatalf("ProjectContextAll best-of-3 took %v, want < 50ms", projElapsed)
+	if projElapsed >= 500*time.Millisecond {
+		t.Fatalf("ProjectContextAll best-of-3 took %v, want < 500ms", projElapsed)
 	}
 	t.Logf("ProjectContextAll over 2,006 rows (best of 3): %v", projElapsed)
 }

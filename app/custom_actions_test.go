@@ -80,7 +80,13 @@ func TestCustomActionsPickerAndGoogleSearch(t *testing.T) {
 
 func TestCustomActionsWebOpenMarkdownAndPathPicker(t *testing.T) {
 	a, d := demo(t)
-	tmpDir := t.TempDir()
+	// A short directory: t.TempDir() embeds the test name, and a long path
+	// wraps inside the form field so "design plan.md" can split across lines.
+	tmpDir, err := os.MkdirTemp("/tmp", "ca")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(tmpDir) })
 	mdFile := filepath.Join(tmpDir, "design plan.md")
 	if err := os.WriteFile(mdFile, []byte("# Design Plan\n\nHello mdweb!\n"), 0o600); err != nil {
 		t.Fatal(err)

@@ -30,25 +30,7 @@ func (a *App) recordRetype(s core.State, c core.Command) core.StepResult {
 	if fromSel {
 		a.clearActiveVisual(s)
 	}
-	shown, showing := a.activeShowRef(s)
-	changed, last := 0, core.Ref{}
-	var firstErr error
-	for _, ref := range refs {
-		res, cs, err := a.Store.Retype(ref, kind, User)
-		if err != nil {
-			if firstErr == nil {
-				firstErr = err
-			}
-			continue
-		}
-		if cs != nil {
-			changed++
-			last = res.To
-		}
-		if showing && shown == ref && cs != nil {
-			s = a.show(s, res.To)
-		}
-	}
+	s, changed, last, firstErr := a.retypeEach(s, refs, kind)
 	switch {
 	case changed == 0 && firstErr != nil:
 		a.fail("retype", firstErr)
@@ -60,6 +42,33 @@ func (a *App) recordRetype(s core.State, c core.Command) core.StepResult {
 		a.say("retyped %d records to %s · u undoes the last", changed, kind)
 	}
 	return core.Next(s)
+}
+
+// retypeEach retypes each ref in its own change set and returns the state
+// (following a retyped record the Show page was showing), how many records
+// changed, the last new identity and the first error.
+func (a *App) retypeEach(s core.State, refs []core.Ref, kind string) (core.State, int, core.Ref, error) {
+	shown, showing := a.activeShowRef(s)
+	changed, last := 0, core.Ref{}
+	var firstErr error
+	for _, ref := range refs {
+		res, cs, err := a.Store.Retype(ref, kind, User)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		if cs == nil {
+			continue
+		}
+		changed++
+		last = res.To
+		if showing && shown == ref {
+			s = a.show(s, res.To)
+		}
+	}
+	return s, changed, last, firstErr
 }
 
 // retypeTargets resolves the records record.retype acts on: its ref

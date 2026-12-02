@@ -82,10 +82,17 @@ func TestWriteEchoAndResize(t *testing.T) {
 	if err := h.Open("sh", "/bin/sh", "", 60, 10); err != nil {
 		t.Fatal(err)
 	}
+	// Type only once the shell has drawn its prompt, or the tty echo of the
+	// command races the prompt and the output lands on the prompt's line.
+	waitFrame(t, h, "sh", "first prompt", func(f Frame) bool { return hasLine(f.Plain, "$") })
 	if err := h.Write("sh", []byte("echo hi-$((1+2))\r")); err != nil {
 		t.Fatal(err)
 	}
 	f0 := waitFrame(t, h, "sh", "echo", func(f Frame) bool { return hasLine(f.Plain, "hi-3") })
+	waitFrame(t, h, "sh", "second prompt", func(f Frame) bool {
+		i := slices.IndexFunc(f.Plain, func(l string) bool { return strings.TrimSpace(l) == "hi-3" })
+		return i >= 0 && i+1 < len(f.Plain) && strings.TrimSpace(f.Plain[i+1]) == "$"
+	})
 	if err := h.Resize("sh", 100, 30); err != nil {
 		t.Fatal(err)
 	}

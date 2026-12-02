@@ -71,7 +71,7 @@ func TestPinnedAgentsPinUnpinJumpCycleSendAndChrome(t *testing.T) {
 	}
 	f.driver.Type("Direct to pinned codex")
 	f.driver.Keys("ctrl+s")
-	if got := strings.Join(f.host.writes[f.paneB.ID], ""); !strings.Contains(got, "Direct to pinned codex") {
+	if got := strings.Join(f.host.written(f.paneB.ID), ""); !strings.Contains(got, "Direct to pinned codex") {
 		t.Fatalf("expected pinned paneB to receive prompt via g K, got %q", got)
 	}
 
