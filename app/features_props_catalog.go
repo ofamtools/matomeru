@@ -366,7 +366,7 @@ var featuresDomainPropsCatalog = map[string]featuresPropsEntry{
 		Tokens:   []views.FeaturesPropRow{propToken("match", "Text the filter matched"), propToken("selected", "The focused row"), propToken("selected.inactive", "The focused row of an unfocused list")},
 	},
 	DomainChromeKey: {
-		Settings: []string{SetTopChromeRedesign, SetChromeSystemStats, SetPinnedAgentChrome, SetFocusChromeCountdown, SetFilterBarBottomLeft, SetHintsNounFirst, SetFocusHintsStyle, SetProjectsDynamicTabs},
+		Settings: []string{SetTopChromeRedesign, SetChromeSystemStats, SetPinnedAgentChrome, SetFocusChromeCountdown, SetFilterBarBottomLeft, SetHintsNounFirst, SetFocusHintsStyle, SetFocusHintsScope, SetProjectsDynamicTabs},
 		Facts:    []views.FeaturesPropRow{propFact("hasFilter", "bool", "A kept filter is shown in the status bar"), propFact("filtering", "bool", "The filter bar is being typed in")},
 		Surfaces: []views.FeaturesPropRow{propSurface("Title", "string", "Panel title, where a focus hint badge is stamped"), propSurface("Badges", "list", "Marks beside a title, such as the [key] hint")},
 		Tokens:   []views.FeaturesPropRow{propToken("key", "Key names in hints"), propToken("title", "Tab and panel titles"), propToken("muted", "System stats and quiet status text")},

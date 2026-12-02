@@ -350,7 +350,7 @@ func (a *App) build(s core.State) ui.ViewNode {
 	a.applyPageSearchHighlights(&root)
 	if a.focusHintsActive() {
 		if style := a.focusHintsStyle(); style == FocusHintsInline || style == FocusHintsBoth {
-			applyFocusHintBadges(&root, a.panes.hints.session)
+			applyFocusHintBadges(&root, a.panes.hints.session, a.panes.hints.painted)
 		}
 	}
 	return root

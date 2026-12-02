@@ -113,8 +113,8 @@ func TestFocusHintsInlineAndDrilldown(t *testing.T) {
 				t.Fatalf("expected >= 2 page targets inside Pages, got %+v", lvl2Targets)
 			}
 			tocScreen, ok := findFocusTargetByID(lvl2Targets, "site.toc.screen")
-			if !ok || tocScreen.Kind != "Pages" || tocScreen.Value != "Screen" {
-				t.Fatalf("Level 2 Screen target = %+v (ok=%v), want Kind=Pages Value=Screen", tocScreen, ok)
+			if !ok || tocScreen.Place != "Pages" || tocScreen.Value != "Screen" {
+				t.Fatalf("Level 2 Screen target = %+v (ok=%v), want Place=Pages Value=Screen", tocScreen, ok)
 			}
 			// Verify no raw glyphs or raw IDs leak into Level 2 display names.
 			for _, tgt := range lvl2Targets {
@@ -179,12 +179,26 @@ func TestFocusHintsInlineAndDrilldown(t *testing.T) {
 				t.Fatalf("status = %q, want rendered title %q without raw ID %q", a.Status(), otherPage.Value, otherPage.ID)
 			}
 
-			// 5. Picking a single-focus rail (Panes) focuses panes.rail.table immediately.
+			// 5. Picking the Panes rail does not stop there: Level 2 labels the
+			// rail's rows, and a row label focuses the rail with that row selected.
 			d.Keys("g", "f")
 			railPanel, _ = findFocusTargetByID(a.panes.hints.session.Targets(), "panes.rail")
 			d.Type(railPanel.Label)
-			if a.Mode() != ModeNormal || a.Focus() != railTable {
-				t.Fatalf("picking Panes rail landed on mode=%q focus=%q, want %q", a.Mode(), a.Focus(), railTable)
+			var lastRow hints.Target
+			for _, tgt := range a.panes.hints.session.Targets() {
+				if tgt.Kind == hints.KindItem && tgt.Owner == railTable {
+					lastRow = tgt
+				}
+			}
+			if lastRow.ID == "" || lastRow.Index == lastRow.Cursor {
+				t.Fatalf("Level 2 of Panes has no other rail row to pick: %+v", a.panes.hints.session.Targets())
+			}
+			if frame := d.Frame(); !strings.Contains(frame, "["+lastRow.Label+"]") {
+				t.Fatalf("Level 2 frame missing painted row label [%s]:\n%s", lastRow.Label, frame)
+			}
+			d.Type(lastRow.Label)
+			if a.Mode() != ModeNormal || a.Focus() != railTable || a.nav.tables[railTable].SelectedIdx != lastRow.Index {
+				t.Fatalf("picking row %+v landed on mode=%q focus=%q row=%d", lastRow, a.Mode(), a.Focus(), a.nav.tables[railTable].SelectedIdx)
 			}
 			if !strings.Contains(a.Status(), "focused Panes") || strings.Contains(a.Status(), railTable) {
 				t.Fatalf("status = %q, want 'focused Panes' without raw ID", a.Status())
@@ -230,27 +244,41 @@ func TestFocusHintsFlatOptOutAndStyleSettings(t *testing.T) {
 			t.Fatalf("direct hints missing space.work tab target: %+v", targets)
 		}
 		railTgt, ok := findFocusTargetByID(targets, railTable)
-		if !ok || railTgt.Value != "Panes" || railTgt.Kind != "" {
-			t.Fatalf("flat rail target = %+v (ok=%v), want Value=Panes Kind=''", railTgt, ok)
+		if !ok || railTgt.Value != "Panes" || railTgt.Place != "" {
+			t.Fatalf("flat rail target = %+v (ok=%v), want Value=Panes Place=''", railTgt, ok)
 		}
 		tocScreen, ok := findFocusTargetByID(targets, "site.toc.screen")
-		if !ok || tocScreen.Kind != "Pages" || tocScreen.Value != "Screen" {
-			t.Fatalf("flat site.toc.screen target = %+v (ok=%v), want Kind=Pages Value=Screen", tocScreen, ok)
+		if !ok || tocScreen.Place != "Pages" || tocScreen.Value != "Screen" {
+			t.Fatalf("flat site.toc.screen target = %+v (ok=%v), want Place=Pages Value=Screen", tocScreen, ok)
 		}
 		screenTgt, ok := findFocusTargetByID(targets, siteScreen)
-		if !ok || !strings.Contains(screenTgt.Value, "Screen") || screenTgt.Kind != "" {
+		if !ok || !strings.Contains(screenTgt.Value, "Screen") || screenTgt.Place != "" {
 			t.Fatalf("flat site.screen target = %+v (ok=%v), want Value containing Screen", screenTgt, ok)
 		}
 
+		railPanel, okPanel := findFocusTargetByID(targets, "panes.rail")
+		screenPanel, okScreen := findFocusTargetByID(targets, "site.content")
+		rows := 0
+		for _, tgt := range targets {
+			if tgt.Kind == hints.KindItem && tgt.Owner == railTable {
+				rows++
+			}
+		}
+		if !okPanel || !okScreen || rows < 2 {
+			t.Fatalf("one press must label the panels and the rail rows too (panel=%v screen=%v rows=%d): %+v", okPanel, okScreen, rows, targets)
+		}
+
 		frame := d.Frame()
-		if !strings.Contains(frame, "["+railTgt.Label+"] Panes") {
-			t.Fatalf("flat frame missing inline badge on Panes panel:\n%s", frame)
-		}
-		if !strings.Contains(frame, "["+tocScreen.Label+"]") {
-			t.Fatalf("flat frame missing inline badge on Pages Screen row:\n%s", frame)
-		}
-		if !strings.Contains(frame, "["+screenTgt.Label+"] "+screenTgt.Value) {
-			t.Fatalf("flat frame missing inline badge on Screen panel:\n%s", frame)
+		for _, want := range []string{
+			"[" + railPanel.Label + "] Panes", // stamped panel title
+			"[" + railTgt.Label + "]",         // painted over the rail table
+			"[" + tocScreen.Label + "]",       // stamped TOC row
+			"[" + screenPanel.Label + "] " + screenPanel.Value,
+			"[" + screenTgt.Label + "]", // painted over the terminal
+		} {
+			if !strings.Contains(frame, want) {
+				t.Fatalf("flat frame missing badge %q:\n%s", want, frame)
+			}
 		}
 
 		// Jump straight to site.screen in one keystroke.
@@ -261,6 +289,26 @@ func TestFocusHintsFlatOptOutAndStyleSettings(t *testing.T) {
 		if strings.Contains(a.Status(), siteScreen) || !strings.Contains(a.Status(), "focused Screen") {
 			t.Fatalf("flat jump status = %q, want clean rendered name without raw ID", a.Status())
 		}
+	})
+
+	t.Run("hints.focusScope=stops labels focus stops only", func(t *testing.T) {
+		a, d := demoLegacy(t)
+		a.cfg.userSettings[SetFocusHintsScope] = FocusHintsScopeStops
+		a.reloadSettings()
+		a.applySettings()
+		d.Keys("1")
+
+		d.Keys("g", "f")
+		targets := a.panes.hints.session.Targets()
+		if _, ok := findFocusTargetByID(targets, railTable); !ok {
+			t.Fatalf("stops scope missing the rail table stop: %+v", targets)
+		}
+		for _, tgt := range targets {
+			if tgt.Kind == hints.KindItem || tgt.Kind == hints.KindContainer {
+				t.Fatalf("stops scope labelled %s target %+v", tgt.Kind, tgt)
+			}
+		}
+		d.Keys("esc")
 	})
 
 	t.Run("hints.focusStyle=overlay renders overlay with clean rendered titles and no inline badges", func(t *testing.T) {
@@ -284,7 +332,7 @@ func TestFocusHintsFlatOptOutAndStyleSettings(t *testing.T) {
 		if !strings.Contains(frame, "Hints") {
 			t.Fatalf("overlay frame missing Hints title:\n%s", frame)
 		}
-		if strings.Contains(frame, "focus ·") || strings.Contains(frame, "panes.rail.table") || strings.Contains(frame, "site.screen") {
+		if strings.Contains(frame, "panes.rail.table") || strings.Contains(frame, "site.screen") {
 			t.Fatalf("overlay leaked raw internal target IDs:\n%s", frame)
 		}
 		if _, ok := findFocusTargetByValueContains(a.panes.hints.session.Targets(), "Panes"); !ok {

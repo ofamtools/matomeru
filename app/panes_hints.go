@@ -39,6 +39,7 @@ type hintsState struct {
 	contentMode   bool
 	screenOverlay bool
 	focusStack    []focusHintFrame
+	painted       map[string]bool // focus targets painted over the frame, not stamped
 	returnMode    string
 	returnFocus   string
 	returnPage    string
@@ -452,10 +453,7 @@ func (a *App) hintsKey(s core.State, c core.Command) core.StepResult {
 						break
 					}
 				}
-				s = a.exitHints(s)
-				s = withFocus(s, chosen.ID)
-				a.say("focused %s", focusTargetDisplayName(chosen))
-				return core.Next(s)
+				return a.focusHintPick(s, chosen, hints.ActionDefault)
 			}
 		}
 	}
@@ -505,11 +503,7 @@ func (a *App) hintsKey(s core.State, c core.Command) core.StepResult {
 			}
 			if children, isPanel := top.childrenByPanel[target.ID]; isPanel && len(children) > 0 {
 				if len(children) == 1 {
-					child := children[0]
-					s = a.exitHints(s)
-					s = withFocus(s, child.ID)
-					a.say("focused %s", focusTargetDisplayName(child))
-					return core.Next(s)
+					return a.focusHintPick(s, children[0], res.Action)
 				}
 				fresh := slices.Clone(children)
 				for i := range fresh {
@@ -526,10 +520,7 @@ func (a *App) hintsKey(s core.State, c core.Command) core.StepResult {
 				a.say("%s", focusHintsLegend(hs))
 				return core.Next(s)
 			}
-			s = a.exitHints(s)
-			s = withFocus(s, target.ID)
-			a.say("focused %s", focusTargetDisplayName(*target))
-			return core.Next(s)
+			return a.focusHintPick(s, *target, res.Action)
 		}
 		s = a.exitHints(s)
 		if target == nil {
@@ -786,19 +777,25 @@ func (a *App) focusHints(s core.State, _ core.Command) core.StepResult {
 		}
 		_, solved = ui.Render(tree, a.theme(), s.ActiveFrame().FocusID, w, h)
 	}
+	targets := a.focusHintTargets(tree, solved, s.ActiveFrame().FocusID)
 	var frame focusHintFrame
-	if a.focusHintsDrilldown() {
-		frame = buildFocusHintRootFrame(tree, solved, len(s.Modals) == 0)
+	if a.focusHintsScope() == FocusHintsScopeLayout {
+		frame = buildFocusHintRootFrame(tree, solved, len(s.Modals) == 0, targets)
 	} else {
-		frame = buildFocusHintFlatFrame(tree, solved, len(s.Modals) == 0)
+		frame = buildFocusHintFlatFrame(tree, solved, len(s.Modals) == 0, targets)
 	}
 	if frame.session == nil || !frame.session.Active() {
 		a.say("no focusable regions on screen")
 		return core.Next(s)
 	}
 	curFrame := s.ActiveFrame()
+	var painted map[string]bool
+	if a.focusHintsScope() != FocusHintsScopeStops {
+		painted = focusHintPainted(tree, targets)
+	}
 	a.panes.hints = &hintsState{
 		session:     frame.session,
+		painted:     painted,
 		focusJump:   true,
 		focusStack:  []focusHintFrame{frame},
 		returnMode:  curFrame.Mode,

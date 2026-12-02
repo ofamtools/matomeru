@@ -70,7 +70,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetCardBorderStyle: ui.CardBorderSubtle, SetRailEnterMode: RailEnterModeLive,
 		SetSideTermSplit: true, SetInheritProjectTask: true, SetCloseOnExit: true, SetFocusRailOnExit: true, SetFocusRailOnDetach: true,
 		SetExtensionsShowCatalog: true, SetExtensionsGoPrivate: "ofam.dev", SetExtensionCatalogDiagnostics: true, SetWebMDAutoRefresh: true,
-		SetFocusHintsStyle: FocusHintsInline, SetFocusHintsDrilldown: false,
+		SetFocusHintsStyle: FocusHintsInline, SetFocusHintsDrilldown: false, SetFocusHintsScope: FocusHintsScopeAll,
 		SetComposerCompact: true, SetComposerWrap: true,
 		SetArchiveAnimation: true, SetArchiveAnimationMs: 2500,
 		SetTasksShowNoteIndicators: true, SetTasksInlineNoteThreads: true, SetTasksLockThreadEdits: false,

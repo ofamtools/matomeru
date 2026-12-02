@@ -343,6 +343,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 			factPinnedPane:             a.pinnedPaneFact(),
 		}
 	}
+	a.Shell.Decorate = a.decorateFocusHints
 	a.Shell.OnPassThrough = func(e core.PassToWidgetEffect) tea.Cmd {
 		if e.Mouse != nil || e.Key == "" {
 			return nil

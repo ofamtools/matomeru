@@ -9,6 +9,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	tea "charm.land/bubbletea/v2"
+
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/hints"
@@ -48,6 +51,22 @@ func (a *App) focusHintsDrilldown() bool {
 		return false
 	}
 	return a.cfg.Settings.Bool(SetFocusHintsDrilldown, false)
+}
+
+// focusHintsScope is hints.focusScope; the older hints.focusDrilldown=true
+// still selects the two-step layout scope.
+func (a *App) focusHintsScope() string {
+	if a.focusHintsDrilldown() {
+		return FocusHintsScopeLayout
+	}
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return FocusHintsScopeAll
+	}
+	switch v := a.cfg.Settings.String(SetFocusHintsScope, FocusHintsScopeAll); v {
+	case FocusHintsScopeLayout, FocusHintsScopeStops:
+		return v
+	}
+	return FocusHintsScopeAll
 }
 
 func isTitledContainer(n *ui.ViewNode) bool {
@@ -145,24 +164,6 @@ func nearestTitledAncestor(path []*ui.ViewNode) *ui.ViewNode {
 	return nil
 }
 
-// outermostTitledPanel returns the outermost titled KindPanel ancestor along
-// path (starting after any KindOverlay so modal panels stay scoped to the
-// active modal), or nil if none exists.
-func outermostTitledPanel(path []*ui.ViewNode) *ui.ViewNode {
-	start := 0
-	for i, n := range path {
-		if n.Kind == ui.KindOverlay {
-			start = i + 1
-		}
-	}
-	for i := start; i < len(path); i++ {
-		if path[i].Kind == ui.KindPanel && strings.TrimSpace(path[i].Title) != "" {
-			return path[i]
-		}
-	}
-	return nil
-}
-
 func isLayoutContainerKind(kind string) bool {
 	switch kind {
 	case ui.KindScroll, ui.KindVStack, ui.KindHStack, ui.KindSplit, ui.KindPanel:
@@ -199,18 +200,52 @@ func assignFocusTargetName(t *hints.Target, node, anc *ui.ViewNode) {
 	}
 	switch {
 	case own == "" && parentTitle != "":
-		t.Kind, t.Value = "", parentTitle
+		t.Place, t.Value = "", parentTitle
 	case own != "" && parentTitle != "":
 		if strings.EqualFold(own, parentTitle) {
-			t.Kind, t.Value = "", own
+			t.Place, t.Value = "", own
 		} else {
-			t.Kind, t.Value = parentTitle, own
+			t.Place, t.Value = parentTitle, own
 		}
 	case own != "":
-		t.Kind, t.Value = "", own
+		t.Place, t.Value = "", own
 	default:
-		t.Kind, t.Value = "", t.ID
+		t.Place, t.Value = "", t.ID
 	}
+}
+
+// focusTargetsAll is every focusable thing on screen, from ochazuke's one
+// walk over the view tree and its drawn items (hints.TargetsFromView):
+// titled panels, focus stops, and the rows and fields drawn inside them.
+// Names get the same glyph cleaning as the stops-only set.
+func focusTargetsAll(tree ui.ViewNode, solved layout.Solved, focusID string) []hints.Target {
+	out := hints.TargetsFromView(tree, solved, focusID)
+	for i := range out {
+		t := &out[i]
+		switch t.Kind {
+		case hints.KindFocus:
+			if own := nodeOwnFocusLabel(tree.Find(t.ID)); own != "" {
+				t.Value = own
+			}
+		case hints.KindItem:
+			if v := cleanFocusHintText(t.Value); v != "" {
+				t.Value = v
+			}
+		}
+		if strings.EqualFold(strings.TrimSpace(t.Value), t.Place) {
+			t.Place = ""
+		}
+	}
+	return out
+}
+
+// focusHintTargets is the target set hints.focusScope asks for: the stops
+// scope keeps the focus-stops-only set (no panels, no rows).
+func (a *App) focusHintTargets(tree ui.ViewNode, solved layout.Solved, focusID string) []hints.Target {
+	if a.focusHintsScope() == FocusHintsScopeStops {
+		return focusTargetsFromView(tree, solved)
+	}
+	return focusTargetsAll(tree, solved, focusID)
 }
 
 // focusTargetsFromView enriches hints.TargetsFromFocusOrder(solved) with real
@@ -277,27 +312,29 @@ func collectFocusHintTabs(root *ui.ViewNode, solved layout.Solved, tabSpaceByID 
 }
 
 // buildFocusHintFlatFrame builds a single-step focus-hints frame covering space
-// tabs (when no modal is open) and every focusable content node on screen.
-func buildFocusHintFlatFrame(tree ui.ViewNode, solved layout.Solved, includeTabs bool) focusHintFrame {
+// tabs (when no modal is open) and every target in targets.
+func buildFocusHintFlatFrame(tree ui.ViewNode, solved layout.Solved, includeTabs bool, targets []hints.Target) focusHintFrame {
 	frame := focusHintFrame{
 		tabSpaceByID: map[string]string{},
 	}
-	var targets []hints.Target
+	var all []hints.Target
 	if includeTabs {
-		targets = append(targets, collectFocusHintTabs(&tree, solved, frame.tabSpaceByID)...)
+		all = append(all, collectFocusHintTabs(&tree, solved, frame.tabSpaceByID)...)
 	}
-	targets = append(targets, focusTargetsFromView(tree, solved)...)
-	for i := range targets {
-		targets[i].Label = ""
+	all = append(all, targets...)
+	for i := range all {
+		all[i].Label = ""
 	}
-	frame.session = hints.NewSession(targets)
+	frame.session = hints.NewSession(all)
 	return frame
 }
 
-// buildFocusHintRootFrame builds Level 1 of outside-in hierarchical focus
-// hints: space tabs (when no modal is open) plus each visible top-level
-// KindPanel that holds at least one focusable descendant in solved.FocusOrder.
-func buildFocusHintRootFrame(tree ui.ViewNode, solved layout.Solved, includeTabs bool) focusHintFrame {
+// buildFocusHintRootFrame builds Level 1 of outside-in focus hints (the
+// layout scope): space tabs (when no modal is open), each outermost titled
+// container, and the targets outside every container. Picking a container
+// opens Level 2 with every target inside it at once: nested panels, focus
+// stops, rows and fields (hints.Target.Container).
+func buildFocusHintRootFrame(tree ui.ViewNode, solved layout.Solved, includeTabs bool, targets []hints.Target) focusHintFrame {
 	frame := focusHintFrame{
 		childrenByPanel: map[string][]hints.Target{},
 		tabSpaceByID:    map[string]string{},
@@ -306,27 +343,13 @@ func buildFocusHintRootFrame(tree ui.ViewNode, solved layout.Solved, includeTabs
 	if includeTabs {
 		level1 = append(level1, collectFocusHintTabs(&tree, solved, frame.tabSpaceByID)...)
 	}
-
-	flat := focusTargetsFromView(tree, solved)
-	seenPanel := map[string]bool{}
-	for _, t := range flat {
-		path := findTargetPath(&tree, t.ID)
-		panel := outermostTitledPanel(path)
-		if panel != nil && panel.ID != "" {
-			if !seenPanel[panel.ID] {
-				seenPanel[panel.ID] = true
-				level1 = append(level1, hints.Target{
-					ID:    panel.ID,
-					Rect:  solved.Rects[panel.ID],
-					Value: strings.TrimSpace(panel.Title),
-				})
-			}
-			frame.childrenByPanel[panel.ID] = append(frame.childrenByPanel[panel.ID], t)
+	for _, t := range targets {
+		if t.Container == "" {
+			level1 = append(level1, t)
 			continue
 		}
-		level1 = append(level1, t)
+		frame.childrenByPanel[t.Container] = append(frame.childrenByPanel[t.Container], t)
 	}
-
 	for i := range level1 {
 		level1[i].Label = ""
 	}
@@ -334,18 +357,80 @@ func buildFocusHintRootFrame(tree ui.ViewNode, solved layout.Solved, includeTabs
 	return frame
 }
 
+// focusHintPick moves the focus onto t by running the commands it names
+// (hints.Target.Steps): focus.to its focus stop, then the stop's own motion
+// that moves its cursor onto the row or field. A capital label
+// (hints.ActionSecondary) then presses enter on it.
+func (a *App) focusHintPick(s core.State, t hints.Target, action hints.Action) core.StepResult {
+	s = a.exitHints(s)
+	for _, c := range t.Steps() {
+		if c.ID == core.CmdFocusTo {
+			s = withFocus(s, c.Arg("id"))
+			continue
+		}
+		s = a.motion(s, c).State
+	}
+	a.viewMemo.gen++
+	a.say("focused %s", focusTargetDisplayName(t))
+	res := core.Next(s)
+	if action == hints.ActionSecondary {
+		press := tea.Cmd(func() tea.Msg { return tea.KeyPressMsg{Code: tea.KeyEnter} })
+		res.Effects = append(res.Effects, core.CustomEffect{Kind: effectTeaCmd, Data: press})
+	}
+	return res
+}
+
+// decorateFocusHints paints the labels of rows, fields and the focus stops
+// with nothing to stamp a badge on (focusHintPainted) over the rendered
+// frame, where the frame draws them now. Panels, text rows and tabs keep
+// their stamped badges.
+func (a *App) decorateFocusHints(fr ui.Frame, solved layout.Solved) ui.Frame {
+	if !a.focusHintsActive() || a.Shell == nil {
+		return fr
+	}
+	if st := a.focusHintsStyle(); st != FocusHintsInline && st != FocusHintsBoth {
+		return fr
+	}
+	painted := a.panes.hints.painted
+	if len(painted) == 0 {
+		return fr
+	}
+	keep := func(t hints.Target) bool { return painted[t.ID] }
+	fr.ANSI = hints.RenderLocated(fr.ANSI, a.Shell.W, a.Shell.H, a.panes.hints.session, solved, keep, hints.OverlayStyleFromTheme(a.theme()))
+	return fr
+}
+
+// focusHintPainted is the set of targets whose label is painted over the
+// frame: rows and fields, and focus stops that draw neither a text line nor
+// a frame to stamp a badge on (a table, a tree, a terminal).
+func focusHintPainted(tree ui.ViewNode, targets []hints.Target) map[string]bool {
+	out := map[string]bool{}
+	for _, t := range targets {
+		switch t.Kind {
+		case hints.KindItem:
+			out[t.ID] = true
+		case hints.KindFocus:
+			n := tree.Find(t.ID)
+			if n == nil || !(n.Kind == ui.KindText || n.Kind == ui.KindPanel || n.Kind == ui.KindCard || n.Kind == ui.KindOverlay || n.Border) {
+				out[t.ID] = true
+			}
+		}
+	}
+	return out
+}
+
 // focusTargetDisplayName formats a hint target's real rendered display name
 // for status lines and legends.
 func focusTargetDisplayName(t hints.Target) string {
 	val := strings.TrimSpace(t.Value)
-	kind := strings.TrimSpace(t.Kind)
+	place := strings.TrimSpace(t.Place)
 	if val == "" {
 		return t.ID
 	}
-	if kind == "" || kind == "focus" {
+	if place == "" {
 		return val
 	}
-	return kind + ": " + val
+	return place + ": " + val
 }
 
 // focusHintsLegend builds a concise status line listing the active focus hint
@@ -370,7 +455,7 @@ func focusHintsLegend(hs *hintsState) string {
 			break
 		}
 		name := focusTargetDisplayName(t)
-		if drilled && panelTitle != "" && strings.EqualFold(t.Kind, panelTitle) && strings.TrimSpace(t.Value) != "" {
+		if drilled && panelTitle != "" && strings.EqualFold(t.Place, panelTitle) && strings.TrimSpace(t.Value) != "" {
 			name = strings.TrimSpace(t.Value)
 		}
 		items = append(items, fmt.Sprintf("[%s] %s", t.Label, name))
@@ -476,17 +561,28 @@ func stampDefaultHintTarget(node *ui.ViewNode, label string) {
 	node.Badges = append([]ui.Badge{{Text: badge, Tone: "match"}}, slices.Clone(node.Badges)...)
 }
 
+// ownChildren gives every node under n its own Children slice, so stamping
+// badges never writes into child slices a memoized view shares between
+// frames (which stacked one more badge per redraw).
+func ownChildren(n *ui.ViewNode) {
+	n.Children = slices.Clone(n.Children)
+	for i := range n.Children {
+		ownChildren(&n.Children[i])
+	}
+}
+
 // applyFocusHintBadges stamps [label] badges directly onto the rendered nodes
 // in root corresponding to sess.Placements(). Typing a prefix automatically
 // hides non-matching badges on screen in real time.
-func applyFocusHintBadges(root *ui.ViewNode, sess *hints.Session) {
+func applyFocusHintBadges(root *ui.ViewNode, sess *hints.Session, painted map[string]bool) {
 	if root == nil || sess == nil || !sess.Active() {
 		return
 	}
-	placements := sess.Placements()
+	placements := slices.DeleteFunc(sess.Placements(), func(p hints.Placement) bool { return painted[p.Target.ID] })
 	if len(placements) == 0 {
 		return
 	}
+	ownChildren(root)
 	prefix := sess.Prefix()
 	stampedPanels := map[*ui.ViewNode]bool{}
 
