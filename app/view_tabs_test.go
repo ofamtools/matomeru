@@ -235,10 +235,14 @@ func TestViewTabHistoryAndMacroCoexistence(t *testing.T) {
 
 	// Follow related subtask link inside the view tab -> local history advances;
 	// backspace/H/L step within the tab; ctrl+o/ctrl+i jump globally.
-	for i := 0; i < 20 && !strings.HasPrefix(a.Focus(), "show.sec.task.parent."); i++ {
+	// The record page lists every field and record column first (show.empty=show).
+	for i := 0; i < 80 && !strings.HasPrefix(a.Focus(), "show.sec.task.parent."); i++ {
 		d.Keys("j")
 	}
 	cardFocus := a.Focus()
+	if !strings.HasPrefix(cardFocus, "show.sec.task.parent.") {
+		t.Fatalf("j never reached the subtask card (focus %q)", cardFocus)
+	}
 	d.Keys("enter")
 	if shown, ok := a.Showing(); !ok || shown != f.subtask.Ref() {
 		t.Fatalf("enter on subtask card: showing=(%v, %v), want %v", shown, ok, f.subtask.Ref())
