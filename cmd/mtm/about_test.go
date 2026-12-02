@@ -164,7 +164,7 @@ echo '{"items":[{"kind":"ai.harness","id":"antigravity","fields":{"id":"antigrav
 	if len(rep.Daemon.LivePanePIDs) != 1 || rep.Daemon.LivePanePIDs[0] <= 0 {
 		t.Fatalf("livePanePIDs = %+v", rep.Daemon.LivePanePIDs)
 	}
-	if !rep.Storage.DBExists || rep.Storage.DBBytes <= 0 || rep.Storage.TotalRecords != 3 {
+	if !rep.Storage.DBExists || rep.Storage.DBBytes <= 0 || rep.Storage.TotalRecords != 3+rep.Storage.RecordCounts["model"] { // 3 made here plus the seeded models
 		t.Fatalf("storage = %+v", rep.Storage)
 	}
 	if rep.Storage.RecordCounts["task"] != 1 || rep.Storage.RecordCounts["question"] != 1 || rep.Storage.RecordCounts["note"] != 1 {

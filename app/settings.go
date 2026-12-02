@@ -426,6 +426,22 @@ func cardBorderStyleValue(v string) string {
 	}
 }
 
+// withUserThemeSettings lays the density, border style and card border
+// style the user set over theme.
+func (a *App) withUserThemeSettings(theme ui.Theme) ui.Theme {
+	if v, ok := a.cfg.userSettings[SetDensity].(string); ok && v != "" {
+		theme.Density = v
+	}
+	if v, ok := a.cfg.userSettings[SetBorderStyle].(string); ok && v != "" {
+		theme.BorderStyle = v
+	}
+	theme.CardBorderStyle = cardBorderStyleValue(a.cfg.Settings.String(SetCardBorderStyle, ui.CardBorderSubtle))
+	if v, ok := a.cfg.userSettings[SetCardBorderStyle].(string); ok && v != "" {
+		theme.CardBorderStyle = cardBorderStyleValue(v)
+	}
+	return theme
+}
+
 // theme builds the theme the settings ask for: the named preset, the
 // density, border style and card border style the user set over it,
 // Matomeru's own tokens (theme_tokens.json), then the user's themes.json.
@@ -442,17 +458,7 @@ func (a *App) theme() ui.Theme {
 	if t, ok := presets[mtmconfig.ThemeBase(name, entry, presets)]; ok {
 		theme = t
 	}
-	if v, ok := a.cfg.userSettings[SetDensity].(string); ok && v != "" {
-		theme.Density = v
-	}
-	if v, ok := a.cfg.userSettings[SetBorderStyle].(string); ok && v != "" {
-		theme.BorderStyle = v
-	}
-	theme.CardBorderStyle = cardBorderStyleValue(a.cfg.Settings.String(SetCardBorderStyle, ui.CardBorderSubtle))
-	if v, ok := a.cfg.userSettings[SetCardBorderStyle].(string); ok && v != "" {
-		theme.CardBorderStyle = cardBorderStyleValue(v)
-	}
-	theme = withWorkMarkTheme(theme)
+	theme = withWorkMarkTheme(a.withUserThemeSettings(theme))
 	// Matomeru's own tokens (theme_tokens.json) sit between the preset and
 	// the user's themes.json, which can restyle or blank any of them.
 	if t, err := config.LoadTheme(defaultThemeTokens, theme); err == nil {
