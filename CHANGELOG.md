@@ -22,7 +22,6 @@
 - **Model and theme fields pick records**: `lane.agentModel` and `agent.profile.model` name a `model`, `task.projectTheme` and the `ui.theme` setting a `theme` (`refKinds`). A pick on a text field stores the record's id, so the field stays a name. Lanes relate to their model (`model` relation) by id, name or alias through link rules; link rules now match a list field (a model's `aliases`) item by item. `mtm record derive-links lane` backfills.
 - `mtm t` is now ambiguous (`task`, `theme`); `mtm ta` is task.
 
-||||||| parent of b7cd8f97 (wip db-explorer)
 ## v1.83.0
 
 - **Context items count their sightings**: context records gain `occurrences` (times seen in their pane), `firstSeenAt` and `lastSeenAt`. Every capture counts: a prompt each time it names the item; a pane's screen, a response page or a document only when the item reappears there (a URL that stays on screen across redraws is one sighting). A new pane still gets its own record; lists total the sightings across panes. The fields are bookkeeping: counting does not move `updatedAt`, so it neither reorders "recent" lists nor marks a read item unread (new field property `bookkeeping` in noun files).
