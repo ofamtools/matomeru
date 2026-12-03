@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -237,7 +236,7 @@ func columnSection(sec section, opts ShowOptions, width int, now time.Time) ui.V
 		}
 		rows = append(rows, columnEntryRow(sec, entry, opts, marker, width, now))
 	}
-	return ui.ViewNode{ID: "show.sec." + sec.key, Kind: ui.KindVStack, Title: sec.title, Traits: []string{traits.TraitFilter}, Children: rows}
+	return ui.ViewNode{ID: "show.sec." + sec.key, Kind: ui.KindVStack, Title: sec.title, Traits: opts.sectionTraits(), Children: rows}
 }
 
 // columnEntryRow is one related record on one line: marker, status glyph and

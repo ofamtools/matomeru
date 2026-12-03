@@ -51,6 +51,7 @@
     "panes.pageLockScroll",
     "panes.interactiveCanvas",
     "page.canvasRowMotions",
+    "show.sectionFilter",
     "panes.tocLivePreview",
     "nav.edgeFocusSpill",
     "nav.longJumpPolicy",

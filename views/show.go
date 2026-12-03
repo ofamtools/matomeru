@@ -101,6 +101,9 @@ type ShowOptions struct {
 	EmptyFoldExpanded bool
 	// GroupLabelsOnce prints a relation group's label only on its first row.
 	GroupLabelsOnce bool
+	// FilterSections makes each relation section declare the filter trait, so
+	// / narrows its rows (setting show.sectionFilter).
+	FilterSections bool
 	// SectionTallies shows compact per-section status tallies (e.g. "1 doing · 2 todo").
 	SectionTallies bool
 	// ShowMetadata lists the bookkeeping properties (FieldSpec.Bookkeeping:
@@ -198,6 +201,7 @@ func DefaultShowOptions() ShowOptions {
 		GroupLabelsOnce:    true,
 		ShowMetadata:       true,
 		SectionTallies:     true,
+		FilterSections:     true,
 		ShowEmptyRelations: true,
 		ShowContent:        true,
 

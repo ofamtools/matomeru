@@ -6,6 +6,12 @@
     "description": "Show pages list the bookkeeping properties (created, updated, revision: the ones universal_fields.json marks bookkeeping) among the Props rows; off leaves them off the page, still editable in the form"
   },
   {
+    "name": "show.sectionFilter",
+    "type": "bool",
+    "default": true,
+    "description": "/ and M on a Show page or record page narrow the rows of the relation section the focus is in (the section declares the filter trait); off leaves / to whatever else the page can filter"
+  },
+  {
     "name": "show.empty",
     "type": "string",
     "default": "show",

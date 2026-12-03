@@ -29,6 +29,7 @@ func (a *App) showOptions() views.ShowOptions {
 		Layout:          layout,
 		GroupLabelsOnce: true,
 		SectionTallies:  true,
+		FilterSections:  a.showSectionFilterOn(),
 		ShowMetadata:    metadata,
 		ShowContent:     showContent,
 		FieldGroups:     a.fieldGroups(),
@@ -46,6 +47,12 @@ func (a *App) showOptions() views.ShowOptions {
 	keepEmpty := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowEmpty, true)
 	opts.HideEmptyRelations, opts.ShowEmptyRelations = hideEmpty, hideEmpty && keepEmpty
 	return opts
+}
+
+// showSectionFilterOn is show.sectionFilter: relation sections declare the
+// filter trait, so / narrows the section the focus is in.
+func (a *App) showSectionFilterOn() bool {
+	return a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowSectionFilter, true)
 }
 
 func (a *App) editOptions() views.EditOptions {

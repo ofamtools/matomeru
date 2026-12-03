@@ -119,6 +119,7 @@ const (
 	SetDensity                         = "ui.density"
 	SetBorderStyle                     = "ui.borderStyle"
 	SetShowMetadata                    = "show.metadata"
+	SetShowSectionFilter               = "show.sectionFilter"
 	SetShowEmpty                       = "show.emptyRelations"
 	SetShowContent                     = "show.content"
 	SetFlagsColumn                     = "index.flagsColumn"
