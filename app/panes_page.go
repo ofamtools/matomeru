@@ -139,18 +139,18 @@ func (a *App) pageLeave(s core.State, _ core.Command) core.StepResult {
 	pageID := a.activeSitePageIDFor(s)
 	target := tocPrefix + pageID
 	nodes := a.focusables(s)
-	if !slices.ContainsFunc(nodes, func(n fnode) bool { return n.id == target }) {
+	if !slices.ContainsFunc(nodes, func(n ui.FocusNode) bool { return n.ID == target }) {
 		target = railTable
 		if isProjectTab(s.ActivePage) {
 			target = projectPanesTree
 		}
 		for _, n := range nodes {
-			if strings.HasPrefix(n.id, tocPrefix) {
-				target = n.id
+			if strings.HasPrefix(n.ID, tocPrefix) {
+				target = n.ID
 				break
 			}
 		}
-		if isProjectTab(s.ActivePage) && target == projectPanesTree && slices.ContainsFunc(nodes, func(n fnode) bool { return n.id == siteScreen }) {
+		if isProjectTab(s.ActivePage) && target == projectPanesTree && slices.ContainsFunc(nodes, func(n ui.FocusNode) bool { return n.ID == siteScreen }) {
 			target = siteScreen
 		}
 	}

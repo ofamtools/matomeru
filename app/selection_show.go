@@ -43,7 +43,7 @@ func (a *App) bindSelection(node *ui.ViewNode, props mtmconfig.PagePanelProps, r
 	}
 	opts.Layout = a.hostShowLayout(props.ShowLayout, props.ShowLayoutSetting, opts.Layout)
 	page := a.showPageWith(rec.Ref(), inner, opts)
-	prefixNodeIDs(&page, prefix)
+	ui.PrefixNodeIDs(&page, prefix)
 	node.Title = views.Title(schema, rec)
 	node.Children = []ui.ViewNode{page}
 }
@@ -64,17 +64,6 @@ func (a *App) hostShowLayout(layout, setting, fallback string) string {
 		return fallback
 	}
 	return layout
-}
-
-// prefixNodeIDs prefixes every ID in n's subtree.
-func prefixNodeIDs(n *ui.ViewNode, prefix string) {
-	if n.ID != "" {
-		n.ID = prefix + n.ID
-	}
-	n.Children = slices.Clone(n.Children)
-	for i := range n.Children {
-		prefixNodeIDs(&n.Children[i], prefix)
-	}
 }
 
 // shownInFocus is the record of the Show page that holds the focus, read

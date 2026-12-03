@@ -698,7 +698,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 		}
 		return false, false, ""
 	}
-	if found, unbound, keys := item("record.star"); !found || unbound || keys != "m, *" {
+	if found, unbound, keys := item("record.star"); !found || unbound || keys != "m, *, outline: m, outline: *, record-page: m, record-page: *" {
 		t.Fatalf("record.star: found %v, unbound %v, keys %q", found, unbound, keys)
 	}
 	if found, unbound, _ := item(CmdGroupField); !found || !unbound {
@@ -743,7 +743,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 	if a.Modal() != "inspect" || inspectMod == nil || inspectMod.View(0, 0).Facts["inspecting"] != InspectModes || len(inspectMod.Model().Items) != len(Modes()) {
 		t.Fatalf("g n modes: modal %q", a.Modal())
 	}
-	if frame := d.Frame(); !strings.Contains(frame, "Inspect modes") || !strings.Contains(frame, "passthrough") || !strings.Contains(frame, "base normal") {
+	if frame := d.Frame(); !strings.Contains(frame, "Inspect modes") || !strings.Contains(frame, "passthrough") || !strings.Contains(frame, "base global") {
 		t.Fatalf("the modes inspector:\n%s", frame)
 	}
 	before := len(a.bind.userBindings)
@@ -764,7 +764,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 	for _, m := range modes {
 		byName[m.Name] = m
 	}
-	if !byName[ModeTerminal].Passthrough || byName[ModeOutline].Base != ModeNormal || byName[ModeNormal].Bindings < 50 || byName[ModeReader].Bindings == 0 {
+	if !byName[ModeTerminal].Passthrough || byName[ModeOutline].Base != ModeGlobal || byName[ModeNormal].Bindings < 50 || byName[ModeReader].Bindings == 0 {
 		t.Fatalf("modes = %+v", modes)
 	}
 	for _, what := range InspectKinds {
@@ -986,7 +986,7 @@ func TestReadlineBindingsAcrossInputs(t *testing.T) {
 	if got := bm.line.Value(); got != "verb:record.star " {
 		t.Fatalf("bindings filter ctrl+w -> %q", got)
 	}
-	if len(a.bind.bindEd.Filtered()) != 2 {
+	if len(a.bind.bindEd.Filtered()) != 6 { // m and * in normal, in the outline and on the record page
 		t.Fatalf("bindings filter did not apply query %q (got %d rows)", bm.line.Value(), len(a.bind.bindEd.Filtered()))
 	}
 	d.Keys("esc", "esc", "esc")

@@ -56,11 +56,11 @@ func setupNavCapFixture(t *testing.T, maxItems int) (*App, *Driver, []string, []
 	// The Documents rows and their titles, in drawing order.
 	var docRows, titles []string
 	for _, n := range a.focusables(a.State()) {
-		if !strings.HasPrefix(n.id, projectNavNodePrefix+"documents.") {
+		if !strings.HasPrefix(n.ID, projectNavNodePrefix+"documents.") {
 			continue
 		}
-		docRows = append(docRows, n.id)
-		text, _ := findNode(a, n.id).Props["text"].(string)
+		docRows = append(docRows, n.ID)
+		text, _ := findNode(a, n.ID).Props["text"].(string)
 		titles = append(titles, text[strings.Index(text, "Capdoc-"):][:len("Capdoc-00")])
 	}
 	if len(docRows) != navCapDocs || a.Focus() != header {

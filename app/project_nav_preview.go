@@ -38,8 +38,8 @@ func (a *App) projectOpenInteractivePage(s core.State, projKey string, page data
 		focus := views.PageScrollID
 		if page.Text("pageKind") == "questions" {
 			for _, n := range a.focusables(s) {
-				if n.region == "site.content" && n.id != views.PageScrollID {
-					focus = n.id
+				if n.Region == "site.content" && n.ID != views.PageScrollID {
+					focus = n.ID
 					break
 				}
 			}
@@ -57,9 +57,9 @@ func (a *App) projectOpenInteractivePage(s core.State, projKey string, page data
 	s = withFocus(s, views.PageScrollID)
 	a.viewMemo.gen++
 	for _, n := range a.focusables(s) {
-		if n.region == "site.content" && n.id != views.PageScrollID {
+		if n.Region == "site.content" && n.ID != views.PageScrollID {
 			a.say("%s · esc / h back", page.Text("title"))
-			return core.Next(withFocus(s, n.id))
+			return core.Next(withFocus(s, n.ID))
 		}
 	}
 	a.say("%s · esc / h back", page.Text("title"))

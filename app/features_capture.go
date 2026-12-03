@@ -348,8 +348,8 @@ func (a *App) featuresNavSelect(s core.State, c core.Command) core.StepResult {
 	if itemKey, isItem := featuresNavItemKey(row.ID); isItem {
 		fc.activeKey = itemKey
 		for _, nd := range a.focusables(s) {
-			if nd.region == "features.content" {
-				return core.Next(withFocus(s, nd.id))
+			if nd.Region == "features.content" {
+				return core.Next(withFocus(s, nd.ID))
 			}
 		}
 		a.say("selected %s", itemKey)

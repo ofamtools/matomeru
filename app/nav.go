@@ -98,28 +98,11 @@ func newNavController() *NavController {
 var regionRoots = []string{views.LaneBarsID, "panes.rail", "projects.dir", "projects.preview", "project.nav", "project.content", "project.overview", "features.nav", "features.content", "features.capture", "site.toc", "site.content", "site.side.panel", showHeader, "show.props", "show.related",
 	SpaceWork, SpaceRuns, SpaceExtensions, "runs.detail", "extensions.detail"}
 
-type fnode struct{ id, region string }
-
-func collectFocus(n *ui.ViewNode, region string, out *[]fnode) {
-	if n.Kind == ui.KindOverlay {
-		return
-	}
-	if slices.Contains(regionRoots, n.ID) || nodeHasFact(n, factFocusRegion) {
-		region = n.ID
-	}
-	if n.Focusable && n.ID != "" {
-		*out = append(*out, fnode{n.ID, region})
-	}
-	for i := range n.Children {
-		collectFocus(&n.Children[i], region, out)
-	}
-}
-
-func (a *App) focusables(s core.State) []fnode {
-	root := a.View(s)
-	var out []fnode
-	collectFocus(&root, "", &out)
-	return out
+// focusables are the focusable nodes the focus can reach now, in drawing
+// order: ui.Focusables traps them inside the topmost overlay, so nothing
+// behind an open modal can take the focus.
+func (a *App) focusables(s core.State) []ui.FocusNode {
+	return ui.Focusables(a.View(s), regionRoots)
 }
 
 func (a *App) defaultFocus(s core.State) string {
@@ -165,22 +148,22 @@ func (a *App) settle(s core.State) core.State {
 	}
 	nodes := a.focusables(s)
 	cur := s.Pages[s.ActivePage].FocusID
-	if i := slices.IndexFunc(nodes, func(n fnode) bool { return n.id == cur }); i >= 0 {
-		a.nav.focusRegion, a.nav.lastFocus[nodes[i].region] = nodes[i].region, cur
+	if i := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == cur }); i >= 0 {
+		a.nav.focusRegion, a.nav.lastFocus[nodes[i].Region] = nodes[i].Region, cur
 		return s
 	}
 	pick := ""
 	for _, n := range nodes {
-		if n.region == a.nav.focusRegion {
-			pick = n.id
+		if n.Region == a.nav.focusRegion {
+			pick = n.ID
 			break
 		}
 	}
-	if def := a.defaultFocus(s); pick == "" && slices.ContainsFunc(nodes, func(n fnode) bool { return n.id == def }) {
+	if def := a.defaultFocus(s); pick == "" && slices.ContainsFunc(nodes, func(n ui.FocusNode) bool { return n.ID == def }) {
 		pick = def
 	}
 	if pick == "" && len(nodes) > 0 {
-		pick = nodes[0].id
+		pick = nodes[0].ID
 	}
 	a.viewMemo.gen++
 	return withPage(s, s.ActivePage, pick, "")
@@ -202,7 +185,7 @@ func (a *App) step(s core.State, delta int) core.State {
 	if len(nodes) == 0 {
 		return s
 	}
-	cur := slices.IndexFunc(nodes, func(n fnode) bool { return n.id == s.ActiveFrame().FocusID })
+	cur := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == s.ActiveFrame().FocusID })
 	to := min(max(cur+delta, 0), len(nodes)-1)
 	if cur < 0 {
 		to = 0
@@ -210,14 +193,23 @@ func (a *App) step(s core.State, delta int) core.State {
 	if to == cur {
 		return s
 	}
-	if tbl := a.nav.tables[nodes[to].id]; tbl != nil {
+	if tbl := a.nav.tables[nodes[to].ID]; tbl != nil {
 		tbl.SelectedIdx, tbl.Offset = 0, 0
 		if delta < 0 {
 			tbl.SelectedIdx = len(tbl.Items()) - 1
 		}
 		tbl.Focused()
 	}
-	return withFocus(s, nodes[to].id)
+	return withFocus(s, nodes[to].ID)
+}
+
+// focusStep is focus.next and focus.prev: an open modal moves its own focus
+// (or ignores the command), so the focus never steps onto the page behind it.
+func (a *App) focusStep(s core.State, c core.Command, delta int) core.StepResult {
+	if len(s.Modals) > 0 {
+		return a.handleModal(s, c)
+	}
+	return core.Next(a.step(s, delta))
 }
 
 func nodeHasFact(n *ui.ViewNode, key string) bool {
@@ -310,57 +302,56 @@ func (a *App) commitTOCColumnStep(s core.State, curID string) (core.State, bool,
 	return s, false, false
 }
 
-func (a *App) pickColumnTarget(nodes []fnode, targetRegion string) (string, bool) {
+func (a *App) pickColumnTarget(nodes []ui.FocusNode, targetRegion string) (string, bool) {
 	target := a.nav.lastFocus[targetRegion]
-	if slices.ContainsFunc(nodes, func(n fnode) bool { return n.id == target && n.region == targetRegion }) {
+	if slices.ContainsFunc(nodes, func(n ui.FocusNode) bool { return n.ID == target && n.Region == targetRegion }) {
 		return target, true
 	}
-	idx := slices.IndexFunc(nodes, func(n fnode) bool {
-		return n.region == targetRegion && n.id != views.PageScrollID
+	idx := slices.IndexFunc(nodes, func(n ui.FocusNode) bool {
+		return n.Region == targetRegion && n.ID != views.PageScrollID
 	})
 	if idx < 0 {
-		idx = slices.IndexFunc(nodes, func(n fnode) bool { return n.region == targetRegion })
+		idx = slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.Region == targetRegion })
 	}
 	if idx < 0 {
 		return "", false
 	}
-	return nodes[idx].id, true
+	return nodes[idx].ID, true
 }
 
 // column moves the focus to the next or previous region.
 func (a *App) column(s core.State, delta int) core.State {
 	root := a.View(s)
-	var nodes []fnode
-	collectFocus(&root, "", &nodes)
-	cur := slices.IndexFunc(nodes, func(n fnode) bool { return n.id == s.ActiveFrame().FocusID })
+	nodes := ui.Focusables(root, regionRoots)
+	cur := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == s.ActiveFrame().FocusID })
 	var regions []string
 	for _, n := range nodes {
 		// A skipped region is a column only while the focus is inside it.
-		if slices.Contains(columnSkippedRegions, n.region) && (cur < 0 || nodes[cur].region != n.region) {
+		if slices.Contains(columnSkippedRegions, n.Region) && (cur < 0 || nodes[cur].Region != n.Region) {
 			continue
 		}
-		if !slices.Contains(regions, n.region) {
-			regions = append(regions, n.region)
+		if !slices.Contains(regions, n.Region) {
+			regions = append(regions, n.Region)
 		}
 	}
 	if cur < 0 || len(regions) < 2 {
 		return s
 	}
-	at := slices.Index(regions, nodes[cur].region)
+	at := slices.Index(regions, nodes[cur].Region)
 	to := min(max(at+delta, 0), len(regions)-1)
 	if to == at {
 		return s
 	}
 	curNode := nodes[cur]
 	targetRegion := regions[to]
-	fromRoot := root.ByID(curNode.region)
+	fromRoot := root.ByID(curNode.Region)
 	toRoot := root.ByID(targetRegion)
 	committed := false
 	if fromRoot != nil && fromRoot.Scope == views.ScopeProjectNav && (nodeHasFact(toRoot, "siteTOC") || nodeHasFact(toRoot, "siteContent")) {
-		committed = a.commitProjectNavColumnStep(s, curNode.id)
+		committed = a.commitProjectNavColumnStep(s, curNode.ID)
 	}
 	if fromRoot != nil && fromRoot.Scope == views.ScopeTOC && nodeHasFact(toRoot, "siteContent") {
-		next, returned, didCommit := a.commitTOCColumnStep(s, curNode.id)
+		next, returned, didCommit := a.commitTOCColumnStep(s, curNode.ID)
 		if returned {
 			return next
 		}
@@ -384,14 +375,14 @@ func (a *App) column(s core.State, delta int) core.State {
 // edge moves the focus to the first or last node of its region.
 func (a *App) edge(s core.State, last bool) core.State {
 	nodes := a.focusables(s)
-	cur := slices.IndexFunc(nodes, func(n fnode) bool { return n.id == s.ActiveFrame().FocusID })
+	cur := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == s.ActiveFrame().FocusID })
 	if cur < 0 {
 		return s
 	}
 	target := ""
 	for _, n := range nodes {
-		if n.region == nodes[cur].region && (target == "" || last) {
-			target = n.id
+		if n.Region == nodes[cur].Region && (target == "" || last) {
+			target = n.ID
 		}
 	}
 	return withFocus(s, target)
@@ -423,16 +414,16 @@ func (a *App) stepBounded(s core.State, delta int, allowSpill bool) core.State {
 	if len(nodes) == 0 {
 		return s
 	}
-	cur := slices.IndexFunc(nodes, func(n fnode) bool { return n.id == s.ActiveFrame().FocusID })
+	cur := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == s.ActiveFrame().FocusID })
 	if cur < 0 {
 		return a.step(s, delta)
 	}
-	curRegion := nodes[cur].region
-	var scoped []fnode
+	curRegion := nodes[cur].Region
+	var scoped []ui.FocusNode
 	curScoped := -1
 	for _, n := range nodes {
-		if samePaneRegion(n.region, curRegion) {
-			if n.id == nodes[cur].id {
+		if samePaneRegion(n.Region, curRegion) {
+			if n.ID == nodes[cur].ID {
 				curScoped = len(scoped)
 			}
 			scoped = append(scoped, n)
@@ -445,14 +436,14 @@ func (a *App) stepBounded(s core.State, delta int, allowSpill bool) core.State {
 	if to == curScoped {
 		return s
 	}
-	if tbl := a.nav.tables[scoped[to].id]; tbl != nil {
+	if tbl := a.nav.tables[scoped[to].ID]; tbl != nil {
 		tbl.SelectedIdx, tbl.Offset = 0, 0
 		if delta < 0 {
 			tbl.SelectedIdx = len(tbl.Items()) - 1
 		}
 		tbl.Focused()
 	}
-	return withFocus(s, scoped[to].id)
+	return withFocus(s, scoped[to].ID)
 }
 
 func (a *App) activeShowRef(s core.State) (core.Ref, bool) {
