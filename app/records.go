@@ -101,7 +101,11 @@ func (a *App) archiveRecord(s core.State, c core.Command) core.StepResult {
 		a.say("nothing here to archive")
 		return core.Next(s)
 	}
-	return a.confirmArchive(s, c, refs, func() core.StepResult { return a.archiveRefs(s, refs, fromSel) })
+	step := a.stepOffLeaving(s, refs, a.leavesOnArchive)
+	return a.confirmArchive(s, c, refs, func() core.StepResult {
+		runStep(step)
+		return a.archiveRefs(s, refs, fromSel)
+	})
 }
 
 // archiveRefs archives refs (one record, or a selection) with the dissolve
@@ -170,6 +174,7 @@ func (a *App) restoreRecord(s core.State, c core.Command) core.StepResult {
 		a.say("nothing here to restore")
 		return core.Next(s)
 	}
+	runStep(a.stepOffLeaving(s, refs, a.leavesOnRestore))
 	if fromSel {
 		a.clearActiveVisual(s)
 	}

@@ -287,6 +287,12 @@
     "description": "duration in milliseconds for the archive dissolve animation"
   },
   {
+    "name": "ui.archiveCursorNeighbour",
+    "type": "bool",
+    "default": true,
+    "description": "before the focused row leaves a list (archived, or restored out of an archived list), move the cursor to the row below it in the same group or tree level, else the row above, so the cursor stays on that neighbour after the list reloads; off leaves the cursor where the reload puts it"
+  },
+  {
     "name": "index.enterFocusesPage",
     "type": "bool",
     "default": true,

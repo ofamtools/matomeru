@@ -64,6 +64,10 @@ func findTreeNode(nodes []tree.Node, id string) (tree.Node, bool) {
 
 func TestArchiveAnimPhasesAndCancelOnPanesRail(t *testing.T) {
 	a, d, advance := newClockedDemoApp(t, time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC))
+	// A second 'a' cancels the dissolve only while the cursor stays on the
+	// row; ui.archiveCursorNeighbour (on by default) moves it to the
+	// neighbour before the archive.
+	setSettingForTest(t, a, SetArchiveCursorNeighbour, false)
 
 	pane, ok := a.SelectedPane()
 	if !ok {
