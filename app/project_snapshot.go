@@ -63,6 +63,9 @@ type projectDurableSnapshot struct {
 // pane flags, and running/needs-you counters keyed by telemetrySeq.
 type projectLiveOverlay struct {
 	telemetrySeq    uint64
+	tiersKey        string
+	panes           []data.Record    // the durable panes in panes.order tiers (nil: their own order)
+	paneTiers       map[core.Ref]int // each pane's tier rank (nil: panes.order is empty)
 	paneStatus      map[string]string
 	unreadPanes     map[string]bool
 	runningPanes    int
@@ -93,6 +96,9 @@ type projectWorkspaceData struct {
 }
 
 func composeProjectWorkspace(durable projectDurableSnapshot, live projectLiveOverlay) projectWorkspaceData {
+	if live.panes != nil {
+		durable.panes = live.panes
+	}
 	return projectWorkspaceData{
 		projectDurableSnapshot: durable,
 		live:                   live,
@@ -483,6 +489,10 @@ func (a *App) buildProjectLiveOverlay(durable projectDurableSnapshot, telSeq uin
 		telemetrySeq: telSeq,
 		paneStatus:   make(map[string]string, len(durable.panes)),
 		unreadPanes:  map[string]bool{},
+		tiersKey:     a.orderTiersKey(SetPanesOrder),
+	}
+	if overlay.paneTiers = a.tierRanks(durable.panes, SetPanesOrder); overlay.paneTiers != nil {
+		overlay.panes = data.OrderByRanks(durable.panes, overlay.paneTiers)
 	}
 	for _, p := range durable.panes {
 		status, running, needsYou := a.effectivePaneLiveStatus(p)
@@ -506,7 +516,7 @@ func (a *App) projectLiveOverlayFor(durable projectDurableSnapshot, dKey project
 	telSeq := a.telemetryViewSeq()
 	pc := a.projectCtrl()
 	if pc.liveCache != nil {
-		if cached, ok := pc.liveCache[durable.projectKey]; ok && cached.durableKey == dKey && cached.overlay.telemetrySeq == telSeq {
+		if cached, ok := pc.liveCache[durable.projectKey]; ok && cached.durableKey == dKey && cached.overlay.telemetrySeq == telSeq && cached.overlay.tiersKey == a.orderTiersKey(SetPanesOrder) {
 			return cached.overlay
 		}
 	}

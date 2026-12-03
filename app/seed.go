@@ -144,7 +144,7 @@ func SeedDemo(store *data.Store) error {
 		ref := mk(data.KindNote, map[string]any{"title": title, "body": body, "task": task})
 		relate(ref, data.RelAbout, about)
 	}
-	note("Rail order", "Sort by promptedAt only. lastAgentInputAt is shown, never sorted on.", spacesTask, paneViews)
+	note("Rail order", "The panes.order tiers first (pinned, starred, needs you, idle, done), each by promptedAt. lastAgentInputAt is shown, never sorted on.", spacesTask, paneViews)
 	note("Why one Z key", "Snooze and unsnooze are one key: the binding's When reads facts.snoozed.", spacesTask, spacesTask)
 	note("PTY host", "Blocked on the host process; ask again after the wave.", matomeru, blocked)
 

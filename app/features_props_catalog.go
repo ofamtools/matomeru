@@ -101,7 +101,7 @@ var featuresDomainOccurrenceProps = []views.FeaturesPropRow{
 
 var featuresPagePropsCatalog = map[string]featuresPropsEntry{
 	SpacePanes: {
-		Settings: []string{SetPanesGroup, SetShowTOC, SetTOCStyle, SetTOCGrouped, SetLaneBar, SetRailStateColumn, SetRailEnterMode, SetSideTermSplit, SetComposerCompact, SetInteractiveCanvas, SetPanesCompactTopArea},
+		Settings: []string{SetPanesGroup, SetPanesOrder, SetShowTOC, SetTOCStyle, SetTOCGrouped, SetLaneBar, SetRailStateColumn, SetRailEnterMode, SetSideTermSplit, SetComposerCompact, SetInteractiveCanvas, SetPanesCompactTopArea},
 		Facts: propFacts(scrollFacts, filterFacts, []views.FeaturesPropRow{
 			propFact("hasPendingApproval", "bool", "The focused pane waits on a tool approval"),
 			propFact("statusTone", "tone", "Tone of the focused pane's hook state"),
@@ -282,7 +282,7 @@ var featuresPagePropsCatalog = map[string]featuresPropsEntry{
 
 var featuresComponentPropsCatalog = map[string]featuresPropsEntry{
 	"panes.rail": {
-		Settings: []string{SetPanesGroup, SetRailAutoWiden, SetRailStateColumn, SetRailEnterMode},
+		Settings: []string{SetPanesGroup, SetPanesOrder, SetRailAutoWiden, SetRailStateColumn, SetRailEnterMode},
 		Facts:    propFacts(scrollFacts, filterFacts, []views.FeaturesPropRow{propFact("hasPendingApproval", "bool", "The focused pane waits on a tool approval"), propFact("unlinked", "bool", "The focused pane has no project or task")}),
 		Surfaces: []views.FeaturesPropRow{propSurface(railTable, "table", "Pane rail, scope rail")},
 		Tokens:   []views.FeaturesPropRow{propToken("row.attention", "Pane that needs the owner")},

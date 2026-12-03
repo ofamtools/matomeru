@@ -290,11 +290,19 @@ func (f *cycleFixture) navCursorOn(name string) bool {
 
 func TestPaneCycleListOrderSkipsNavFollowsAndMembershipKeys(t *testing.T) {
 	f := newCycleFixture(t)
+	if _, _, err := f.store.ApplyProps(f.pane["alpha"].Ref(), map[string]any{"runStatus": "idle"}, User); err != nil {
+		t.Fatal(err)
+	}
 	f.openPortal()
 
 	// Empty list: the nav's drawn order, nested delta right after its parent
 	// alpha (not by prompt time), snoozed zeta and archived eps skipped.
 	got := f.walk(4, "`")
+	// The nav draws the panes.order tiers first: idle alpha, the oldest
+	// prompt, leads with its child delta.
+	if got[0] != "alpha" {
+		t.Fatalf("nav walk %v: idle alpha must lead (panes.order tiers)", got)
+	}
 	if i := slices.Index(got, "alpha"); i < 0 || i+1 >= len(got) || got[i+1] != "delta" {
 		t.Fatalf("nav walk %v: delta must follow its parent alpha", got)
 	}

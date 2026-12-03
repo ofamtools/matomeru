@@ -210,6 +210,9 @@ func setupByPaneFixture(t *testing.T) *byPaneFixture {
 		t.Fatal(err)
 	}
 	separateWorkNavForTest(a)
+	// These tests are about the by-pane structure: the panes keep the nav's
+	// own order (running before idle), not the panes.order tiers.
+	setSettingForTest(t, a, SetPanesOrder, []any{})
 	t.Cleanup(func() { a.Close() })
 	f.app = a
 	f.driver = NewDriver(a, 165, 36)

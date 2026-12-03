@@ -765,7 +765,7 @@ func (a *App) syncProjectSectionTree(treeID string, ws projectWorkspaceData, sch
 	if schema.Kind == data.KindPane {
 		telSeq = a.telemetryViewSeq()
 	}
-	cacheKey := fmt.Sprintf("tree|%s|%s|%s|%d|%d|%v|%s|%v:%v:%v|%d|%s%s", treeID, ws.projectKey, schema.Kind, ws.cacheRev, telSeq, a.nav.showArchived, ws.cacheRailKey, st.RowSemanticStyling, st.StatusIcons, guides, len(recs), a.archiveAnimCacheKey(), a.outlineViewSyncSuffix(treeID)) + a.flagGutterCacheKey(st)
+	cacheKey := fmt.Sprintf("tree|%s|%s|%s|%d|%d|%v|%s|%v:%v:%v|%d|%s%s", treeID, ws.projectKey, schema.Kind, ws.cacheRev, telSeq, a.nav.showArchived, ws.cacheRailKey, st.RowSemanticStyling, st.StatusIcons, guides, len(recs), a.archiveAnimCacheKey(), a.outlineViewSyncSuffix(treeID)) + a.flagGutterCacheKey(st) + a.orderTiersKey(SetPanesOrder)
 	if tm, ok := a.cachedProjectTree(treeID, cacheKey); ok {
 		return tm
 	}

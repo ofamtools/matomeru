@@ -242,7 +242,7 @@ func (a *App) skipCycleMembers(recs []data.Record) ([]data.Record, int) {
 // panes.cycle.skipOutsideProject names: the walk when no project is here.
 func (a *App) railCycleSet() cycleSet {
 	states := a.cfg.Settings.Strings(SetPanesCycleSkipOutsideProject, []string{"archived", "snoozed", "dead", "exited"})
-	members, skipped := a.skipStates(a.loadRailDurablePanes(), states)
+	members, skipped := a.skipStates(a.orderByTiers(a.loadRailDurablePanes(), SetPanesOrder), states)
 	return cycleSet{source: cycleSourceRail, members: members, skipped: skipped, note: "no project here"}
 }
 
@@ -256,27 +256,6 @@ func (a *App) skipStates(recs []data.Record, states []string) ([]data.Record, in
 		}
 	}
 	return out, len(recs) - len(out)
-}
-
-// recordStates are the states every record has (the universal archive and
-// snooze properties); any other state names a value of one of the record's
-// enum fields (dead, exited, deprecated on a pane).
-var recordStates = map[string]func(a *App, rec data.Record) bool{
-	"archived": func(_ *App, rec data.Record) bool { return rec.IsArchived() },
-	"snoozed":  func(a *App, rec data.Record) bool { return rec.IsSnoozed(a.now()) },
-}
-
-func (a *App) recordInState(rec data.Record, state string) bool {
-	state = strings.TrimSpace(state)
-	if is := recordStates[state]; is != nil {
-		return is(a, rec)
-	}
-	for _, f := range a.schema(rec.Kind).Fields {
-		if len(f.Enum) > 0 && state != "" && rec.Text(f.Name) == state {
-			return true
-		}
-	}
-	return false
 }
 
 // cycleTarget is the index the cycle goes to among n members from cur (-1:

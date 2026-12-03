@@ -312,6 +312,10 @@ func (a *App) partitionWorkspaceByPane(ws projectWorkspaceData) byPanePartition 
 		buckets[i].pane = p
 	}
 	a.sortPaneBuckets(buckets)
+	// The panes.order tiers first (none: every pane ranks 0, the order holds).
+	slices.SortStableFunc(buckets, func(x, y byPaneBucket) int {
+		return ws.live.paneTiers[x.pane.Ref()] - ws.live.paneTiers[y.pane.Ref()]
+	})
 
 	paneRefToIdx := make(map[core.Ref]int, len(buckets))
 	paneIDToIdx := make(map[string]int, len(buckets))
@@ -365,7 +369,7 @@ func (a *App) byPaneCacheKey(ws projectWorkspaceData, pc *ProjectController, tre
 		sortedTrueKeys(pc.expandedNodes[ws.projectKey]),
 		a.navUnreadCutoff.UnixNano(),
 		a.archiveAnimCacheKey(),
-	)
+	) + a.orderTiersKey(SetPanesOrder)
 }
 
 func cloneByPaneSectionsWithFocus(src []views.ProjectNavSection, activeKey, focusID, lockedFocus, openPage string) []views.ProjectNavSection {
