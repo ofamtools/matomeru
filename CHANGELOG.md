@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.91.0
 
 - **No more lag under a stream of writes.** Every store write (a context sighting, pane telemetry, another process) used to re-resolve the page catalog, which changed the cache key of every page-bound table, so the open index (the Context index: ~28k records, ~1.5 s to build) was rebuilt on every write and on every key after one; with about one sighting write a second the app came to a halt. The page catalog now re-reads only when page records change, and a record table is kept while later change sets touch none of the nouns it reads (its own, the nouns its reference cells name, tasks under project scope), no relation and no undo.
 - **Slow tables refresh at most every `tables.slowRefreshSeconds`** (new setting, default 10) for writes made outside the commands you run; a command you run that writes shows at once. 0 rebuilds on every change. A table counts as slow when its last build took over 100 ms.
