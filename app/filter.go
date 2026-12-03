@@ -363,8 +363,8 @@ func resolveNodeFilterSpec(root ui.ViewNode, focusID string) (*ui.FilterSpec, st
 		return spec, id
 	}
 	for _, n := range root.Ancestors(focusID) {
-		if n.ID != "" && slices.Contains(n.Traits, traits.TraitFilter) {
-			return &ui.FilterSpec{ID: n.ID}, n.ID
+		if id := filterableNodeID(n.ID, nil, n.Traits); id != "" {
+			return &ui.FilterSpec{ID: id}, id
 		}
 	}
 	return nil, ""

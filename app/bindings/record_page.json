@@ -18,6 +18,8 @@
   {"mode": "record-page", "keys": ["ctrl+b"], "command": "motion.page.up"},
   {"mode": "record-page", "keys": ["}"], "command": "motion.half.down"},
   {"mode": "record-page", "keys": ["{"], "command": "motion.half.up"},
+  {"mode": "record-page", "scope": "trait.filter", "keys": ["/"], "command": "filter.start", "hint": "filter"},
+  {"mode": "record-page", "scope": "trait.filter", "keys": ["M"], "command": "filter.mode.cycle", "hint": "match mode"},
   {"mode": "record-page", "keys": ["tab"], "command": "focus.next"},
   {"mode": "record-page", "keys": ["shift+tab"], "command": "focus.prev"},
   {"mode": "record-page", "scope": "question", "keys": ["enter"], "command": "question.answer", "when": "!facts.recordCard", "hint": "answer"},
