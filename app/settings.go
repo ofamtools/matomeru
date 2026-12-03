@@ -206,6 +206,7 @@ const (
 	SetComposerWrap                    = "panes.composerWrap"
 	SetArchiveAnimation                = "ui.archiveAnimation"
 	SetArchiveAnimationMs              = "ui.archiveAnimationMs"
+	SetArchiveCursorNeighbour          = "ui.archiveCursorNeighbour"
 	SetTasksShowNoteIndicators         = "tasks.showNoteIndicators"
 	SetTasksInlineNoteThreads          = "tasks.inlineNoteThreads"
 	SetTasksLockThreadEdits            = "tasks.lockThreadEdits"

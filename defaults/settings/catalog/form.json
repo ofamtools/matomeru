@@ -90,6 +90,7 @@
     "panes.composerWrap",
     "ui.archiveAnimation",
     "ui.archiveAnimationMs",
+    "ui.archiveCursorNeighbour",
     "tasks.showNoteIndicators",
     "tasks.inlineNoteThreads",
     "tasks.lockThreadEdits",

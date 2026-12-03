@@ -130,7 +130,7 @@ func TestArchiveHiddenByDefaultInWorkAndProjectPortal(t *testing.T) {
 
 // Archiving a row says what was archived, by kind and title; the row dissolves
 // where it stands (or leaves at once with ui.archiveAnimation off) and the
-// cursor ends on its neighbour. Restoring it under showArchived says so too.
+// cursor steps to its neighbour at once (ui.archiveCursorNeighbour). Restoring it under showArchived says so too.
 func TestArchiveFeedbackNamesRecordAndCursorLandsOnNeighbour(t *testing.T) {
 	for _, anim := range []bool{true, false} {
 		t.Run(fmt.Sprintf("animation=%t", anim), func(t *testing.T) {
@@ -162,8 +162,8 @@ func TestArchiveFeedbackNamesRecordAndCursorLandsOnNeighbour(t *testing.T) {
 				t.Fatalf("archive feedback = %q, want %q", got, want)
 			}
 			if anim {
-				if got := rows(); got != "ZZone,ZZtwo,ZZthree,ZZfour,ZZfive" || focused() != "ZZtwo" {
-					t.Fatalf("the dissolving row moved: rows %q, focused %q", got, focused())
+				if got := rows(); got != "ZZone,ZZtwo,ZZthree,ZZfour,ZZfive" || focused() != "ZZthree" {
+					t.Fatalf("the dissolving row moved or the cursor stayed on it: rows %q, focused %q", got, focused())
 				}
 				now = now.Add(3 * time.Second)
 				wake(d)
