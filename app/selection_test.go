@@ -255,6 +255,10 @@ func TestBatchMutationsOverVisualAndMarked(t *testing.T) {
 
 	// 6. Table view batch archive with `a` over visual range.
 	d.Keys("g", "t", "g", "g", "v", "j", "a")
+	if a.Modal() != "confirm" {
+		t.Fatalf("visual batch a did not ask once: modal=%q", a.Modal())
+	}
+	d.Keys("y")
 	archivedCount := 0
 	for _, tk := range tasks {
 		if rec, _ := a.Store.Get(tk.Ref()); rec.IsArchived() {
