@@ -183,7 +183,8 @@ func TestProjectSectionPickerDrillPagesFilterAndSyncNav(t *testing.T) {
 	if len(pm.Items) != 3 {
 		t.Fatalf("expected 3 Level 2 items (overview + 2 pages), got %d", len(pm.Items))
 	}
-	if pm.Items[0].Title != "Open Pages overview" {
+	// The flag gutter's blank cells lead every row.
+	if strings.TrimSpace(pm.Items[0].Title) != "Open Pages overview" {
 		t.Fatalf("Level 2 first row = %q, want Open Pages overview", pm.Items[0].Title)
 	}
 	if pm.Items[1].ID != "pages."+f.workPage.ID || pm.Items[2].ID != "pages."+f.oldPage.ID {

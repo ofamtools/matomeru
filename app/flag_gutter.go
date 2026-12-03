@@ -8,6 +8,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/picker"
 	"ofam.dev/ochazuke/widgets/table"
 )
@@ -208,4 +209,22 @@ func (a *App) flagPickerItems(items []picker.Item) {
 func (a *App) flagRecordTitle(ref core.Ref, title string) string {
 	opts := a.styleOptions()
 	return views.FlagGutterPrefix(opts.RefFlags(ref), opts) + title
+}
+
+// contextItemTier is a context row's tier, status text, row tone and badges.
+// Its pinned and starred marks show only when the flag gutter does not
+// already show them.
+func contextItemTier(it CollectedContextItem, gutter bool) (tier, status, rowTone string, badges []ui.Badge) {
+	tier = "Collected"
+	switch {
+	case it.Official:
+		tier, status, rowTone = "★ Official (Auto)", "[official · auto]", "accent"
+		badges = append(badges, ui.Badge{Text: "official · auto", Tone: "accent"})
+	case it.Pinned && !gutter:
+		status = "[pinned]"
+		badges = append(badges, ui.Badge{Text: "pinned", Tone: "info"})
+	case it.Starred && !gutter:
+		status = "★"
+	}
+	return tier, status, rowTone, badges
 }

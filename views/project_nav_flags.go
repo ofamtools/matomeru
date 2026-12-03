@@ -1,6 +1,7 @@
 package views
 
 import (
+	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
@@ -59,3 +60,32 @@ func (t tocFlags) of(page data.Record) RowFlags {
 // ownMarks reports whether an entry draws its own star and pin marks: only
 // when the flag gutter does not.
 func (t tocFlags) ownMarks() bool { return len(t.cols) == 0 }
+
+// tocLead is a TOC entry's lead with its spaces made no-break, so the row
+// never wraps inside it.
+func tocLead(s string) string { return strings.ReplaceAll(s, " ", "\u00a0") }
+
+// tocIcon is a compact TOC entry's icon: the screen, a questions page, or
+// (only with the flag gutter off) the star or pin mark, else a page.
+func tocIcon(page data.Record, flags tocFlags) string {
+	switch {
+	case isScreen(page):
+		return "▣"
+	case page.Text("pageKind") == "questions":
+		return "?"
+	case flags.ownMarks() && page.IsStarred():
+		return "★"
+	case flags.ownMarks() && page.Bool("pinned"):
+		return "▪"
+	}
+	return "≡"
+}
+
+// tocTrailingStar is the " ★" a starred entry trails with when the flag
+// gutter is off and its icon is not already the star.
+func tocTrailingStar(page data.Record, flags tocFlags, icon string) string {
+	if flags.ownMarks() && page.IsStarred() && icon != "★" {
+		return " ★"
+	}
+	return ""
+}

@@ -207,7 +207,7 @@ func TestProjectWorkspaceSectionsAndOfficialContext(t *testing.T) {
 	// Context section: Official items appear first, followed by scraped/collected items.
 	selectProjectSection(t, f, "context")
 	ctxFrame := d.Frame()
-	for _, want := range []string{"★ Official (Auto)", "Apollo PRD", "[official · auto]", "https://example.com/scraped"} {
+	for _, want := range []string{"★ Official (Auto)", "Apollo PRD", "[official · auto]", "https://example.com/scrap"} {
 		if !strings.Contains(ctxFrame, want) {
 			t.Fatalf("context frame missing %q:\n%s", want, ctxFrame)
 		}

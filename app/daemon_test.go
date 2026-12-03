@@ -419,6 +419,11 @@ func TestWave2LiveTelemetryAndBlockingApprovals(t *testing.T) {
 
 	// Select p2 and verify concise hook indicator (panes.compactTopArea=true drops "Hook: ")
 	// plus rail metadata renders cleanly.
+	// The narrow rail is about the hook metadata here: drop the flag gutter
+	// so its four cells do not cut "[Bash +2]".
+	a.cfg.userSettings[SetFlagGutterColumns] = ""
+	a.reloadSettings()
+	a.applySettings()
 	d.Keys("1", "j")
 	frame := d.Frame()
 	if !strings.Contains(frame, "● subagent (running)") || !strings.Contains(frame, "[Bash +2]") {

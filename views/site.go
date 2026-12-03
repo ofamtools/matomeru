@@ -150,25 +150,19 @@ func compactTOCRow(page data.Record, isActive, isUnread bool, flags tocFlags) ui
 	case isUnread:
 		marker = "●"
 	}
-	icon := "≡"
-	switch {
-	case isScreen(page):
-		icon = "▣"
-	case page.Text("pageKind") == "questions":
-		icon = "?"
-	case flags.ownMarks() && page.IsStarred():
-		icon = "★"
-	case flags.ownMarks() && page.Bool("pinned"):
-		icon = "▪"
-	}
+	icon := tocIcon(page, flags)
 	title := page.Text("title")
 	// The open/unread marker keeps its own column; the flag gutter follows.
 	gutter := FlagGutterPrefixCols(flags.of(page), flags.cols)
-	lineText := fmt.Sprintf("%s %s%s %s", marker, gutter, icon, title)
-	focusedText := fmt.Sprintf("▸ %s%s %s", gutter, icon, title)
-	if flags.ownMarks() && page.IsStarred() && icon != "★" {
-		lineText += " ★"
-		focusedText += " ★"
+	// The lead (marker, flag cells, icon) is joined with no-break spaces: a
+	// text row wraps at a space, so a long first title word would otherwise
+	// wrap out of this one-row entry and leave it blank. Workaround until
+	// ochazuke cuts a FixedH 1 text row instead of wrapping it.
+	lineText := tocLead(marker+" "+gutter+icon+" ") + title
+	focusedText := tocLead("▸ "+gutter+icon+" ") + title
+	if trail := tocTrailingStar(page, flags, icon); trail != "" {
+		lineText += trail
+		focusedText += trail
 	}
 	tone := ""
 	switch {
