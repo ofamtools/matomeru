@@ -691,13 +691,8 @@ func TestShowViewRendersFullBodyMarkdownPanel(t *testing.T) {
 		t.Fatalf("rendered Show page missing full body text:\n%s", plain)
 	}
 	// Body rendered in show.content.body must NOT be duplicated in Props or show.header summary.
-	if tbl := root.Find("show.props.table"); tbl != nil {
-		for _, r := range tbl.Props["rows"].([]any) {
-			cells := r.([]any)
-			if cells[0] == "Body" {
-				t.Fatalf("show.props.table should omit Body when show.content.body is rendered: %+v", cells)
-			}
-		}
+	if root.Find("show.prop.body") != nil {
+		t.Fatal("Props should omit Body when show.content.body is rendered")
 	}
 	if hdr := root.Find("show.header"); hdr != nil {
 		if sum, _ := hdr.Props["summary"].(string); sum != "" {
@@ -713,17 +708,7 @@ func TestShowViewRendersFullBodyMarkdownPanel(t *testing.T) {
 	if noContent.Find("show.content.body") != nil {
 		t.Fatal("ShowOptions{ShowContent: false} should omit show.content.body")
 	}
-	foundBodyProp := false
-	if tbl := noContent.Find("show.props.table"); tbl != nil {
-		for _, r := range tbl.Props["rows"].([]any) {
-			if r.([]any)[0] == "Body" {
-				foundBodyProp = true
-			}
-		}
-	}
-	if !foundBodyProp && noContent.Find("show.prop.body") != nil {
-		foundBodyProp = true
-	}
+	foundBodyProp := noContent.Find("show.prop.body") != nil
 	if !foundBodyProp {
 		t.Fatal("ShowOptions{ShowContent: false} should keep Body row in props")
 	}
@@ -829,14 +814,8 @@ func TestShowViewDeclarativeFormatsAndResolvedFiles(t *testing.T) {
 		t.Fatalf("expected disk body in show.content.body.md, got %+v", md)
 	}
 	// File path stays visible in Props even though its content rendered in Body.
-	foundFilePath := false
-	for _, r := range docRoot.Find("show.props.table").Props["rows"].([]any) {
-		if r.([]any)[0] == "File path" && r.([]any)[1] == "/tmp/plan.md" {
-			foundFilePath = true
-		}
-	}
-	if !foundFilePath {
-		t.Fatal("expected File path row to remain in show.props.table")
+	if row := docRoot.Find("show.prop.filePath"); row == nil || row.Facts["copy"] != "/tmp/plan.md" {
+		t.Fatalf("expected the File path row to remain in Props, got %+v", row)
 	}
 	if rel := docRoot.Find("show.related"); rel == nil || rel.Props["offset"] != 4 {
 		t.Fatalf("expected show.related offset=4, got %+v", rel)
@@ -891,7 +870,6 @@ func TestEditViewBadgeFollowsWriter(t *testing.T) {
 	schema := w.schema(data.KindTask)
 	schema.RecordSource = "harnesses"
 	rec := w.sub1
-	rec.ReadOnly = map[string]bool{"title": true}
 	fm := FormForRecordWith(schema, &rec, EditOptions{})
 	has := func(root ui.ViewNode, text string) bool {
 		for _, b := range root.Badges {
@@ -901,11 +879,10 @@ func TestEditViewBadgeFollowsWriter(t *testing.T) {
 		}
 		return false
 	}
-	if root := EditViewWith(schema, &rec, fm, "edit", false); !has(root, "1 kept locally") {
+	if root := EditViewWith(schema, &rec, fm, "edit", false); has(root, "edits write harnesses") {
 		t.Fatalf("no writer: badges = %v", root.Badges)
 	}
-	root := EditViewWith(schema, &rec, fm, "edit", true)
-	if has(root, "1 kept locally") || !has(root, "edits write harnesses") {
+	if root := EditViewWith(schema, &rec, fm, "edit", true); !has(root, "edits write harnesses") {
 		t.Fatalf("writer: badges = %v", root.Badges)
 	}
 }

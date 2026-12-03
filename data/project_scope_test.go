@@ -43,7 +43,7 @@ func TestProjectScopeDescendantRecordsAndRelations(t *testing.T) {
 	link(leaf.Ref(), RelPage, page.Ref())
 	ctx, _, err := s.Create(CreateInput{
 		Kind: KindContext, Fields: map[string]any{"title": "Context", "value": "https://example.com/context", "task": elsewhere.Ref()},
-		ReadOnly: map[string]bool{"task": true},
+		SourceOwned: map[string]bool{"task": true},
 	}, owner)
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestProjectScopeDescendantRecordsAndRelations(t *testing.T) {
 	}
 	localOut, _, err := s.Create(CreateInput{
 		Kind: KindContext, Fields: map[string]any{"title": "Other context", "value": "https://example.com/elsewhere", "task": leaf.Ref()},
-		ReadOnly: map[string]bool{"task": true},
+		SourceOwned: map[string]bool{"task": true},
 	}, owner)
 	if err != nil {
 		t.Fatal(err)

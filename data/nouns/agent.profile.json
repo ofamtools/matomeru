@@ -5,12 +5,6 @@
   "recordSource": "agent.profile",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "description": "profile id: the key in agent_profiles.json and the value MTM_AGENT_PROFILE, queues and the refiner name",
-      "required": true
-    },
-    {
       "name": "name",
       "type": "string",
       "description": "display name"

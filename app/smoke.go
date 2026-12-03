@@ -12,6 +12,7 @@ import (
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/pathpicker"
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
@@ -430,8 +431,9 @@ func RunSmoke(out io.Writer, dump bool) error {
 	laneRef, _ := a.Showing()
 	k.check("ctrl+a L opens the pane's lane: every field and record column first", laneRef.Kind == data.KindLane && k.has("Matomeru v2 Step 2", "Props", "Agent model"))
 	k.Keys("z", "e")
+	lanePage := ui.ExportMarkdown(a.View(a.State())) // the whole page: every property is a row, so it scrolls
 	k.check("z e compacts it to what has a value: its timeline and sublanes",
-		a.showEmptyMode() == ShowEmptyCompact && k.has("Matomeru v2 Step 2", "Timeline", "◇ decision", "◆ milestone", "Sublanes", "lane-schema"))
+		a.showEmptyMode() == ShowEmptyCompact && containsAll(lanePage, "Matomeru v2 Step 2", "decision", "milestone", "Sublanes", "lane-schema"))
 	k.keep("Lane Show page")
 	k.Keys("z", "e")
 	k.Keys("g", "n")
@@ -451,7 +453,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("n makes a record of that noun", a.Modal() == "form" && k.has("New lane", "laneStatus", "worktree"))
 	k.Keys("esc", "esc", "e")
 	page := a.View(a.State())
-	k.check("e opens the lane's record page: every field set or not, and every record column", page.Find(recordPagePrefix+"show.col.starStatus") != nil)
+	k.check("e opens the lane's record page: every property, set or not", page.Find(recordPagePrefix+"show.prop.starStatus") != nil)
 	k.Keys("z", "f")
 	k.check("z f edits every prop in the form: the schema's, then star, archive and snooze", a.Modal() == "form" && k.has("Edit Matomeru v2 Step 2", "agentModel", "starStatus", "archiveStatus", "snoozedUntil"))
 	for range slices.IndexFunc(a.activeRecordForm().Model().Specs, func(sp core.ParamSpec) bool { return sp.Name == data.ColStarStatus }) {
@@ -693,4 +695,14 @@ func smokeWorkCleared(a *App) bool {
 		return !a.trees.indexModel(workTable).IsFiltered()
 	}
 	return a.nav.tables[workTable].Query == ""
+}
+
+// containsAll reports whether text holds every one of parts.
+func containsAll(text string, parts ...string) bool {
+	for _, p := range parts {
+		if !strings.Contains(text, p) {
+			return false
+		}
+	}
+	return true
 }

@@ -4,12 +4,6 @@
   "plural": "Verbs",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "required": true,
-      "description": "command id (noun.verb), the name bindings, the palette, CLI and MCP call it by"
-    },
-    {
       "name": "title",
       "type": "string",
       "description": "short display name"

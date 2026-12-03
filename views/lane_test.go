@@ -325,7 +325,7 @@ func TestLaneShowTimelineAndOptions(t *testing.T) {
 	if tl := root.Find("show.timeline"); tl == nil || related.Children[0].Children[0].ID != "show.timeline" {
 		t.Fatal("the timeline is not the first related panel")
 	}
-	wantText(t, frame(t, root, "", 140, 50), "Timeline", "When", "◆ milestone", "trie merged", "◇ decision", "keep the trie", "✓ verification", "gate passed",
+	wantText(t, frame(t, root, "", 140, 50), "TIMELINE", "◆ milestone", "trie merged", "◇ decision", "keep the trie", "✓ verification", "gate passed",
 		"status running", "Claimed by", "Plan", "Created", "Revision")
 	if other, _ := loadShow(w.store, w.project.Ref(), ""); other.Find("show.timeline") != nil {
 		t.Fatal("a task has a timeline")
@@ -366,6 +366,12 @@ func TestFormForRecordAllProps(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Every universal property is a form field, in the one list's order.
+	var parts []string
+	for _, f := range data.UniversalFields() {
+		parts = append(parts, f.Name+":"+string(f.Type))
+	}
+	universalSpecs := strings.Join(parts, " ")
 	names := func(opts EditOptions) []string {
 		var out []string
 		for _, sp := range FormForRecordWith(schema, rec, opts).Specs[schemaFormFieldCount(schema):] {
@@ -374,10 +380,10 @@ func TestFormForRecordAllProps(t *testing.T) {
 		return out
 	}
 	if got, want := strings.Join(names(DefaultEditOptions()), " "),
-		"starStatus:string archiveStatus:string snoozedUntil:string pinStatus:string markStatus:string estimate:int labels:list owner:ref urgent:bool zeta:string"; got != want {
+		universalSpecs+" estimate:int labels:list owner:ref urgent:bool zeta:string"; got != want {
 		t.Fatalf("fields after the schema's = %q\nwant %q", got, want)
 	}
-	if got := strings.Join(names(EditOptions{ShowUniversalFields: true}), " "); got != "starStatus:string archiveStatus:string snoozedUntil:string pinStatus:string markStatus:string" {
+	if got := strings.Join(names(EditOptions{ShowUniversalFields: true}), " "); got != universalSpecs {
 		t.Fatalf("universal only = %q", got)
 	}
 	if got := strings.Join(names(EditOptions{ShowExtraFields: true}), " "); got != "estimate:int labels:list owner:ref urgent:bool zeta:string" {
@@ -389,7 +395,7 @@ func TestFormForRecordAllProps(t *testing.T) {
 	}
 	// A new record has the universal fields at their defaults and no extras.
 	blank := FormForRecord(schema, nil)
-	if len(blank.Specs) != schemaFormFieldCount(schema)+5 || blank.Values[data.ColStarStatus] != data.StarUnstarred {
+	if len(blank.Specs) != schemaFormFieldCount(schema)+len(data.UniversalFieldNames()) || blank.Values[data.ColStarStatus] != data.StarUnstarred {
 		t.Fatalf("new form: %d fields, star %v", len(blank.Specs), blank.Values[data.ColStarStatus])
 	}
 }

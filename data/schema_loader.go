@@ -12,7 +12,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"sync"
 
 	"ofam.dev/ochazuke/core"
 )
@@ -23,30 +22,6 @@ import (
 //
 //go:embed nouns/*.json
 var embeddedNouns embed.FS
-
-// The star and archive columns every record has are data too.
-//
-//go:embed universal_status_columns.json
-var universalStatusColumnsJSON []byte
-
-var universalStatusColumns = sync.OnceValue(func() []StatusColumn {
-	var cols []StatusColumn
-	if err := json.Unmarshal(universalStatusColumnsJSON, &cols); err != nil {
-		panic("data: universal_status_columns.json: " + err.Error())
-	}
-	return cols
-})
-
-// UniversalStatusColumns returns the status columns every record has.
-func UniversalStatusColumns() []StatusColumn {
-	cols := universalStatusColumns()
-	out := make([]StatusColumn, len(cols))
-	for i, c := range cols {
-		c.Values = slices.Clone(c.Values)
-		out[i] = c
-	}
-	return out
-}
 
 // NounFilesDir is the embedded directory the built-in noun files live in.
 const NounFilesDir = "nouns"

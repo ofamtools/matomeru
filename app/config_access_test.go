@@ -75,7 +75,7 @@ func TestConfigAccessDefaultsAndMaterialization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"harnesses.json", "theme_tokens.json", "pane_style_rules.json", "budget_defaults.json", "universal_status_columns.json", "catalogs/harness.json", "config_domains.json"} {
+	for _, name := range []string{"harnesses.json", "theme_tokens.json", "pane_style_rules.json", "budget_defaults.json", "universal_fields.json", "catalogs/harness.json", "config_domains.json"} {
 		if !slices.Contains(manifest.Files, name) {
 			t.Errorf("missing %s", name)
 		}

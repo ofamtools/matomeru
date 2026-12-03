@@ -2,6 +2,7 @@ package matomeru_deps_test
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -1425,7 +1426,7 @@ func assertFileRatchet(t *testing.T, dirs []string, findings []hygieneFinding, c
 
 // --- Constitutional-law guards --------------------------------------------------
 //
-// The five tests below enforce the Constitutional Laws at the top of AGENTS.md.
+// The seven tests below enforce the Constitutional Laws at the top of AGENTS.md.
 // Their ceilings (hygiene_ceilings_test.go) are locked to the exact present
 // count and only shrink.
 
@@ -1944,4 +1945,252 @@ func actionHandlerFindings(t *testing.T) []hygieneFinding {
 func TestActionCatalogBoundary(t *testing.T) {
 	assertFileRatchet(t, []string{"app"}, actionHandlerFindings(t), actionHandlerCeilings,
 		"actionHandlerCeilings", "Go command handler registration(s); compose existing catalog verbs in bindings/actions data instead")
+}
+
+// categoryGuardRe matches a binding guard that tests which category a
+// property is in. There is one category: Property.
+var categoryGuardRe = regexp.MustCompile(`!\s*facts\.(column|readOnly|immutable|system|builtin|internal)\b`)
+
+// categoryIdents are the names of the old parallel lists and tests of
+// "record column" against "field"; storage is private to data/.
+var categoryIdents = []string{"IsUniversalField", "TwoStateColumns", "TwoStateColumn", "RecordColumns", "RecordColumn", "ColumnToggleState"}
+
+// whenGuards collects every "when" string of a decoded binding file.
+func whenGuards(v any, out *[]string) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, val := range x {
+			if s, ok := val.(string); ok && k == "when" {
+				*out = append(*out, s)
+			}
+			whenGuards(val, out)
+		}
+	case []any:
+		for _, val := range x {
+			whenGuards(val, out)
+		}
+	}
+}
+
+// TestNoCategoryExclusionGuards: no binding guard and no code above data/
+// tells a "column" from a "field", or a read-only, immutable, system,
+// built-in or internal property from an editable one. Every property is
+// edited by the same keys through the same pipeline (Constitutional Law 4).
+// Ceiling: zero.
+func TestNoCategoryExclusionGuards(t *testing.T) {
+	files, err := filepath.Glob("app/bindings/*.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no binding files: %v", err)
+	}
+	guards := 0
+	for _, path := range files {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc any
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		var whens []string
+		whenGuards(doc, &whens)
+		guards += len(whens)
+		for _, w := range whens {
+			if m := categoryGuardRe.FindString(w); m != "" {
+				t.Errorf("%s: guard %q tests a property category (%s): every property is editable through one pipeline (Constitutional Law 4)", path, w, m)
+			}
+		}
+	}
+	if guards == 0 {
+		t.Fatal("no when guards scanned in app/bindings")
+	}
+
+	fset := token.NewFileSet()
+	scanned := 0
+	walkRepoGoFiles(t, true, func(rel string) {
+		if !strings.HasPrefix(rel, "views/") && !strings.HasPrefix(rel, "app/") {
+			return
+		}
+		scanned++
+		ast.Inspect(parseGoFile(t, fset, rel), func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.Ident:
+				if slices.Contains(categoryIdents, x.Name) {
+					t.Errorf("%s: %s is a parallel property category: read data.UniversalFields / Schema.AllFields (Constitutional Law 4)", fset.Position(x.Pos()), x.Name)
+				}
+			case *ast.SelectorExpr:
+				if id, ok := x.X.(*ast.Ident); ok && id.Name == "row" && x.Sel.Name == "Column" {
+					t.Errorf("%s: row.Column reads where a property is stored; that is private to data/ (Constitutional Law 4)", fset.Position(x.Pos()))
+				}
+			case *ast.IndexExpr:
+				if isFactsExpr(x.X) && isStringLit(x.Index, "column") {
+					t.Errorf("%s: Facts[\"column\"] tells a column from a field; there is one category (Constitutional Law 4)", fset.Position(x.Pos()))
+				}
+			case *ast.KeyValueExpr:
+				if isStringLit(x.Key, "column") {
+					if _, isMap := x.Value.(*ast.BasicLit); !isMap {
+						t.Errorf("%s: a \"column\" fact tells a column from a field; there is one category (Constitutional Law 4)", fset.Position(x.Pos()))
+					}
+				}
+			}
+			return true
+		})
+	})
+	if scanned == 0 {
+		t.Fatal("no Go files scanned in views/, app/")
+	}
+}
+
+func isFactsExpr(e ast.Expr) bool {
+	switch x := e.(type) {
+	case *ast.Ident:
+		return strings.EqualFold(x.Name, "facts")
+	case *ast.SelectorExpr:
+		return x.Sel.Name == "Facts"
+	}
+	return false
+}
+
+func isStringLit(e ast.Expr, want string) bool {
+	lit, ok := e.(*ast.BasicLit)
+	return ok && lit.Kind == token.STRING && lit.Value == strconv.Quote(want)
+}
+
+// parityValue is a value different from cur for a property of spec, chosen
+// from the spec alone: another enum value, a time, a number, a text.
+func parityValue(spec data.FieldSpec, cur any) any {
+	switch {
+	case len(spec.Enum) > 0:
+		for _, v := range spec.Enum {
+			if v != data.Text(cur) {
+				return v
+			}
+		}
+	case spec.ShowFormat == data.ShowFormatTime:
+		return "2031-02-03T04:05:06Z"
+	case spec.Type == core.ParamInt:
+		return int64(4242)
+	}
+	return "parity-" + spec.Name
+}
+
+// TestUniversalPropertyParity: every property of data/universal_fields.json
+// is a field of the Edit form and takes a real edit through the store; is a
+// focusable field row of the Show page in every show.layout, where enter
+// edits or toggles it with no guard in the way; and a two-state one is the
+// same toggle badge on and off (Constitutional Law 4).
+func TestUniversalPropertyParity(t *testing.T) {
+	names := data.UniversalFieldNames()
+	if len(names) == 0 {
+		t.Fatal("data/universal_fields.json lists no property")
+	}
+	for _, layout := range []string{"classic", "ledger", "stacked"} {
+		t.Run(layout, func(t *testing.T) {
+			cfgDir := t.TempDir()
+			settings := fmt.Sprintf(`{%q: %q, %q: %q, %q: %q}`, app.SetShowLayout, layout, app.SetIndexPaneLayout, layout, app.SetShowEmptyMode, app.ShowEmptyShow)
+			if err := os.WriteFile(filepath.Join(cfgDir, "settings.json"), []byte(settings), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("HOME", t.TempDir())
+			store, err := data.Open(filepath.Join(t.TempDir(), "mtm.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			a, err := app.New(store, app.Options{ConfigDir: cfgDir})
+			if err != nil {
+				t.Fatalf("app.New: %v", err)
+			}
+			defer a.Close()
+			d := app.NewDriver(a, 170, 60)
+			specs := map[string]data.FieldSpec{}
+			for _, f := range store.Registry().UniversalFields() {
+				specs[f.Name] = f
+			}
+			for _, name := range names {
+				spec := specs[name]
+				rec, _, err := store.Create(data.CreateInput{Kind: data.KindTask, Fields: map[string]any{"title": "parity " + name}}, app.User)
+				if err != nil {
+					t.Fatal(err)
+				}
+				ref := rec.Ref()
+				value := func(ref core.Ref) any {
+					cur, err := store.Get(ref)
+					if err != nil {
+						t.Fatalf("%s: %v", name, err)
+					}
+					st, _ := store.WorkspaceStatusValues(ref)
+					return data.UniversalValues(*cur, st)[name]
+				}
+
+				edit := func(surface string) string {
+					d.Send(core.CommandEvent{Command: core.Command{ID: "record.edit", Actor: app.User, Target: &ref,
+						Args: map[string]any{"field": name, "surface": surface}}})
+					return d.Frame()
+				}
+				closeModals := func() {
+					for range 4 {
+						if a.Modal() == "" {
+							return
+						}
+						d.Keys("esc")
+					}
+				}
+
+				// Edit form: the property is a field of it, focused when asked for.
+				if frame := edit(app.EditSurfaceForm); a.Modal() != "form" || !strings.Contains(frame, name) {
+					t.Errorf("%s: not a field of the Edit form (modal %q)", name, a.Modal())
+				}
+				closeModals()
+
+				// Show: a focusable field row that enter acts on.
+				_ = edit(app.EditSurfacePage)
+				root := a.View(a.State())
+				row := root.Find(a.Focus())
+				if row == nil || row.Scope != "show.field" || row.Facts["field"] != name || !row.Focusable {
+					t.Errorf("%s: no focusable Show field row in layout %s (focus %q, node %+v)", name, layout, a.Focus(), row)
+					closeModals()
+					continue
+				}
+				before, mode, modal := value(ref), a.Mode(), a.Modal()
+				toggles := spec.Type == core.ParamBool || (spec.Style != nil && spec.Style.Display == data.FieldDisplayBadge && spec.Style.On != "")
+				if toggles != (row.Facts["toggle"] == true) {
+					t.Errorf("%s: two-state property is not a toggle badge row: facts %v", name, row.Facts)
+				}
+				d.Keys("enter")
+				switch {
+				case toggles:
+					after := value(ref)
+					on := after == true || (spec.Style != nil && data.Text(after) == spec.Style.On)
+					if after == before {
+						t.Errorf("%s: enter did not toggle it (still %v)", name, before)
+					} else if root = a.View(a.State()); true {
+						if n := root.Find(a.Focus()); n == nil || n.Facts["toggle"] != true || n.Facts["on"] != on {
+							t.Errorf("%s: toggled row is not the badge of %v: %+v", name, after, n)
+						}
+					}
+				case a.Mode() == mode && a.Modal() == modal:
+					t.Errorf("%s: enter on the Show row opened no editor (mode %s, status %q)", name, a.Mode(), a.Status())
+				}
+				closeModals()
+
+				// Store: a real edit round-trips through the one write boundary.
+				want := parityValue(spec, value(ref))
+				moved, _, err := store.ApplyProps(ref, map[string]any{name: want}, app.User)
+				if err != nil {
+					t.Errorf("%s: ApplyProps(%v): %v", name, want, err)
+					continue
+				}
+				got := value(moved.Ref())
+				if a, errA := data.ParseTime(data.Text(got)); errA == nil {
+					if b, errB := data.ParseTime(data.Text(want)); errB == nil && a.Equal(b) {
+						continue
+					}
+				}
+				if data.Text(got) != data.Text(want) {
+					t.Errorf("%s: edit to %v did not round-trip: %v", name, want, got)
+				}
+			}
+		})
+	}
 }

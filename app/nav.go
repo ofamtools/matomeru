@@ -32,18 +32,21 @@ const maxJumpHistory = 100
 // Work history, global jump history, focus tracking, filtering, command line,
 // registers, and macros.
 type NavController struct {
-	tables           map[string]*table.Model
-	tableRecs        map[string][]data.Record
-	recCacheKeys     map[string]string
-	customColumns    map[string][]string // noun kind -> the user's ordered column keys
-	baseColumns      map[string][]string // table ID -> its column keys before the user's choice
-	presets          *table.PresetStore
-	activePreset     map[string]string
-	showEmptyMode    string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
-	showArchived     bool
-	history          []historyEntry
-	histPos          int
-	viewTabs         []*viewTab
+	tables        map[string]*table.Model
+	tableRecs     map[string][]data.Record
+	recCacheKeys  map[string]string
+	customColumns map[string][]string // noun kind -> the user's ordered column keys
+	baseColumns   map[string][]string // table ID -> its column keys before the user's choice
+	presets       *table.PresetStore
+	activePreset  map[string]string
+	showEmptyMode string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
+	showArchived  bool
+	history       []historyEntry
+	histPos       int
+	viewTabs      []*viewTab
+	// recordPageRef is the record the open record page modal draws; a
+	// re-key or retype moves it (followRecord).
+	recordPageRef    *core.Ref
 	showScrollRef    core.Ref
 	showRelatedOff   *int // explicit offset while the user scrolls show.related; nil: the renderer follows focus
 	showPropsOff     *int // explicit offset while the user scrolls show.props.scroll; nil: the renderer follows focus

@@ -1,0 +1,23 @@
+[
+  {"name": "id", "type": "string", "title": "ID", "column": "id", "description": "the record's ID, unique within its noun; changing it re-keys the record and every reference to it"},
+  {"name": "recordKind", "type": "enum", "title": "Kind", "column": "kind", "enumFrom": "nouns", "description": "the noun the record belongs to; changing it retypes the record"},
+  {"name": "starStatus", "type": "enum", "enum": ["unstarred", "starred"], "default": "unstarred", "title": "Star", "column": "star_status", "equals": "starred",
+   "style": {"display": "badge", "on": "starred", "off": "unstarred"}, "description": "starred or not",
+   "status": {"values": [
+     {"name": "unstarred", "label": "Unstarred", "position": 0, "open": true},
+     {"name": "starred", "label": "Starred", "tone": "warning", "position": 1, "open": true}]}},
+  {"name": "archiveStatus", "type": "enum", "enum": ["active", "archived"], "default": "active", "title": "Archive", "column": "archive_status", "equals": "archived",
+   "style": {"display": "badge", "on": "archived", "off": "active"}, "description": "active or archived",
+   "status": {"values": [
+     {"name": "active", "label": "Active", "position": 0, "open": true},
+     {"name": "archived", "label": "Archived", "tone": "muted", "position": 1, "ends": true, "archives": true}]}},
+  {"name": "archivedAt", "type": "string", "title": "Archived at", "column": "archived_at", "showFormat": "time", "role": "prop", "description": "when the record was archived (RFC 3339); empty is never"},
+  {"name": "snoozedUntil", "type": "string", "title": "Snoozed until", "column": "snoozed_until", "showFormat": "time", "role": "prop", "description": "hidden until this time (RFC 3339); empty is not snoozed"},
+  {"name": "pinStatus", "type": "enum", "enum": ["unpinned", "pinned"], "default": "unpinned", "title": "Pin", "relation": "pinned",
+   "style": {"display": "badge", "on": "pinned", "off": "unpinned"}, "description": "pinned or not"},
+  {"name": "markStatus", "type": "enum", "enum": ["unmarked", "marked"], "default": "unmarked", "title": "Mark", "relation": "marked",
+   "style": {"display": "badge", "on": "marked", "off": "unmarked"}, "description": "marked or not"},
+  {"name": "createdAt", "bookkeeping": true, "type": "string", "title": "Created", "column": "created_at", "showFormat": "time", "role": "prop", "notNull": true, "description": "when the record was created (RFC 3339)"},
+  {"name": "updatedAt", "bookkeeping": true, "type": "string", "title": "Updated", "column": "updated_at", "showFormat": "time", "role": "prop", "notNull": true, "description": "when the record's fields last changed (RFC 3339)"},
+  {"name": "changeSetNumber", "bookkeeping": true, "type": "int", "title": "Revision", "column": "change_set", "description": "revision: the last change set that touched the record"}
+]

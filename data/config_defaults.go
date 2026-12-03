@@ -15,7 +15,7 @@ func ConfigDefaultFiles() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := map[string][]byte{"budget_defaults.json": budgetDefaults, "universal_status_columns.json": universalStatusColumnsJSON}
+	out := map[string][]byte{"budget_defaults.json": budgetDefaults, "universal_fields.json": universalFieldsJSON}
 	for _, files := range []fs.FS{embeddedNouns, presentationsFS} {
 		err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
 			if err != nil {

@@ -1,7 +1,7 @@
 [
   {"mode": "normal", "scope": "show.field", "keys": ["space"], "command": "record.field.toggle", "when": "facts.toggle && settings.show.inlineEdit != false", "hint": "toggle"},
   {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.field.toggle", "when": "facts.toggle && settings.show.inlineEdit != false", "hint": "toggle"},
-  {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.field.edit", "when": "!facts.column && settings.show.inlineEdit != false", "hint": "edit in place"},
+  {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.field.edit", "when": "settings.show.inlineEdit != false", "hint": "edit in place"},
   {"mode": "normal", "scope": "show.field", "keys": ["o"], "command": "record.open", "when": "facts.refField", "hint": "follow ref"},
   {"mode": "normal", "keys": ["+"], "command": "record.relation.edit", "when": "facts.relationKind != null && facts.sectionKey != null", "hint": "add/remove related"},
   {"mode": "field-edit", "class": "printable", "command": "field.edit.insert", "args": {"text": "$text"}},

@@ -1,89 +1,76 @@
 package views
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"ofam.dev/matomeru/data"
 )
 
-// The record columns every record has, whatever its noun: the store's own
-// columns (data/store.go) and the workspace statuses kept as relations.
-const (
-	ColID              = "id"
-	ColKind            = "kind"
-	ColCreatedAt       = "createdAt"
-	ColUpdatedAt       = "updatedAt"
-	ColArchivedAt      = "archivedAt"
-	ColChangeSetNumber = "changeSetNumber"
-	ColReadOnly        = "readOnly"
-)
-
-// RecordColumns lists the record columns in their default order.
-var RecordColumns = []string{
-	ColID, ColKind, data.ColStarStatus, data.ColArchiveStatus, data.ColSnoozedUntil,
-	data.ColPinStatus, data.ColMarkStatus, ColCreatedAt, ColUpdatedAt, ColArchivedAt,
-	ColChangeSetNumber, ColReadOnly,
-}
-
-var recordColumnTitles = map[string]string{
-	ColID: "ID", ColKind: "Kind", data.ColStarStatus: "Star", data.ColArchiveStatus: "Archive",
-	data.ColSnoozedUntil: "Snoozed until", data.ColPinStatus: "Pin", data.ColMarkStatus: "Mark",
-	ColCreatedAt: "Created", ColUpdatedAt: "Updated", ColArchivedAt: "Archived at",
-	ColChangeSetNumber: "Revision", ColReadOnly: "Read-only",
-}
-
-// ShowPropRow is one row of the record page's Props: a field, a flattened
-// part of an object field ("env.FOO"), or a record column.
+// ShowPropRow is one row of the record page's Props: a property of the
+// record, or a flattened part of an object field ("env.FOO").
 type ShowPropRow struct {
-	// Name is the row's name: the field, "field.key" for a part of an
-	// object field, or the record column.
+	// Name is the row's name: the property, or "field.key" for a part of
+	// an object field.
 	Name string
-	// Field is the field (or record column) the row belongs to.
-	Field  string
-	Label  string
-	Value  any
-	Has    bool // the row holds a value
-	Column bool // a record column, not one of the noun's fields
-	Spec   data.FieldSpec
+	// Field is the property the row belongs to.
+	Field string
+	Label string
+	Value any
+	Has   bool // the row holds a value
+	Spec  data.FieldSpec
 }
 
 // ShowPropRows lists the record page's Props rows in the noun's field order:
-// the declared fields, the undeclared ones, and with opts.ShowEmptyFields
-// every record column; object fields are flattened into one row per key.
-// Without opts.ShowEmptyFields, rows that hold no value are left out.
+// the declared fields, the undeclared ones, then the properties every
+// record has (data.UniversalFields); object fields are flattened into one
+// row per key. Every property is a row of the same kind. Without
+// opts.ShowEmptyFields, rows that hold no value are left out.
 func ShowPropRows(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool) []ShowPropRow {
 	schema, merged := snap.Schema, snap.Record.MergedFields()
-	columns := map[string]any{}
-	if opts.ShowEmptyFields {
-		columns = recordColumnValues(snap)
+	universal := map[string]data.FieldSpec{}
+	for _, f := range snap.UniversalSpecs() {
+		universal[f.Name] = f
+	}
+	// A universal property the record has a field of its own named like
+	// (a database row's "id" column) is listed under its full key, "*.id".
+	values := snap.UniversalValues()
+	var shared []string
+	for _, f := range snap.UniversalSpecs() {
+		key := f.Name
+		if _, own := merged[key]; own {
+			delete(universal, key)
+			key = data.PropertyKey(schema.Kind, key)
+			universal[key] = f
+		}
+		shared = append(shared, key)
+		values[key] = values[f.Name]
+	}
+	names := schema.OrderFieldNames(showPropNames(schema, merged, shared))
+	for _, key := range shared {
+		merged[key] = values[key]
 	}
 	var out []ShowPropRow
-	for _, name := range schema.OrderFieldNames(showPropNames(schema, merged, opts.ShowEmptyFields)) {
-		if omitted[name] {
+	for _, name := range names {
+		spec, declared := universal[name]
+		if !declared {
+			spec, _ = schema.Field(name)
+		}
+		if omitted[name] || (spec.Bookkeeping && !opts.ShowMetadata) {
 			continue
 		}
 		v, has := merged[name]
-		spec, declared := schema.Field(name)
-		if cv, isCol := columns[name]; isCol {
-			// A field of the same name (a legacy "id") still gets its own row.
-			out = append(out, ShowPropRow{Name: name, Field: name, Label: recordColumnTitles[name], Value: cv, Has: cv != nil, Column: true})
-			if !has && !declared {
-				continue
-			}
-		}
 		out = append(out, fieldRows(schema, spec, name, v, has, opts)...)
 	}
 	return out
 }
 
 // showPropNames is the declared fields in schema order, then the record's
-// undeclared fields sorted, then (with columns) the record columns.
-func showPropNames(schema data.Schema, merged map[string]any, columns bool) []string {
-	names := make([]string, 0, len(schema.Fields)+len(merged)+len(RecordColumns))
+// other fields sorted, then the universal properties in their order; each
+// name once.
+func showPropNames(schema data.Schema, merged map[string]any, universal []string) []string {
+	names := make([]string, 0, len(merged)+len(schema.Fields))
 	for _, f := range schema.Fields {
 		names = append(names, f.Name)
 	}
@@ -95,11 +82,9 @@ func showPropNames(schema data.Schema, merged map[string]any, columns bool) []st
 	}
 	slices.Sort(extra)
 	names = append(names, extra...)
-	if columns {
-		for _, col := range RecordColumns {
-			if !slices.Contains(names, col) {
-				names = append(names, col)
-			}
+	for _, name := range universal {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
 		}
 	}
 	return names
@@ -170,54 +155,16 @@ func hasValue(v any) bool {
 	return strings.TrimSpace(data.Text(v)) != ""
 }
 
-// recordColumnValues is the value of each record column; nil when unset.
-func recordColumnValues(snap data.ShowSnapshot) map[string]any {
-	rec := snap.Record
-	when := func(t time.Time) any {
-		if t.IsZero() {
-			return nil
-		}
-		return t.Local().Format(timeLayout)
+// shownValue is a property's value as the record page writes it: a time
+// (showFormat "time") in local time, anything else as its text.
+func shownValue(spec data.FieldSpec, v any) string {
+	raw := data.Text(v)
+	if spec.ShowFormat != data.ShowFormatTime || raw == "" {
+		return raw
 	}
-	whenPtr := func(t *time.Time) any {
-		if t == nil {
-			return nil
-		}
-		return when(*t)
+	at, err := data.ParseTime(raw)
+	if err != nil {
+		return raw
 	}
-	flag := func(on bool, label string) any {
-		if !on {
-			return nil
-		}
-		return label
-	}
-	var readOnly any
-	if len(rec.ReadOnly) > 0 {
-		readOnly = strings.Join(slices.Sorted(maps.Keys(rec.ReadOnly)), ", ")
-	}
-	var revision any
-	if rec.ChangeSetNumber > 0 {
-		revision = fmt.Sprintf("%d", rec.ChangeSetNumber)
-	}
-	return map[string]any{
-		ColID:                 rec.ID,
-		ColKind:               rec.Kind,
-		data.ColStarStatus:    flag(rec.IsStarred(), rec.StarStatus),
-		data.ColArchiveStatus: emptyToNil(rec.ArchiveStatus),
-		data.ColSnoozedUntil:  whenPtr(rec.SnoozedUntil),
-		data.ColPinStatus:     flag(snap.Pinned, "pinned"),
-		data.ColMarkStatus:    flag(snap.Marked, "marked"),
-		ColCreatedAt:          when(rec.CreatedAt),
-		ColUpdatedAt:          when(rec.UpdatedAt),
-		ColArchivedAt:         whenPtr(rec.ArchivedAt),
-		ColChangeSetNumber:    revision,
-		ColReadOnly:           readOnly,
-	}
-}
-
-func emptyToNil(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
+	return at.Local().Format(timeLayout)
 }

@@ -109,12 +109,12 @@ const (
 	relTargets  = "targets"  // field -> each registered noun a ref field points at
 )
 
-// recordColumnsFile is the repository path of the record columns' file.
-const recordColumnsFile = "data/record_columns.json"
+// universalFieldsFile is the repository path of the universal properties' file.
+const universalFieldsFile = "data/universal_fields.json"
 
 // fieldDefinitions lists every prop of every registered noun as a field
-// record, by <kind>.<name>: each field the noun declares, each record
-// column every record has (record_columns.json), and each prop set on its
+// record, by <kind>.<name>: each field the noun declares, each universal
+// property every record has (universal_fields.json), and each prop set on its
 // stored records that it does not declare (declared false). With the usage
 // scan on (fields.usageScan), each carries its usage, and the noun uses it
 // when one of its records holds a value in it. Each field serves the
@@ -135,13 +135,13 @@ func (a *App) fieldDefinitions() []definition {
 			source, definedIn := origin.field(sc.Kind, f.Name)
 			out = append(out, p.field(f.Name, jsonFields(f), f.RefKinds, true, source, definedIn))
 		}
-		for _, c := range data.RecordColumns() {
-			if p.listed[c.Name] {
-				continue // the noun declares a field of the column's name
+		for _, f := range a.Store.Registry().UniversalFields() {
+			if p.listed[f.Name] {
+				continue // the noun declares a field of the property's name
 			}
-			fields := map[string]any{"name": c.Name, "type": string(c.Type), "enum": stringList(c.Enum),
-				"description": c.Description, "recordColumn": true}
-			out = append(out, p.field(c.Name, fields, nil, true, data.ProvenanceBuiltin, recordColumnsFile))
+			fields := jsonFields(f)
+			fields["universal"] = true
+			out = append(out, p.field(f.Name, fields, nil, true, data.ProvenanceBuiltin, universalFieldsFile))
 		}
 		for _, name := range slices.Sorted(maps.Keys(usage[sc.Kind])) {
 			if p.listed[name] {
@@ -171,6 +171,7 @@ func (p *fieldProjection) field(name string, fields map[string]any, refKinds []s
 	ref := core.Ref{Kind: kindField, ID: p.noun.ID + "." + name}
 	fields["noun"] = refValue(kindNoun, p.noun.ID)
 	fields["declared"] = declared
+	fields["key"] = data.PropertyKey(p.noun.ID, name)
 	var rels []data.Relation
 	if declared {
 		rels = append(rels, servedRelation(p.noun, relDeclares, ref, p.declared))

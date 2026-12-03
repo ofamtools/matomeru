@@ -62,7 +62,7 @@ func TestStoreRoutesServedWritesToWriter(t *testing.T) {
 	ref := core.Ref{Kind: "fake.profile", ID: "p"}
 	// The shadow (ext.Shadow) of a record the source serves: no file write.
 	if _, _, err := s.Create(CreateInput{Kind: ref.Kind, ID: ref.ID, Fields: map[string]any{"name": "P", "level": "high"},
-		ReadOnly: map[string]bool{"name": true, "level": true}}, owner); err != nil {
+		SourceOwned: map[string]bool{"name": true, "level": true}}, owner); err != nil {
 		t.Fatal(err)
 	}
 	if len(w.user) != 0 {

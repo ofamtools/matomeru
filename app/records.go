@@ -572,17 +572,24 @@ func (a *App) inferCreateCwd(s core.State, subject core.Ref, hasSubject bool, ta
 }
 
 // createRecordFromValues persists a new record of kind from submitted form or
-// instant-create values, runs post-create hooks (managed file sync, about
-// relation, universal star/archive/snooze), and reports status.
+// instant-create values (one create carries every property, universal ones
+// included), runs post-create hooks (managed file sync, about relation), and
+// reports status.
 func (a *App) createRecordFromValues(kind string, about *core.Ref, values map[string]any, snoozeUntil *time.Time) (*data.Record, bool) {
 	schema := a.schema(kind)
 	fields := maps.Clone(values)
 	if fields == nil {
 		fields = map[string]any{}
 	}
-	maps.DeleteFunc(fields, func(k string, _ any) bool {
-		return views.IsUniversalField(k) || data.IsRelationFormField(schema, k)
-	})
+	maps.DeleteFunc(fields, func(k string, _ any) bool { return data.IsRelationFormField(schema, k) })
+	if snoozeText := strings.TrimSpace(data.Text(values[data.ColSnoozedUntil])); snoozeUntil == nil && snoozeText != "" {
+		if t, ok := parseSnoozeTime(snoozeText); ok {
+			snoozeUntil = &t
+		}
+	}
+	if snoozeUntil != nil {
+		fields[data.ColSnoozedUntil] = snoozeUntil.UTC().Format(data.TimeFormat)
+	}
 
 	rec, cs, err := a.Store.Create(data.CreateInput{Kind: kind, Fields: fields}, User)
 	if err != nil {
@@ -597,19 +604,6 @@ func (a *App) createRecordFromValues(kind string, about *core.Ref, values map[st
 	if about != nil {
 		if _, _, err := a.Store.Relate(data.RelateInput{From: ref, Kind: data.RelAbout, To: *about}, User); err != nil {
 			a.fail("attach note", err)
-		}
-	}
-	if data.Text(values[data.ColStarStatus]) == data.StarStarred {
-		_, _, _ = a.Store.Star(ref, User)
-	}
-	if data.Text(values[data.ColArchiveStatus]) == data.ArchiveArchived {
-		_, _, _ = a.Store.Archive(ref, User)
-	}
-	if snoozeUntil != nil {
-		_, _, _ = a.Store.Snooze(ref, *snoozeUntil, User)
-	} else if snoozeText := strings.TrimSpace(data.Text(values[data.ColSnoozedUntil])); snoozeText != "" {
-		if t, ok := parseSnoozeTime(snoozeText); ok {
-			_, _, _ = a.Store.Snooze(ref, t, User)
 		}
 	}
 	a.wrote(fmt.Sprintf("created %s %q", strings.ToLower(schema.Title), views.Title(schema, *rec)), cs, nil)

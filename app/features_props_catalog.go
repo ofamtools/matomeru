@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 )
 
@@ -8,17 +9,24 @@ import (
 // are listed by key and resolved against SettingSpecs; Facts, ViewNode
 // surfaces and theme tokens are listed by the name they have in code.
 
-// featuresUniversalRecordProps are the fields every record carries beside
-// its schema fields.
-var featuresUniversalRecordProps = []views.FeaturesPropRow{
-	propRow(featuresPropRoleUniversal, "id", "string", "Record id, unique within its kind"),
-	propRow(featuresPropRoleUniversal, "kind", "string", "Noun kind naming the record's schema"),
-	propRow(featuresPropRoleUniversal, "archiveStatus", "enum", "Archive flag: active or archived"),
-	propRow(featuresPropRoleUniversal, "starStatus", "enum", "Star flag: unstarred or starred"),
-	propRow(featuresPropRoleUniversal, "createdAt", "time", "When the record was created"),
-	propRow(featuresPropRoleUniversal, "updatedAt", "time", "When the record's fields last changed"),
-	propRow(featuresPropRoleUniversal, "snoozedUntil", "time", "Hides the record until this time"),
-	propRow(featuresPropRoleUniversal, "relations", "list", "Typed links to other records (about, context, plan, claim, ...)"),
+// featuresUniversalRecordProps are the properties every record carries
+// beside its schema fields: data.UniversalFields (the one list), then its
+// relations.
+var featuresUniversalRecordProps = universalRecordPropRows()
+
+func universalRecordPropRows() []views.FeaturesPropRow {
+	var rows []views.FeaturesPropRow
+	for _, f := range data.UniversalFields() {
+		typ := string(f.Type)
+		switch {
+		case f.ShowFormat == data.ShowFormatTime:
+			typ = "time"
+		case len(f.Enum) > 0:
+			typ = "enum"
+		}
+		rows = append(rows, propRow(featuresPropRoleUniversal, f.Name, typ, f.Description))
+	}
+	return append(rows, propRow(featuresPropRoleUniversal, "relations", "list", "Typed links to other records (about, context, plan, claim, ...)"))
 }
 
 // Fact sets the shared traits and widgets expose on every list that uses them.

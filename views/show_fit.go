@@ -1,9 +1,7 @@
 package views
 
 import (
-	"fmt"
 	"strings"
-	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -106,9 +104,6 @@ func ledgerPropsLists(data.Schema) func(string) bool {
 	return func(string) bool { return true }
 }
 
-// classicPropsLists: the classic props table lists every field.
-func classicPropsLists(string) bool { return true }
-
 // headerMetaLines are the ledger header's badge and region-index rows: one
 // row when both fit the width, else the index drops to a row of its own.
 func headerMetaLines(badges, regions []string, width int) []ui.ViewNode {
@@ -149,16 +144,4 @@ func fitEntryRow(title, cols, id string, fixedLen, width int) (string, string) {
 		}
 	}
 	return oneLine(title, rowBudget(width, fixedLen+runeLen(id), showRowFallbackTitle, 8)), id
-}
-
-// ledgerMetaLine is the Props Created · Updated · Revision row; on a page too
-// narrow for the timestamps it keeps the relative ages alone, so it never wraps.
-func ledgerMetaLine(pref string, rec data.Record, now time.Time, width int) string {
-	created, updated := formatRelativeAge(rec.CreatedAt, now), formatRelativeAge(rec.UpdatedAt, now)
-	line := fmt.Sprintf("%sCreated %s (%s) · Updated %s (%s) · Revision %d", pref,
-		rec.CreatedAt.Local().Format(timeLayout), created, rec.UpdatedAt.Local().Format(timeLayout), updated, rec.ChangeSetNumber)
-	if width > 0 && runeLen(line) > width-showRowGutter {
-		line = fmt.Sprintf("%sCreated %s · Updated %s · Revision %d", pref, created, updated, rec.ChangeSetNumber)
-	}
-	return line
 }

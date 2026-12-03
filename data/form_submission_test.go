@@ -64,15 +64,19 @@ func TestFormSubmissionStatusOverlay(t *testing.T) {
 		t.Fatalf("clear snooze fields = %v", got)
 	}
 
-	// A new record: statuses leave the create and become its overlay.
+	// Pin, mark, the ID and the kind are diffed like any other property.
+	ident := FormSubmission{Before: before, BeforeStatuses: map[string]any{ColPinStatus: PinUnpinned},
+		Submitted:     map[string]any{ColPinStatus: PinPinned, ColID: "t2", ColRecordKind: KindTask},
+		VisibleFields: specs(ColPinStatus, ColID, ColRecordKind)}
+	if got := ident.PatchInput().Fields; !reflect.DeepEqual(got, map[string]any{ColPinStatus: PinPinned, ColID: "t2"}) {
+		t.Fatalf("identity and pin diff = %v", got)
+	}
+
+	// A new record: one create carries every property, statuses included.
 	create := FormSubmission{Schema: Schema{Kind: KindTask}, Submitted: map[string]any{"title": "n", ColStarStatus: StarStarred},
 		Defaults: map[string]any{"priority": "P2", "title": "default"}}
-	if in := create.CreateInput(); in.Kind != KindTask || !reflect.DeepEqual(in.Fields, map[string]any{"title": "n", "priority": "P2"}) {
+	if in := create.CreateInput(); in.Kind != KindTask || !reflect.DeepEqual(in.Fields, map[string]any{"title": "n", "priority": "P2", ColStarStatus: StarStarred}) {
 		t.Fatalf("CreateInput = %+v", in)
-	}
-	ref := core.Ref{Kind: KindTask, ID: "x"}
-	if ov := create.CreateOverlay(ref); ov.Ref != ref || !reflect.DeepEqual(ov.Fields, map[string]any{ColStarStatus: StarStarred}) {
-		t.Fatalf("CreateOverlay = %+v", ov)
 	}
 }
 

@@ -29,7 +29,7 @@ func TestFieldUsage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int{"title": 2, "zzFlag": 1, "zzEmpty": 0, "zzList": 0, "starStatus": 1, "pinned": 1, "createdAt": 2, "archivedAt": 0}
+	want := map[string]int{"title": 2, "zzFlag": 1, "zzEmpty": 0, "zzList": 0, "starStatus": 1, "pinStatus": 1, "createdAt": 2, "archivedAt": 0}
 	for name, n := range want {
 		if got := usage["task"][name].Count; got != n {
 			t.Errorf("task.%s used by %d records, want %d", name, got, n)

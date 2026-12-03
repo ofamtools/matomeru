@@ -227,14 +227,14 @@
     "countKey": ""
   },
   {
-    "kind": "universal_status_columns",
+    "kind": "universal_fields",
     "userPath": "",
     "dropInDir": "",
     "patterns": [
-      "universal_status_columns.json"
+      "universal_fields.json"
     ],
     "initial": [],
-    "description": "Packaged shared schema status columns.",
+    "description": "Packaged universal properties: the one list of what every record has.",
     "countKey": ""
   },
   {

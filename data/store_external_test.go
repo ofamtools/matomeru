@@ -36,11 +36,11 @@ func TestShowReadsServedRecords(t *testing.T) {
 	task := create(t, s, KindTask, map[string]any{"title": "Ship it"})
 	elsewhere := core.Ref{Kind: KindTask, ID: "elsewhere"}
 	shadow := func(id string, fields map[string]any) core.Ref {
-		readOnly := map[string]bool{}
+		sourceOwned := map[string]bool{}
 		for name := range fields {
-			readOnly[name] = true
+			sourceOwned[name] = true
 		}
-		rec, _, err := s.Create(CreateInput{Kind: "fake.tool", ID: id, Fields: fields, ReadOnly: readOnly}, owner)
+		rec, _, err := s.Create(CreateInput{Kind: "fake.tool", ID: id, Fields: fields, SourceOwned: sourceOwned}, owner)
 		if err != nil {
 			t.Fatal(err)
 		}

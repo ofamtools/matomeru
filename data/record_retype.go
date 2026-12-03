@@ -11,11 +11,6 @@ import (
 	"ofam.dev/ochazuke/core"
 )
 
-// ErrRetypeSource reports a retype whose record lives in, or would move
-// into, a record source other than the store (a config file, the registry):
-// only the store can give a record another kind.
-var ErrRetypeSource = errors.New("data: record source cannot change a record's type")
-
 // RetypeResult says what a retype did: the record's old and new identity
 // (the ID stays), the declared props of the new kind it gained with their
 // default, and how many relations and references of other records followed.
@@ -35,7 +30,8 @@ type RetypeResult struct {
 // and local overrides, and the record's change history index follow it.
 // The new kind's link rules run as on create. It is one change set, so one
 // undo gives the record its old kind back. The result's change set is nil
-// when the record already has kind.
+// when the record already has kind. A record another source serves is
+// moved copy-on-write (txn.moveSourceEntry).
 func (s *Store) Retype(ref core.Ref, kind string, actor core.Actor) (*RetypeResult, *ChangeSet, error) {
 	kind = strings.TrimSpace(kind)
 	if kind == "" {
@@ -49,35 +45,28 @@ func (s *Store) Retype(ref core.Ref, kind string, actor core.Actor) (*RetypeResu
 		}
 		return res, nil, nil
 	}
-	for _, k := range []string{ref.Kind, kind} {
-		if src := s.recordSource(k); src != "" {
-			return nil, nil, fmt.Errorf("%w: %s records come from %q", ErrRetypeSource, k, src)
-		}
-	}
 	summary := "retype " + RefText(ref) + " to " + kind
-	cs, err := s.write(actor, "retype", summary, 0, false, func(t *txn) error { return t.retype(ref, to, res) })
+	cs, err := s.write(actor, "retype", summary, 0, false, func(t *txn) error { return t.move(ref, to, res) })
 	if err != nil {
 		return nil, nil, err
 	}
 	return res, cs, nil
 }
 
-// recordSource is the record source of kind's records other than the store,
-// or "" when the store holds them (an unregistered kind included).
-func (s *Store) recordSource(kind string) string {
-	schema, ok := s.reg.Get(kind)
-	if !ok || schema.RecordSource == RecordSourceStore {
-		return ""
-	}
-	return schema.RecordSource
-}
-
-func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
+// move gives the record at from the identity to (another kind, another ID
+// or both): the record, its relations in both directions, the references
+// other records hold to it and its history index follow, as the changes of
+// the one change set t is writing.
+func (t *txn) move(from, to core.Ref, res *RetypeResult) error {
 	rec, err := t.s.loadRecord(t.tx, from)
 	if err != nil {
 		return err
 	}
 	if err := t.requireFree(to); err != nil {
+		return err
+	}
+	served, err := t.moveSourceEntry(from, to)
+	if err != nil {
 		return err
 	}
 	rels, err := relationsOf(t.tx, from, "", Both)
@@ -95,14 +84,7 @@ func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
 	if err := t.apply(FieldChange{Ref: from, Op: OpDelete}); err != nil {
 		return err
 	}
-	next := *rec
-	next.Kind = to.Kind
-	next.Fields, _ = retargetRef(rec.Fields, from, to).(map[string]any)
-	if rec.Local != nil {
-		next.Local, _ = retargetRef(rec.Local, from, to).(map[string]any)
-	}
-	t.applyKindDefaults(&next, to.Kind, res)
-	if err := t.apply(FieldChange{Ref: to, Op: OpCreate, New: next}); err != nil {
+	if err := t.apply(FieldChange{Ref: to, Op: OpCreate, New: t.movedRecord(*rec, to, served, res)}); err != nil {
 		return err
 	}
 	if err := t.moveRelations(rels, from, to); err != nil {
@@ -115,9 +97,58 @@ func (t *txn) retype(from, to core.Ref, res *RetypeResult) error {
 	}
 	// The history index lists the old identity's change sets under the new
 	// one too, so the record's timeline reads on across its kinds.
-	_, err = t.tx.Exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) SELECT change_set, ?, id FROM change_targets WHERE kind = ? AND id = ?",
-		to.Kind, from.Kind, from.ID)
+	_, err = t.tx.Exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) SELECT change_set, ?, ? FROM change_targets WHERE kind = ? AND id = ?",
+		to.Kind, to.ID, from.Kind, from.ID)
 	return err
+}
+
+// movedRecord is rec under the identity to: its own references follow, the
+// values its source served win over the shadow's older copy, and a new kind
+// brings its defaults.
+func (t *txn) movedRecord(rec Record, to core.Ref, served map[string]any, res *RetypeResult) Record {
+	from, next := rec.Ref(), rec
+	next.Kind, next.ID = to.Kind, to.ID
+	next.Fields, _ = retargetRef(rec.Fields, from, to).(map[string]any)
+	maps.Copy(next.Fields, served)
+	if rec.Local != nil {
+		next.Local, _ = retargetRef(rec.Local, from, to).(map[string]any)
+	}
+	if from.Kind != to.Kind {
+		t.applyKindDefaults(&next, to.Kind, res)
+	}
+	return next
+}
+
+// moveSourceEntry moves what a record source other than the store holds of
+// from, copy-on-write: the entry of the user's layer (when there is one) is
+// removed, and when to's kind has a writer the fields the source served are
+// written as to's entry. A built-in entry has nothing to remove, so it
+// stays and to is a copy of it. It returns the fields the source served, so
+// the store's record of to carries them too.
+func (t *txn) moveSourceEntry(from, to core.Ref) (map[string]any, error) {
+	w := t.s.writerFor(from.Kind)
+	if w == nil {
+		return nil, nil
+	}
+	served, owned, _, err := w.Current(from.Kind, from.ID)
+	if err != nil {
+		return nil, err
+	}
+	if len(owned) > 0 {
+		if err := t.apply(FieldChange{Ref: from, Op: OpSource}); err != nil {
+			return nil, err
+		}
+	}
+	if tw := t.s.writerFor(to.Kind); tw != nil && len(served) > 0 {
+		if _, _, taken, err := tw.Current(to.Kind, to.ID); err != nil {
+			return nil, err
+		} else if !taken {
+			if err := t.apply(FieldChange{Ref: to, Op: OpSource, New: maps.Clone(served), HasNew: true}); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return served, nil
 }
 
 // requireFree fails with ErrExists when a record already has the identity ref.
@@ -172,7 +203,7 @@ type inboundHit struct {
 }
 
 func (t *txn) retypeInbound(from, to core.Ref) (int, error) {
-	pattern := "%" + likeEscape(`"`+from.ID+`"`) + "%"
+	pattern := "%" + likeEscape(from.ID) + "%"
 	hits, err := t.inboundFieldHits(pattern, from, to)
 	if err != nil {
 		return 0, err
@@ -217,12 +248,35 @@ func (t *txn) inboundFieldHits(pattern string, from, to core.Ref) ([]inboundHit,
 			return nil, fmt.Errorf("data: fields of %s: %w", RefText(ref), err)
 		}
 		for name, v := range fields {
-			if nv := retargetRef(v, from, to); !equalJSON(nv, v) {
+			nv := retargetRef(v, from, to)
+			if v == from.ID && t.namesByID(ref.Kind, name, from, to) {
+				nv = to.ID
+			}
+			if !equalJSON(nv, v) {
 				hits = append(hits, inboundHit{ref: ref, op: OpField, field: name, value: nv})
 			}
 		}
 	}
 	return hits, rows.Err()
+}
+
+// namesByID reports whether the text field name of kind's records names a
+// record of from's kind by its bare ID (a string field with refKinds), so a
+// re-key of from within its kind rewrites it.
+func (t *txn) namesByID(kind, name string, from, to core.Ref) bool {
+	if from.Kind != to.Kind {
+		return false
+	}
+	schema, ok := t.s.reg.Get(kind)
+	if !ok {
+		return false
+	}
+	for _, f := range schema.Fields {
+		if f.Name == name {
+			return slices.Contains(f.RefKinds, from.Kind)
+		}
+	}
+	return false
 }
 
 // inboundLocalHits finds the local overrides of other records that name from.
@@ -253,15 +307,15 @@ func (t *txn) inboundLocalHits(pattern string, from, to core.Ref) ([]inboundHit,
 	return hits, rows.Err()
 }
 
-// retargetRef returns v with every stored reference to from ({kind, id},
-// at any depth of lists and objects) naming to instead. Other values are
-// returned as they are.
+// retargetRef returns v with every stored reference to from ({kind, id} or
+// the text "kind:id", at any depth of lists and objects) naming to instead.
+// Other values are returned as they are.
 func retargetRef(v any, from, to core.Ref) any {
 	switch x := v.(type) {
 	case map[string]any:
 		if ref, ok := AsRef(x); ok && ref == from {
 			out := maps.Clone(x)
-			out["kind"] = to.Kind
+			out["kind"], out["id"] = to.Kind, to.ID
 			return out
 		}
 		out := make(map[string]any, len(x))
@@ -275,6 +329,10 @@ func retargetRef(v any, from, to core.Ref) any {
 			out[i] = retargetRef(item, from, to)
 		}
 		return out
+	case string:
+		if x == RefText(from) {
+			return RefText(to)
+		}
 	}
 	return v
 }

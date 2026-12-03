@@ -256,25 +256,10 @@ func (a *App) applyRelationDiff(from core.Ref, changes []data.RelationChange) (*
 	return lastCS, errs
 }
 
-// applyWorkspaceStatuses writes the pinStatus/markStatus changes of sub
-// through the store's workspace relations (Pin/Unpin, Mark/Unmark).
-func (a *App) applyWorkspaceStatuses(ref core.Ref, sub data.FormSubmission) (*data.ChangeSet, []error) {
-	var lastCS *data.ChangeSet
-	var errs []error
-	for _, ch := range sub.WorkspaceStatusDiff() {
-		cs, err := a.Store.ApplyWorkspaceStatus(ref, ch, User)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("set %s: %w", ch.Status.Field, err))
-		} else if cs != nil {
-			lastCS = cs
-		}
-	}
-	return lastCS, errs
-}
-
 // submitForm commits the record form rf as one data.FormSubmission. An edit
-// is one Store.Patch, so its fields and its star, archive and snooze changes
-// are one change set and one undo. It reports whether the modal should close.
+// is one Store.Patch (the store's one property write boundary), so every
+// property it changes, a field, a star, a pin, the ID or the kind, is one
+// change set and one undo. It reports whether the modal should close.
 func (a *App) submitForm(rf *recordFormModal, values map[string]any) bool {
 	if rf == nil || rf.Model() == nil {
 		return false
@@ -361,11 +346,8 @@ func (a *App) commitFormEdit(cur *data.Record, in data.PatchInput, sub data.Form
 	if cs == nil {
 		cs = relCS
 	}
-	stCS, stErrs := a.applyWorkspaceStatuses(rec.Ref(), sub)
-	if cs == nil {
-		cs = stCS
-	}
-	return rec, cs, append(relErrs, stErrs...), nil
+	a.followRecord(cur.Ref(), rec.Ref())
+	return rec, cs, relErrs, nil
 }
 
 func (a *App) reportFormSave(schema data.Schema, rec data.Record, cs *data.ChangeSet, relErrs []error) {
@@ -377,8 +359,9 @@ func (a *App) reportFormSave(schema data.Schema, rec data.Record, cs *data.Chang
 	a.wrote(what, cs, nil)
 }
 
-// createFromSubmission creates the new record of sub, then attaches it to
-// about, writes its non-default statuses, and links any InForm relations. Every
+// createFromSubmission creates the new record of sub (one create carries
+// every property, universal ones included), then attaches it to about and
+// links any InForm relations. Every
 // failure after the create is reported; the record stays, so the form still
 // closes. The managed file is synced after the record is committed.
 func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*data.Record, bool) {
@@ -398,16 +381,6 @@ func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*d
 	}
 	if _, relErrs := a.applyRelationDiff(ref, sub.RelationDiff()); len(relErrs) > 0 {
 		errs = append(errs, relErrs...)
-	}
-	if _, stErrs := a.applyWorkspaceStatuses(ref, sub); len(stErrs) > 0 {
-		errs = append(errs, stErrs...)
-	}
-	if overlay := sub.CreateOverlay(ref); len(overlay.Fields) > 0 {
-		if patched, _, err := a.Store.Patch(overlay, User); err != nil {
-			errs = append(errs, fmt.Errorf("set status: %w", err))
-		} else {
-			rec = patched
-		}
 	}
 	a.syncManagedFile(rec)
 	what := fmt.Sprintf("created %s %q", strings.ToLower(sub.Schema.Title), views.Title(sub.Schema, *rec))

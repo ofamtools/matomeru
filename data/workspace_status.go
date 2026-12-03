@@ -23,11 +23,8 @@ type WorkspaceStatus struct {
 }
 
 // WorkspaceStatuses are the universal statuses held as WorkspaceRef
-// relations, in form order.
-var WorkspaceStatuses = []WorkspaceStatus{
-	{Field: ColPinStatus, Rel: RelPinned, Off: PinUnpinned, On: PinPinned},
-	{Field: ColMarkStatus, Rel: RelMarked, Off: MarkUnmarked, On: MarkMarked},
-}
+// relations, in form order (universal_fields.json).
+var WorkspaceStatuses = workspaceStatuses()
 
 // IsWorkspaceStatusField reports whether name is one of WorkspaceStatuses.
 func IsWorkspaceStatusField(name string) bool {
@@ -53,43 +50,4 @@ func (s *Store) WorkspaceStatusValues(ref core.Ref) (map[string]any, error) {
 		}
 	}
 	return out, nil
-}
-
-// WorkspaceStatusChange is one workspace status a submit turns on or off.
-type WorkspaceStatusChange struct {
-	Status WorkspaceStatus
-	On     bool
-}
-
-// WorkspaceStatusDiff returns the workspace statuses the submit changes. An
-// edit compares the shown fields with BeforeStatuses; a new record carries
-// every status submitted on.
-func (f FormSubmission) WorkspaceStatusDiff() []WorkspaceStatusChange {
-	vals := f.values()
-	var out []WorkspaceStatusChange
-	for _, st := range WorkspaceStatuses {
-		v := Text(vals[st.Field])
-		if v == "" || (f.Before != nil && !f.visible(st.Field)) {
-			continue
-		}
-		before := st.Off
-		if f.Before != nil {
-			if b := Text(f.BeforeStatuses[st.Field]); b != "" {
-				before = b
-			}
-		}
-		if v != before {
-			out = append(out, WorkspaceStatusChange{Status: st, On: v == st.On})
-		}
-	}
-	return out
-}
-
-// ApplyWorkspaceStatus relates or unrelates ref from WorkspaceRef for ch.
-func (s *Store) ApplyWorkspaceStatus(ref core.Ref, ch WorkspaceStatusChange, actor core.Actor) (*ChangeSet, error) {
-	if ch.On {
-		_, cs, err := s.Relate(RelateInput{From: WorkspaceRef, Kind: ch.Status.Rel, To: ref}, actor)
-		return cs, err
-	}
-	return s.Unrelate(WorkspaceRef, ch.Status.Rel, ref, actor)
 }

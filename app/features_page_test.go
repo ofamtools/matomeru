@@ -776,7 +776,7 @@ func TestFeaturesPropsNeverEmptyAcrossNav(t *testing.T) {
 		return slices.ContainsFunc(detail.Props, func(r views.FeaturesPropRow) bool { return r.Name == name && r.Role == role })
 	}
 	task := a.buildFeaturesDetail(snap, "noun:task")
-	for _, name := range []string{"id", "kind", "archiveStatus", "starStatus", "createdAt", "updatedAt", "relations"} {
+	for _, name := range []string{"id", data.ColRecordKind, "archiveStatus", "starStatus", "createdAt", "updatedAt", "relations"} {
 		if !hasProp(task, name, featuresPropRoleUniversal) {
 			t.Errorf("live noun task: missing universal field %q", name)
 		}

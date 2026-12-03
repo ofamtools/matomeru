@@ -1,58 +1,11 @@
 package data
 
 import (
-	_ "embed"
-	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
-
-	"ofam.dev/ochazuke/core"
 )
-
-// The props every record has besides its fields (its ID, star, archive,
-// timestamps, pin and mark) are data too: record_columns.json lists them,
-// each with where the store keeps it, so a usage scan can count them as it
-// counts fields.
-//
-//go:embed record_columns.json
-var recordColumnsJSON []byte
-
-// RecordColumn is one prop every record has. Where the store keeps it says
-// when a record holds a value: Relation names a relation from the workspace
-// (pinned, marked); else Column is the records table's column, which holds a
-// value when it is not null, or, with Equals, when it equals Equals.
-type RecordColumn struct {
-	Name        string         `json:"name"`
-	Type        core.ParamType `json:"type"`
-	Enum        []string       `json:"enum,omitempty"`
-	Description string         `json:"description,omitempty"`
-	Column      string         `json:"column,omitempty"`
-	Equals      string         `json:"equals,omitempty"`
-	Relation    string         `json:"relation,omitempty"`
-}
-
-// sqlColumnName is what a RecordColumn's Column may be: a plain column name.
-var sqlColumnName = regexp.MustCompile(`^[a-z_]+$`)
-
-var recordColumns = sync.OnceValue(func() []RecordColumn {
-	var cols []RecordColumn
-	if err := json.Unmarshal(recordColumnsJSON, &cols); err != nil {
-		panic("data: record_columns.json: " + err.Error())
-	}
-	for _, c := range cols {
-		if c.Relation == "" && !sqlColumnName.MatchString(c.Column) {
-			panic(fmt.Sprintf("data: record_columns.json: %s: column %q is not a column name", c.Name, c.Column))
-		}
-	}
-	return cols
-})
-
-// RecordColumns returns the props every record has besides its fields.
-func RecordColumns() []RecordColumn { return slices.Clone(recordColumns()) }
 
 // FieldUse is how much one prop of one noun is used: how many records hold
 // a value in it, the first creation and last update among them, and the
@@ -206,11 +159,11 @@ func (s *Store) columnUsage(out FieldUsage, where string, args []any) error {
 // columnAggregates are the record columns kept in the records table, and
 // per column the count, first creation and last update of the records that
 // hold a value in it, as SQL aggregates with their arguments.
-func columnAggregates() ([]RecordColumn, []string, []any) {
-	var cols []RecordColumn
+func columnAggregates() ([]universalField, []string, []any) {
+	var cols []universalField
 	var parts []string
 	var args []any
-	for _, c := range recordColumns() {
+	for _, c := range universalFields() {
 		if c.Relation != "" {
 			continue
 		}
@@ -233,23 +186,12 @@ func (s *Store) WorkspaceRelationUsage() (FieldUsage, error) {
 	return out, s.relationColumnUsage(out, nil)
 }
 
-// RelationColumn reports whether name is a record column kept as a relation
-// from the workspace.
-func RelationColumn(name string) bool {
-	for _, c := range recordColumns() {
-		if c.Name == name {
-			return c.Relation != ""
-		}
-	}
-	return false
-}
-
 // relationColumnUsage counts the record columns kept as relations from the
 // workspace (pinned, marked).
 func (s *Store) relationColumnUsage(out FieldUsage, kinds []string) error {
 	byRel := map[string]string{}
 	var rels []any
-	for _, c := range recordColumns() {
+	for _, c := range universalFields() {
 		if c.Relation != "" {
 			byRel[c.Relation] = c.Name
 			rels = append(rels, c.Relation)

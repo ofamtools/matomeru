@@ -95,15 +95,15 @@ func TestShowLedgerLayoutFoldTalliesAndOptOut(t *testing.T) {
 		t.Fatalf("narrow stacked render missing expected content:\n%s", plain)
 	}
 
-	// Classic opt-out restores the legacy 2-column split with show.props.table.
+	// Classic is a container choice: the same Props rows, in a two-column split.
 	classicOpts := DefaultShowOptions()
 	classicOpts.Layout = ShowLayoutClassic
 	classic, err := loadShowWith(w.store, longNote.Ref(), "show.header", classicOpts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if classic.Find("show.body") == nil || classic.Find("show.props.table") == nil {
-		t.Fatal("show.layout=classic opt-out must restore legacy 2-column split and show.props.table")
+	if classic.Find("show.body") == nil || classic.Find("show.props.table") != nil || len(propsFieldNames(classic)) == 0 {
+		t.Fatal("show.layout=classic must put the shared Props rows in a 2-column split")
 	}
 }
 
@@ -235,14 +235,7 @@ func TestShowHeaderAndPropsShowEachFieldOnce(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var listed []string
-			if layout == ShowLayoutLedger {
-				listed = propsFieldNames(root)
-			} else {
-				for _, row := range root.Find("show.props.table").Props["rows"].([]any) {
-					listed = append(listed, row.([]any)[0].(string))
-				}
-			}
+			listed := propsFieldNames(root)
 			header := headerFields(schema, opts)
 			for _, name := range listed {
 				if header[name] || header[fieldName(schema, name)] {

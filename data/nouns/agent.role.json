@@ -5,12 +5,6 @@
   "recordSource": "agent.role",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "description": "role name",
-      "required": true
-    },
-    {
       "name": "enabled",
       "type": "bool",
       "description": "the nudge is sent"

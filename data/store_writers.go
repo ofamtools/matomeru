@@ -180,7 +180,8 @@ func (t *txn) applyRouted(ch FieldChange) error {
 // store's record, which is the shadow of the served one.
 func (t *txn) createRouted(ref core.Ref, in CreateInput, actor core.Actor) error {
 	if w := t.s.writerFor(ref.Kind); w != nil {
-		if _, err := t.createInSource(w, ref, in); err != nil {
+		own, _ := splitUniversal(in) // the source keeps the noun's own fields
+		if _, err := t.createInSource(w, ref, own); err != nil {
 			return err
 		}
 	}

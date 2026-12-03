@@ -37,8 +37,8 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	if text := ui.ExportMarkdown(*view.ByID("index:lane/noun.detail")); !strings.Contains(text, "Parent lane") {
 		t.Fatalf("the pane does not show the child's relations:\n%s", text)
 	}
-	// Every column and every unset field is a row; an object is one row per key.
-	for _, row := range []string{"show.col.id", "show.col.createdAt", "show.col.archiveStatus", "show.prop.env.FOO", "show.prop.harness"} {
+	// Every property, set or not, is a row; an object is one row per key.
+	for _, row := range []string{"show.prop.id", "show.prop.createdAt", "show.prop.archiveStatus", "show.prop.snoozedUntil", "show.prop.env.FOO", "show.prop.harness"} {
 		if view.ByID(pane+row) == nil {
 			t.Fatalf("the record page has no row %s", row)
 		}
@@ -60,13 +60,13 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 		t.Fatalf("j did not move the focus inside the record page modal")
 	}
 
-	// z e hides the empty fields and the record columns, and shows them again.
+	// z e hides the properties that hold no value, and shows them again.
 	d.Keys("z", "e")
-	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyCompact || view.ByID(recordPagePrefix+"show.col.id") != nil {
+	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyCompact || view.ByID(recordPagePrefix+"show.prop.snoozedUntil") != nil {
 		t.Fatalf("z e did not compact the record page (mode %q)", a.showEmptyMode())
 	}
 	d.Keys("z", "e")
-	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyShow || view.ByID(recordPagePrefix+"show.col.id") == nil {
+	if view = a.View(a.State()); a.showEmptyMode() != ShowEmptyShow || view.ByID(recordPagePrefix+"show.prop.snoozedUntil") == nil {
 		t.Fatalf("second z e did not show the empty rows again (mode %q)", a.showEmptyMode())
 	}
 

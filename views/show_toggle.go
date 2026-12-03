@@ -20,16 +20,6 @@ func ToggleState(spec data.FieldSpec, v any) (on, ok bool) {
 	return false, false
 }
 
-// ColumnToggleState reports whether the record column name is a two-state
-// column (data.TwoStateColumns) and whether v is its on value.
-func ColumnToggleState(name string, v any) (on, ok bool) {
-	col, ok := data.TwoStateColumnNamed(name)
-	if !ok {
-		return false, false
-	}
-	return data.Text(v) == col.On, true
-}
-
 // ToggleText is a two-state row's value: the badge text (● on / ○ off, or
 // the style's labels or the enum value).
 func ToggleText(spec data.FieldSpec, on bool, value string) string {
@@ -50,8 +40,8 @@ func toggleTone(on bool) string {
 	return "muted"
 }
 
-// fieldEditFacts adds a field row's edit facts (fieldType, enum, toggle,
-// on), so binding rows pick the field's editor, and returns the row's
+// fieldEditFacts adds a property row's edit facts (fieldType, enum, toggle,
+// on) and its full key, so binding rows pick the editor, and returns the row's
 // shown value and tone: the badge text for a two-state field, else shown
 // and tone unchanged.
 func fieldEditFacts(facts map[string]any, spec data.FieldSpec, v any, shown, tone string) (string, string) {
@@ -63,17 +53,4 @@ func fieldEditFacts(facts map[string]any, spec data.FieldSpec, v any, shown, ton
 	}
 	facts["toggle"], facts["on"] = true, on
 	return ToggleText(spec, on, data.Text(v)), toggleTone(on)
-}
-
-// plainRowEditFacts is fieldEditFacts for a row with no token of its own: a
-// two-state record column toggles; another column has no field facts.
-func plainRowEditFacts(facts map[string]any, row ShowPropRow, shown, tone string) (string, string) {
-	if on, ok := ColumnToggleState(row.Name, row.Value); ok {
-		facts["toggle"], facts["on"] = true, on
-		return ToggleText(data.FieldSpec{}, on, data.Text(row.Value)), toggleTone(on)
-	}
-	if row.Column {
-		return shown, tone
-	}
-	return fieldEditFacts(facts, row.Spec, row.Value, shown, tone)
 }

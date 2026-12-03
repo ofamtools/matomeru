@@ -123,6 +123,8 @@ const (
 	ShowFormatText     = "text"
 	ShowFormatList     = "list"
 	ShowFormatViewNode = "viewNode"
+	// ShowFormatTime is a time held as RFC 3339 text: shown in local time.
+	ShowFormatTime = "time"
 )
 
 // FieldRole values declare a field's structural role on Show pages, lists, and
@@ -387,12 +389,16 @@ const (
 // ProvenanceExtension is the provenance of a definition extension id made.
 func ProvenanceExtension(id string) string { return ProvenanceExtensionPrefix + id }
 
-// Field returns the declared field named name.
+// Field returns the field named name: one the noun declares, else a
+// universal property every record has (universal_fields.go).
 func (s Schema) Field(name string) (FieldSpec, bool) {
 	for _, f := range s.Fields {
 		if f.Name == name {
 			return f, true
 		}
+	}
+	if f, ok := universalFieldNamed(name); ok {
+		return f.FieldSpec, true
 	}
 	return FieldSpec{}, false
 }

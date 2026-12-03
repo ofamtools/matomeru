@@ -132,7 +132,7 @@ func (a *App) rescanRelationColumns(out data.FieldUsage) error {
 	}
 	for kind, uses := range out {
 		kept := maps.Clone(uses)
-		maps.DeleteFunc(kept, func(name string, _ data.FieldUse) bool { return data.RelationColumn(name) })
+		maps.DeleteFunc(kept, func(name string, _ data.FieldUse) bool { return data.IsWorkspaceStatusField(name) })
 		out[kind] = kept
 	}
 	for kind, uses := range fresh {
