@@ -35,7 +35,9 @@ type ShowSection struct {
 	Always bool
 	// Creatable reports that TargetKind is a registered schema.
 	Creatable bool
-	Links     []ShowLink
+	// Repeat lists records an earlier section already holds (RelationSpec).
+	Repeat bool
+	Links  []ShowLink
 }
 
 // ShowSnapshot is everything a Show page presents about one record, read once.
@@ -125,14 +127,15 @@ func (b *showSections) addReferenceSections(ref core.Ref) error {
 // addRelationSection adds the section of one relation kind and direction,
 // unless it is undeclared and holds nothing.
 func (b *showSections) addRelationSection(sec ShowSection, rels []RelationMatch) {
+	listed := map[core.Ref]bool{}
 	for _, rel := range rels {
 		if rel.Kind != sec.RelKind || (sec.Direction != Both && rel.Direction != sec.Direction) {
 			continue
 		}
-		if b.seen[rel.Ref] || rel.Ref == WorkspaceRef {
+		if listed[rel.Ref] || (b.seen[rel.Ref] && !sec.Repeat) || rel.Ref == WorkspaceRef {
 			continue // pins and marks are the snapshot's Pinned and Marked
 		}
-		b.seen[rel.Ref] = true
+		listed[rel.Ref], b.seen[rel.Ref] = true, true
 		sec.Links = append(sec.Links, b.related.link(rel.Ref, FormRow))
 	}
 	if sec.Always || len(sec.Links) > 0 {
@@ -178,7 +181,7 @@ func (b *showSections) addRelationSections(schema Schema, rels []RelationMatch) 
 			declared[relKey{spec.Kind, Outgoing}], declared[relKey{spec.Kind, Incoming}] = true, true
 		}
 		sec := ShowSection{Key: "rel." + spec.Kind + "." + relationSuffix(dir), Title: spec.Title, RelKind: spec.Kind,
-			Direction: dir, Always: true}
+			Direction: dir, Always: true, Repeat: spec.Repeat}
 		if len(spec.TargetKinds) == 1 {
 			sec.TargetKind = spec.TargetKinds[0]
 		}

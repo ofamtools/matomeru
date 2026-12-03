@@ -102,6 +102,41 @@
       "description": "label of a repeatable field's add row"
     },
     {
+      "name": "declared",
+      "type": "bool",
+      "description": "the noun declares it (a field of its noun file or a record column); false for a prop set on records that no schema declares"
+    },
+    {
+      "name": "recordColumn",
+      "type": "bool",
+      "description": "a prop every record has (record_columns.json): ID, star, archive, timestamps, pin, mark"
+    },
+    {
+      "name": "used",
+      "type": "bool",
+      "description": "at least one stored record of the noun holds a value in it (fields.usageScan)"
+    },
+    {
+      "name": "usedCount",
+      "type": "int",
+      "description": "how many stored records of the noun hold a value in it (fields.usageScan)"
+    },
+    {
+      "name": "firstUsedAt",
+      "type": "string",
+      "description": "the earliest creation among the records that hold a value in it"
+    },
+    {
+      "name": "lastUsedAt",
+      "type": "string",
+      "description": "the latest update among the records that hold a value in it"
+    },
+    {
+      "name": "valueTypes",
+      "type": "list",
+      "description": "the JSON types of its stored values (text, integer, real, true, false, array, object)"
+    },
+    {
       "name": "source",
       "type": "string",
       "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
@@ -122,10 +157,38 @@
     "name",
     "noun",
     "type",
-    "required",
+    "declared",
+    "usedCount",
     "source"
   ],
   "relations": [
+    {
+      "kind": "declares",
+      "title": "Declared by",
+      "targetKinds": [
+        "noun"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "uses",
+      "title": "Used by",
+      "targetKinds": [
+        "noun"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "targets",
+      "title": "Points at",
+      "targetKinds": [
+        "noun"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
     {
       "kind": "about",
       "title": "Notes",

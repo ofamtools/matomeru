@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
 )
 
 // The registries the app runs on (its nouns and their fields, verbs,
@@ -45,11 +46,16 @@ const (
 // reference is a {kind, id} value (refValue). Source and DefinedIn are its
 // D3 provenance: where it comes from (builtin, extension:<id>, user-config,
 // store) and the file that declares it.
+//
+// Relations are the relations the definition is an end of that its registry
+// derives (a noun declares a field): the source serves them on both ends
+// (RelationSource), never stores them.
 type definition struct {
 	ID        string
 	Fields    map[string]any
 	Source    string
 	DefinedIn string
+	Relations []data.Relation
 }
 
 // record is the definition as a record of kind, its provenance in the
@@ -76,6 +82,7 @@ type definitionSource struct {
 	seen []any
 	rev  int64
 	snap []definition
+	rels map[core.Ref][]data.Relation // the snapshot's relations, by each end
 }
 
 // registerDefinitionSource registers the record source "registry:<name>"
@@ -92,6 +99,7 @@ func (s *definitionSource) Revision(string) int64 {
 	defer s.mu.Unlock()
 	if s.rev == 0 || !slices.Equal(stamp, s.seen) {
 		s.snap, s.seen = plainDefinitions(s.list(s.app)), stamp
+		s.rels = relationIndex(s.snap)
 		s.rev++
 	}
 	return s.rev
@@ -107,6 +115,34 @@ func (s *definitionSource) Records(_ context.Context, kind string) ([]data.Recor
 		out = append(out, d.record(kind))
 	}
 	return out, nil
+}
+
+// Relations returns the relations of the last snapshot with ref at either
+// end.
+func (s *definitionSource) Relations(ref core.Ref) []data.Relation {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.rels[ref])
+}
+
+// relationIndex indexes the definitions' relations by each end.
+func relationIndex(defs []definition) map[core.Ref][]data.Relation {
+	out := map[core.Ref][]data.Relation{}
+	for _, d := range defs {
+		for _, rel := range d.Relations {
+			out[rel.From] = append(out[rel.From], rel)
+			if rel.To != rel.From {
+				out[rel.To] = append(out[rel.To], rel)
+			}
+		}
+	}
+	return out
+}
+
+// servedRelation is the relation from -kind-> to a definition source serves,
+// with an ID that names it, so the same relation keeps its ID.
+func servedRelation(from core.Ref, kind string, to core.Ref, position int) data.Relation {
+	return data.Relation{ID: "served:" + data.RefText(from) + ":" + kind + ":" + data.RefText(to), From: from, Kind: kind, To: to, Position: position}
 }
 
 // plainDefinitions turns every field into the plain JSON value the store

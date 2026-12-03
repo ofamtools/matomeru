@@ -290,6 +290,9 @@ type RelationSpec struct {
 	// LinkFrom derives this relation from the record's own fields (see
 	// LinkRule in link_rules.go).
 	LinkFrom []LinkRule `json:"linkFrom,omitempty"`
+	// Repeat lists the section's records on a Show page even when an earlier
+	// section holds them (a noun's Uses next to its Fields).
+	Repeat bool `json:"repeat,omitempty"`
 }
 
 // Schema declares one noun.

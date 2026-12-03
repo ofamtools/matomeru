@@ -1,0 +1,13 @@
+[
+  {"name": "id", "type": "string", "column": "id", "description": "the record's ID, unique within its noun"},
+  {"name": "kind", "type": "string", "column": "kind", "description": "the noun the record belongs to"},
+  {"name": "starStatus", "type": "enum", "enum": ["unstarred", "starred"], "column": "star_status", "equals": "starred", "description": "starred or not; used counts starred records"},
+  {"name": "archiveStatus", "type": "enum", "enum": ["active", "archived"], "column": "archive_status", "equals": "archived", "description": "active or archived; used counts archived records"},
+  {"name": "archivedAt", "type": "string", "column": "archived_at", "description": "when the record was archived"},
+  {"name": "snoozedUntil", "type": "string", "column": "snoozed_until", "description": "the record is snoozed until then"},
+  {"name": "changeSetNumber", "type": "int", "column": "change_set", "description": "revision: the last change set that touched the record"},
+  {"name": "createdAt", "type": "string", "column": "created_at", "description": "when the record was created"},
+  {"name": "updatedAt", "type": "string", "column": "updated_at", "description": "when the record's fields last changed"},
+  {"name": "pinned", "type": "bool", "relation": "pinned", "description": "the record is pinned (a pinned relation from the workspace)"},
+  {"name": "marked", "type": "bool", "relation": "marked", "description": "the record is marked (a marked relation from the workspace)"}
+]

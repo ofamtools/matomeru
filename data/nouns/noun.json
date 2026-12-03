@@ -160,6 +160,33 @@
   ],
   "relations": [
     {
+      "kind": "declares",
+      "title": "Declares",
+      "targetKinds": [
+        "field"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "uses",
+      "title": "Uses",
+      "targetKinds": [
+        "field"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "targets",
+      "title": "Pointed at by",
+      "targetKinds": [
+        "field"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [

@@ -898,6 +898,12 @@
     "description": "a record's link rules (linkFrom in its noun file) relate it to the record its fields name on every create and edit, creating the target when the rule says so; false leaves relations to people and the relations derive verb"
   },
   {
+    "name": "fields.usageScan",
+    "type": "bool",
+    "default": true,
+    "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; false skips the scan of the store (field records still list declared fields and record columns)"
+  },
+  {
     "name": "ui.pagedNoteComposer",
     "type": "bool",
     "default": true,

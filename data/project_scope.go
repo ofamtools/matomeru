@@ -343,5 +343,12 @@ func (s *Store) RecordRelationMatches(rec Record) ([]RelationMatch, error) {
 			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From})
 		}
 	}
+	for _, rel := range s.servedRelations(rec.Ref(), "", Both) {
+		if rel.From == rec.Ref() {
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To})
+		} else {
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From})
+		}
+	}
 	return matches, nil
 }

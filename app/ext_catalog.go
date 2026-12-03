@@ -38,6 +38,8 @@ type ExtensionController struct {
 	extFetching     map[string]bool
 	recordActions   map[string]actions.RecordActionSpec
 	customActions   []actions.CustomAction
+	// fieldUsage is the prop usage the field records carry (field_usage.go).
+	fieldUsage fieldUsageCache
 }
 
 func newExtensionController() *ExtensionController {

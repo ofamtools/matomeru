@@ -129,6 +129,7 @@
     "project.prRecords",
     "project.worktreeRecords",
     "relations.autoLink",
+    "fields.usageScan",
     "ui.pagedNoteComposer",
     "ui.livePointerChips",
     "runs.compactTestOutput",

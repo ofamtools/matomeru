@@ -2,10 +2,14 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"path"
+	"slices"
 	"sync"
+	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
 )
 
 // The noun and field nouns list the schema registry: every noun the app
@@ -17,7 +21,13 @@ const schemasConfigFile = "schemas.json"
 
 func (a *App) registerSchemaDefinitions() {
 	a.registerDefinitionSource("nouns", (*App).nounDefinitions, (*App).schemaStamp)
-	a.registerDefinitionSource("fields", (*App).fieldDefinitions, (*App).schemaStamp)
+	a.registerDefinitionSource("fields", (*App).fieldDefinitions, (*App).fieldStamp)
+}
+
+// fieldStamp is the schema stamp and the generation of the prop usage
+// (fieldUsageStamp), so field records follow the records' props too.
+func (a *App) fieldStamp() []any {
+	return append(a.schemaStamp(), a.fieldUsageStamp())
 }
 
 // schemaStamp moves when a schema is registered or an overlay replaces
@@ -91,18 +101,116 @@ func (a *App) nounDefinitions() []definition {
 	return out
 }
 
-// fieldDefinitions lists every field of every registered noun, by
-// <kind>.<name>, with every key of its definition.
+// The relations the schema registry serves between nouns and fields.
+const (
+	kindField   = "field"
+	relDeclares = "declares" // noun -> each field and record column it declares
+	relUses     = "uses"     // noun -> each prop set on at least one of its records
+	relTargets  = "targets"  // field -> each registered noun a ref field points at
+)
+
+// recordColumnsFile is the repository path of the record columns' file.
+const recordColumnsFile = "data/record_columns.json"
+
+// fieldDefinitions lists every prop of every registered noun as a field
+// record, by <kind>.<name>: each field the noun declares, each record
+// column every record has (record_columns.json), and each prop set on its
+// stored records that it does not declare (declared false). With the usage
+// scan on (fields.usageScan), each carries its usage, and the noun uses it
+// when one of its records holds a value in it. Each field serves the
+// relations from its noun (declares, uses) and to the nouns a ref field
+// points at (targets).
 func (a *App) fieldDefinitions() []definition {
 	origin := a.schemaOrigin()
+	usage := a.fieldUsageSnapshot()
+	schemas := a.Store.Registry().List()
+	registered := make(map[string]bool, len(schemas))
+	for _, sc := range schemas {
+		registered[sc.Kind] = true
+	}
 	var out []definition
-	for _, sc := range a.Store.Registry().List() {
+	for _, sc := range schemas {
+		p := fieldProjection{noun: core.Ref{Kind: kindNoun, ID: sc.Kind}, usage: usage, registered: registered, listed: map[string]bool{}}
 		for _, f := range sc.Fields {
-			fields := jsonFields(f)
-			fields["noun"] = refValue(kindNoun, sc.Kind)
 			source, definedIn := origin.field(sc.Kind, f.Name)
-			out = append(out, definition{ID: sc.Kind + "." + f.Name, Fields: fields, Source: source, DefinedIn: definedIn})
+			out = append(out, p.field(f.Name, jsonFields(f), f.RefKinds, true, source, definedIn))
 		}
+		for _, c := range data.RecordColumns() {
+			if p.listed[c.Name] {
+				continue // the noun declares a field of the column's name
+			}
+			fields := map[string]any{"name": c.Name, "type": string(c.Type), "enum": stringList(c.Enum),
+				"description": c.Description, "recordColumn": true}
+			out = append(out, p.field(c.Name, fields, nil, true, data.ProvenanceBuiltin, recordColumnsFile))
+		}
+		for _, name := range slices.Sorted(maps.Keys(usage[sc.Kind])) {
+			if p.listed[name] {
+				continue
+			}
+			fields := map[string]any{"name": name, "type": undeclaredType(usage[sc.Kind][name].ValueTypes)}
+			out = append(out, p.field(name, fields, nil, false, data.ProvenanceStore, data.ProvenanceStore+":"+sc.Kind))
+		}
+	}
+	return out
+}
+
+// fieldProjection makes the field records of one noun.
+type fieldProjection struct {
+	noun       core.Ref
+	usage      data.FieldUsage
+	registered map[string]bool
+	listed     map[string]bool
+	declared   int
+	used       int
+}
+
+// field is the field record of one prop of the noun, with its usage and
+// relations.
+func (p *fieldProjection) field(name string, fields map[string]any, refKinds []string, declared bool, source, definedIn string) definition {
+	p.listed[name] = true
+	ref := core.Ref{Kind: kindField, ID: p.noun.ID + "." + name}
+	fields["noun"] = refValue(kindNoun, p.noun.ID)
+	fields["declared"] = declared
+	var rels []data.Relation
+	if declared {
+		rels = append(rels, servedRelation(p.noun, relDeclares, ref, p.declared))
+		p.declared++
+	}
+	if p.usage != nil {
+		use, used := p.usage[p.noun.ID][name]
+		fields["used"], fields["usedCount"] = used, use.Count
+		if !use.First.IsZero() {
+			fields["firstUsedAt"] = use.First.Format(time.RFC3339)
+		}
+		if !use.Last.IsZero() {
+			fields["lastUsedAt"] = use.Last.Format(time.RFC3339)
+		}
+		fields["valueTypes"] = stringList(use.ValueTypes)
+		if used {
+			rels = append(rels, servedRelation(p.noun, relUses, ref, p.used))
+			p.used++
+		}
+	}
+	for i, kind := range refKinds {
+		if p.registered[kind] {
+			rels = append(rels, servedRelation(ref, relTargets, core.Ref{Kind: kindNoun, ID: kind}, i))
+		}
+	}
+	return definition{ID: ref.ID, Fields: fields, Source: source, DefinedIn: definedIn, Relations: rels}
+}
+
+// undeclaredType is the field type of a prop no schema declares, from the
+// JSON types of its values: the one type they share, else none.
+func undeclaredType(jsonTypes []string) string {
+	byJSON := map[string]string{"text": "string", "integer": "int", "real": "float", "true": "bool", "false": "bool",
+		"array": "list", "object": "object"}
+	out := ""
+	for _, t := range jsonTypes {
+		mapped := byJSON[t]
+		if out != "" && mapped != out {
+			return ""
+		}
+		out = mapped
 	}
 	return out
 }

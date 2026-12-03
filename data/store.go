@@ -1092,13 +1092,20 @@ func (s *Store) Unrelate(from core.Ref, kind string, to core.Ref, actor core.Act
 }
 
 // Related returns the relations on ref. relKind "" means every kind.
+// Relations a record source serves (ExternalRelationReader) follow the
+// stored ones.
 func (s *Store) Related(ref core.Ref, relKind string, dir RelationDir) ([]Relation, error) {
-	return relationsOf(s.db, ref, relKind, dir)
+	rels, err := relationsOf(s.db, ref, relKind, dir)
+	if err != nil {
+		return nil, err
+	}
+	return append(rels, s.servedRelations(ref, relKind, dir)...), nil
 }
 
-// RelatedRecords returns the stored records at the other end of ref's
-// relations, in relation order. Ends that are not stored records (a tag, the
-// workspace) are left out; read them from Related.
+// RelatedRecords returns the records at the other end of ref's relations,
+// in relation order, each as it is now (GetCurrent: a served record as its
+// source serves it). Ends that are no record (a tag, the workspace) are left
+// out; read them from Related.
 func (s *Store) RelatedRecords(ref core.Ref, relKind string, dir RelationDir) ([]Record, error) {
 	rels, err := s.Related(ref, relKind, dir)
 	if err != nil {
@@ -1112,7 +1119,7 @@ func (s *Store) RelatedRecords(ref core.Ref, relKind string, dir RelationDir) ([
 			continue
 		}
 		seen[other] = true
-		rec, err := s.Get(other)
+		rec, err := s.GetCurrent(other)
 		if errors.Is(err, ErrNotFound) {
 			continue
 		}

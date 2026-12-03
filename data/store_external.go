@@ -24,6 +24,18 @@ type ExternalReader interface {
 	ExternalRecords(kind string, keep func(Record) bool) ([]Record, bool)
 }
 
+// ExternalRelationReader is an ExternalReader that also serves relations: the
+// ones a record source derives from what it serves (a noun declares its
+// fields), never stored. The store lays them beside the stored relations of
+// a ref whose kind a source serves, so Related, relation filters and Show
+// page sections present them as any other relation. Writes (relate,
+// unrelate) never see them.
+type ExternalRelationReader interface {
+	// ExternalRelations returns every served relation with ref at either
+	// end. It is called from any goroutine.
+	ExternalRelations(ref core.Ref) []Relation
+}
+
 // externalReaderBox holds the installed reader, so it can be swapped
 // atomically while other goroutines read the store.
 type externalReaderBox struct{ reader ExternalReader }
@@ -45,6 +57,29 @@ func (s *Store) externalRecords(kind string, keep func(Record) bool) ([]Record, 
 		return nil, false
 	}
 	return box.reader.ExternalRecords(kind, keep)
+}
+
+// servedRelations returns the relations the installed reader serves on ref
+// of relKind ("" for every kind) in dir.
+func (s *Store) servedRelations(ref core.Ref, relKind string, dir RelationDir) []Relation {
+	box := s.external.Load()
+	if box == nil || ref.Kind == "" {
+		return nil
+	}
+	rr, ok := box.reader.(ExternalRelationReader)
+	if !ok {
+		return nil
+	}
+	var out []Relation
+	for _, rel := range rr.ExternalRelations(ref) {
+		if relKind != "" && rel.Kind != relKind {
+			continue
+		}
+		if (rel.From == ref && dir != Incoming) || (rel.To == ref && dir != Outgoing) {
+			out = append(out, rel)
+		}
+	}
+	return out
 }
 
 // servedRecords returns the records of kind with the given IDs that the

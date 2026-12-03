@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -28,6 +29,16 @@ type RecordSource interface {
 	// source that cannot tell returns a constant; it is listed again when
 	// marked stale (a verb naming the kind in exec.refreshKinds).
 	Revision(kind string) int64
+}
+
+// RelationSource is a RecordSource that also serves relations between its
+// records and others: ones it derives from what it serves (a noun declares
+// and uses its fields), never stored. The store lays them beside the stored
+// relations of a ref whose kind a source serves (data.ExternalRelationReader).
+type RelationSource interface {
+	// Relations returns every relation the source serves with ref at either
+	// end, from its last snapshot. It is called from any goroutine.
+	Relations(ref core.Ref) []data.Relation
 }
 
 // RecordSourceFuncs makes a RecordSource of two functions. A nil Rev is a
@@ -82,7 +93,8 @@ func (a *App) RegisterRecordSource(name string, src RecordSource) {
 		a.ext.recordSources = map[string]RecordSource{}
 	}
 	a.ext.recordSources[name] = src
-	a.sourceReader().register(name)
+	rs, _ := src.(RelationSource)
+	a.sourceReader().register(name, rs)
 	for _, kind := range a.ext.readCache.Keys() {
 		if n, _ := a.recordSourceFor(kind); n == name {
 			a.ext.readCache.MarkStale(kind)
@@ -279,10 +291,11 @@ type sourceReader struct {
 	cache *data.ReadCache
 	store *data.Store
 
-	mu    sync.Mutex
-	names map[string]bool   // registered source names
-	bound map[string]string // kind → source bound to it at mount time
-	asked map[string]bool   // served kinds asked about since the last check
+	mu        sync.Mutex
+	names     map[string]bool           // registered source names
+	relations map[string]RelationSource // registered sources that serve relations, by name
+	bound     map[string]string         // kind → source bound to it at mount time
+	asked     map[string]bool           // served kinds asked about since the last check
 }
 
 // sourceReader returns the app's reader, installing it on the store first.
@@ -292,7 +305,7 @@ func (a *App) sourceReader() *sourceReader {
 	}
 	if a.ext.reader == nil {
 		a.ext.reader = &sourceReader{cache: a.ext.readCache, store: a.Store,
-			names: map[string]bool{}, bound: map[string]string{}, asked: map[string]bool{}}
+			names: map[string]bool{}, relations: map[string]RelationSource{}, bound: map[string]string{}, asked: map[string]bool{}}
 		if a.Store != nil {
 			a.Store.SetExternalReader(a.ext.reader)
 		}
@@ -300,9 +313,14 @@ func (a *App) sourceReader() *sourceReader {
 	return a.ext.reader
 }
 
-func (r *sourceReader) register(name string) {
+func (r *sourceReader) register(name string, rs RelationSource) {
 	r.mu.Lock()
 	r.names[name] = true
+	if rs != nil {
+		r.relations[name] = rs
+	} else {
+		delete(r.relations, name)
+	}
 	r.mu.Unlock()
 }
 
@@ -346,6 +364,57 @@ func (r *sourceReader) ExternalRecords(kind string, keep func(data.Record) bool)
 		}
 	}
 	return out, true
+}
+
+// ExternalRelations returns the relations the registered relation sources
+// serve on ref, when a source serves ref's kind. It notes every kind those
+// sources serve as asked about, so their snapshots are read when due and a
+// Show page fills on a later draw.
+func (r *sourceReader) ExternalRelations(ref core.Ref) []data.Relation {
+	if !r.serves(ref.Kind) {
+		return nil
+	}
+	var reg *data.Registry
+	if r.store != nil {
+		reg = r.store.Registry()
+	}
+	r.mu.Lock()
+	names := slices.Sorted(maps.Keys(r.relations))
+	sources := maps.Clone(r.relations)
+	if reg != nil {
+		for _, sc := range reg.List() {
+			if sources[sourceNameFor(sc.Kind, r.bound, reg)] != nil {
+				r.asked[sc.Kind] = true
+			}
+		}
+	}
+	r.mu.Unlock()
+	var out []data.Relation
+	for _, name := range names {
+		out = append(out, sources[name].Relations(ref)...)
+	}
+	return out
+}
+
+// servedRelations is ExternalRelations read where no UI loop runs: each
+// relation source's kinds take their snapshot first (Revision), as
+// ExternalRecords does for a served kind.
+func (a *App) servedRelations(ref core.Ref) []data.Relation {
+	names := slices.Sorted(maps.Keys(a.ext.recordSources))
+	var out []data.Relation
+	for _, name := range names {
+		rs, ok := a.ext.recordSources[name].(RelationSource)
+		if !ok {
+			continue
+		}
+		for _, sc := range a.Store.Registry().List() {
+			if n, _ := a.recordSourceFor(sc.Kind); n == name {
+				a.ext.recordSources[name].Revision(sc.Kind)
+			}
+		}
+		out = append(out, rs.Relations(ref)...)
+	}
+	return out
 }
 
 // takeAsked returns the kinds asked about since the last call, sorted, and

@@ -73,6 +73,21 @@ func (h *headlessSources) ExternalRecords(kind string, keep func(data.Record) bo
 	return out, true
 }
 
+// ExternalRelations returns the relations the app's relation sources serve
+// on ref, when a source serves ref's kind (data.ExternalRelationReader).
+func (h *headlessSources) ExternalRelations(ref core.Ref) []data.Relation {
+	if !h.sourced(ref.Kind) || h.building.Load() {
+		return nil
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	a := h.appLocked()
+	if a == nil {
+		return nil
+	}
+	return a.servedRelations(ref)
+}
+
 // sourced reports whether kind's schema names a record source other than
 // the store.
 func (h *headlessSources) sourced(kind string) bool {
