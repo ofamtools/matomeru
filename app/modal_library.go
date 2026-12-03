@@ -123,13 +123,16 @@ func (a *App) settingBoolOr(name string, def bool) bool {
 // stackOverlays returns the overlay of every open modal, bottom to top.
 // When the modal stack holds exactly the state's modals, the stack draws
 // them as modal.stackUnder says; otherwise each frame is drawn on its own.
+// Every modal that filters mounts its Filterable as it is drawn.
 func (a *App) stackOverlays(s core.State) []ui.ViewNode {
 	ids := make([]string, len(s.Modals))
 	for i, m := range s.Modals {
 		ids[i] = m.ID
-		if fm, ok := a.modals.Get(m.ID).(interface{ Model() *form.Model }); ok {
+		mod := a.modals.Get(m.ID)
+		if fm, ok := mod.(interface{ Model() *form.Model }); ok {
 			a.applyFormStyles(fm.Model())
 		}
+		a.mountModalFilter(mod)
 	}
 	if a.modals == nil || !slices.Equal(a.modals.IDs(), ids) {
 		out := make([]ui.ViewNode, 0, len(s.Modals))

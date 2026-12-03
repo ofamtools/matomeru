@@ -9,6 +9,7 @@ import (
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
 )
@@ -193,6 +194,22 @@ func (a *App) filterRegistry() *traits.FilterRegistry {
 func (a *App) registerFilterable(id string, f traits.Filterable) {
 	if reg := a.filterRegistry(); reg != nil && id != "" {
 		reg.Register(id, f)
+	}
+}
+
+// filterableModal is a modal whose body filters: it names the registry ID
+// and the Filterable (nil when it has none right now).
+type filterableModal interface {
+	Filterable() (id string, f traits.Filterable)
+}
+
+// mountModalFilter registers modal m's Filterable as it renders, the way
+// every other surface mounts its filter when its view builds.
+func (a *App) mountModalFilter(m modal.Modal) {
+	if fm, ok := m.(filterableModal); ok {
+		if fid, f := fm.Filterable(); f != nil {
+			a.registerFilterable(fid, f)
+		}
 	}
 }
 

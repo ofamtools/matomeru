@@ -143,6 +143,35 @@
     "description": "enter on a choice field in a form opens a type-to-filter picker of its values (off: enter cycles to the next value; space and the cycle keys cycle either way)"
   },
   {
+    "name": "form.filter",
+    "type": "bool",
+    "default": true,
+    "description": "forms that declare a filter can be narrowed with / (off: / does nothing in forms)"
+  },
+  {
+    "name": "settings.layout",
+    "type": "string",
+    "default": "outline",
+    "enum": [
+      "outline",
+      "outline-top",
+      "flat"
+    ],
+    "description": "how Settings lists its fields: outline nests foldable groups by the full dotted key prefix (db., modal.escape.), outline-top groups by the first segment only, flat is one flat list"
+  },
+  {
+    "name": "settings.shortLabels",
+    "type": "bool",
+    "default": false,
+    "description": "in a grouped Settings layout, rows under a group header show only the last segment of the key (off: the full key)"
+  },
+  {
+    "name": "settings.filterOnOpen",
+    "type": "bool",
+    "default": false,
+    "description": "opening Settings starts the / filter at once"
+  },
+  {
     "name": "modal.stackUnder",
     "type": "string",
     "default": "visible",

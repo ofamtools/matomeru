@@ -147,6 +147,10 @@ const (
 	SetPickerDefaultMode               = "ui.pickerDefaultMode"
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"
+	SetFormFilter                      = "form.filter"
+	SetSettingsLayout                  = "settings.layout"
+	SetSettingsShortLabels             = "settings.shortLabels"
+	SetSettingsFilterOnOpen            = "settings.filterOnOpen"
 	SetSessionRecord                   = "session.record"
 	SetSessionPromptSaveOnExit         = "session.promptSaveOnExit"
 	SetToolsFDBinary                   = "tools.fdBinary"
@@ -482,7 +486,7 @@ func (a *App) theme() ui.Theme {
 }
 
 // applySettings makes the settings take effect on what is already open: the
-// theme of the shell and the view built from them.
+// theme of the shell, every open form and the view built from them.
 func (a *App) applySettings() {
 	if a.trees != nil {
 		clear(a.trees.syncCache)
@@ -494,6 +498,7 @@ func (a *App) applySettings() {
 	}
 	a.syncSessionRecorder()
 	a.syncStoreLinkSettings()
+	a.applyOpenFormSettings()
 	a.nav.recCacheKeys = map[string]string{}
 	a.panes.railCacheKey = ""
 	a.viewMemo.tabsKey = ""
@@ -534,11 +539,10 @@ func (a *App) settingValues() map[string]any {
 
 func (a *App) settingsOpen(s core.State, _ core.Command) core.StepResult {
 	fm := form.New("Settings", SettingSpecs(), a.settingValues())
-	fm.Wrap = a.wrapInputs()
 	fm.SubmitLabel = "change · applied and saved as you go"
 	m := modal.NewFormModal(fm, modal.FormOptions{
-		ID:            "settings",
-		Scope:         "settings",
+		ID:            settingsModalID,
+		Scope:         settingsModalID,
 		DisableDrafts: true,
 		DisableSubmit: true,
 		OnChange: func(fm *form.Model, field string) modal.Result {
@@ -551,7 +555,11 @@ func (a *App) settingsOpen(s core.State, _ core.Command) core.StepResult {
 		where = "saved to " + filepath.Join(dir, settingsFileName)
 	}
 	a.say("space and h/l change · applied at once · %s", where)
-	return core.Next(a.pushModal(s, m))
+	s = a.pushModal(s, m) // formOpened gives it its layout and filter
+	if a.formOpenOnFilter(settingsModalID, fm) {
+		return a.filterStart(s, core.Command{ID: CmdFilterStart})
+	}
+	return core.Next(s)
 }
 
 // commitSetting applies and saves the changed field of the Settings form.
@@ -602,38 +610,6 @@ func (a *App) commitSetting(fm *form.Model, name string) {
 	}
 	if name == SetOutlineStartCollapsed && a.trees != nil {
 		a.applyStartCollapsedSetting()
-	}
-	if name == SetFormReactiveFields {
-		showAll := !a.cfg.Settings.Bool(SetFormReactiveFields, true)
-		fm.ShowAllFields = showAll
-		if rf := a.activeRecordForm(); rf != nil {
-			rf.Model().ShowAllFields = showAll
-		}
-		if lf := a.activeLaunchForm(); lf != nil {
-			lf.Model().ShowAllFields = showAll
-		}
-		if ff := a.activeForm(fdSearchModalID); ff != nil {
-			ff.Model().ShowAllFields = showAll
-		}
-	}
-	if name == SetWrapInputs {
-		wrap := a.wrapInputs()
-		fm.Wrap = wrap
-		if rf := a.activeRecordForm(); rf != nil {
-			rf.Model().Wrap = wrap
-		}
-		if lf := a.activeLaunchForm(); lf != nil {
-			lf.Model().Wrap = wrap
-		}
-		if af := a.activeAnswerForm(); af != nil {
-			af.Model().Wrap = wrap
-		}
-		if ff := a.activeForm(fdSearchModalID); ff != nil {
-			ff.Model().Wrap = wrap
-		}
-		if uf := a.activeForm(uxNoteModalID); uf != nil {
-			uf.Model().Wrap = wrap
-		}
 	}
 	if name == SetModalEscapeGuard {
 		a.resetEscapeGuard()
