@@ -155,7 +155,6 @@
     "ui.declarativePresentations",
     "context.sort",
     "context.showOccurrences",
-    "context.sightingFlushSeconds",
     "context.extractCodeBlocks",
     "input.readlinePriority",
     "input.filterScrollMotions",

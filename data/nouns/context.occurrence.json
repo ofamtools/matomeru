@@ -1,0 +1,117 @@
+{
+  "kind": "context.occurrence",
+  "title": "Context occurrence",
+  "plural": "Context occurrences",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "the context item's value as it was seen"
+    },
+    {
+      "name": "context",
+      "type": "ref",
+      "refKinds": [
+        "context"
+      ],
+      "description": "the context item that was seen"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "enum": [
+        "prompt",
+        "response",
+        "screen",
+        "document",
+        "tool",
+        "curated",
+        "historic"
+      ],
+      "description": "where it was seen: a prompt, a response, a pane's screen, a document; historic is a count carried over from before occurrences were kept"
+    },
+    {
+      "name": "of",
+      "type": "ref",
+      "refKinds": [
+        "ui.page",
+        "document",
+        "capture",
+        "prompt.segment"
+      ],
+      "description": "the prompt or response record it was scraped from, when there is one"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane it was seen in"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task it was seen under"
+    },
+    {
+      "name": "at",
+      "type": "string",
+      "description": "when it was seen (RFC 3339)"
+    },
+    {
+      "name": "count",
+      "type": "int",
+      "default": 1,
+      "description": "sightings this row stands for: 1, or a historic count carried over"
+    },
+    {
+      "name": "migratedFrom",
+      "type": "ref",
+      "refKinds": [
+        "context"
+      ],
+      "description": "the context record whose sighting count this row carries over (context merged by value)"
+    },
+    {
+      "name": "line",
+      "type": "int",
+      "description": "optional 1-based line number"
+    },
+    {
+      "name": "col",
+      "type": "int",
+      "description": "optional 1-based column number"
+    }
+  ],
+  "defaultColumns": [
+    "at",
+    "source",
+    "context",
+    "pane",
+    "of"
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 151
+}

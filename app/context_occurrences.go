@@ -33,6 +33,9 @@ import (
 type sightingScope struct {
 	of      core.Ref
 	replace bool
+	// from is the record whose text the capture read, when it is a prompt
+	// or response record (a response page, a document): an occurrence's of.
+	from core.Ref
 }
 
 func screenSighting(pane data.Record, whole bool) sightingScope {
@@ -82,113 +85,138 @@ func (idx *ContextController) emptySighting(sc sightingScope) {
 	idx.mu.Unlock()
 }
 
-// sightOccurrence counts one more sighting of an indexed item at now and
-// returns the patch that writes it, when the item has a record.
-func sightOccurrence(cur *CollectedContextItem, now time.Time) (data.PatchInput, bool) {
-	cur.Occurrences = max(cur.Occurrences, 1) + 1
-	cur.LastSeenAt = now
-	fields := map[string]any{
-		data.ContextOccurrencesField: cur.Occurrences,
-		data.ContextLastSeenField:    now.UTC().Format(data.TimeFormat),
+// sight counts one more sighting of an indexed item's value at now, in the
+// index (the store's count is the context record's cached tally, which
+// recordOccurrences adds to). The caller holds idx.mu.
+func (idx *ContextController) sight(cur *CollectedContextItem, now time.Time) {
+	if idx.counts == nil {
+		idx.counts = map[string]int{}
 	}
+	n := max(idx.counts[cur.CanonKey], cur.Occurrences, 1) + 1
+	idx.counts[cur.CanonKey] = n
+	cur.Occurrences = n
+	cur.LastSeenAt = now
 	if cur.FirstSeenAt.IsZero() {
 		cur.FirstSeenAt = now
-		fields[data.ContextFirstSeenField] = fields[data.ContextLastSeenField]
-	}
-	if cur.RecordID == "" {
-		return data.PatchInput{}, false
-	}
-	return data.PatchInput{Ref: core.Ref{Kind: data.KindContext, ID: cur.RecordID}, Fields: fields}, true
-}
-
-// SetContextSightingFlushSeconds is how long sighting counts wait in memory
-// before they are written: all the sightings of that window go to the store
-// as one change set. 0 writes each capture's sightings at once.
-const SetContextSightingFlushSeconds = "context.sightingFlushSeconds"
-
-const defaultSightingFlushSeconds = 60
-
-// writeSightings queues the sighting patches of one capture and writes what
-// is queued as one change set when the flush window ends (at once when the
-// window is 0 or the app is not live). The index holds the new counts
-// already, so lists built from it show them before the write.
-func (a *App) writeSightings(idx *ContextController, patches []data.PatchInput) {
-	if a.Store == nil || len(patches) == 0 {
-		return
-	}
-	window := time.Duration(a.cfg.Settings.Int(SetContextSightingFlushSeconds, defaultSightingFlushSeconds)) * time.Second
-	idx.mu.Lock()
-	if idx.pending == nil {
-		idx.pending = map[core.Ref]data.PatchInput{}
-	}
-	for _, p := range patches {
-		queueSighting(idx.pending, p)
-	}
-	now := !a.opts.Live || window <= 0
-	if !now && idx.pendingTimer == nil {
-		idx.pendingTimer = time.AfterFunc(window, func() { a.flushSightings(idx) })
-	}
-	idx.mu.Unlock()
-	if now {
-		a.flushSightings(idx)
 	}
 }
 
-// queueSighting merges one sighting patch into pending. A reload of the
-// index from the store while counts wait there starts from the stored
-// (lower) count, so the higher count is kept.
-func queueSighting(pending map[core.Ref]data.PatchInput, p data.PatchInput) {
-	prev, ok := pending[p.Ref]
-	if !ok {
-		pending[p.Ref] = data.PatchInput{Ref: p.Ref, Fields: maps.Clone(p.Fields)}
-		return
+// noteCount keeps the highest count of a value the index has seen. The
+// caller holds idx.mu.
+func (idx *ContextController) noteCount(canon string, n int) {
+	if idx.counts == nil {
+		idx.counts = map[string]int{}
 	}
-	kept, _ := prev.Fields[data.ContextOccurrencesField].(int)
-	maps.Copy(prev.Fields, p.Fields)
-	if n, _ := p.Fields[data.ContextOccurrencesField].(int); kept > n {
-		prev.Fields[data.ContextOccurrencesField] = kept
-	}
+	idx.counts[canon] = max(idx.counts[canon], n)
 }
 
-// flushSightings writes the queued sighting patches as one change set.
-func (a *App) flushSightings(idx *ContextController) {
-	if a.Store == nil || idx == nil {
+// persistNewContext gives each item new to the index its context record:
+// the one record of its value when there is one (context is one record per
+// value; pane and task say only where it was first seen), else a new record
+// with no sightings yet (its first occurrence counts it).
+func (a *App) persistNewContext(idx *ContextController, items []CollectedContextItem, pane *data.Record, taskRef *core.Ref) {
+	if len(items) == 0 {
 		return
-	}
-	idx.mu.Lock()
-	if idx.pendingTimer != nil {
-		idx.pendingTimer.Stop()
-		idx.pendingTimer = nil
-	}
-	pending := idx.pending
-	idx.pending = nil
-	idx.mu.Unlock()
-	if len(pending) == 0 {
-		return
-	}
-	patches := make([]data.PatchInput, 0, len(pending))
-	for _, ref := range slices.SortedFunc(maps.Keys(pending), func(x, y core.Ref) int { return strings.Compare(x.ID, y.ID) }) {
-		patches = append(patches, pending[ref])
 	}
 	beforeRev := a.storeRev()
-	if _, err := a.Store.PatchMany(patches, "context.sighting", fmt.Sprintf("count %d context sightings", len(patches)), contextHarvestActor); err != nil {
+	created := 0
+	for _, item := range items {
+		id, made := a.contextRecordFor(item, pane, taskRef)
+		if made {
+			created++
+		}
+		idx.mu.Lock()
+		if cur, ok := idx.items[item.Key]; ok && cur.RecordID == "" {
+			cur.RecordID = id
+		}
+		idx.mu.Unlock()
+	}
+	if created == 0 {
 		return
 	}
 	afterRev := a.storeRev()
 	idx.mu.Lock()
-	// The index already holds what was written: skip re-reading it.
-	if idx.loadedStored && idx.storedRev == beforeRev && afterRev == beforeRev+1 {
-		idx.storedRev = afterRev
+	if idx.loadedStored && idx.storedRev == beforeRev && afterRev == beforeRev+int64(created) {
+		idx.storedRev = afterRev // the index already holds what was written
 	}
 	idx.compLoaded = false
 	idx.gen++
 	idx.mu.Unlock()
 }
 
-// sightingFields are the sighting fields a newly recorded item starts with.
-func sightingFields(now time.Time) map[string]any {
-	stamp := now.UTC().Format(data.TimeFormat)
-	return map[string]any{data.ContextOccurrencesField: 1, data.ContextFirstSeenField: stamp, data.ContextLastSeenField: stamp}
+// contextRecordFor is the ID of item's value's context record, creating it
+// when the value has none (made).
+func (a *App) contextRecordFor(item CollectedContextItem, pane *data.Record, taskRef *core.Ref) (id string, made bool) {
+	if recs, err := a.Store.FindContextByCanonKey(item.CanonKey); err == nil && len(recs) > 0 {
+		return recs[0].ID, false
+	}
+	rec, _, err := a.Store.Create(data.CreateInput{Kind: data.KindContext, Fields: newContextFields(item, pane, taskRef)}, contextHarvestActor)
+	if err != nil || rec == nil {
+		return "", false
+	}
+	return rec.ID, true
+}
+
+// newContextFields are the fields of a new context record for item.
+func newContextFields(item CollectedContextItem, pane *data.Record, taskRef *core.Ref) map[string]any {
+	title := strings.TrimSpace(item.Label)
+	if title == "" {
+		title = item.Value
+		if item.Kind == contextitems.KindCode {
+			title = data.CodeContextTitle(item.Value, item.Language)
+		}
+	}
+	fields := map[string]any{
+		"title": title, "value": item.Value, "contextKind": mapContextRecordKind(item.Kind),
+		"source": mapContextRecordSource(item.Source), "canonKey": item.CanonKey,
+		data.ContextOccurrencesField: 0, // the first occurrence counts it
+	}
+	optional := map[string]any{"language": item.Language, "line": item.Line, "col": item.Col}
+	for k, v := range optional {
+		if v != "" && v != 0 {
+			fields[k] = v
+		}
+	}
+	if pane != nil {
+		fields["pane"] = pane.Ref()
+	}
+	if taskRef != nil {
+		fields["task"] = *taskRef
+	}
+	return fields
+}
+
+// recordOccurrences writes one occurrence record per sighted item (with the
+// pane, task and the prompt or response record the capture read), adding to
+// each context record's cached tally. It is bookkeeping: no change set, no
+// store revision move.
+func (a *App) recordOccurrences(idx *ContextController, sighted []CollectedContextItem, pane *data.Record, taskRef *core.Ref, sc sightingScope) {
+	var ins []data.OccurrenceInput
+	for _, it := range sighted {
+		if it.RecordID == "" {
+			continue
+		}
+		in := data.OccurrenceInput{Context: core.Ref{Kind: data.KindContext, ID: it.RecordID}, Title: it.Value,
+			Source: mapContextRecordSource(it.Source), At: it.LastSeenAt, Line: it.Line, Col: it.Col}
+		if pane != nil {
+			in.Pane = pane.Ref()
+		}
+		if taskRef != nil {
+			in.Task = *taskRef
+		}
+		in.Of = sc.from // the response page or document it was read from, if any
+		ins = append(ins, in)
+	}
+	if len(ins) == 0 {
+		return
+	}
+	if err := a.Store.RecordOccurrences(ins); err != nil {
+		return
+	}
+	idx.mu.Lock()
+	idx.compLoaded = false
+	idx.gen++
+	idx.mu.Unlock()
 }
 
 // syncStoreOrderings hands the "<kind>.sort" setting of every noun that
@@ -260,20 +288,15 @@ func (it CollectedContextItem) orderedContextRecord() data.Record {
 
 // sortCollectedContext orders indexed context items by the context ordering
 // the context.sort setting picks (Store.OrderPermutation), and fills each
-// item's Total: its sightings across every pane.
+// item's Total: its value's sightings (one record per value).
 func (a *App) sortCollectedContext(items []CollectedContextItem) {
 	if a == nil || a.Store == nil || len(items) == 0 {
 		return
 	}
 	recs := make([]data.Record, len(items))
-	keys := make([]string, len(items))
 	for i, it := range items {
-		recs[i], keys[i] = it.orderedContextRecord(), it.CanonKey
-	}
-	if totals, err := a.Store.SumFieldBy(data.KindContext, data.ContextOccurrencesField, "canonKey", keys); err == nil {
-		for i := range items {
-			items[i].Total = max(int(totals[keys[i]]), items[i].Occurrences, 1)
-		}
+		recs[i] = it.orderedContextRecord()
+		items[i].Total = max(it.Occurrences, 1) // one record per value: its tally is the total
 	}
 	_, ordering := a.Store.CurrentOrdering(data.KindContext)
 	perm, err := a.Store.OrderPermutation(data.KindContext, ordering, recs)

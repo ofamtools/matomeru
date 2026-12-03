@@ -87,19 +87,19 @@
       "type": "int",
       "default": 1,
       "bookkeeping": true,
-      "description": "times the item was seen in its pane: each new appearance on screen, in a prompt, a response page or a document"
+      "description": "times the item was seen, anywhere: a cached tally of its occurrence records (each new appearance on a screen, in a prompt, a response page or a document), kept as they are written"
     },
     {
       "name": "firstSeenAt",
       "type": "string",
       "bookkeeping": true,
-      "description": "when the item was first seen in its pane (RFC 3339)"
+      "description": "when the item was first seen (RFC 3339; cached from its occurrences)"
     },
     {
       "name": "lastSeenAt",
       "type": "string",
       "bookkeeping": true,
-      "description": "when the item was last seen in its pane (RFC 3339)"
+      "description": "when the item was last seen (RFC 3339; cached from its occurrences)"
     },
     {
       "name": "pane",
@@ -107,7 +107,7 @@
       "refKinds": [
         "pane"
       ],
-      "description": "pane where the context item appeared"
+      "description": "pane where the context item first appeared (every pane it was seen in: Seen in, and its occurrences)"
     },
     {
       "name": "task",
@@ -145,6 +145,15 @@
       "title": "Tags",
       "targetKinds": [
         "tag"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "seenIn",
+      "title": "Seen in",
+      "targetKinds": [
+        "pane",
+        "task"
       ],
       "direction": "outgoing"
     },
@@ -215,7 +224,6 @@
       },
       {
         "field": "occurrences",
-        "sumBy": "canonKey",
         "desc": true
       },
       {

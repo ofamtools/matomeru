@@ -223,6 +223,9 @@ func (it *CollectedContextItem) visible() contextItemView {
 }
 
 func mergeCollectedByCanon(byCanon map[string]CollectedContextItem, cp CollectedContextItem) {
+	if existing, dup := byCanon[cp.CanonKey]; dup {
+		cp.Occurrences = max(cp.Occurrences, existing.Occurrences) // one value, one count
+	}
 	if existing, dup := byCanon[cp.CanonKey]; !dup || (cp.Official && !existing.Official) || (cp.Official == existing.Official && cp.SeenAt.After(existing.SeenAt)) {
 		if dup {
 			if cp.RecordID == "" {

@@ -16,7 +16,7 @@ func mtmTalliesCommand(g globalOpts) oden.Command {
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	return oden.Command{
-		Name:     "tallies",
+		Name:     "usage",
 		Summary:  "usage tallies the store keeps as it is written (prop usage per noun, change sets per action)",
 		Category: "Data",
 		Children: []oden.Command{{
@@ -30,7 +30,7 @@ func mtmTalliesCommand(g globalOpts) oden.Command {
 					return err
 				}
 				if len(p.Positional()) != 0 {
-					return errors.New("usage: mtm tallies rebuild [--json]")
+					return errors.New("usage: mtm usage rebuild [--json]")
 				}
 				store, err := openStoreWithSeed(g)
 				if err != nil {

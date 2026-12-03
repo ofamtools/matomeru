@@ -20,6 +20,13 @@ func TestProjectDurableDeltaSkipsContextOnNoteAndLaneWrite(t *testing.T) {
 	projRef := f.projects[0].Ref()
 	pc := a.projectCtrl()
 
+	a.collectProjectWorkspaceData("Project 00", &projRef)
+	// The first build's captures relate each context item to where it was
+	// seen (seenIn, bookkeeping: no change set). A relation write lets the
+	// scope read them once, so what follows measures a settled portal.
+	if _, _, err := a.Store.Relate(data.RelateInput{From: f.lanes[0].Ref(), Kind: "tag", To: core.Ref{Kind: data.KindTag, ID: "settle"}}, core.Actor{Kind: "agent", ID: "worker"}); err != nil {
+		t.Fatal(err)
+	}
 	ws1 := a.collectProjectWorkspaceData("Project 00", &projRef)
 	if len(ws1.contextItems) == 0 {
 		t.Fatal("expected context items in Project 00")

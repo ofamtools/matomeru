@@ -52,7 +52,7 @@ func TestDefaultSchemas(t *testing.T) {
 	for _, s := range reg.List() {
 		kinds = append(kinds, s.Kind)
 	}
-	if want := []string{"task", "lane", "pane", "ui.page", "document", "note", "schedule", "schedule.occurrence", "run", "extension", "signal", "triage.rule", "question", "command", "context", "concept", "queue", "repo", "worktree", "branch", "pr", "capture", "message", "clip", "tag", "noun", "verb", "binding", "trait", "component", "harness", "action", "agent.profile", "prompt.segment", "agent.role", "model", "setting", "mode", "route", "field", "change", "theme",
+	if want := []string{"task", "lane", "pane", "ui.page", "document", "note", "schedule", "schedule.occurrence", "run", "extension", "signal", "triage.rule", "question", "command", "context", "context.occurrence", "concept", "queue", "repo", "worktree", "branch", "pr", "capture", "message", "clip", "tag", "noun", "verb", "binding", "trait", "component", "harness", "action", "agent.profile", "prompt.segment", "agent.role", "model", "setting", "mode", "route", "field", "change", "theme",
 		"database", "db.table", "db.column", "db.row", "db.query"}; !reflect.DeepEqual(kinds, want) {
 		t.Fatalf("kinds = %v, want %v (there is no project noun)", kinds, want)
 	}

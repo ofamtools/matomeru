@@ -15,7 +15,8 @@ func contextRecordOccurrences(t *testing.T, a *App, paneID, value string) (int, 
 		t.Fatal(err)
 	}
 	for _, rec := range res.Items {
-		if p, _ := rec.RefField("pane"); p.ID == paneID && rec.Text("value") == value {
+		if rec.Text("value") == value { // one record per value, wherever it was seen
+			_ = paneID
 			return recordIntField(rec, data.ContextOccurrencesField), true
 		}
 	}
@@ -58,8 +59,8 @@ func TestContextCaptureCountsOccurrences(t *testing.T) {
 	}
 
 	a.harvestScreenLines(other, []string{url}, 80, 1)
-	if n, ok := contextRecordOccurrences(t, a, other.ID, url); !ok || n != 1 {
-		t.Fatalf("new pane: occurrences = %d (record %v), want its own record at 1", n, ok)
+	if n, ok := contextRecordOccurrences(t, a, other.ID, url); !ok || n != 4 {
+		t.Fatalf("new pane: occurrences = %d (record %v), want the value's one record at 4", n, ok)
 	}
 	it, ok := collectedByValue(a.allContextItems(), url)
 	if !ok || it.Total != 4 {
@@ -124,40 +125,37 @@ func TestContextShowOccurrencesSetting(t *testing.T) {
 	}
 }
 
-// In the live app sightings wait in memory for the flush window and go to
-// the store as one change set, keeping the highest count; a window of 0
-// writes each capture at once.
-func TestContextSightingsFlushAsOneChangeSet(t *testing.T) {
+// A sighting is an occurrence record of the value's one context record:
+// the record's cached tally grows, the row names the pane, and the store
+// revision does not move.
+func TestContextSightingIsAnOccurrence(t *testing.T) {
 	a, _ := demo(t)
-	a.opts.Live = true
-	idx := a.ensureContextIndex()
-	rec := mkRec(t, a, data.KindContext, map[string]any{"title": "u", "value": "https://flush.example.com", data.ContextOccurrencesField: 1})
-	patch := func(n int) []data.PatchInput {
-		return []data.PatchInput{{Ref: rec.Ref(), Fields: map[string]any{data.ContextOccurrencesField: n}}}
+	const url = "https://occ-row.example.com/page"
+	shell := mkRec(t, a, data.KindPane, map[string]any{"title": "shell-row", "harness": ""})
+	other := mkRec(t, a, data.KindPane, map[string]any{"title": "shell-row-2", "harness": ""})
+	a.harvestScreenLines(shell, []string{"see " + url}, 80, 1)
+	rev, _ := a.Store.LatestChangeSetNumber()
+	a.harvestScreenLines(other, []string{url}, 80, 1)
+	if n, _ := a.Store.LatestChangeSetNumber(); n != rev {
+		t.Fatalf("a sighting moved the revision %d -> %d", rev, n)
 	}
-	stored := func() int {
-		got, err := a.Store.Get(rec.Ref())
-		if err != nil {
-			t.Fatal(err)
+	recs, err := a.Store.FindContextByCanonKey(contextCanonKey("url", url))
+	if err != nil || len(recs) != 1 {
+		t.Fatalf("records of the value = %d (%v), want 1", len(recs), err)
+	}
+	if n := recordIntField(recs[0], data.ContextOccurrencesField); n != 2 {
+		t.Fatalf("cached tally = %d, want 2", n)
+	}
+	rows, _ := a.Store.Query(data.Query{Kind: data.KindContextOccurrence})
+	panes := map[string]bool{}
+	for _, row := range rows.Items {
+		if c, _ := row.RefField("context"); c.ID == recs[0].ID {
+			p, _ := row.RefField("pane")
+			panes[p.ID] = true
 		}
-		return recordIntField(*got, data.ContextOccurrencesField)
 	}
-	before, _ := a.Store.LatestChangeSetNumber()
-	a.writeSightings(idx, patch(3))
-	a.writeSightings(idx, patch(2)) // a reload started from the stored count
-	if n, _ := a.Store.LatestChangeSetNumber(); n != before || stored() != 1 {
-		t.Fatalf("within the window: change sets %d -> %d, stored %d; want nothing written", before, n, stored())
-	}
-	a.flushSightings(idx)
-	if n, _ := a.Store.LatestChangeSetNumber(); n != before+1 || stored() != 3 {
-		t.Fatalf("flush: change sets %d -> %d, stored %d; want one change set holding 3", before, n, stored())
-	}
-
-	a.cfg.userSettings[SetContextSightingFlushSeconds] = 0
-	a.reloadSettings()
-	a.writeSightings(idx, patch(4))
-	if n, _ := a.Store.LatestChangeSetNumber(); n != before+2 || stored() != 4 {
-		t.Fatalf("window 0: change sets %d -> %d, stored %d; want written at once", before, n, stored())
+	if !panes[shell.ID] || !panes[other.ID] {
+		t.Fatalf("occurrence panes = %v, want both panes", panes)
 	}
 }
 

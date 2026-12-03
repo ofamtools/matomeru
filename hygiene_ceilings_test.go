@@ -168,7 +168,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/context_delta.go:(App).mergeContextIndexDelta":                         29,
 	"app/context_delta.go:(ContextController).mergeStoredRecord":                20,
 	"app/context_index.go:(App).contextPick":                                    27,
-	"app/context_index.go:(App).indexContextItems":                              49,
+	"app/context_index.go:(App).indexContextItems":                              33,
 	"app/context_index.go:(App).setContextStar":                                 14,
 	"app/context_index.go:(App).syncContextItems":                               33,
 	"app/dispatch_target.go:(App).dispatchTargetDefaults":                       16,

@@ -370,9 +370,6 @@ func (a *App) Close() {
 			a.panes.Host.CloseAll()
 		}
 		a.rt.live.bg.Wait()
-		if a.ctx != nil {
-			a.flushSightings(a.ctx) // counts still queued are written, not lost
-		}
 	})
 }
 

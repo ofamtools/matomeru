@@ -36,6 +36,50 @@ func mtmContextProjectCommands(g globalOpts) []oden.Command {
 		mtmContextAddOfficialSubcmd(g),
 		mtmContextProjectSubcmd(g),
 		mtmContextBackfillOccurrencesSubcmd(g),
+		mtmContextMergeByValueSubcmd(g),
+	}
+}
+
+// mtmContextMergeByValueSubcmd makes context one record per value
+// (data.Store.MergeContextByValue): duplicates archived, never deleted.
+func mtmContextMergeByValueSubcmd(g globalOpts) oden.Command {
+	params := []oden.Parameter{
+		{Name: "dry-run", Type: "bool", Description: "Count what would be merged without writing"},
+	}
+	return oden.Command{
+		Name:       "merge-by-value",
+		Summary:    "make context one record per value: archive duplicates into the oldest, carry marks, notes, relations and counts over as occurrences",
+		Usage:      "[--dry-run] [--json]",
+		Parameters: params,
+		Handle: func(c *oden.Ctx) error {
+			p, err := c.Parse(params)
+			if err != nil {
+				return err
+			}
+			if len(p.Positional()) != 0 {
+				return errors.New("usage: mtm context merge-by-value [--dry-run] [--json]")
+			}
+			store, err := openStoreWithSeed(g)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			actor := core.Actor{Kind: "system", ID: "mtm.context.merge", Label: "context merge"}
+			rep, err := store.MergeContextByValue(p.Bool("dry-run"), actor)
+			if err != nil {
+				return err
+			}
+			if p.Format() == "json" {
+				return printJSON(c.Stdout, rep)
+			}
+			verb := "merged"
+			if rep.DryRun {
+				verb = "would merge"
+			}
+			_, err = fmt.Fprintf(c.Stdout, "%s %d context records, %d values: %d duplicated values, %d survivors, %d archived, %d relations moved, %d occurrence rows (%d historic)\n",
+				verb, rep.Records, rep.Values, rep.DuplicatedValues, rep.Survivors, rep.Archived, rep.RelationsMoved, rep.Occurrences, rep.Historic)
+			return err
+		},
 	}
 }
 

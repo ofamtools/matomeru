@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"maps"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -83,11 +82,11 @@ type ContextController struct {
 	// sightings is what each capture scope held at its last capture
 	// (context_occurrences.go): scope -> canonKey set.
 	sightings map[core.Ref]map[string]bool
-	// pending holds sighting patches not written yet, by record, merged
-	// until the next flush (context.sightingFlushSeconds).
-	pending      map[core.Ref]data.PatchInput
-	pendingTimer *time.Timer
-	perf         *projectPerfCache
+	// counts is each value's sightings (canonKey -> the context record's
+	// cached tally plus the sightings since it was read): every pane's item
+	// of one value shows the same count.
+	counts map[string]int
+	perf   *projectPerfCache
 	// paneTitles and tasks are what the stored-record merge needs of the other
 	// kinds, kept from the last full load so a delta merge reads only what changed.
 	paneTitles map[string]string
@@ -98,6 +97,7 @@ func newContextController() *ContextController {
 	return &ContextController{
 		items: map[string]*CollectedContextItem{}, starred: map[string]bool{}, persisted: map[string]bool{},
 		pageRevs: map[string]int64{}, docRevs: map[string]int64{}, screenRevs: map[string]uint64{}, screenHarvestAt: map[string]time.Time{},
+		counts: map[string]int{},
 	}
 }
 
@@ -213,7 +213,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 	var toPersist []CollectedContextItem
 
 	changed := false
-	var sightings []data.PatchInput
+	var sighted []CollectedContextItem // existing items seen again: one occurrence each
 	captured, canons := a.contextCaptures(extracted)
 	idx.mu.Lock()
 	counted := idx.countSightings(sc, canons)
@@ -223,9 +223,8 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 		if cur, exists := idx.items[key]; exists {
 			if counted[canon] {
 				delete(counted, canon) // one sighting per capture
-				if patch, ok := sightOccurrence(cur, now); ok {
-					sightings = append(sightings, patch)
-				}
+				idx.sight(cur, now)
+				sighted = append(sighted, *cur)
 				changed = true
 			}
 			if cur.Label == "" && it.Label != "" {
@@ -272,9 +271,10 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 			Line: it.Line, Col: it.Col, Label: it.Label, Language: it.Language, Source: it.Source,
 			PaneID: paneID, PaneTitle: paneTitle, ProjectID: projID, Project: projTitle,
 			Starred: idx.starred[canon], SeenAt: now,
-			Occurrences: 1, FirstSeenAt: now, LastSeenAt: now,
+			Occurrences: idx.counts[canon] + 1, FirstSeenAt: now, LastSeenAt: now,
 		}
 		delete(counted, canon)
+		idx.counts[canon] = collected.Occurrences
 		idx.items[key] = &collected
 		changed = true
 		if !idx.persisted[key] {
@@ -287,60 +287,18 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 	}
 	idx.mu.Unlock()
 
-	a.writeSightings(idx, sightings)
-	if a.Store == nil || len(toPersist) == 0 {
+	if a.Store == nil {
 		return
 	}
-	beforeRev := a.storeRev()
-	persistedN := 0
+	a.persistNewContext(idx, toPersist, pane, taskRef)
+	idx.mu.RLock()
 	for _, item := range toPersist {
-		title := strings.TrimSpace(item.Label)
-		if title == "" {
-			if item.Kind == contextitems.KindCode {
-				title = data.CodeContextTitle(item.Value, item.Language)
-			} else {
-				title = item.Value
-			}
-		}
-		fields := map[string]any{
-			"title": title, "value": item.Value, "contextKind": mapContextRecordKind(item.Kind),
-			"source": mapContextRecordSource(item.Source), "canonKey": item.CanonKey,
-		}
-		maps.Copy(fields, sightingFields(item.FirstSeenAt))
-		if item.Language != "" {
-			fields["language"] = item.Language
-		}
-		if item.Line > 0 {
-			fields["line"] = item.Line
-		}
-		if item.Col > 0 {
-			fields["col"] = item.Col
-		}
-		if pane != nil {
-			fields["pane"] = pane.Ref()
-		}
-		if taskRef != nil {
-			fields["task"] = *taskRef
-		}
-		if created, _, err := a.Store.Create(data.CreateInput{Kind: data.KindContext, Fields: fields}, contextHarvestActor); err == nil && created != nil {
-			persistedN++
-			idx.mu.Lock()
-			if cur, ok := idx.items[item.Key]; ok && cur.RecordID == "" {
-				cur.RecordID = created.ID
-			}
-			idx.mu.Unlock()
+		if cur, ok := idx.items[item.Key]; ok {
+			sighted = append(sighted, *cur) // a new item's first sighting
 		}
 	}
-	if persistedN > 0 {
-		afterRev := a.storeRev()
-		idx.mu.Lock()
-		if idx.loadedStored && idx.storedRev == beforeRev && afterRev == beforeRev+int64(persistedN) {
-			idx.storedRev = afterRev
-		}
-		idx.compLoaded = false
-		idx.gen++
-		idx.mu.Unlock()
-	}
+	idx.mu.RUnlock()
+	a.recordOccurrences(idx, sighted, pane, taskRef, sc)
 }
 
 func stripInjectedPromptSections(text string) string {
@@ -512,7 +470,7 @@ func (a *App) syncContextItems() {
 					}
 				}
 				if text := sb.String(); text != "" {
-					a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)), sightingScope{of: page.Ref(), replace: true})
+					a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)), sightingScope{of: page.Ref(), replace: true, from: page.Ref()})
 				}
 				idx.mu.Lock()
 				idx.pageRevs[page.ID] = page.ChangeSetNumber
@@ -547,7 +505,7 @@ func (a *App) syncContextItems() {
 					a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
 						Kind: contextitems.KindFile, Value: fp, Path: fp,
 						Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
-					}}, sightingScope{of: doc.Ref(), replace: true})
+					}}, sightingScope{of: doc.Ref(), replace: true, from: doc.Ref()})
 				}
 				idx.mu.Lock()
 				idx.docRevs[doc.ID] = doc.ChangeSetNumber

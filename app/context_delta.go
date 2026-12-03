@@ -252,6 +252,7 @@ func (idx *ContextController) mergeStoredRecord(rec data.Record, roots map[strin
 		Occurrences: max(recordIntField(rec, data.ContextOccurrencesField), 1),
 		FirstSeenAt: rec.Time(data.ContextFirstSeenField), LastSeenAt: rec.Time(data.ContextLastSeenField),
 	}
+	idx.noteCount(canon, next.Occurrences)
 	cur, exists := idx.items[key]
 	idx.items[key] = next
 	return !exists || !contextItemVisibleEqual(cur, next)
