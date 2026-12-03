@@ -412,7 +412,7 @@ var cyclomaticCeilings = map[string]int{
 	"views/threads_page.go:buildThreadSnippet":                                  14,
 	"views/tree.go:RecordFilterableText":                                        14,
 	"views/tree.go:StickyAncestorChain":                                         14,
-	"views/tree.go:TreeFromNodes":                                               54,
+	"views/tree.go:TreeFromNodes":                                               49,
 	"views/tree.go:TreeViewWith":                                                17,
 	"views/views.go:StatusBadges":                                               13,
 }

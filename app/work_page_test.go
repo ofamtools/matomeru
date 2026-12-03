@@ -150,20 +150,20 @@ func drawnGutter(t *testing.T, tm *tree.Model, label string) string {
 }
 
 // Every row of the Work outline (item, group header, alias, Extras row,
-// inline note) reserves the same five gutter cells, and the subtasks cell
+// inline note) reserves the same seven gutter cells (the flags group is starred, pinned, archived), and the subtasks cell
 // follows the fold without the rows being rebuilt.
 func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 	f := newWorkPageFixture(t)
 	f.focus(t, f.laned.ID)
 	f.d.Keys("t") // open the Extras drawer: a header row and a lane row
 	_ = f.d.Frame()
-	if f.tm.GutterCols != 5 || !f.tm.ShowGutter {
-		t.Fatalf("model gutter: cols %d shown %v, want 5 columns", f.tm.GutterCols, f.tm.ShowGutter)
+	if f.tm.GutterCols != 7 || !f.tm.ShowGutter {
+		t.Fatalf("model gutter: cols %d shown %v, want 7 columns", f.tm.GutterCols, f.tm.ShowGutter)
 	}
 	kinds := map[string]int{}
 	walkTreeNodes(f.tm.Nodes, func(nd tree.Node) {
-		if len(nd.Gutters) != 5 || nd.Gutter != "" {
-			t.Errorf("row %q (%s) has %d gutter cells and legacy gutter %q, want exactly 5 and none", nd.ID, nd.Label, len(nd.Gutters), nd.Gutter)
+		if len(nd.Gutters) != 7 || nd.Gutter != "" {
+			t.Errorf("row %q (%s) has %d gutter cells and legacy gutter %q, want exactly 7 and none", nd.ID, nd.Label, len(nd.Gutters), nd.Gutter)
 			return
 		}
 		for i, cell := range nd.Gutters {
@@ -174,12 +174,12 @@ func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 		switch {
 		case nd.Facts["workHeader"] == true:
 			kinds["header"]++
-			if gutterText(nd) != "     " {
+			if gutterText(nd) != "       " {
 				t.Errorf("group header %q gutter = %q, want blank", nd.Label, gutterText(nd))
 			}
 		case nd.Facts["workExtra"] == true:
 			kinds["extra"]++
-			if gutterText(nd) != "    │" {
+			if gutterText(nd) != "      │" {
 				t.Errorf("Extras row %q gutter = %q, want the rail in the last column", nd.Label, gutterText(nd))
 			}
 		case nd.Facts["workGroup"] == true:
@@ -191,10 +191,10 @@ func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 	if kinds["header"] == 0 || kinds["extra"] < 2 || kinds["alias"] != 1 || kinds["item"] < 5 {
 		t.Fatalf("the outline does not hold every kind of row: %v", kinds)
 	}
-	if got := drawnGutter(t, f.tm, "Raw item"); got != " ≈   " {
+	if got := drawnGutter(t, f.tm, "Raw item"); got != " ≈     " {
 		t.Fatalf("raw item gutter = %q", got)
 	}
-	if got := drawnGutter(t, f.tm, "Laned item"); got != " ◆●  " {
+	if got := drawnGutter(t, f.tm, "Laned item"); got != " ◆●    " {
 		t.Fatalf("laned item gutter = %q, want refined and running", got)
 	}
 
@@ -204,18 +204,18 @@ func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 	if row.Node.Facts["hasSubtasks"] != true {
 		t.Fatalf("parent facts = %v, want hasSubtasks", row.Node.Facts)
 	}
-	if got := drawnGutter(t, f.tm, "Parent item"); got != " ◆  +" {
+	if got := drawnGutter(t, f.tm, "Parent item"); got != " ◆    +" {
 		t.Fatalf("folded parent gutter = %q, want +", got)
 	}
 	f.d.Keys("z", "o")
-	if got := drawnGutter(t, f.tm, "Parent item"); got != " ◆   " {
+	if got := drawnGutter(t, f.tm, "Parent item"); got != " ◆     " {
 		t.Fatalf("open parent gutter = %q, want no +", got)
 	}
 	built := f.a.trees.syncBuilds
 	for _, step := range []struct {
 		keys []string
 		want string
-	}{{[]string{"z", "c"}, " ◆  +"}, {[]string{"z", "o"}, " ◆   "}, {[]string{"z", "a"}, " ◆  +"}, {[]string{"z", "a"}, " ◆   "}} {
+	}{{[]string{"z", "c"}, " ◆    +"}, {[]string{"z", "o"}, " ◆     "}, {[]string{"z", "a"}, " ◆    +"}, {[]string{"z", "a"}, " ◆     "}} {
 		f.d.Keys(step.keys...)
 		if got := drawnGutter(t, f.tm, "Parent item"); got != step.want {
 			t.Fatalf("after %v the parent gutter = %q, want %q", step.keys, got, step.want)
@@ -227,8 +227,8 @@ func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 	// A leaf never carries a +, and an item whose only children are Extras
 	// rows shows none when it is folded.
 	walkTreeNodes(f.tm.Nodes, func(nd tree.Node) {
-		if (nd.ID == f.raw.ID || nd.ID == f.laned.ID) && (nd.Gutters[4].CollapsedGlyph != "" || nd.Facts["hasSubtasks"] != false) {
-			t.Errorf("row %q has no subtask but its subtasks cell is %+v", nd.Label, nd.Gutters[4])
+		if (nd.ID == f.raw.ID || nd.ID == f.laned.ID) && (nd.Gutters[6].CollapsedGlyph != "" || nd.Facts["hasSubtasks"] != false) {
+			t.Errorf("row %q has no subtask but its subtasks cell is %+v", nd.Label, nd.Gutters[6])
 		}
 	})
 	f.focus(t, f.laned.ID)
@@ -245,8 +245,9 @@ func TestWorkGutterFixedColumnsAndLiveFold(t *testing.T) {
 		t.Fatalf("work.markGutter off: model still reserves %d columns", f.tm.GutterCols)
 	}
 	walkTreeNodes(f.tm.Nodes, func(nd tree.Node) {
-		if len(nd.Gutters) != 0 {
-			t.Errorf("work.markGutter off: row %q still has gutter columns", nd.Label)
+		// Only the shared flag gutter (and a schema gutter rule's cell) stays.
+		if len(nd.Gutters) > 4 {
+			t.Errorf("work.markGutter off: row %q still has the Work gutter columns: %d cells", nd.Label, len(nd.Gutters))
 		}
 	})
 }

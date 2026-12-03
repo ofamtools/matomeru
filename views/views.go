@@ -55,9 +55,17 @@ const (
 // fields, shown or not: filtering on it matches any field.
 const AnyField = "*"
 
-// FlagsField is the cell (and last column) marking a row unread (●),
-// starred (★), snoozed (z) or archived (▣).
+// FlagsField is the cell marking a row's flags: the left flag gutter
+// (FlagGutterText) when it is on, else the last column's unread (●),
+// starred (★), snoozed (z) and archived (▣) marks.
 const FlagsField = "flags"
+
+// The badges StatusBadges shows for a starred and an archived record; a row
+// that draws the flag gutter leaves them out (RowBadges).
+const (
+	starredBadgeText  = "★ starred"
+	archivedBadgeText = "archived"
+)
 
 // Scopes of the views themselves. A focused record always adds its own kind
 // as the innermost scope.
@@ -190,10 +198,10 @@ func StatusBadges(schema data.Schema, rec data.Record) []ui.Badge {
 		}
 	}
 	if rec.IsStarred() {
-		out = append(out, ui.Badge{Text: "★ starred", Tone: "warning"})
+		out = append(out, ui.Badge{Text: starredBadgeText, Tone: "warning"})
 	}
 	if rec.IsArchived() {
-		out = append(out, ui.Badge{Text: "archived"})
+		out = append(out, ui.Badge{Text: archivedBadgeText})
 	}
 	if rec.IsSnoozed(now) {
 		out = append(out, ui.Badge{Text: "snoozed until " + rec.SnoozedUntil.Local().Format(timeLayout)})
@@ -385,21 +393,17 @@ func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []str
 		ref := rec.Ref()
 		cells := recordCells(schema, rec)
 		st := ResolveRecordStyle(schema, rec, opts)
-		flagText := flagMarks(st, rec, now)
-		cells[FlagsField] = flagText
-		cellIcons, iconTones := st.CellIcons, st.IconTones
-		if opts.FlagsOnLeft && flagText != "" {
-			cellIcons, iconTones = leftFlagIcons(st, cols[0].Key, flagText)
-		}
+		cells[FlagsField] = flagMarks(st, rec, now)
 		rows[i] = table.Row{
 			ID: data.RefText(ref), Ref: &ref, Scope: rec.Kind, Cells: cells,
-			Badges: StatusBadges(schema, rec), Facts: RecordFacts(schema, rec, now),
+			Badges: RowBadges(StatusBadges(schema, rec), opts), Facts: RecordFacts(schema, rec, now),
 			Unread:    st.Unread,
 			Tone:      st.RowTone,
 			CellTones: st.CellTones,
-			CellIcons: cellIcons,
-			IconTones: iconTones,
+			CellIcons: st.CellIcons,
+			IconTones: st.IconTones,
 		}
+		SetRowFlagGutter(&rows[i], opts.RowFlagsOf(rec, now), opts)
 	}
 	return table.New(cols, rows)
 }
@@ -449,31 +453,6 @@ func flagMarks(st RecordStyle, rec data.Record, now time.Time) string {
 		}
 	}
 	return strings.Join(flags, "")
-}
-
-// leftFlagIcons are a row's cell icons and tones with its flag marks put in
-// front of the first column's icon.
-func leftFlagIcons(st RecordStyle, firstKey, flagText string) (map[string]string, map[string]string) {
-	cellIcons := maps.Clone(st.CellIcons)
-	if cellIcons == nil {
-		cellIcons = map[string]string{}
-	}
-	iconTones := maps.Clone(st.IconTones)
-	if iconTones == nil {
-		iconTones = map[string]string{}
-	}
-	if cur := cellIcons[firstKey]; cur != "" {
-		cellIcons[firstKey] = flagText + " " + cur
-	} else {
-		cellIcons[firstKey] = flagText
-	}
-	if iconTones[firstKey] == "" {
-		iconTones[firstKey] = "muted"
-		if st.Unread || st.Starred {
-			iconTones[firstKey] = "warning"
-		}
-	}
-	return cellIcons, iconTones
 }
 
 // --- Edit -----------------------------------------------------------------------
@@ -729,6 +708,7 @@ func PickerFromRecords(reg *data.Registry, title string, recs []data.Record) *pi
 func PickerFromRecordsWith(reg *data.Registry, title string, recs []data.Record, opts StyleOptions) *picker.Model {
 	items := make([]picker.Item, 0, len(recs))
 	var read []picker.Item
+	now := time.Now()
 	for _, rec := range recs {
 		schema := schemaOf(reg, rec.Kind)
 		ref := rec.Ref()
@@ -737,8 +717,9 @@ func PickerFromRecordsWith(reg *data.Registry, title string, recs []data.Record,
 		if opts.StatusIcons && st.Icon != "" {
 			itemTitle = st.Icon + " " + itemTitle
 		}
+		itemTitle = FlagGutterPrefix(opts.RowFlagsOf(rec, now), opts) + itemTitle
 		item := picker.Item{ID: data.RefText(ref), Title: itemTitle, Subtitle: summaryOf(schema, rec), Ref: &ref,
-			Scope: rec.Kind, Badges: StatusBadges(schema, rec)}
+			Scope: rec.Kind, Badges: RowBadges(StatusBadges(schema, rec), opts)}
 		if st.Unread {
 			item.Unread = true
 			item.Badges = append(item.Badges, ui.Badge{Text: "unread", Tone: "warning"})

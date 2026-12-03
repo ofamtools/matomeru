@@ -410,13 +410,14 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 		}
 	}
 
+	navFlagCols := a.flagProjectNav(navItems)
 	dotOnly := a.projectNavUnreadDotOnlyEnabled()
 	zoomed := inChildPane && a.paneZoomed() && zoomPaneSite(&activeBody)
 	return views.ProjectWorkspaceView(views.ProjectWorkspaceSpec{
 		ProjectID: ws.projectID, Title: groupName, Subtitle: strings.Join(subParts, " · "),
 		Ref: projRef, Badges: badges, NavRatio: navRatio, NavTitle: navTitle, NavMode: navMode, HideHeader: hideHeader,
 		UnreadDotOnly: &dotOnly,
-		NavOptions:    views.ProjectNavOptions{Compact: a.projectNavCompactEnabled(), SectionMaxItems: a.projectNavSectionMaxItems()},
+		NavOptions:    views.ProjectNavOptions{Compact: a.projectNavCompactEnabled(), SectionMaxItems: a.projectNavSectionMaxItems(), FlagGutter: navFlagCols},
 		ActiveKey:     activeKey,
 		NavItems:      navItems,
 		ActiveBody:    activeBody,

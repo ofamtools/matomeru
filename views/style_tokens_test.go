@@ -12,7 +12,7 @@ func TestProjectNavRowCarriesRowToken(t *testing.T) {
 	children := appendProjectNavChildren(nil, []ProjectNavNode{
 		{ID: "p1", Section: "panes", Label: "neon: design", Facts: map[string]any{FactRowToken: "budget.warn.nav"}},
 		{ID: "p2", Section: "panes", Label: "claude: parser"},
-	}, 0, true)
+	}, 0, true, nil)
 	if children[0].Props["rowToken"] != "budget.warn.nav" || children[0].Tone != "budget.warn.nav" {
 		t.Fatalf("child row: props %v tone %q", children[0].Props["rowToken"], children[0].Tone)
 	}

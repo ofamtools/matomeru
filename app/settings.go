@@ -252,6 +252,7 @@ const (
 	SetHintsNounFirst                  = "ui.hintsNounFirst"
 	SetDetachFocusTarget               = "terminal.detachFocusTarget"
 	SetFlagsOnLeft                     = "ui.flagsOnLeft"
+	SetFlagGutterColumns               = "ui.flagGutterColumns"
 	SetColorByRecency                  = "ui.colorByRecency"
 	SetStickyTreeBreadcrumbs           = "ui.stickyTreeBreadcrumbs"
 	DetachFocusLeft                    = "left"

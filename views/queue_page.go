@@ -46,6 +46,7 @@ type QueueItemRow struct {
 	Dispatched      bool
 	NeedsAttention  bool
 	AttentionReason string
+	Flags           RowFlags // the task's flags, drawn in the left flag gutter
 }
 
 // QueueWatcherRow is one agent pane and how it watches the queues.
@@ -63,6 +64,9 @@ type QueueWatcherRow struct {
 
 // QueuePageSpec is the pure data contract of QueuePageView.
 type QueuePageSpec struct {
+	// FlagGutter are the flag gutter columns the list draws
+	// (StyleOptions.FlagGutter when on); none: no gutter.
+	FlagGutter []string
 	// Queues are every named queue in tab order; ActiveQueue names the one
 	// whose items and lane detail are shown.
 	Queues      []data.QueueProgress
@@ -93,7 +97,12 @@ func QueuePageView(spec QueuePageSpec) ui.ViewNode {
 	}
 	filtering := strings.TrimSpace(spec.FilterQuery) != ""
 
-	columns, rows := queueItemRows(spec.Items, spec.GroupBy)
+	columns, cellRows := queueItemRows(spec.Items, spec.GroupBy)
+	rows := make([]any, len(cellRows))
+	for i, cells := range cellRows {
+		rows[i] = WithFlagGutterCell(ui.TableRowSpec{Cells: cells}, spec.Items[i].Flags, spec.FlagGutter)
+	}
+	columns = FlagGutterTitles(columns, spec.FlagGutter)
 	facts, selected := queuePageFacts(spec, active, filtering, len(rows))
 
 	body := ui.ViewNode{

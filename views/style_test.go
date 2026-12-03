@@ -143,7 +143,8 @@ func TestStyleRulesBadgeRulesAndFactFields(t *testing.T) {
 
 	// PickerFromRecordsWith respects StatusIcons flag.
 	pmOn := PickerFromRecordsWith(reg, "Tasks", []data.Record{p0}, DefaultStyleOptions())
-	if items := pmOn.Filtered(); len(items) != 1 || !strings.HasPrefix(items[0].Title, "▶ ") {
+	// The flag gutter's blank cells come first.
+	if items := pmOn.Filtered(); len(items) != 1 || !strings.HasPrefix(strings.TrimLeft(items[0].Title, " "), "▶ ") {
 		t.Fatalf("picker with StatusIcons=true: %+v", items)
 	}
 	pmOff := PickerFromRecordsWith(reg, "Tasks", []data.Record{p0}, StyleOptions{RowSemanticStyling: true, StatusIcons: false})

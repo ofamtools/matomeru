@@ -100,12 +100,12 @@ func TestWorkMarkBadgeAndSameIconSettings(t *testing.T) {
 		badges         []ui.Badge
 		gutter         string
 	}{
-		{name: "legacy task reads refined", badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: " ◆   "},
-		{name: "raw", fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, badges: []ui.Badge{{Text: "raw", Tone: "work.mark.raw"}}, gutter: " ≈   "},
-		{name: "idea", fields: map[string]any{data.FieldReadiness: data.ReadinessIdea}, badges: []ui.Badge{{Text: "idea", Tone: "work.mark.idea"}}, gutter: " ◇   "},
-		{name: "named queue", fields: map[string]any{data.FieldQueueName: "review"}, badges: []ui.Badge{{Text: "queued", Tone: "work.mark.queued"}}, gutter: " ◆◎  "},
-		{name: "agent badge already says queued", fields: map[string]any{"agentStatus": data.AgentStatusQueued}, gutter: " ◆◎  "},
-		{name: "badge off", settings: `{"work.markBadge":false}`, fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, gutter: " ≈   "},
+		{name: "legacy task reads refined", badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: " ◆     "},
+		{name: "raw", fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, badges: []ui.Badge{{Text: "raw", Tone: "work.mark.raw"}}, gutter: " ≈     "},
+		{name: "idea", fields: map[string]any{data.FieldReadiness: data.ReadinessIdea}, badges: []ui.Badge{{Text: "idea", Tone: "work.mark.idea"}}, gutter: " ◇     "},
+		{name: "named queue", fields: map[string]any{data.FieldQueueName: "review"}, badges: []ui.Badge{{Text: "queued", Tone: "work.mark.queued"}}, gutter: " ◆◎    "},
+		{name: "agent badge already says queued", fields: map[string]any{"agentStatus": data.AgentStatusQueued}, gutter: " ◆◎    "},
+		{name: "badge off", settings: `{"work.markBadge":false}`, fields: map[string]any{data.FieldReadiness: data.ReadinessRaw}, gutter: " ≈     "},
 		{name: "columns chosen and ordered", settings: `{"work.gutterColumns":"pipeline, refinement"}`, fields: map[string]any{data.FieldQueueName: "review"}, badges: []ui.Badge{{Text: "queued", Tone: "work.mark.queued"}}, gutter: "◎◆"},
 		{name: "no gutter", settings: `{"work.markGutter":false}`, badges: []ui.Badge{{Text: "ready", Tone: "work.mark.ready"}}, gutter: ""},
 	} {

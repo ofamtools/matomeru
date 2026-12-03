@@ -25,6 +25,15 @@ type StyleOptions struct {
 	StatusIcons        bool
 	FlagsOnLeft        bool
 	ColorByRecency     string
+	// FlagGutter are the record flag columns (data.WorkGutterStarred, ...)
+	// every row's left gutter draws, left to right (ui.flagGutterColumns);
+	// none draws no gutter.
+	FlagGutter []string
+	// Pinned reports whether the workspace pins a record; nil is never.
+	Pinned func(core.Ref) bool
+	// Flags are the flags of the record a ref points at, for a row that
+	// holds only the ref (a nav row); nil is none.
+	Flags func(core.Ref) RowFlags
 }
 
 // DefaultStyleOptions enables semantic styling, status icons, left-edge flags,
@@ -35,6 +44,7 @@ func DefaultStyleOptions() StyleOptions {
 		StatusIcons:        true,
 		FlagsOnLeft:        true,
 		ColorByRecency:     RecencyCell,
+		FlagGutter:         data.FlagGutterColumnNames(),
 	}
 }
 

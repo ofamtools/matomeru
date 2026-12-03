@@ -330,7 +330,7 @@ var featuresComponentPropsCatalog = map[string]featuresPropsEntry{
 
 var featuresDomainPropsCatalog = map[string]featuresPropsEntry{
 	DomainIndicatorsKey: {
-		Settings: []string{SetStatusIcons, SetFlagsOnLeft, SetOutlineGutter, SetProjectsNavUnreadDotOnly, SetTasksShowNoteIndicators, SetWorkMarkGutter, SetWorkGutterColumns, SetWorkMarkBadge, SetWorkMarkGutterDedupe, SetWorkUnreviewedDoneDot, SetWorkNeedsMeStrip},
+		Settings: []string{SetStatusIcons, SetFlagsOnLeft, SetFlagGutterColumns, SetOutlineGutter, SetProjectsNavUnreadDotOnly, SetTasksShowNoteIndicators, SetWorkMarkGutter, SetWorkGutterColumns, SetWorkMarkBadge, SetWorkMarkGutterDedupe, SetWorkUnreviewedDoneDot, SetWorkNeedsMeStrip},
 		Facts:    propFacts(recordFacts, []views.FeaturesPropRow{propFact("hasPendingApproval", "bool", "A pane waits on a tool approval"), propFact("unreadCount", "int", "Unread items under a row")}),
 		Tokens:   append(workLegendTokens(), propToken("icon.unread", "Unread dot"), propToken("icon.star", "Star mark"), propToken("row.attention", "Row that needs the owner")),
 	},
@@ -386,7 +386,7 @@ var featuresDomainPropsCatalog = map[string]featuresPropsEntry{
 		Tokens:   []views.FeaturesPropRow{propToken("input.focus", "The picker's input"), propToken("match", "Text the query matched")},
 	},
 	DomainGuttersKey: {
-		Settings: []string{SetFlagsOnLeft, SetFlagsColumn, SetOutlineGutter, SetTreeGuides, SetTreeHLFolds, SetStatusIcons, SetColorByRecency, SetTasksShowNoteIndicators},
+		Settings: []string{SetFlagsOnLeft, SetFlagGutterColumns, SetFlagsColumn, SetOutlineGutter, SetTreeGuides, SetTreeHLFolds, SetStatusIcons, SetColorByRecency, SetTasksShowNoteIndicators},
 		Facts:    propFacts(treeFacts, recordFacts, []views.FeaturesPropRow{propFact("hasNotes", "bool", "The focused row has notes")}),
 		Surfaces: []views.FeaturesPropRow{propSurface("gutter", "prop", "Turns the left gutter column of a tree on"), propSurface("guides", "prop", "Box-drawing guide lines of a tree")},
 		Tokens:   []views.FeaturesPropRow{propToken("icon.unread", "Unread dot"), propToken("icon.star", "Star mark"), propToken("dim", "Guide lines and quiet marks")},

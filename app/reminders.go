@@ -259,9 +259,15 @@ func (a *App) remindersSpace() ui.ViewNode {
 	} else if rc.viewMode != views.RemindersViewHistory && len(rc.visible) == 0 {
 		selIdx = -1
 	}
+	st := a.styleOptions()
+	rows := slices.Clone(rc.visible)
+	for i := range rows {
+		rows[i].Flags = st.RefFlags(rows[i].Ref)
+	}
 	return views.RemindersPageView(views.RemindersPageSpec{
+		FlagGutter:     flagGutterOf(st),
 		ViewMode:       rc.viewMode,
-		Rows:           rc.visible,
+		Rows:           rows,
 		HistoryRows:    rc.history,
 		PendingAlerts:  rc.pendingAlerts,
 		SelectedIdx:    selIdx,

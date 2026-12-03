@@ -198,8 +198,14 @@ func (a *App) capturesSpace() ui.ViewNode {
 	if len(cc.visible) == 0 {
 		selIdx = -1
 	}
+	st := a.styleOptions()
+	rows := slices.Clone(cc.visible)
+	for i := range rows {
+		rows[i].Flags = st.RefFlags(rows[i].Ref)
+	}
 	return views.CapturesPageView(views.CapturesPageSpec{
-		Rows:             cc.visible,
+		Rows:             rows,
+		FlagGutter:       flagGutterOf(st),
 		SelectedIdx:      selIdx,
 		Total:            cc.total,
 		CapturedCount:    cc.capturedCount,

@@ -10,8 +10,16 @@ const (
 	WorkGutterAttention  = "attention"
 	WorkGutterRefinement = "refinement"
 	WorkGutterPipeline   = "pipeline"
-	WorkGutterFlags      = "flags"
+	WorkGutterStarred    = "starred"
+	WorkGutterPinned     = "pinned"
+	WorkGutterArchived   = "archived"
+	WorkGutterSnoozed    = "snoozed"
 	WorkGutterSubtasks   = "subtasks"
+
+	// WorkGutterFlags names the record flag group in a column list: it
+	// stands for the flag columns the caller passes to ExpandGutterColumns
+	// (ui.flagGutterColumns), so every gutter shows the same flags.
+	WorkGutterFlags = "flags"
 
 	// WorkGutterBlank fills a column that has nothing to say. The cell is
 	// always drawn, so every row keeps the same width.
@@ -23,6 +31,7 @@ type WorkGutterInput struct {
 	WorkMarkInput
 	UnreadAgentNotes int
 	Starred          bool
+	Pinned           bool
 	Snoozed          bool
 	Archived         bool
 	// HasSubtasks is true when the item has at least one child work item.
@@ -117,10 +126,19 @@ var workGutterColumns = []WorkGutterColumn{
 		gutterRule("done", "✓", "work.mark.done", "Done", "Done or cancelled",
 			func(in WorkGutterInput) bool { return workMarkDone(in.WorkMarkInput) }),
 	}},
-	{Name: WorkGutterFlags, Label: "Flags", Meaning: "your own flags on the item", rules: []workGutterRule{
+	// The record flags: one column each, so a record that is starred,
+	// pinned and archived shows all three at once.
+	{Name: WorkGutterStarred, Label: "Starred", Meaning: "you starred it", rules: []workGutterRule{
 		gutterRule("starred", "★", "icon.star", "Starred", "Starred", func(in WorkGutterInput) bool { return in.Starred }),
-		gutterRule("snoozed", "z", "muted", "Snoozed", "Snoozed until later", func(in WorkGutterInput) bool { return in.Snoozed }),
+	}},
+	{Name: WorkGutterPinned, Label: "Pinned", Meaning: "you pinned it", rules: []workGutterRule{
+		gutterRule("pinned", "⌖", "accent", "Pinned", "Pinned", func(in WorkGutterInput) bool { return in.Pinned }),
+	}},
+	{Name: WorkGutterArchived, Label: "Archived", Meaning: "archived (shown only where archived records are)", rules: []workGutterRule{
 		gutterRule("archived", "▣", "muted", "Archived", "Archived", func(in WorkGutterInput) bool { return in.Archived }),
+	}},
+	{Name: WorkGutterSnoozed, Label: "Snoozed", Meaning: "snoozed until later", rules: []workGutterRule{
+		gutterRule("snoozed", "z", "muted", "Snoozed", "Snoozed until later", func(in WorkGutterInput) bool { return in.Snoozed }),
 	}},
 	{Name: WorkGutterSubtasks, Label: "Subtasks", Meaning: "folded subtasks", rules: []workGutterRule{
 		{WorkGutterCell: WorkGutterCell{Key: "subtasks", Glyph: WorkGutterBlank, CollapsedGlyph: "+", CollapsedTone: "accent",
@@ -136,6 +154,36 @@ func WorkGutterColumnNames() []string {
 		names[i] = col.Name
 	}
 	return names
+}
+
+// FlagGutterColumnNames are the default record flag columns
+// (ui.flagGutterColumns): starred, pinned, archived.
+func FlagGutterColumnNames() []string {
+	return []string{WorkGutterStarred, WorkGutterPinned, WorkGutterArchived}
+}
+
+// IsFlagGutterColumn reports whether name is a record flag column (one a
+// ui.flagGutterColumns list may name).
+func IsFlagGutterColumn(name string) bool {
+	return slices.Contains([]string{WorkGutterStarred, WorkGutterPinned, WorkGutterArchived, WorkGutterSnoozed}, name)
+}
+
+// ExpandGutterColumns replaces each WorkGutterFlags name in names with the
+// flag columns, keeping the order and each name once.
+func ExpandGutterColumns(names, flags []string) []string {
+	var out []string
+	for _, name := range names {
+		group := []string{name}
+		if name == WorkGutterFlags {
+			group = flags
+		}
+		for _, n := range group {
+			if !slices.Contains(out, n) {
+				out = append(out, n)
+			}
+		}
+	}
+	return out
 }
 
 // WorkGutterColumns returns the named columns in the order given, skipping

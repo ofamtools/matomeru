@@ -68,6 +68,7 @@ var sessionStatusByState = map[string]string{
 // SessionDeskRow is one AI session on the AI Sessions Control Desk: the pane
 // it runs in, what it belongs to and how far it got.
 type SessionDeskRow struct {
+	Flags          RowFlags  `json:"flags"` // the pane's flags, drawn in the left flag gutter
 	PaneID         string    `json:"paneId"`
 	PaneRef        core.Ref  `json:"paneRef"`
 	Title          string    `json:"title"`

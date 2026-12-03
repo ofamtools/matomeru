@@ -499,6 +499,7 @@ func (a *App) buildByPaneSection(ws projectWorkspaceData, bucket byPaneBucket, l
 		Expanded:    expanded,
 		Children:    children,
 		Facts:       a.paneAlertFacts(bucket.pane),
+		Flags:       styleOpts.RowFlagsOf(bucket.pane, a.now()),
 	}
 }
 

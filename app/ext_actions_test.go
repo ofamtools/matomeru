@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -187,7 +188,9 @@ func TestVisualSettingsOptOutRebuildsTablesImmediately(t *testing.T) {
 	a.reloadSettings()
 	a.applySettings()
 	tblNoIcons := a.records(workTable, data.KindLane)
-	if len(tblNoIcons.Rows[0].CellIcons) != 0 {
+	// The flag gutter (blank cells for an unflagged row) is not a status
+	// icon; it has its own opt-outs (ui.flagsOnLeft, ui.flagGutterColumns).
+	if icons := tblNoIcons.Rows[0].CellIcons; len(icons) > 1 || strings.TrimSpace(strings.Join(slices.Collect(maps.Values(icons)), "")) != "" {
 		t.Fatalf("expected empty cell icons when ui.statusIcons=false, got %v", tblNoIcons.Rows[0].CellIcons)
 	}
 

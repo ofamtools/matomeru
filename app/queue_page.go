@@ -395,8 +395,14 @@ func (a *App) projectSectionQueues(ws projectWorkspaceData) ui.ViewNode {
 func (a *App) queueView(projectID, section string) ui.ViewNode {
 	snap := a.syncQueue(projectID)
 	q := a.queue
+	st := a.styleOptions()
+	items := slices.Clone(q.visible)
+	for i := range items {
+		items[i].Flags = st.RefFlags(core.Ref{Kind: data.KindTask, ID: items[i].ID})
+	}
 	spec := views.QueuePageSpec{
-		Queues: snap.queues, ActiveQueue: q.active, Items: q.visible, Watchers: snap.watchers,
+		FlagGutter: flagGutterOf(st),
+		Queues:     snap.queues, ActiveQueue: q.active, Items: items, Watchers: snap.watchers,
 		FilterQuery: q.list.FilterQuery(), GroupBy: q.groupBy, SelectedIdx: q.list.SelectedIdx,
 		Section: section, AgentChips: a.queueAgentChips(snap),
 	}
