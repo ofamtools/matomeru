@@ -7,7 +7,7 @@
   {"mode": "bindings", "keys": ["ctrl+u"], "command": "motion.half.up"},
   {"mode": "bindings", "keys": ["ctrl+e"], "command": "motion.scroll.down"},
   {"mode": "bindings", "keys": ["ctrl+y"], "command": "motion.scroll.up"},
-  {"mode": "bindings", "keys": ["/"], "command": "bindings.filter.start", "hint": "filter"},
+  {"mode": "bindings", "scope": "trait.filter", "keys": ["/"], "command": "bindings.filter.start", "hint": "filter"},
   {"mode": "bindings", "keys": ["tab"], "command": "bindings.filter.mode.cycle", "hint": "match mode"},
   {"mode": "bindings", "keys": ["r"], "command": "bindings.rebind.start", "when": "facts.viewMode != \"keyboard\"", "hint": "rebind"},
   {"mode": "bindings", "keys": ["enter"], "command": "bindings.rebind.start", "when": "facts.viewMode != \"keyboard\""},

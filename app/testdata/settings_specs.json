@@ -446,6 +446,12 @@
     "description": "allow j/k at list or pane edges to silently spill focus to adjacent panes"
   },
   {
+    "name": "nav.kindDefaultTraits",
+    "type": "bool",
+    "default": true,
+    "description": "a table, tree, picker or form that declares no traits gets its kind's default traits (nav, scroll) and with them the shared motion keys (j/k, g g/G, ctrl+d/u/f/b/e/y); off: only declared traits count, so such a node gets only the keys of its own mode"
+  },
+  {
     "name": "nav.longJumpPolicy",
     "type": "string",
     "default": "half-page",
@@ -1821,6 +1827,6 @@
     "name": "database.motionsCrossWindows",
     "type": "bool",
     "default": true,
-    "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (g ] and g [ page)"
+    "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (} and { page)"
   }
 ]

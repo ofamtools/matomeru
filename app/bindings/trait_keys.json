@@ -1,0 +1,18 @@
+[
+  {"mode": "browse", "scope": "trait.nav", "keys": ["j"], "command": "motion.down"},
+  {"mode": "browse", "scope": "trait.nav", "keys": ["k"], "command": "motion.up"},
+  {"mode": "browse", "scope": "trait.nav", "keys": ["g","g"], "command": "motion.top"},
+  {"mode": "browse", "scope": "trait.nav", "keys": ["G"], "command": "motion.bottom"},
+  {"mode": "browse", "scope": "trait.nav", "keys": ["home"], "command": "motion.top"},
+  {"mode": "browse", "scope": "trait.nav", "keys": ["end"], "command": "motion.bottom"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+d"], "command": "motion.half.down"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+u"], "command": "motion.half.up"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+f"], "command": "motion.page.down"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+b"], "command": "motion.page.up"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+e"], "command": "motion.scroll.down"},
+  {"mode": "browse", "scope": "trait.scroll", "keys": ["ctrl+y"], "command": "motion.scroll.up"},
+  {"mode": "browse", "scope": "trait.motion", "keys": ["}"], "command": "motion.block.next"},
+  {"mode": "browse", "scope": "trait.motion", "keys": ["{"], "command": "motion.block.prev"},
+  {"mode": "browse", "scope": "trait.filter", "keys": ["/"], "command": "filter.start", "hint": "filter"},
+  {"mode": "browse", "scope": "trait.filter", "keys": ["M"], "command": "filter.mode.cycle", "hint": "match mode"}
+]

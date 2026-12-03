@@ -7,7 +7,7 @@
   {"mode": "inspect", "keys": ["ctrl+u"], "command": "motion.half.up"},
   {"mode": "inspect", "keys": ["ctrl+e"], "command": "motion.scroll.down"},
   {"mode": "inspect", "keys": ["ctrl+y"], "command": "motion.scroll.up"},
-  {"mode": "inspect", "keys": ["/"], "command": "inspect.filter.start", "hint": "filter"},
+  {"mode": "inspect", "scope": "trait.filter", "keys": ["/"], "command": "inspect.filter.start", "hint": "filter"},
   {"mode": "inspect", "keys": ["a"], "command": "inspect.bind", "when": "facts.inspecting == \"actions\"", "hint": "bind to a free key"},
   {"mode": "inspect", "keys": ["esc"], "command": "modal.cancel", "args": {"via":"esc"}, "hint": "close"},
   {"mode": "inspect", "keys": ["q"], "command": "modal.cancel", "hint": "close"}

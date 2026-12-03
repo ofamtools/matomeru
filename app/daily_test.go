@@ -287,7 +287,7 @@ func TestOpenHandlersAndMarkdownReader(t *testing.T) {
 	if md.ShowTOC || strings.Contains(d.Frame(), "Contents") {
 		t.Fatal("t did not hide the contents")
 	}
-	d.Keys("t", "]")
+	d.Keys("t", ")")
 	if h, _ := md.CurrentHeading(); h.Text != "Install" {
 		t.Fatalf("] went to %q", h.Text)
 	}
@@ -764,7 +764,7 @@ func TestInspectActionsAndModes(t *testing.T) {
 	for _, m := range modes {
 		byName[m.Name] = m
 	}
-	if !byName[ModeTerminal].Passthrough || byName[ModeOutline].Base != ModeGlobal || byName[ModeNormal].Bindings < 50 || byName[ModeReader].Bindings == 0 {
+	if !byName[ModeTerminal].Passthrough || byName[ModeOutline].Base != "browse" || byName[ModeNormal].Bindings < 50 || byName[ModeReader].Bindings == 0 {
 		t.Fatalf("modes = %+v", modes)
 	}
 	for _, what := range InspectKinds {
