@@ -115,14 +115,20 @@ func TestPRLinkRuleExtractsEveryURL(t *testing.T) {
 
 // fakeGit answers git for-each-ref, git branch --merged and gh pr list from
 // canned output, keyed by directory; it counts the calls.
+// common maps a directory to its git common dir (default: dir/.git).
 type fakeGit struct {
-	branches, merged, prs map[string]string
-	calls                 []string
+	branches, merged, prs, common map[string]string
+	calls                         []string
 }
 
 func (f *fakeGit) run(_ context.Context, dir, name string, args ...string) ([]byte, error) {
 	f.calls = append(f.calls, dir+": "+name+" "+strings.Join(args, " "))
 	switch {
+	case name == "git" && args[0] == "rev-parse":
+		if c, ok := f.common[dir]; ok {
+			return []byte(c + "\n"), nil
+		}
+		return []byte(dir + "/.git\n"), nil
 	case name == "git" && args[0] == "for-each-ref":
 		return []byte(f.branches[dir]), nil
 	case name == "git" && args[0] == "branch":

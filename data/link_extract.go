@@ -101,13 +101,36 @@ func scopeChanged(schema Schema, scope string, changed []string) bool {
 	return false
 }
 
-// linkScope is the set of records ref relates to through the scope relation
-// kind (outgoing); nil when the rule has no scope.
-func (t *txn) linkScope(ref core.Ref, scope string) (map[core.Ref]bool, error) {
-	if scope == "" {
+// linkScope is the set of records ref relates to through the rule's scope
+// relation kind (outgoing), each led on through ScopeVia to the record that
+// stands for it; nil when the rule has no scope.
+func (t *txn) linkScope(ref core.Ref, rule LinkRule) (map[core.Ref]bool, error) {
+	if rule.Scope == "" {
 		return nil, nil
 	}
-	rels, err := relationsOf(t.tx, ref, scope, Outgoing)
+	direct, err := t.relatedSet(ref, rule.Scope)
+	if err != nil || rule.ScopeVia == "" {
+		return direct, err
+	}
+	out := map[core.Ref]bool{}
+	for target := range direct {
+		via, err := t.relatedSet(target, rule.ScopeVia)
+		if err != nil {
+			return nil, err
+		}
+		if len(via) == 0 {
+			via = map[core.Ref]bool{target: true}
+		}
+		for r := range via {
+			out[r] = true
+		}
+	}
+	return out, nil
+}
+
+// relatedSet is the set of records ref relates to through kind (outgoing).
+func (t *txn) relatedSet(ref core.Ref, kind string) (map[core.Ref]bool, error) {
+	rels, err := relationsOf(t.tx, ref, kind, Outgoing)
 	if err != nil {
 		return nil, err
 	}
@@ -120,8 +143,8 @@ func (t *txn) linkScope(ref core.Ref, scope string) (map[core.Ref]bool, error) {
 
 // inLinkScope reports whether candidate shares the scope: it relates to one
 // of the scope's records, or both relate to none.
-func (t *txn) inLinkScope(candidate core.Ref, scope string, want map[core.Ref]bool) (bool, error) {
-	have, err := t.linkScope(candidate, scope)
+func (t *txn) inLinkScope(candidate core.Ref, rule LinkRule, want map[core.Ref]bool) (bool, error) {
+	have, err := t.linkScope(candidate, rule)
 	if err != nil {
 		return false, err
 	}
@@ -142,7 +165,7 @@ func (t *txn) joinLinkScope(ref core.Ref, scope string, want map[core.Ref]bool, 
 	if scope == "" || len(want) == 0 {
 		return nil
 	}
-	have, err := t.linkScope(ref, scope)
+	have, err := t.relatedSet(ref, scope)
 	if err != nil {
 		return err
 	}

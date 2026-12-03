@@ -539,7 +539,7 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.DeriveLinks(agentActor(actor, args.By), args)
 		}
-	case ToolBranchSync, ToolPRSync:
+	case ToolBranchSync, ToolPRSync, ToolBranchDedupe:
 		var args GitSyncArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.GitSync(ctx, agentActor(actor, args.By), toolName, args)

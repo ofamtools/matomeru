@@ -63,7 +63,8 @@
           "field": "branch",
           "match": "name",
           "scope": "repo",
-          "create": true
+          "create": true,
+          "scopeVia": "worktreeOf"
         }
       ]
     },
