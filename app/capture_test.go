@@ -106,6 +106,8 @@ func setupCaptureFixture(t *testing.T) *captureFixture {
 		t.Fatal(err)
 	}
 	f.app = a
+	a.cfg.userSettings[SetConfirmArchive] = false // these tests cover archiving, not the prompt
+	a.reloadSettings()
 	f.driver = NewDriver(a, 120, 36)
 	f.proj = f.mk(data.KindTask, map[string]any{"title": "Apollo", "defaultDir": "/tmp"})
 	f.paneA = f.mk(data.KindPane, map[string]any{"title": "claude-alpha", "harness": "claude", "runStatus": "idle", "task": f.proj.Ref()})

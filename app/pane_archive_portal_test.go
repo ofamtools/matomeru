@@ -37,6 +37,8 @@ func TestPortalArchivePaneStopsSessionAndStartsNothing(t *testing.T) {
 	}
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 165, 36)
+	a.cfg.userSettings[SetConfirmArchive] = false // these tests cover archiving, not the prompt
+	a.reloadSettings()
 	a.ensureProjectTabOpen(proj.ID)
 	a.Shell.State = a.openSpace(a.State(), projectTabID(proj.ID))
 	a.viewMemo.gen++

@@ -101,22 +101,35 @@ func (a *App) archiveRecord(s core.State, c core.Command) core.StepResult {
 		a.say("nothing here to archive")
 		return core.Next(s)
 	}
+	return a.confirmArchive(s, c, refs, func() core.StepResult { return a.archiveRefs(s, refs, fromSel) })
+}
+
+// archiveRefs archives refs (one record, or a selection) with the dissolve
+// animation and one status line. It never asks; confirmArchive gates it.
+func (a *App) archiveRefs(s core.State, refs []core.Ref, fromSel bool) core.StepResult {
 	if fromSel {
 		a.clearActiveVisual(s)
 	}
 	if len(refs) == 1 {
-		ref := refs[0]
-		_ = a.ensureShadow(ref)
-		_, cs, err := a.Store.Archive(ref, User)
-		a.wroteRecord("archive", ref, cs, err)
-		a.endArchivedSession(ref.ID)
-		if err == nil && cs != nil && a.archiveAnimEnabled() && !a.nav.showArchived {
-			if eff := a.startArchiveAnim(ref); eff != nil {
-				return core.StepResult{State: s, Effects: []core.Effect{eff}}
-			}
-		}
-		return core.Next(s)
+		return a.archiveOne(s, refs[0])
 	}
+	return a.archiveMany(s, refs)
+}
+
+func (a *App) archiveOne(s core.State, ref core.Ref) core.StepResult {
+	_ = a.ensureShadow(ref)
+	_, cs, err := a.Store.Archive(ref, User)
+	a.wroteRecord("archive", ref, cs, err)
+	a.endArchivedSession(ref.ID)
+	if err == nil && cs != nil && a.archiveAnimEnabled() && !a.nav.showArchived {
+		if eff := a.startArchiveAnim(ref); eff != nil {
+			return core.StepResult{State: s, Effects: []core.Effect{eff}}
+		}
+	}
+	return core.Next(s)
+}
+
+func (a *App) archiveMany(s core.State, refs []core.Ref) core.StepResult {
 	changed := 0
 	var firstErr error
 	var effects []core.Effect

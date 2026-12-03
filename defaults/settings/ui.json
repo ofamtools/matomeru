@@ -74,6 +74,12 @@
     "description": "prompt before resetting the daemon and dropping all live panes"
   },
   {
+    "name": "confirm.archive",
+    "type": "bool",
+    "default": true,
+    "description": "prompt before archiving from the TUI (a record or a selection); the CLI and MCP never prompt, restore and undo never ask"
+  },
+  {
     "name": "ui.scrolloff",
     "type": "int",
     "default": 5,

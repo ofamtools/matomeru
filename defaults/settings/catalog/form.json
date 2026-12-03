@@ -26,6 +26,7 @@
     "ui.treeTopLevelGap",
     "confirm.quit",
     "confirm.daemonReset",
+    "confirm.archive",
     "terminal.autoArchiveOnExit",
     "ui.scrolloff",
     "ui.modalScrolloff",

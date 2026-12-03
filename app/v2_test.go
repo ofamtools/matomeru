@@ -59,7 +59,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 	want := map[string]any{SetTheme: "ochazuke-dark", SetDensity: "balanced", SetBorderStyle: "rounded", SetShowMetadata: true, SetShowEmpty: true, SetShowContent: true,
 		SetFlagsColumn: true, SetMatchMode: "substring", SetEditUniversal: true, SetEditExtra: true, SetLaneBar: false, SetRailAutoWiden: false, SetRailStateColumn: false, SetShowTOC: true,
 		SetPanesGroup: PanesGroupProjectPane, SetToast: true, SetTreeGuides: true, SetRowSemanticStyling: true, SetStatusIcons: true, SetTreeTopLevelGap: true,
-		SetConfirmQuit: true, SetConfirmDaemonReset: true, SetWorkTasksLayout: WorkTasksLayoutTree, SetWorkHierarchyLayout: WorkHierarchyLayoutAuto,
+		SetConfirmQuit: true, SetConfirmDaemonReset: true, SetConfirmArchive: true, SetWorkTasksLayout: WorkTasksLayoutTree, SetWorkHierarchyLayout: WorkHierarchyLayoutAuto,
 		SetAutoArchiveExited: true, SetScrollOff: 5, SetModalScrollOff: -1, SetSideScrollOff: 3, SetPickerDefaultMode: PickerDefaultModeNormal,
 		SetViewCycle: true, SetFormReactiveFields: true, SetFormFilter: true, SetSettingsLayout: "outline", SetSettingsShortLabels: false, SetSettingsFilterOnOpen: false,
 		SetSessionRecord: true, SetSessionPromptSaveOnExit: false,

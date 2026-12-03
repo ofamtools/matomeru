@@ -31,6 +31,8 @@ func newClockedDemoApp(t *testing.T, start time.Time) (*App, *Driver, func(time.
 	}
 	t.Cleanup(func() { a.Close() })
 	enableLegacyPagesForTest(a, SpacePanes)
+	a.cfg.userSettings[SetConfirmArchive] = false // these tests cover archiving, not the prompt
+	a.reloadSettings()
 	d := NewDriver(a, 120, 36)
 	advance := func(dt time.Duration) {
 		now = now.Add(dt)
