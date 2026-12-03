@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -52,6 +53,17 @@ func zfFieldHintColumns(m *zeroFieldModal) [][]int {
 	return append(lines, cur)
 }
 
+func zfAssertDistinct(t *testing.T, keys []string) {
+	t.Helper()
+	for i, k := range keys {
+		for j, o := range keys {
+			if i != j && strings.HasPrefix(o, k) {
+				t.Fatalf("key %q is a prefix of (or equal to) %q", k, o)
+			}
+		}
+	}
+}
+
 func zfAssertLabels(t *testing.T, keys []string) {
 	t.Helper()
 	for i, k := range keys {
@@ -87,22 +99,47 @@ func TestZeroFieldLetterLabelsAlignedAndJump(t *testing.T) {
 	}
 	alpha := len(m.zfFieldAlphabet())
 	if len(keys) <= alpha {
-		t.Fatalf("want more fields than the %d letters, got %d", alpha, len(keys))
+		t.Fatalf("want more fields than the %d single keys, got %d", alpha, len(keys))
 	}
-	two := 0
+	firsts := map[byte]bool{}
 	for _, k := range keys {
-		if len(k) == 2 {
-			two++
-		}
 		if len(k) > 2 {
-			t.Fatalf("label %q is longer than two letters", k)
+			t.Fatalf("label %q is longer than two keys", k)
 		}
-		if strings.ContainsAny(k[:1], zfReservedKeys) {
-			t.Fatalf("label %q starts with a key a fixed action uses", k)
+		if len(k) == 2 {
+			firsts[k[0]] = true
 		}
 	}
-	if two == 0 {
-		t.Fatalf("no two-letter label among %d fields: %v", len(keys), keys)
+	if len(firsts) < 2 {
+		t.Fatalf("two-key labels all start with the same key: %v", keys)
+	}
+
+	// With a field selected, values keep their fixed single keys, and the
+	// whole visible set (actions, values, fields) is unique and prefix-free.
+	var sel zeroFieldModal
+	var all, values []string
+	for _, f := range args { // the field offering the most values
+		cand := *m
+		cand.draft.SelectField(f)
+		var vs []string
+		for _, r := range cand.actions() {
+			if r.Row == zfRowValue {
+				vs = append(vs, r.Keys)
+			}
+		}
+		if len(vs) > len(values) {
+			sel, values = cand, vs
+		}
+	}
+	for _, r := range sel.actions() {
+		all = append(all, r.Keys)
+	}
+	if len(values) < 2 || !slices.Equal(values, zfValueHints[:len(values)]) {
+		t.Fatalf("values are not the fixed keys: %v", values)
+	}
+	zfAssertDistinct(t, all)
+	if fk, _ := zfFieldKeys(&sel); !slices.Equal(fk, keys) {
+		t.Fatal("field labels changed when values appeared")
 	}
 
 	lines := zfFieldHintColumns(m)
