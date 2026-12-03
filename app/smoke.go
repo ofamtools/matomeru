@@ -333,8 +333,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	}
 	archived := func() bool { rec, _ := store.Get(project.Ref()); return rec.IsArchived() }
 	listed := func() bool { return smokeWorkListed(a, project) }
-	k.check("d/a asks first (confirm.archive) and archives nothing until y", a.Modal() == "confirm" && !archived() && k.has("Archive \""))
-	k.Keys("y")
+	k.answerArchivePrompt(a.Mode(), archived())
 	k.check("d/a archives and starts dissolve animation", archived() && a.archiveAnimActive(project.Ref()))
 	a.opts.Now = func() time.Time { return time.Now().Add(5 * time.Second) }
 	k.Send(wakeMsg())
@@ -669,6 +668,13 @@ func smokeEnableLegacyTabs(k *smoke) {
 	a.reloadSettings()
 	a.applySettings()
 	k.Keys("1")
+}
+
+// answerArchivePrompt checks that the archive key asked first (confirm.archive
+// is on in the smoke run) and archived nothing yet, then answers y.
+func (k *smoke) answerArchivePrompt(mode string, alreadyArchived bool) {
+	k.check("d/a asks first (confirm.archive) and archives nothing until y", mode == ModeConfirm && !alreadyArchived && k.has("Archive \""))
+	k.Keys("y")
 }
 
 // has2 is has without the report: for checks that a text is absent.
