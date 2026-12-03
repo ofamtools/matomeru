@@ -211,14 +211,13 @@ func entrySummaryCols(schema data.Schema, rec *data.Record, now time.Time) strin
 
 // ledgerPropsRegion builds the borderless Props region (region 1) with
 // focusable scalar, path, and reference tokens carrying truthful copy facts.
-func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool, stacked bool, now time.Time) ui.ViewNode {
+// heading is the stacked layout's heading row ("" draws none).
+func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool, stacked bool, heading string, now time.Time) ui.ViewNode {
 	schema, rec := snap.Schema, snap.Record
 
 	mw := opts.marginWidth()
 	var rows []ui.ViewNode
-	if stacked {
-		rows = append(rows, text("show.props.heading", "1 PROPS", "accent"))
-	}
+	rows = append(rows, propsHeadingRows(stacked, heading)...)
 	firstRow := true
 	prefixFor := func() string {
 		if stacked {
@@ -427,6 +426,14 @@ func ledgerPlainRow(row ShowPropRow, pref string, stacked bool, opts ShowOptions
 	}
 }
 
+// propsHeadingRows is the stacked Props region's heading row, when it has one.
+func propsHeadingRows(stacked bool, heading string) []ui.ViewNode {
+	if !stacked || heading == "" {
+		return nil
+	}
+	return []ui.ViewNode{text("show.props.heading", heading, "accent")}
+}
+
 func prefixForEmpty(stacked bool, mw int) string {
 	if stacked {
 		return "  "
@@ -451,7 +458,7 @@ func ledgerContentRegion(panel ui.ViewNode, regionNum int, opts ShowOptions, sta
 	if trimmed := strings.TrimSpace(raw); trimmed != "" {
 		lineCount = strings.Count(trimmed, "\n") + 1
 	}
-	heading := fmt.Sprintf("%d %s", regionNum, strings.ToUpper(panel.Title))
+	heading := regionHeading(regionNum, panel.Title)
 	meta := ""
 	if lineCount > 0 {
 		meta = fmt.Sprintf("   %d lines · in full", lineCount)
@@ -560,48 +567,11 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			secRows = append(secRows, text("show.sec."+sec.key+".hdr", hdrText, "accent"))
 		}
 
-		secHasMarker := false
-		for _, entry := range sec.entries {
-			if entry.rec != nil && (entry.rec.IsUnreadBy(entry.schema.UnreadField) || entry.rec.StarStatus == data.StarStarred) {
-				secHasMarker = true
-				break
-			}
-		}
-
+		secHasMarker := sectionHasMarker(sec.entries)
 		for i, entry := range sec.entries {
-			glyph, glyphTone, rowTone, ended := entryStatusStyle(entry.schema, entry.rec)
-			title := entry.ref.ID
-			if opts.DeclarativePresentations && entry.pres.Label != "" {
-				title = entry.pres.Label
-			}
-			unread := false
-			starred := false
-			facts := map[string]any{
-				"kind":   "row",
-				"hasRef": true,
-				"group":  sec.title,
-				"done":   ended,
-				"copy":   data.RefText(entry.ref),
-			}
-			if entry.rec != nil {
-				title = Title(entry.schema, *entry.rec)
-				unread = entry.rec.IsUnreadBy(entry.schema.UnreadField)
-				starred = entry.rec.StarStatus == data.StarStarred
-				for k, v := range statusFacts(entry.schema, *entry.rec) {
-					facts[k] = v
-				}
-			}
-			facts["crumb"] = firstLine(title, 36)
-			if sec.targetKind != "" {
-				facts["sectionKind"] = sec.targetKind
-			}
-			if sec.field != "" {
-				facts["sectionField"] = sec.field
-			}
-			if sec.relKind != "" {
-				facts["relationKind"] = sec.relKind
-			}
-			facts["sectionKey"] = sec.key
+			ev := newEntryView(sec, entry, opts)
+			glyph, glyphTone, rowTone := ev.glyph, ev.glyphTone, ev.rowTone
+			title, unread, starred, facts := ev.title, ev.unread, ev.starred, ev.facts
 
 			var pref string
 			if stacked {
@@ -615,20 +585,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			}
 
 			cols := entrySummaryCols(entry.schema, entry.rec, now)
-			markerText := ""
-			markerTone := ""
-			if secHasMarker {
-				switch {
-				case unread:
-					markerText = "● "
-					markerTone = "warning"
-				case starred:
-					markerText = "★ "
-					markerTone = "warning"
-				default:
-					markerText = "  "
-				}
-			}
+			markerText, markerTone := entryMarker(secHasMarker, unread, starred)
 			fixedLen := runeLen(pref) + runeLen(markerText) + runeLen(glyph) + 1 + 3
 			rowTitle, suffix := fitEntryRow(title, cols, shortRefID(entry.ref.ID), fixedLen, opts.Width)
 			bodyText := fmt.Sprintf("%s%s %s", markerText, glyph, rowTitle)
@@ -676,98 +633,17 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 		})
 	}
 
-	buildEmptyRow := func(sec section) ui.ViewNode {
-		secFacts := map[string]any{
-			"kind":         "row",
-			"empty":        true,
-			"hasRef":       false,
-			"sectionTitle": sec.title,
-			"copy":         sec.title,
+	emptyPref := func(sec section) string {
+		if stacked {
+			return "  "
 		}
-		var scope string
-		var refPtr *core.Ref
-		if sec.targetKind != "" {
-			secFacts["sectionKind"] = sec.targetKind
-			scope = sec.targetKind
-			r := core.Ref{Kind: sec.targetKind}
-			refPtr = &r
-		} else if sec.relKind != "" {
-			scope = sec.relKind
-		}
-		if sec.field != "" {
-			secFacts["sectionField"] = sec.field
-		}
-		if sec.relKind != "" {
-			secFacts["relationKind"] = sec.relKind
-		}
-		secFacts["sectionKey"] = sec.key
-		hint := "none"
-		if sec.creatable || sec.relKind == data.RelDirectory {
-			hint = "none · n adds"
-		}
-		pref := "  "
-		if !stacked {
-			pref = ledgerMargin(sec.title+" 0", mw)
-		}
-		line := fmt.Sprintf("%s∅ %s", pref, hint)
-		return ui.ViewNode{
-			ID:        "show.sec." + sec.key,
-			Kind:      ui.KindText,
-			Scope:     scope,
-			Ref:       refPtr,
-			Focusable: true,
-			Title:     sec.title,
-			Badges:    []ui.Badge{{Text: "0"}},
-			Props:     map[string]any{"text": line, "spans": []ui.ToneSpan{{From: 0, Tone: "muted"}}},
-			Facts:     secFacts,
-		}
+		return ledgerMargin(sec.title+" 0", mw)
 	}
-
-	if len(empty) > 0 && opts.ShowEmptyRelations {
-		if opts.HideEmptyRelations {
-			names := make([]string, 0, len(empty))
-			for _, sec := range empty {
-				names = append(names, sec.title)
-			}
-			caret := "▸"
-			hint := "space to show"
-			if opts.EmptyFoldExpanded {
-				caret = "▾"
-				hint = "space to hide"
-			}
-			pref := "  "
-			if !stacked {
-				pref = ledgerMargin("", mw)
-			}
-			foldLine := fmt.Sprintf("%s%s %d empty  (%s)  · %s", pref, caret, len(empty), strings.Join(names, " · "), hint)
-			children = append(children, ui.ViewNode{
-				ID:        "show.fold.empty",
-				Kind:      ui.KindText,
-				Scope:     "show.fold",
-				Focusable: true,
-				Title:     fmt.Sprintf("%d empty", len(empty)),
-				Props:     map[string]any{"text": foldLine, "spans": []ui.ToneSpan{{From: 0, Tone: "muted"}}},
-				Facts: map[string]any{
-					"kind":     "fold",
-					"showFold": true,
-					"expanded": opts.EmptyFoldExpanded,
-					"count":    len(empty),
-					"empty":    false,
-					"copy":     strings.Join(names, ", "),
-					"crumb":    fmt.Sprintf("%d empty", len(empty)),
-				},
-			})
-			if opts.EmptyFoldExpanded {
-				for _, sec := range empty {
-					children = append(children, buildEmptyRow(sec))
-				}
-			}
-		} else {
-			for _, sec := range empty {
-				children = append(children, buildEmptyRow(sec))
-			}
-		}
+	foldPref := "  "
+	if !stacked {
+		foldPref = ledgerMargin("", mw)
 	}
+	children = append(children, emptySectionRows(empty, opts, emptyPref, foldPref)...)
 
 	return ui.ViewNode{
 		ID:    "show.connections",
@@ -786,7 +662,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 
 func ledgerTimelineRegion(entries []data.TimelineEntry, regionNum int, opts ShowOptions, stacked bool) ui.ViewNode {
 	mw := opts.marginWidth()
-	heading := fmt.Sprintf("%d TIMELINE", regionNum)
+	heading := regionHeading(regionNum, "Timeline")
 	children := []ui.ViewNode{{
 		ID:   "show.timeline.heading",
 		Kind: ui.KindText,
@@ -856,7 +732,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 	// 1. Props (without the fields the header already shows)
 	summary := headerSummary(schema, rec, renderedFields, opts, ledgerPropsLists(schema))
 	omitted := propsOmitted(renderedFields, headerFields(schema, opts))
-	regions = append(regions, ledgerPropsRegion(snap, opts, omitted, stacked, now))
+	regions = append(regions, ledgerPropsRegion(snap, opts, omitted, stacked, "1 PROPS", now))
 	regionIndex = append(regionIndex, fmt.Sprintf("%d Props", regionNum))
 	regionNum++
 
@@ -893,31 +769,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 		Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: regions}},
 	}
 
-	badges := append([]ui.Badge{
-		{Text: data.RefText(ref), Tone: "accent"},
-		{Text: strings.ToLower(KindLabel(schema, rec)), Tone: "info"},
-	}, StatusBadges(schema, rec)...)
-	badges = append(badges, markBadges(snap)...)
-	if len(opts.ExtraBadges) > 0 {
-		badges = append(badges, opts.ExtraBadges...)
-	}
-	star := ui.ActionHint{Key: "m", Label: "star", Command: CmdStar}
-	if rec.IsStarred() {
-		star = ui.ActionHint{Key: "m", Label: "unstar", Command: CmdUnstar}
-	}
-	archive := ui.ActionHint{Key: "a", Label: "archive", Command: CmdArchive}
-	if rec.IsArchived() {
-		archive = ui.ActionHint{Key: "a", Label: "restore", Command: CmdRestore}
-	}
-	snooze := ui.ActionHint{Key: "Z", Label: "snooze", Command: CmdSnooze}
-	if rec.IsSnoozed(now) {
-		snooze = ui.ActionHint{Key: "Z", Label: "unsnooze", Command: CmdUnsnooze}
-	}
-	open := ui.ActionHint{Key: "enter", Label: "open focused relation", Command: CmdOpen}
-	if focused := related.Find(focusID); focused != nil && focused.Ref != nil && focused.Ref.ID != "" && *focused.Ref != ref {
-		open.Label = "open " + firstLine(focused.Title, 32)
-		open.Args = map[string]any{"ref": map[string]any{"kind": focused.Ref.Kind, "id": focused.Ref.ID}}
-	}
+	badges, actions := showHeaderBadgesActions(snap, related, focusID, now, opts)
 
 	title := Title(schema, rec)
 	badgeParts := make([]string, 0, len(badges))
@@ -932,7 +784,6 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 		line.Props["wrap"] = false
 		headerLines = append(headerLines, line)
 	}
-	actions := []ui.ActionHint{{Key: "e", Label: "edit", Command: CmdEdit}, star, archive, snooze, open}
 	actionParts := make([]string, 0, len(actions))
 	for _, act := range actions {
 		actionParts = append(actionParts, act.Key+" "+act.Label)

@@ -41,10 +41,29 @@ func (a *App) bindSelection(node *ui.ViewNode, props mtmconfig.PagePanelProps, r
 	if width > 0 {
 		opts.Width = width // the layout fits the panel, not the screen
 	}
+	opts.Layout = a.hostShowLayout(props.ShowLayout, props.ShowLayoutSetting, opts.Layout)
 	page := a.showPageWith(rec.Ref(), inner, opts)
 	prefixNodeIDs(&page, prefix)
 	node.Title = views.Title(schema, rec)
 	node.Children = []ui.ViewNode{page}
+}
+
+// ShowLayoutFollowShow is the host layout value that keeps the Show tab's
+// own layout (setting show.layout).
+const ShowLayoutFollowShow = "show"
+
+// hostShowLayout is the Show layout a host (an index pane, the record page
+// modal) draws its record in: layout when the host names one, else the value
+// of the setting it names; "show", an empty value or no setting keep
+// fallback, the Show tab's layout.
+func (a *App) hostShowLayout(layout, setting, fallback string) string {
+	if layout == "" && setting != "" && a != nil && a.cfg != nil && a.cfg.Settings != nil {
+		layout = a.cfg.Settings.String(setting, "")
+	}
+	if layout == "" || layout == ShowLayoutFollowShow {
+		return fallback
+	}
+	return layout
 }
 
 // prefixNodeIDs prefixes every ID in n's subtree.

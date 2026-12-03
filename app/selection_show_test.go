@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
@@ -174,5 +175,68 @@ func TestIndexSelectionPaneSummarySetting(t *testing.T) {
 	view := a.View(a.State())
 	if view.ByID("index:lane/noun.detail/"+showHeader) != nil || view.ByID("index:lane/noun.detail.props") == nil {
 		t.Fatalf("with pages.selectionShow off the pane is not the summary:\n%s", d.Frame())
+	}
+}
+
+// The index pane draws its record in one column (index.paneLayout=column,
+// the default): no side-by-side regions, no boxes, each related record one
+// line with one rule line between records; the e modal draws the same.
+// index.paneLayout=show gives the Show tab's layout (here classic) back.
+func TestIndexPaneColumnLayout(t *testing.T) {
+	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false, SetShowLayout: views.ShowLayoutClassic})
+	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
+	for _, title := range []string{"Child one", "Child two", "Child three"} {
+		mkRec(t, a, data.KindLane, map[string]any{"title": title, "parentLane": parent.Ref()})
+	}
+	openIndexPage(t, a, d, data.KindLane)
+	pane := "index:lane/noun.detail"
+	view := a.View(a.State())
+	page := view.ByID(pane + "/show")
+	if page == nil || page.Facts["showLayout"] != views.ShowLayoutColumn {
+		t.Fatalf("the pane is not the column layout:\n%s", d.Frame())
+	}
+	var splits, boxes, sections int
+	var walk func(n *ui.ViewNode)
+	walk = func(n *ui.ViewNode) {
+		if n.Kind == ui.KindSplit {
+			splits++
+		}
+		if n.Border {
+			boxes++
+		}
+		if n.Kind == ui.KindVStack && len(n.Children) > 0 && strings.HasSuffix(n.Children[0].ID, ".hdr") {
+			sections++
+			rows, rules := 0, 0
+			for _, c := range n.Children {
+				switch {
+				case c.Kind == ui.KindMarkdown:
+					rules++
+				case c.Focusable && c.Ref != nil:
+					rows++
+				}
+			}
+			if rows == 0 || rules != rows-1 {
+				t.Errorf("section %s: %d rows, %d rules (want one rule between each two)", n.ID, rows, rules)
+			}
+		}
+		for i := range n.Children {
+			walk(&n.Children[i])
+		}
+	}
+	walk(page)
+	if splits != 0 || boxes != 0 || sections == 0 {
+		t.Fatalf("column pane: %d splits, %d boxes, %d sections (want 0, 0, >0)\n%s", splits, boxes, sections, d.Frame())
+	}
+	d.Keys("e")
+	view = a.View(a.State())
+	if m := view.ByID(recordPagePrefix + "show"); m == nil || m.Facts["showLayout"] != views.ShowLayoutColumn {
+		t.Fatalf("the record page modal is not the column layout")
+	}
+	d.Keys("esc")
+
+	setAppSetting(a, SetIndexPaneLayout, ShowLayoutFollowShow)
+	view = a.View(a.State())
+	if view.ByID(pane+"/show.body") == nil || view.ByID(pane+"/show.body").Kind != ui.KindSplit {
+		t.Fatalf("index.paneLayout=show did not give the Show tab's classic layout:\n%s", d.Frame())
 	}
 }

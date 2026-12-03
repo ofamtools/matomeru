@@ -3,6 +3,7 @@ package views
 import (
 	"path"
 	"strings"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/ui"
@@ -151,4 +152,36 @@ func showAttachmentChipLine(files []string, width int) *ui.ViewNode {
 		Props: map[string]any{"text": " " + line, "wrap": false, "spans": []ui.ToneSpan{{From: 0, Tone: "info"}}},
 		Facts: map[string]any{"attachments": files, "copy": strings.Join(files, "\n")},
 	}
+}
+
+// showHeaderBadgesActions are a Show header's badges (ref, kind, statuses,
+// marks, the caller's extras) and its actions (edit, star, archive, snooze,
+// and open, named after the focused relation in body when one is focused).
+func showHeaderBadgesActions(snap data.ShowSnapshot, body ui.ViewNode, focusID string, now time.Time, opts ShowOptions) ([]ui.Badge, []ui.ActionHint) {
+	schema, rec := snap.Schema, snap.Record
+	ref := rec.Ref()
+	badges := append([]ui.Badge{
+		{Text: data.RefText(ref), Tone: "accent"},
+		{Text: strings.ToLower(KindLabel(schema, rec)), Tone: "info"},
+	}, StatusBadges(schema, rec)...)
+	badges = append(badges, markBadges(snap)...)
+	badges = append(badges, opts.ExtraBadges...)
+	star := ui.ActionHint{Key: "m", Label: "star", Command: CmdStar}
+	if rec.IsStarred() {
+		star = ui.ActionHint{Key: "m", Label: "unstar", Command: CmdUnstar}
+	}
+	archive := ui.ActionHint{Key: "a", Label: "archive", Command: CmdArchive}
+	if rec.IsArchived() {
+		archive = ui.ActionHint{Key: "a", Label: "restore", Command: CmdRestore}
+	}
+	snooze := ui.ActionHint{Key: "Z", Label: "snooze", Command: CmdSnooze}
+	if rec.IsSnoozed(now) {
+		snooze = ui.ActionHint{Key: "Z", Label: "unsnooze", Command: CmdUnsnooze}
+	}
+	open := ui.ActionHint{Key: "enter", Label: "open focused relation", Command: CmdOpen}
+	if focused := body.Find(focusID); focused != nil && focused.Ref != nil && focused.Ref.ID != "" && *focused.Ref != ref {
+		open.Label = "open " + firstLine(focused.Title, 32)
+		open.Args = map[string]any{"ref": map[string]any{"kind": focused.Ref.Kind, "id": focused.Ref.ID}}
+	}
+	return badges, []ui.ActionHint{{Key: "e", Label: "edit", Command: CmdEdit}, star, archive, snooze, open}
 }

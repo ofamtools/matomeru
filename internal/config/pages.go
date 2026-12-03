@@ -245,6 +245,14 @@ type PagePanelProps struct {
 	// SelectionView is what a selectionOf panel draws for the bound table's
 	// focused record: SelectionViewSummary (the default) or SelectionViewShow.
 	SelectionView string `json:"selectionView"`
+	// ShowLayout is the Show layout a selectionView show panel draws its
+	// record in (a show.layout value, such as "column"); empty leaves the
+	// choice to ShowLayoutSetting.
+	ShowLayout string `json:"showLayout"`
+	// ShowLayoutSetting names the setting whose value picks that layout
+	// (index.paneLayout for the index pages); its value "show", or no
+	// setting at all, keeps the Show tab's own layout (show.layout).
+	ShowLayoutSetting string `json:"showLayoutSetting"`
 }
 
 // The views a selectionOf panel can draw.

@@ -631,14 +631,17 @@ func contentPanels(schema data.Schema, rec data.Record, opts ShowOptions) ([]ui.
 }
 
 // ShowViewWith is ShowView with options. It dispatches to the borderless
-// single-column Ledger Outline presenter by default (or the classic 2-column
-// split when opts.Layout == ShowLayoutClassic).
+// single-column Ledger Outline presenter by default, the one-column layout
+// for ShowLayoutColumn, or the classic 2-column split for ShowLayoutClassic.
 func ShowViewWith(snap data.ShowSnapshot, focusID string, opts ShowOptions) ui.ViewNode {
 	sections := relatedSections(snap, opts)
-	if opts.effectiveLayout() != ShowLayoutClassic {
-		return showViewLedger(snap, sections, focusID, opts)
+	switch opts.effectiveLayout() {
+	case ShowLayoutColumn:
+		return showViewColumn(snap, sections, focusID, opts)
+	case ShowLayoutClassic:
+		return showViewClassic(snap, sections, focusID, opts)
 	}
-	return showViewClassic(snap, sections, focusID, opts)
+	return showViewLedger(snap, sections, focusID, opts)
 }
 
 // markBadges are the header badges of a pinned or marked record.
