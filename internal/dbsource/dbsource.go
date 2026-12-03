@@ -261,13 +261,18 @@ func (s *Source) tableOffset(tableID string) int {
 		return 0
 	}
 	v, _ := rec.Value("offset")
+	return max(intOf(v), 0)
+}
+
+// intOf is v as an int (a JSON number or a Go integer), 0 for any other.
+func intOf(v any) int {
 	switch x := v.(type) {
 	case float64:
-		return max(int(x), 0)
+		return int(x)
 	case int:
-		return max(x, 0)
+		return x
 	case int64:
-		return max(int(x), 0)
+		return int(x)
 	}
 	return 0
 }

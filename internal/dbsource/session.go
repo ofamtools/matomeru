@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
@@ -147,13 +149,70 @@ func (s *Source) resultPage(q data.Record, res sqlitedb.Result, actor core.Actor
 // absolute) and returns the new offset; the offset is the table's local
 // field, so the rows source serves the new window.
 func (s *Source) PageTable(tableID string, delta int, offset *int, actor core.Actor) (int, error) {
-	ref := core.Ref{Kind: KindTable, ID: tableID}
-	next := s.tableOffset(tableID) + delta*s.settings().pageSize()
-	if offset != nil {
-		next = *offset
+	return s.moveTable(tableID, false, actor, func(cur, _ int) int {
+		if offset != nil {
+			return *offset
+		}
+		return cur + delta*s.settings().pageSize()
+	})
+}
+
+// ScrollTable slides a table's rows window by rows rows (negative moves
+// back), never before the first row nor past the last full window, and
+// returns the new offset. A window one row on shows the row after the last
+// one it showed, so a cursor at the window's edge goes on into the next
+// row; a count beyond the table's length lands on its last window.
+func (s *Source) ScrollTable(tableID string, rows int, actor core.Actor) (int, error) {
+	return s.moveTable(tableID, true, actor, func(cur, count int) int {
+		return min(max(cur+rows, 0), max(count-s.settings().pageSize(), 0))
+	})
+}
+
+// SlideTable is ScrollTable with the distance as text: N rows (negative
+// back), Np pages, "end" (the last window) or "start" (the first).
+func (s *Source) SlideTable(tableID, spec string, actor core.Actor) (int, error) {
+	spec = strings.TrimSpace(spec)
+	const far = 1 << 40 // beyond any table; ScrollTable clamps it
+	rows := 0
+	switch {
+	case spec == "end":
+		rows = far
+	case spec == "start":
+		rows = -far
+	default:
+		pages := strings.HasSuffix(spec, "p")
+		n, err := strconv.Atoi(strings.TrimSuffix(spec, "p"))
+		if err != nil {
+			return 0, fmt.Errorf("slide %q: want N rows, Np pages, end or start", spec)
+		}
+		rows = n
+		if pages {
+			rows = n * s.settings().pageSize()
+		}
 	}
-	next = max(next, 0)
-	if _, err := s.Store.Get(ref); errors.Is(err, data.ErrNotFound) {
+	return s.ScrollTable(tableID, rows, actor)
+}
+
+// TableOf is the id of the table that id belongs to: the id itself for a
+// db.table, the table of a db.row or db.column id.
+func TableOf(id string) string {
+	if dbID, table, _, ok := ParseID(id); ok {
+		return TableID(dbID, table)
+	}
+	return id
+}
+
+// moveTable sets a table's window offset to next(current offset, row count);
+// the row count is read only when needCount.
+func (s *Source) moveTable(tableID string, needCount bool, actor core.Actor, next func(cur, count int) int) (int, error) {
+	tableID = TableOf(tableID)
+	ref := core.Ref{Kind: KindTable, ID: tableID}
+	_, getErr := s.Store.Get(ref)
+	if getErr != nil && !errors.Is(getErr, data.ErrNotFound) {
+		return 0, getErr
+	}
+	count := 0
+	if needCount || getErr != nil {
 		served, err := s.Records(context.Background(), KindTable)
 		if err != nil {
 			return 0, err
@@ -167,12 +226,14 @@ func (s *Source) PageTable(tableID string, delta int, offset *int, actor core.Ac
 		if found == nil {
 			return 0, fmt.Errorf("no db.table %s", tableID)
 		}
-		if _, err := ext.Shadow(s.Store, *found, actor); err != nil {
-			return 0, err
+		count = intOf(found.Fields["rowCount"])
+		if getErr != nil {
+			if _, err := ext.Shadow(s.Store, *found, actor); err != nil {
+				return 0, err
+			}
 		}
-	} else if err != nil {
-		return 0, err
 	}
-	_, _, err := s.Store.Patch(data.PatchInput{Ref: ref, Fields: map[string]any{"offset": next}}, actor)
-	return next, err
+	to := max(next(s.tableOffset(tableID), count), 0)
+	_, _, err := s.Store.Patch(data.PatchInput{Ref: ref, Fields: map[string]any{"offset": to}}, actor)
+	return to, err
 }

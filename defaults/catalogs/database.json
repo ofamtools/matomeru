@@ -48,9 +48,17 @@
     },
     {
       "id": "db.table.page_next",
-      "description": "Serve the table's next rows window (database.pageSize rows)",
+      "description": "Serve the table's next rows window (database.pageSize rows); on a row, its table's. slide moves by rows instead (N rows, Np pages, end), clamped to the table",
       "kinds": [
-        "db.table"
+        "db.table",
+        "db.row"
+      ],
+      "params": [
+        {
+          "name": "slide",
+          "type": "string",
+          "description": "slide the window instead of paging: N rows (negative back), Np pages, end or start; empty pages by one window"
+        }
       ],
       "exec": {
         "argv": [
@@ -59,7 +67,8 @@
           "page",
           "{{id}}",
           "--delta",
-          "1"
+          "1",
+          "--slide={{slide}}"
         ],
         "env": {
           "MTM_CONFIG_DIR": "{{configDir}}",
@@ -77,9 +86,17 @@
     },
     {
       "id": "db.table.page_prev",
-      "description": "Serve the table's previous rows window",
+      "description": "Serve the table's previous rows window; on a row, its table's. slide moves by rows instead (N rows, Np pages, start), clamped to the table",
       "kinds": [
-        "db.table"
+        "db.table",
+        "db.row"
+      ],
+      "params": [
+        {
+          "name": "slide",
+          "type": "string",
+          "description": "slide the window instead of paging: N rows (negative back), Np pages, end or start; empty pages back one window"
+        }
       ],
       "exec": {
         "argv": [
@@ -88,7 +105,8 @@
           "page",
           "{{id}}",
           "--delta",
-          "-1"
+          "-1",
+          "--slide={{slide}}"
         ],
         "env": {
           "MTM_CONFIG_DIR": "{{configDir}}",
@@ -189,6 +207,54 @@
       ],
       "command": "db.table.page_prev",
       "hint": "previous rows"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["j"],
+      "command": "db.table.page_next",
+      "args": {"slide": "1"},
+      "when": "facts.atBottom && settings.database.motionsCrossWindows != false"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["k"],
+      "command": "db.table.page_prev",
+      "args": {"slide": "-1"},
+      "when": "facts.atTop && settings.database.motionsCrossWindows != false"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["G"],
+      "command": "db.table.page_next",
+      "args": {"slide": "end"},
+      "when": "facts.atBottom && settings.database.motionsCrossWindows != false"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["g", "g"],
+      "command": "db.table.page_prev",
+      "args": {"slide": "start"},
+      "when": "facts.atTop && settings.database.motionsCrossWindows != false"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["ctrl+f"],
+      "command": "db.table.page_next",
+      "args": {"slide": "1p"},
+      "when": "facts.atBottom && settings.database.motionsCrossWindows != false"
+    },
+    {
+      "mode": "normal",
+      "scope": "db.row",
+      "keys": ["ctrl+b"],
+      "command": "db.table.page_prev",
+      "args": {"slide": "-1p"},
+      "when": "facts.atTop && settings.database.motionsCrossWindows != false"
     },
     {
       "mode": "normal",

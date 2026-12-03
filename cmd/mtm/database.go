@@ -44,6 +44,7 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 	pageParams := []oden.Parameter{
 		{Name: "delta", Type: "int", Default: "1", Description: "pages to move (negative moves back)"},
 		{Name: "offset", Type: "int", Description: "move the window to this row instead"},
+		{Name: "slide", Type: "string", Description: "slide the window instead, clamped to the table: N rows (negative back), Np pages, end (the last window) or start; empty or omitted pages by --delta"},
 		paramFormatJSON,
 	}
 	return []oden.Command{
@@ -139,7 +140,8 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 						return err
 					}
 					defer store.Close()
-					id, err := resolveRecordID(c.Context, store, dbsource.KindTable, p.Positional()[0], c.Stdin, use)
+					// A db.row or db.column id names its table's window too.
+					id, err := resolveRecordID(c.Context, store, dbsource.KindTable, dbsource.TableOf(p.Positional()[0]), c.Stdin, use)
 					if err != nil {
 						return err
 					}
@@ -148,7 +150,12 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 						v := p.Int("offset")
 						at = &v
 					}
-					offset, err := cliDatabaseSource(store).PageTable(id, p.Int("delta"), at, cliActor)
+					var offset int
+					if slide := strings.TrimSpace(p.String("slide")); slide != "" {
+						offset, err = cliDatabaseSource(store).SlideTable(id, slide, cliActor)
+					} else {
+						offset, err = cliDatabaseSource(store).PageTable(id, p.Int("delta"), at, cliActor)
+					}
 					if err != nil {
 						return err
 					}

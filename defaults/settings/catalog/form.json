@@ -256,7 +256,8 @@
     "extensions.mountOnStart",
     "database.pageSize",
     "database.queryRows",
-    "database.openOwnReadOnly"
+    "database.openOwnReadOnly",
+    "database.motionsCrossWindows"
   ],
   "enumSources": {
     "ui.theme": "themePresets"
