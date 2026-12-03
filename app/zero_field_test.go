@@ -217,11 +217,11 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 			}
 			switch name {
 			case "filter empty":
-				if keys["&"] || keys["|"] || keys["]"] {
+				if keys["&"] || keys["|"] || keys["}"] {
 					t.Fatalf("an empty filter offers AND/OR or ): %v", keys)
 				}
 			case "filter busy":
-				if !keys["&"] || !keys["]"] {
+				if !keys["&"] || !keys["}"] {
 					t.Fatalf("a busy filter hides AND or ): %v", keys)
 				}
 			case "group":

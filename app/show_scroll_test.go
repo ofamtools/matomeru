@@ -305,7 +305,7 @@ func TestShowLedgerFoldYankRegionsAndClassicOptOut(t *testing.T) {
 	}
 
 	// Region jump ] steps through Show regions cleanly.
-	d.Keys("]")
+	d.Keys("}")
 	if a.Focus() == showHeader {
 		t.Fatal("] should jump focus from show.header to next Show region")
 	}
@@ -354,7 +354,7 @@ func TestShowLongRelationTitleDrawsOnOneRow(t *testing.T) {
 		}
 		d.Send(core.CommandEvent{Command: core.Command{ID: "record.open", Source: "test", Actor: User,
 			Args: map[string]any{"ref": map[string]any{"kind": parent.Kind, "id": parent.ID}}}})
-		d.Keys("]", "]") // past Props (every property is a row) to Connections
+		d.Keys("}", "}") // past Props (every property is a row) to Connections
 		frame := d.Frame()
 		found := false
 		for _, line := range strings.Split(frame, "\n") {

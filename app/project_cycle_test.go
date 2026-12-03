@@ -149,7 +149,7 @@ func TestProjectPortalCyclePanesAndSectionsAnywhereIncludingLiveLeader(t *testin
 	}
 
 	// Section cycling via ctrl+a g ] from inside live terminal detaches cleanly and advances section!
-	d.Keys("ctrl+a", "g", "]")
+	d.Keys("ctrl+a", "g", "}")
 	if a.Mode() != ModeNormal {
 		t.Fatalf("ctrl+a g ] from live terminal should return to ModeNormal, got %q", a.Mode())
 	}
@@ -157,7 +157,7 @@ func TestProjectPortalCyclePanesAndSectionsAnywhereIncludingLiveLeader(t *testin
 	if afterSec == "panes" {
 		t.Fatalf("ctrl+a g ] did not advance away from panes section")
 	}
-	d.Keys("g", "[")
+	d.Keys("g", "{")
 	if got := a.projectCtrl().activeSection(proj.ID); got != "panes" {
 		t.Fatalf("g [ did not cycle back to panes section, got %q", got)
 	}

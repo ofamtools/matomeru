@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -97,48 +98,62 @@ func (a *App) showYankBody(s core.State, _ core.Command) core.StepResult {
 	return core.Next(s)
 }
 
+// showRegionDelta is the step of each Show region verb.
+var showRegionDelta = map[string]int{CmdShowRegionNext: 1, CmdShowRegionPrev: -1}
+
+// showRegionJump moves the focus to the first focusable node of the next or
+// previous Show region. An open modal that draws a Show page (the record
+// page) moves its own focus (its OnCommand answers the verb).
 func (a *App) showRegionJump(delta int) func(core.State, core.Command) core.StepResult {
-	return func(s core.State, _ core.Command) core.StepResult {
-		root := a.View(s)
-		var anchors []string
-		var firstIn func(n ui.ViewNode) string
-		firstIn = func(n ui.ViewNode) string {
-			if n.Focusable && n.ID != "" {
-				return n.ID
-			}
-			for _, ch := range n.Children {
-				if id := firstIn(ch); id != "" {
-					return id
-				}
-			}
-			return ""
+	return func(s core.State, c core.Command) core.StepResult {
+		if res, ok := a.modalHandled(s, c); ok {
+			return res
 		}
-		var collect func(n ui.ViewNode)
-		collect = func(n ui.ViewNode) {
-			if n.ID == showHeader || n.ID == "show.props" || (strings.HasPrefix(n.ID, "show.content.") && n.Scope == "show.content") || n.ID == "show.connections" || n.ID == "show.timeline" {
-				if id := firstIn(n); id != "" {
-					anchors = append(anchors, id)
-				}
-				return
-			}
+		target := nextShowRegion(a.View(s), s.ActiveFrame().FocusID, delta)
+		if target == "" {
+			return core.Next(s)
+		}
+		a.clearShowScroll()
+		return core.Next(withFocus(s, target))
+	}
+}
+
+// nextShowRegion is the first focusable node of the Show region delta steps
+// from the one cur is in (the header, props, each content block,
+// connections, timeline), or "" when the page has none. IDs are matched
+// after a modal's prefix, so a Show page drawn in a modal counts too.
+func nextShowRegion(root ui.ViewNode, cur string, delta int) string {
+	var anchors []string
+	var collect func(n ui.ViewNode)
+	collect = func(n ui.ViewNode) {
+		if !isShowRegion(n) {
 			for _, ch := range n.Children {
 				collect(ch)
 			}
+			return
 		}
-		collect(root)
-		if len(anchors) == 0 {
-			return core.Next(s)
+		if first := firstFocusableID(n); first != "" {
+			anchors = append(anchors, first)
 		}
-		cur := s.ActiveFrame().FocusID
-		idx := 0
-		for i, id := range anchors {
-			if id == cur {
-				idx = i
-				break
-			}
-		}
-		nextIdx := (idx + delta + len(anchors)) % len(anchors)
-		a.clearShowScroll()
-		return core.Next(withFocus(s, anchors[nextIdx]))
 	}
+	collect(root)
+	if len(anchors) == 0 {
+		return ""
+	}
+	idx := max(slices.Index(anchors, cur), 0)
+	return anchors[(idx+delta+len(anchors))%len(anchors)]
+}
+
+// showRegionIDs are the Show page's fixed regions; each content block
+// (show.content.*, scoped show.content) is one too.
+var showRegionIDs = []string{showHeader, "show.props", "show.connections", "show.timeline"}
+
+// isShowRegion reports whether n starts a Show region, matching its ID after
+// a modal's prefix.
+func isShowRegion(n ui.ViewNode) bool {
+	id := n.ID
+	if strings.HasPrefix(id, "modal.") {
+		_, id, _ = strings.Cut(id, "/")
+	}
+	return slices.Contains(showRegionIDs, id) || (strings.HasPrefix(id, "show.content.") && n.Scope == "show.content")
 }

@@ -6,7 +6,7 @@
   {"mode": "terminal-leader", "keys": ["c"], "command": "pane.compose", "hint": "compose prompt"},
   {"mode": "terminal-leader", "keys": ["L"], "command": "lane.show", "hint": "the pane's lane"},
   {"mode": "terminal-leader", "keys": ["esc"], "command": "terminal.escape", "hint": "send esc"},
-  {"mode": "terminal-leader", "keys": ["["], "command": "terminal.prefix", "args": {"key":"["}, "hint": "copy mode"},
+  {"mode": "terminal-leader", "keys": ["pgup"], "command": "terminal.prefix", "args": {"key":"["}, "hint": "copy mode"},
   {"mode": "terminal-leader", "keys": ["t"], "command": "terminal.prefix", "args": {"key":"t"}, "hint": "side terminal"},
   {"mode": "terminal-leader", "keys": ["v"], "command": "terminal.prefix", "args": {"key":"v"}, "hint": "side vim"},
   {"mode": "terminal-leader", "keys": ["o"], "command": "pane.side.switch", "hint": "switch side split"},

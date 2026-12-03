@@ -103,18 +103,18 @@ func TestJobsPageKeys(t *testing.T) {
 		t.Fatalf("clipboard = %q, want selected job summary", got)
 	}
 
-	d.Keys("]")
+	d.Keys("tab")
 	current(views.JobsTabHistory)
 	jobsTestRecord(t, a, data.KindRun, map[string]any{"title": "Gamma release", "runStatus": "failed"})
 	d.Keys("r")
 	if hist := current(views.JobsTabHistory); hist.Facts["historyCount"] != 3 || a.Status() != "jobs refreshed" {
 		t.Fatalf("Jobs refresh failed, facts %+v status %q", hist.Facts, a.Status())
 	}
-	d.Keys("[")
+	d.Keys("shift+tab")
 	if current(views.JobsTabActive).Facts["hasFilter"] != true {
 		t.Fatal("returning to Active lost its filter")
 	}
-	d.Keys("]", "]")
+	d.Keys("tab", "tab")
 	current(views.JobsTabActions)
 	d.Keys("c", "y")
 	if actions := current(views.JobsTabActions); actions.Facts["actionCount"] != 0 || actions.Facts["hasSelection"] != false || a.Modal() != "" {
@@ -123,7 +123,7 @@ func TestJobsPageKeys(t *testing.T) {
 	if got := data.NewActionLogStore(path).List(1); len(got) != 0 {
 		t.Fatalf("persistent action log wasn't cleared: %+v", got)
 	}
-	d.Keys("]")
+	d.Keys("tab")
 	current(views.JobsTabAll)
 	d.Keys("2")
 	if a.Space() != SpaceWork {

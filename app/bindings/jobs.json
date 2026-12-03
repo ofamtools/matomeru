@@ -1,8 +1,7 @@
 [
   {"mode": "normal", "keys": ["g","j"], "command": "jobs.open", "hint": "background jobs"},
   {"mode": "normal", "scope": "jobs", "keys": ["tab"], "command": "jobs.tab.cycle", "args": {"delta":1}, "hint": "next jobs tab"},
-  {"mode": "normal", "scope": "jobs", "keys": ["]"], "command": "jobs.tab.cycle", "args": {"delta":1}},
-  {"mode": "normal", "scope": "jobs", "keys": ["["], "command": "jobs.tab.cycle", "args": {"delta":-1}, "hint": "previous jobs tab"},
+  {"mode": "normal", "scope": "jobs", "keys": ["shift+tab"], "command": "jobs.tab.cycle", "args": {"delta":-1}, "hint": "previous jobs tab"},
   {"mode": "normal", "scope": "jobs", "keys": ["j"], "command": "motion.jobs.move", "args": {"delta":1}},
   {"mode": "normal", "scope": "jobs", "keys": ["k"], "command": "motion.jobs.move", "args": {"delta":-1}},
   {"mode": "normal", "scope": "jobs", "keys": ["down"], "command": "motion.jobs.move", "args": {"delta":1}},

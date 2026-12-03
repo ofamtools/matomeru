@@ -33,7 +33,7 @@ func TestCanvasHeadingJumpKeepsScrolloff(t *testing.T) {
 		a.Shell.State = a.jumpToPage(a.State(), res.ID)
 		d.Keys("enter")
 		d.Frame()
-		d.Keys("]")
+		d.Keys("}")
 		return a.pageScrollOffset(res.ID)
 	}
 	flush, margin := offsetAfterJump(0), offsetAfterJump(5)

@@ -21,6 +21,6 @@
     "name": "database.motionsCrossWindows",
     "type": "bool",
     "default": true,
-    "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (g ] and g [ page)"
+    "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (} and { page)"
   }
 ]

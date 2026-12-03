@@ -328,7 +328,7 @@ func TestScreenIsALiveTerminal(t *testing.T) {
 	shows(pane.ID, "q2")
 
 	// Copy Mode: k moves up to cat's "hi", y yanks the line.
-	d.Keys("ctrl+a", "[")
+	d.Keys("ctrl+a", "pgup")
 	if a.panes.Term.Mode(pane.ID) != ptyhost.ModeCopy || a.Mode() != ModeTerminal || !strings.Contains(d.Frame(), "copy") {
 		t.Fatalf("ctrl+a [: %s, status %q\n%s", a.panes.Term.Mode(pane.ID), a.Status(), d.Frame())
 	}

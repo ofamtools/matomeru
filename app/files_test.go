@@ -66,7 +66,7 @@ func TestFilesBaseDirectoryWorkflow(t *testing.T) {
 		t.Fatalf("path picker selection was not recorded: %+v", entries)
 	}
 
-	d.Keys("]")
+	d.Keys("tab")
 	if got := filesPageFact(t, a, "selectedPath"); got != repo {
 		t.Fatalf("selected repository = %v, want %s", got, repo)
 	}
@@ -108,7 +108,7 @@ func TestFilesBaseDirectoryWorkflow(t *testing.T) {
 	if len(a.files.baseStore.List()) != 1 {
 		t.Fatal("d removed a base directory while Git Repos was active")
 	}
-	d.Keys("/", "ctrl+x", "enter", "[", "d")
+	d.Keys("/", "ctrl+x", "enter", "shift+tab", "d")
 	if dirs := a.files.baseStore.List(); len(dirs) != 0 || len(a.files.baseStore.Repos()) != 0 {
 		t.Fatalf("remove left base directories or repositories: %+v, %+v", dirs, a.files.baseStore.Repos())
 	}

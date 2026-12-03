@@ -2,8 +2,7 @@
   {"mode": "normal", "keys": ["g","q"], "command": "queue.open", "hint": "queues & dispatch"},
   {"mode": "normal", "scope": "task", "keys": ["g","Q"], "command": "queue.task.add", "when": "!facts.workHeader && !facts.workExtra"},
   {"mode": "normal", "scope": "queue.page", "keys": ["tab"], "command": "queue.tab.cycle", "hint": "next queue"},
-  {"mode": "normal", "scope": "queue.page", "keys": ["]"], "command": "queue.tab.cycle", "hint": "next queue"},
-  {"mode": "normal", "scope": "queue.page", "keys": ["["], "command": "queue.tab.cycle", "args": {"delta":-1}, "hint": "previous queue"},
+  {"mode": "normal", "scope": "queue.page", "keys": ["shift+tab"], "command": "queue.tab.cycle", "args": {"delta":-1}, "hint": "previous queue"},
   {"mode": "normal", "scope": "queue.page", "keys": ["enter"], "command": "queue.jump.attention", "when": "facts.hasSelection && facts.selectedNeedsYou", "hint": "jump to needs-you"},
   {"mode": "normal", "scope": "queue.page", "keys": ["enter"], "command": "queue.dispatch", "when": "facts.hasSelection && !facts.selectedNeedsYou", "hint": "dispatch item"},
   {"mode": "normal", "scope": "queue.page", "keys": ["J"], "command": "queue.jump.attention", "hint": "jump to needs-you"},
@@ -19,8 +18,6 @@
   {"mode": "normal", "scope": "queue.page", "keys": ["shift+up"], "command": "queue.item.reorder", "args": {"direction":"up"}, "when": "facts.hasSelection"},
   {"mode": "normal", "scope": "queue.page", "keys": ["shift+down"], "command": "queue.item.reorder", "args": {"direction":"down"}, "when": "facts.hasSelection"},
   {"mode": "normal", "scope": "queue.page", "keys": ["x"], "command": "queue.item.done", "when": "facts.hasSelection", "hint": "mark done"},
-  {"mode": "normal", "scope": "queue.page", "keys": ["j"], "command": "queue.rows.move", "args": {"direction":"down"}, "hint": "next item"},
-  {"mode": "normal", "scope": "queue.page", "keys": ["k"], "command": "queue.rows.move", "args": {"direction":"up"}, "hint": "previous item"},
   {"mode": "normal", "scope": "queue.page", "keys": ["n"], "command": "queue.rows.move", "args": {"direction":"down"}, "when": "facts.hasFilter", "hint": "next match"},
   {"mode": "normal", "scope": "queue.page", "keys": ["N"], "command": "queue.rows.move", "args": {"direction":"up"}, "when": "facts.hasFilter", "hint": "previous match"}
 ]
