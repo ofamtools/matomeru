@@ -40,6 +40,9 @@ type ExtensionController struct {
 	customActions   []actions.CustomAction
 	// fieldUsage is the prop usage the field records carry (field_usage.go).
 	fieldUsage fieldUsageCache
+	// verbUsage is the run and change set counts the verb records carry
+	// (verb_usage.go).
+	verbUsage verbUsageCache
 }
 
 func newExtensionController() *ExtensionController {

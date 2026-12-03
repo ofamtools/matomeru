@@ -27,8 +27,8 @@ const traitScopePrefix = "trait."
 var extensionUnknown = strings.TrimSuffix(data.ProvenanceExtensionPrefix, ":")
 
 func (a *App) registerKeymapDefinitions() {
-	a.registerDefinitionSource("verbs", (*App).verbDefinitions, (*App).keymapStamp)
-	a.registerDefinitionSource("bindings", (*App).bindingDefinitions, (*App).keymapStamp)
+	a.registerDefinitionSource("verbs", (*App).verbDefinitions, (*App).verbStamp)
+	a.registerDefinitionSource("bindings", (*App).bindingDefinitions, (*App).bindingStamp)
 	a.registerDefinitionSource("modes", (*App).modeDefinitions, (*App).keymapStamp)
 }
 
@@ -37,6 +37,19 @@ func (a *App) registerKeymapDefinitions() {
 func (a *App) keymapStamp() []any {
 	return []any{identityOf(a.bind.bindings), identityOf(a.bind.userBindings), identityOf(a.bind.extBindings),
 		identityOf(a.bind.specs), len(a.ext.recordActions), a.Store.Registry().Revision()}
+}
+
+// verbStamp is the keymap stamp and the generation of the verbs' usage
+// (verbUsageStamp), so verb records follow their runs too.
+func (a *App) verbStamp() []any {
+	return append(a.keymapStamp(), a.verbUsageStamp())
+}
+
+// bindingStamp is the keymap stamp, the rows of bindings.json as read (the
+// ones left out are listed too) and the routes' (a row's scope may name a
+// route).
+func (a *App) bindingStamp() []any {
+	return append(append(a.keymapStamp(), identityOf(a.bind.userBindingsRaw)), a.routesStamp()...)
 }
 
 // coreCommandIDs are the commands ochazuke's core registers itself.
@@ -98,11 +111,17 @@ func (o verbOrigin) recordAction(spec actions.RecordActionSpec) (string, string)
 }
 
 // verbDefinitions lists every command with the keys that run it
-// (ActionsOf), by command id.
+// (ActionsOf), by command id, with the nouns it acts on and takes
+// (verb_links.go) and, with verbs.usageScan on, its usage (verb_usage.go).
 func (a *App) verbDefinitions() []definition {
 	origin := a.verbOrigin()
 	reg := a.Store.Registry()
+	links := a.keymapLinks()
+	usage := a.verbUsageSnapshot()
 	specs := map[string]core.CommandSpec{}
+	for _, sp := range core.DefaultRegistry().List() {
+		specs[sp.ID] = sp
+	}
 	for _, sp := range a.bind.specs {
 		specs[sp.ID] = sp
 	}
@@ -110,7 +129,12 @@ func (a *App) verbDefinitions() []definition {
 	out := make([]definition, 0, len(infos))
 	for _, info := range infos {
 		source, definedIn := origin.of(info.ID)
-		out = append(out, definition{ID: info.ID, Fields: verbFields(info, specs[info.ID], origin.aliases[info.ID], reg), Source: source, DefinedIn: definedIn})
+		fields := verbFields(info, specs[info.ID], origin.aliases[info.ID], reg)
+		if usage != nil {
+			usage[info.ID].addTo(fields)
+		}
+		out = append(out, definition{ID: info.ID, Fields: fields, Source: source, DefinedIn: definedIn,
+			Relations: links.verbRelations(info.ID, specs[info.ID], info.Params)})
 	}
 	return out
 }
@@ -180,20 +204,41 @@ func (l bindingLayers) of(row core.Binding) (string, string) {
 }
 
 // bindingDefinitions lists every row of the merged keymap, the user's rows
-// first, as the keymap reads them.
+// first, as the keymap reads them, then each row of bindings.json the keymap
+// left out (active false), with the verb it runs, its mode and the record
+// its scope names (verb_links.go). A row that runs a command no registry
+// knows is dangling.
 func (a *App) bindingDefinitions() []definition {
 	layers := a.bindingLayers()
+	links := a.keymapLinks()
+	known := map[string]bool{}
+	for _, info := range ActionsOf(nil, a.bind.specs) {
+		known[info.ID] = true
+	}
 	seen := map[string]int{}
 	out := make([]definition, 0, len(a.bind.bindings))
-	for _, row := range a.bind.bindings {
-		source, definedIn := layers.of(row)
+	add := func(row core.Binding, source, definedIn string, active bool) {
 		base := bindingID(source, row)
 		id := base
 		if n := seen[base]; n > 0 {
 			id = fmt.Sprintf("%s-%d", base, n+1)
 		}
 		seen[base]++
-		out = append(out, definition{ID: id, Fields: bindingFields(row), Source: source, DefinedIn: definedIn})
+		fields := bindingFields(row)
+		fields["active"] = active
+		fields["dangling"] = row.Command != "" && !known[row.Command]
+		out = append(out, definition{ID: id, Fields: fields, Source: source, DefinedIn: definedIn,
+			Relations: links.bindingRelations(core.Ref{Kind: kindBinding, ID: id}, row)})
+	}
+	for _, row := range a.bind.bindings {
+		source, definedIn := layers.of(row)
+		add(row, source, definedIn, true)
+	}
+	kept := rowCounts(a.bind.userBindings)
+	for _, row := range a.bind.userBindingsRaw {
+		if !take(kept, rowKey(row)) {
+			add(row, data.ProvenanceUserConfig, layers.userFile, false)
+		}
 	}
 	return out
 }

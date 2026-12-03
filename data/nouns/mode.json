@@ -67,6 +67,15 @@
   ],
   "relations": [
     {
+      "kind": "in",
+      "title": "Bindings in it",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [

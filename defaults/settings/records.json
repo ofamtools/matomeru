@@ -56,6 +56,12 @@
     "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; false skips the scan of the store (field records still list declared fields and record columns)"
   },
   {
+    "name": "verbs.usageScan",
+    "type": "bool",
+    "default": true,
+    "description": "verb records carry their usage: how many times each ran in the retained action log (runCount, lastRunAt) and how many change sets name it as their action (changeSetCount, lastChangeAt); false skips both reads"
+  },
+  {
     "name": "edit.showUniversalFields",
     "type": "bool",
     "default": true,

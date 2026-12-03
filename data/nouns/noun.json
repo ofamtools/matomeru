@@ -187,6 +187,33 @@
       "repeat": true
     },
     {
+      "kind": "actsOn",
+      "title": "Acted on by",
+      "targetKinds": [
+        "verb"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "takes",
+      "title": "Taken by",
+      "targetKinds": [
+        "verb"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "scopedTo",
+      "title": "Scoped bindings",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [

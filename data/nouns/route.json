@@ -133,6 +133,15 @@
   ],
   "relations": [
     {
+      "kind": "scopedTo",
+      "title": "Scoped bindings",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [

@@ -130,6 +130,7 @@
     "project.worktreeRecords",
     "relations.autoLink",
     "fields.usageScan",
+    "verbs.usageScan",
     "ui.pagedNoteComposer",
     "ui.livePointerChips",
     "runs.compactTestOutput",

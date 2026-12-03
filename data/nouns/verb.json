@@ -73,6 +73,26 @@
       "description": "a key runs it"
     },
     {
+      "name": "runCount",
+      "type": "int",
+      "description": "how many times it ran in the retained action log (verbs.usageScan)"
+    },
+    {
+      "name": "lastRunAt",
+      "type": "string",
+      "description": "when it last ran, from the action log (verbs.usageScan)"
+    },
+    {
+      "name": "changeSetCount",
+      "type": "int",
+      "description": "how many change sets name it as their action (verbs.usageScan)"
+    },
+    {
+      "name": "lastChangeAt",
+      "type": "string",
+      "description": "when the last change set naming it was written (verbs.usageScan)"
+    },
+    {
       "name": "mode",
       "type": "ref",
       "refKinds": [
@@ -111,9 +131,46 @@
     "id",
     "keys",
     "noun",
+    "runCount",
     "source"
   ],
   "relations": [
+    {
+      "kind": "actsOn",
+      "title": "Acts on",
+      "targetKinds": [
+        "noun"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "takes",
+      "title": "Takes",
+      "targetKinds": [
+        "noun"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "runs",
+      "title": "Bound to",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "unbinds",
+      "title": "Unbound by",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
     {
       "kind": "about",
       "title": "Notes",

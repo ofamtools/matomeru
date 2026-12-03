@@ -25,10 +25,12 @@ const definitionSourcePrefix = "registry:"
 // The kinds a definition's references point at, as their noun files name
 // them.
 const (
-	kindNoun  = "noun"
-	kindVerb  = "verb"
-	kindMode  = "mode"
-	kindTrait = "trait"
+	kindNoun    = "noun"
+	kindVerb    = "verb"
+	kindBinding = "binding"
+	kindMode    = "mode"
+	kindTrait   = "trait"
+	kindRoute   = "route"
 )
 
 // Where built-in definitions are read from: the embedded data files, and the

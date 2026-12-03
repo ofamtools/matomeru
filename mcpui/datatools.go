@@ -620,12 +620,12 @@ func (d *DataTools) Related(args RelatedArgs) (*RelatedResult, error) {
 	dir := data.Both
 	switch strings.ToLower(args.Direction) {
 	case "", data.DirectionBoth:
-	case data.DirectionOutgoing:
+	case data.DirectionOutgoing, "out":
 		dir = data.Outgoing
-	case data.DirectionIncoming:
+	case data.DirectionIncoming, "in":
 		dir = data.Incoming
 	default:
-		return nil, fmt.Errorf("direction %q is not one of outgoing, incoming, both", args.Direction)
+		return nil, fmt.Errorf("direction %q is not one of outgoing (out), incoming (in), both", args.Direction)
 	}
 	out := &RelatedResult{Relations: []data.Relation{}, Records: []data.Record{}}
 	rels, err := d.store.Related(ref, args.Relation, dir)

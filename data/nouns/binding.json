@@ -18,6 +18,16 @@
       "description": "verb the key runs"
     },
     {
+      "name": "active",
+      "type": "bool",
+      "description": "the keymap reads it; false for a row of bindings.json the keymap left out (binding check names why)"
+    },
+    {
+      "name": "dangling",
+      "type": "bool",
+      "description": "it runs a command no registry knows (no verb record)"
+    },
+    {
       "name": "mode",
       "type": "ref",
       "refKinds": [
@@ -113,6 +123,39 @@
     "source"
   ],
   "relations": [
+    {
+      "kind": "runs",
+      "title": "Runs",
+      "targetKinds": [
+        "verb"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "unbinds",
+      "title": "Unbinds",
+      "targetKinds": [
+        "verb"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "in",
+      "title": "Mode",
+      "targetKinds": [
+        "mode"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "scopedTo",
+      "title": "Scope",
+      "direction": "outgoing",
+      "repeat": true
+    },
     {
       "kind": "about",
       "title": "Notes",
