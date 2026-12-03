@@ -15,7 +15,9 @@ import (
 //
 //	single  f g s (mode)  a A (any/all)  & | ! (and/or/not)  [ ] (group)
 //	        T (sort target)  R (reset)  S (save preset)  values: zfValueHints
-//	chords  e<label> (field; labels from zfFieldLabels, any count)
+//	fields  letters only, shortest prefix-free (zfHintKeys; hints.fieldLabels=chord
+//	        restores the e<label> chord)
+//	chords
 //	        x<f|g|s|1-9> (remove)  P<1-9> (preset)
 var (
 	zfValueHints = []string{"q", "w", "r", "t", "y", "u", "i", "o", "h", "j", "k", "l", "z", "c", "v", "b", "n", "m"}
@@ -242,24 +244,23 @@ func (m *zeroFieldModal) fieldActions() []zeroFieldAction {
 		}
 	}
 	tone := zfModeTones[m.draft.Mode][0]
-	labels := zfFieldLabels(len(m.fields))
+	labels, _ := m.zfHintKeys(len(m.fields), 0)
 	var rows []zeroFieldAction
 	for i, fd := range m.fields {
 		if !m.draft.ShowsField(fd) {
 			continue
 		}
-		rows = append(rows, zeroFieldAction{Keys: zfChordField + labels[i], Label: fd.Label + m.sortArrow(fd), Row: zfRowField,
+		rows = append(rows, zeroFieldAction{Keys: labels[i], Label: fd.Label + m.sortArrow(fd), Row: zfRowField,
 			Active: m.draft.FieldActive(fd), HasClause: hasClause[fd.Name], ActiveTone: tone, Cmd: zeroFieldCommand{Verb: zfVerbField, Arg: fd.Name}})
 	}
 	return rows
 }
 
-// zfFieldLabels are the hint labels of n field chips, after the field chord:
-// single keys while they last, then prefix-free longer labels, so every
-// field gets a chip however many the noun has. A field's label depends only
-// on its place in the one field list, so Filter, Group and Sort show the
-// same keys.
-func zfFieldLabels(n int) []string {
+// zfFieldLabelsChord are the legacy (hints.fieldLabels=chord) labels of n
+// field chips, after the field chord: single keys while they last, then
+// prefix-free longer labels. A field's label depends only on its place in
+// the one field list, so Filter, Group and Sort show the same keys.
+func zfFieldLabelsChord(n int) []string {
 	return hints.GenerateLabels(n, strings.Join(zfFieldChars, ""))
 }
 
@@ -289,8 +290,9 @@ func (m *zeroFieldModal) valueActions() []zeroFieldAction {
 	}
 	active := m.draft.ActiveValues(m.draft.SelectedField)
 	rows := make([]zeroFieldAction, 0, len(opts))
+	_, keys := m.zfHintKeys(len(m.fields), len(opts))
 	for i, opt := range opts {
-		rows = append(rows, zeroFieldAction{Keys: zfValueHints[i], Label: opt.Presentation.Display(), Row: zfRowValue,
+		rows = append(rows, zeroFieldAction{Keys: keys[i], Label: opt.Presentation.Display(), Row: zfRowValue,
 			Active: active[opt.Value], ActiveTone: "badge.accent", Cmd: zeroFieldCommand{Verb: zfVerbValue, Arg: opt.Value}})
 	}
 	return rows

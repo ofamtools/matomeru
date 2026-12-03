@@ -197,6 +197,8 @@ const (
 	SetFocusHintsStyle                 = "hints.focusStyle"
 	SetFocusHintsDrilldown             = "hints.focusDrilldown"
 	SetFocusHintsScope                 = "hints.focusScope"
+	SetHintsFieldLabels                = "hints.fieldLabels"
+	SetHintsFieldAlphabet              = "hints.fieldAlphabet"
 	SetHintsModifierActions            = "hints.modifierActions"
 	SetComposerCompact                 = "panes.composerCompact"
 	SetComposerWrap                    = "panes.composerWrap"
