@@ -30,6 +30,7 @@ type sectionEntry struct {
 	schema data.Schema
 	rec    *data.Record // nil when target is an unstored ref (e.g. a tag)
 	pres   data.ResolvedPresentation
+	place  *data.RelationPlace // the stored relation of a relation section's row
 }
 
 func (o ShowOptions) effectiveLayout() string {

@@ -317,6 +317,11 @@ type RelationMatch struct {
 	Kind      string
 	Direction RelationDir
 	Ref       core.Ref
+	// From and To are the relation's ends (one is the record, or one of a
+	// project's tasks); ID is the stored relation's, empty for one a record
+	// source serves, which has no stored position.
+	From, To core.Ref
+	ID       string
 }
 
 // RecordRelationMatches returns a record's relation endpoints, including the
@@ -337,17 +342,17 @@ func (s *Store) RecordRelationMatches(rec Record) ([]RelationMatch, error) {
 	var matches []RelationMatch
 	for _, rel := range rels {
 		if rel.From.Kind == rec.Kind && ids[rel.From.ID] {
-			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To})
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To, From: rel.From, To: rel.To, ID: rel.ID})
 		}
 		if rel.To.Kind == rec.Kind && ids[rel.To.ID] {
-			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From})
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From, From: rel.From, To: rel.To, ID: rel.ID})
 		}
 	}
 	for _, rel := range s.servedRelations(rec.Ref(), "", Both) {
 		if rel.From == rec.Ref() {
-			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To})
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To, From: rel.From, To: rel.To})
 		} else {
-			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From})
+			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Incoming, Ref: rel.From, From: rel.From, To: rel.To})
 		}
 	}
 	return matches, nil

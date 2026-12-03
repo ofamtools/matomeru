@@ -56,8 +56,28 @@ func newEntryView(sec section, entry sectionEntry, opts ShowOptions) entryView {
 		facts["relationKind"] = sec.relKind
 	}
 	facts["sectionKey"] = sec.key
+	relationPlaceFacts(facts, entry.place)
 	ev.facts = facts
 	return ev
+}
+
+// relationPlaceFacts names the stored relation a row stands for, so a verb
+// can act on that relation (record.relation.move), and, when its siblings
+// were read, where it sits among them, so a binding guard can test the
+// ends: relationFirst, relationLast.
+func relationPlaceFacts(facts map[string]any, place *data.RelationPlace) {
+	if place == nil {
+		return
+	}
+	facts["relationFrom"] = data.RefText(place.From)
+	facts["relationName"] = place.Kind
+	facts["relationTo"] = data.RefText(place.To)
+	if place.Count > 0 {
+		facts["relationIndex"] = place.Index
+		facts["relationCount"] = place.Count
+		facts["relationFirst"] = place.First()
+		facts["relationLast"] = place.Last()
+	}
 }
 
 // sectionHasMarker reports whether the section's rows keep a marker

@@ -1,0 +1,10 @@
+[
+  {"mode": "normal", "keys": ["K"], "command": "record.relation.move", "args": {"where": "up"}, "when": "facts.relationFrom != null", "hint": "move relation up"},
+  {"mode": "normal", "keys": ["J"], "command": "record.relation.move", "args": {"where": "down"}, "when": "facts.relationFrom != null", "hint": "move relation down"},
+  {"mode": "normal", "keys": ["g", "{"], "command": "record.relation.move", "args": {"where": "top"}, "when": "facts.relationFrom != null", "hint": "move relation to top"},
+  {"mode": "normal", "keys": ["g", "}"], "command": "record.relation.move", "args": {"where": "bottom"}, "when": "facts.relationFrom != null", "hint": "move relation to bottom"},
+  {"mode": "record-page", "keys": ["K"], "command": "record.relation.move", "args": {"where": "up"}, "when": "facts.relationFrom != null", "hint": "move relation up"},
+  {"mode": "record-page", "keys": ["J"], "command": "record.relation.move", "args": {"where": "down"}, "when": "facts.relationFrom != null", "hint": "move relation down"},
+  {"mode": "record-page", "keys": ["g", "{"], "command": "record.relation.move", "args": {"where": "top"}, "when": "facts.relationFrom != null", "hint": "move relation to top"},
+  {"mode": "record-page", "keys": ["g", "}"], "command": "record.relation.move", "args": {"where": "bottom"}, "when": "facts.relationFrom != null", "hint": "move relation to bottom"}
+]

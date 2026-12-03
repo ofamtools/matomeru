@@ -18,6 +18,10 @@ type ShowLink struct {
 	// reference field, a row for a section. A dead reference presents as
 	// missing, never as kind:id.
 	Presentation ResolvedPresentation
+	// Place is the stored relation a relation section's row stands for and
+	// its place among its siblings; nil for a reference section's row and
+	// for a relation a record source serves.
+	Place *RelationPlace
 }
 
 // ShowSection is one group of records connected to a Show page's record.
@@ -98,7 +102,8 @@ func (r ResolvedRefs) link(target core.Ref, form string) ShowLink {
 // earlier section already holds.
 type showSections struct {
 	store    *Store
-	related  ResolvedRefs // the records of the relations, read in one batch
+	related  ResolvedRefs              // the records of the relations, read in one batch
+	places   map[string]*RelationPlace // by stored relation ID
 	seen     map[core.Ref]bool
 	sections []ShowSection
 }
@@ -156,7 +161,9 @@ func (b *showSections) addRelationSection(sec ShowSection, rels []RelationMatch)
 			continue // pins and marks are the snapshot's Pinned and Marked
 		}
 		listed[rel.Ref], b.seen[rel.Ref] = true, true
-		sec.Links = append(sec.Links, b.related.link(rel.Ref, FormRow))
+		link := b.related.link(rel.Ref, FormRow)
+		link.Place = b.places[rel.ID]
+		sec.Links = append(sec.Links, link)
 	}
 	if sec.Always || len(sec.Links) > 0 {
 		_, sec.Creatable = b.store.reg.Get(sec.TargetKind)
@@ -277,6 +284,7 @@ func (s *Store) LoadShowSnapshot(ref core.Ref) (ShowSnapshot, error) {
 		relRefs[i] = rel.Ref
 	}
 	sections.related = s.ResolveRefsFor(relRefs)
+	sections.places = relationPlaces(rels)
 	sections.addRelationSections(snap.Schema, rels)
 	snap.Sections = sections.sections
 

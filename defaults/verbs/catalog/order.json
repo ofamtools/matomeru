@@ -279,6 +279,7 @@
   "record.field.edit",
   "record.field.toggle",
   "record.relation.edit",
+  "record.relation.move",
   "field.edit.insert",
   "field.edit.backspace",
   "field.edit.newline",

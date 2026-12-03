@@ -99,8 +99,10 @@ func TestProjectScopeDescendantRecordsAndRelations(t *testing.T) {
 	}
 
 	rels, err := s.RecordRelationMatches(*project)
-	if err != nil || !slices.Contains(rels, RelationMatch{Kind: RelAbout, Direction: Incoming, Ref: note.Ref()}) ||
-		!slices.Contains(rels, RelationMatch{Kind: RelPage, Direction: Outgoing, Ref: page.Ref()}) {
+	has := func(kind string, dir RelationDir, ref core.Ref) bool {
+		return slices.ContainsFunc(rels, func(m RelationMatch) bool { return m.Kind == kind && m.Direction == dir && m.Ref == ref })
+	}
+	if err != nil || !has(RelAbout, Incoming, note.Ref()) || !has(RelPage, Outgoing, page.Ref()) {
 		t.Fatalf("project's inherited relations = %v, err %v", rels, err)
 	}
 }
