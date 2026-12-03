@@ -20,58 +20,18 @@ func (a *App) selectionShowEnabled() bool {
 	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetPageSelectionShow, true)
 }
 
-// paneLock is the record a selectionOf panel stays on while
-// index.paneFollowsCursor is off, and whether the focus was inside the panel
-// the last time it was drawn.
-type paneLock struct {
-	ref    core.Ref
-	inside bool
-}
-
-func (a *App) paneFollowsCursor() bool {
-	return a.settingBool(SetIndexPaneFollowsCursor)
-}
-
-// bindSelectionOf fills a selectionOf panel with the record selectionRef
-// names, read the way a Show page reads it (GetCurrent: a stored record, or
-// a served one with its shadow laid over it), so the pane of every noun,
-// served or stored, draws its row.
+// bindSelectionOf fills a selectionOf panel with the record under its
+// table's cursor, read the way a Show page reads it (GetCurrent: a stored
+// record, or a served one with its shadow laid over it), so the pane of every
+// noun, served or stored, follows the cursor.
 func (a *App) bindSelectionOf(node *ui.ViewNode, props mtmconfig.PagePanelProps, tbl *table.Model, b pageBinding) {
-	ref, ok := a.selectionRef(node, tbl, b.focus)
-	if !ok {
+	row, ok := tbl.FocusedRow()
+	if !ok || row.Ref == nil {
 		return
 	}
-	if rec, err := a.Store.GetCurrent(ref); err == nil {
+	if rec, err := a.Store.GetCurrent(*row.Ref); err == nil {
 		a.bindSelection(node, props, *rec, b.focus, b.inner[node.ID].W)
 	}
-}
-
-// selectionRef is the record a selectionOf panel draws: the row under its
-// table's cursor (index.paneFollowsCursor, the default). With the setting
-// off the panel is locked: it keeps the record it drew until the focus moves
-// into it, which locks it on the row under the cursor then; a "locked" badge
-// says so.
-func (a *App) selectionRef(node *ui.ViewNode, tbl *table.Model, focus string) (core.Ref, bool) {
-	row, onRow := tbl.FocusedRow()
-	onRow = onRow && row.Ref != nil
-	if a.paneFollowsCursor() {
-		if !onRow {
-			return core.Ref{}, false
-		}
-		return *row.Ref, true
-	}
-	if a.nav.paneLocks == nil {
-		a.nav.paneLocks = map[string]paneLock{}
-	}
-	lock, locked := a.nav.paneLocks[node.ID]
-	inside := strings.HasPrefix(focus, node.ID+"/")
-	if onRow && (!locked || (inside && !lock.inside)) {
-		lock.ref, locked = *row.Ref, true
-	}
-	lock.inside = inside
-	a.nav.paneLocks[node.ID] = lock
-	node.Badges = append(slices.Clone(node.Badges), ui.Badge{Text: "locked", Tone: "muted"})
-	return lock.ref, locked
 }
 
 // bindSelection fills a selectionOf panel with rec, its table's focused

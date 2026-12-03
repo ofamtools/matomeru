@@ -604,12 +604,6 @@
     "description": "in an index page's right pane and the record page modal (e), a long text field's value wraps under its label instead of being cut with … (off: one line each)"
   },
   {
-    "name": "index.paneFollowsCursor",
-    "type": "bool",
-    "default": true,
-    "description": "an index page's right pane shows the record under the list cursor and changes as the cursor moves, for every noun, stored or served (off: the pane stays locked on the record it shows, marked locked, until enter or l moves the focus into it from another row)"
-  },
-  {
     "name": "ui.builtinCustomActions",
     "type": "bool",
     "default": true,

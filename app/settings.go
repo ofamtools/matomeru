@@ -321,7 +321,6 @@ const (
 	SetIndexPaneLayout                 = "index.paneLayout"
 	SetIndexPaneTitleLines             = "index.paneTitleLines"
 	SetIndexPaneWrapFields             = "index.paneWrapFields"
-	SetIndexPaneFollowsCursor          = "index.paneFollowsCursor"
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
 	SetContextualUndo                  = "ui.contextualUndo"
