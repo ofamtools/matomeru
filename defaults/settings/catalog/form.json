@@ -76,6 +76,8 @@
     "hints.focusStyle",
     "hints.focusDrilldown",
     "hints.focusScope",
+    "hints.fieldLabels",
+    "hints.fieldAlphabet",
     "panes.composerCompact",
     "panes.composerWrap",
     "ui.archiveAnimation",

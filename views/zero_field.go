@@ -111,9 +111,9 @@ func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 	w.row("MODE", spec.ModeChips)
 	w.row("COMBINE", spec.CombinatorChips)
 	w.row("TARGET", spec.TargetChips)
-	w.row("FIELDS", spec.FieldChips)
+	w.grid("FIELDS", spec.FieldChips)
 	valueLabel := clipText(nonEmptyStr(spec.SelectedField, "VALUES"), zeroFieldLabelW-1)
-	w.row(valueLabel, spec.ValueChips)
+	w.grid(valueLabel, spec.ValueChips)
 	var head []ui.InlineRun
 	if spec.ValueSearch != nil {
 		w.text(fmt.Sprintf("%-*s", zeroFieldLabelW, valueLabel), "muted")
@@ -209,6 +209,7 @@ type zfChipWriter struct {
 	col     int
 	pending string
 	dim     bool // every hint is drawn dim: the keys are typed text now
+	hintW   int  // width every hint cap pads to; 0 pads nothing
 }
 
 func (w *zfChipWriter) text(s, tone string) {
@@ -260,6 +261,7 @@ func (w *zfChipWriter) hintCap(hint string) bool {
 	if hint == "" {
 		return false
 	}
+	hint = fmt.Sprintf("%-*s", w.hintW, hint)
 	if w.dim {
 		w.badge(" "+hint+" ", "dim", "surface")
 		return true
@@ -323,6 +325,46 @@ func (w *zfChipWriter) row(label string, chips []ZeroFieldChip) {
 			}
 		}
 		w.chip(c)
+	}
+	w.nl()
+}
+
+// grid draws a long, data-driven list of chips (fields, values) in aligned
+// columns: every cell is as wide as the widest chip and every hint cap as
+// wide as the longest hint, so the hint caps start at the same screen
+// columns row after row and the labels beside them line up too.
+func (w *zfChipWriter) grid(label string, chips []ZeroFieldChip) {
+	if len(chips) == 0 {
+		return
+	}
+	body, hintW := 0, 0
+	for _, c := range chips {
+		n := utf8.RuneCountInString(c.Label) + 2
+		if c.HasClause {
+			n += 2
+		}
+		body = max(body, n)
+		hintW = max(hintW, utf8.RuneCountInString(c.Hint))
+	}
+	cell := body
+	if hintW > 0 {
+		cell += hintW + 2
+	}
+	w.hintW = hintW
+	defer func() { w.hintW = 0 }()
+	cols := max((w.width-zeroFieldLabelW+2)/(cell+2), 1)
+	w.text(fmt.Sprintf("%-*s", zeroFieldLabelW, label), "muted")
+	for i, c := range chips {
+		if i > 0 && i%cols == 0 {
+			w.nl()
+			w.text(strings.Repeat(" ", zeroFieldLabelW), "")
+		}
+		start := w.col
+		w.chip(c)
+		w.text(strings.Repeat(" ", max(start+cell-w.col, 0)), "")
+		if (i+1)%cols != 0 {
+			w.text("  ", "")
+		}
 	}
 	w.nl()
 }

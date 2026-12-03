@@ -259,6 +259,22 @@
     "description": "what focus jump hints (g f) label: all labels every panel, focus stop, row and field at once; layout labels panels first, then everything inside the picked panel; stops labels focus stops only (rows unlabelled). hints.focusDrilldown=true means layout"
   },
   {
+    "name": "hints.fieldLabels",
+    "type": "string",
+    "default": "letters",
+    "enum": [
+      "letters",
+      "chord"
+    ],
+    "description": "how the Zero-Field query labels its field and value chips: letters are the shortest prefix-free letter keys (no digits, no fixed prefix); chord is the earlier e plus digit/letter chord"
+  },
+  {
+    "name": "hints.fieldAlphabet",
+    "type": "string",
+    "default": "asdfghjklwertuiopyzxcvbnm",
+    "description": "letters the Zero-Field query labels its field and value chips with, home row first (letters the fixed actions use are left out)"
+  },
+  {
     "name": "ui.archiveAnimation",
     "type": "bool",
     "default": true,
