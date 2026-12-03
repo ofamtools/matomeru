@@ -61,6 +61,7 @@
     "show.sectionFilter",
     "panes.tocLivePreview",
     "nav.edgeFocusSpill",
+    "nav.kindDefaultTraits",
     "nav.longJumpPolicy",
     "nav.scrollFollowTrait",
     "panes.verboseHookBar",

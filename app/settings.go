@@ -168,6 +168,7 @@ const (
 	SetCanvasRowMotions                = "page.canvasRowMotions"
 	SetTOCLivePreview                  = "panes.tocLivePreview"
 	SetEdgeFocusSpill                  = "nav.edgeFocusSpill"
+	SetKindDefaultTraits               = "nav.kindDefaultTraits"
 	SetLongJumpPolicy                  = "nav.longJumpPolicy"
 	SetScrollFollowTrait               = "nav.scrollFollowTrait"
 	SetVerboseHookBar                  = "panes.verboseHookBar"
@@ -508,6 +509,7 @@ func (a *App) applySettings() {
 	}
 	a.syncSessionRecorder()
 	a.syncStoreLinkSettings()
+	ui.KindDefaultTraits = a.settingBoolOr(SetKindDefaultTraits, true)
 	a.applyOpenFormSettings()
 	a.nav.recCacheKeys = map[string]string{}
 	a.panes.railCacheKey = ""
