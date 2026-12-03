@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -339,6 +340,7 @@ type contextCapture struct {
 // without a canonKey are dropped.
 func (a *App) contextCaptures(extracted []contextitems.Item) ([]contextCapture, []string) {
 	allowCode := a.extractCodeBlocksEnabled()
+	ignore := a.cfg.Settings.Strings(SetContextIgnoreValues, nil)
 	captured := make([]contextCapture, 0, len(extracted))
 	canons := make([]string, 0, len(extracted))
 	for _, it := range extracted {
@@ -352,13 +354,32 @@ func (a *App) contextCaptures(extracted []contextitems.Item) ([]contextCapture, 
 			}
 		}
 		canon := contextCanonKey(it.Kind, it.Value)
-		if canon == "" {
+		if canon == "" || ignoredContextValue(it.Value, ignore) {
 			continue
 		}
 		captured = append(captured, contextCapture{it: it, canon: canon})
 		canons = append(canons, canon)
 	}
 	return captured, canons
+}
+
+// SetContextIgnoreValues lists context values a capture leaves out: each
+// entry is an exact value or a glob (path.Match: "/dev/*", "~/hub"), so
+// trivial values are neither recorded nor counted. Default empty.
+const SetContextIgnoreValues = "context.ignoreValues"
+
+// ignoredContextValue reports whether value matches an entry of ignore.
+func ignoredContextValue(value string, ignore []string) bool {
+	value = strings.TrimSpace(value)
+	for _, pat := range ignore {
+		if pat == value {
+			return true
+		}
+		if ok, err := path.Match(pat, value); err == nil && ok {
+			return true
+		}
+	}
+	return false
 }
 
 // SetContextShowOccurrences shows each context item's sightings ("×12"):

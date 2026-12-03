@@ -175,3 +175,21 @@ func TestContextFirstCaptureOfSessionIsBaseline(t *testing.T) {
 		t.Fatalf("restart re-read: occurrences = %d, want 1", n)
 	}
 }
+
+// context.ignoreValues leaves matching values (exact or glob) out of a
+// capture: no record, no occurrence.
+func TestContextIgnoreValues(t *testing.T) {
+	a, _ := demo(t)
+	a.cfg.userSettings[SetContextIgnoreValues] = []any{"~/hub-ignored", "https://ignored.example.com/*"}
+	a.reloadSettings()
+	shell := mkRec(t, a, data.KindPane, map[string]any{"title": "shell-ignore", "harness": ""})
+	a.harvestPrompt(shell, "see ~/hub-ignored and https://ignored.example.com/a and https://kept.example.com/b")
+	if _, ok := contextRecordOccurrences(t, a, shell.ID, "https://kept.example.com/b"); !ok {
+		t.Fatal("a value no entry matches was not recorded")
+	}
+	for _, v := range []string{"~/hub-ignored", "https://ignored.example.com/a"} {
+		if _, ok := contextRecordOccurrences(t, a, shell.ID, v); ok {
+			t.Errorf("ignored value %q was recorded", v)
+		}
+	}
+}

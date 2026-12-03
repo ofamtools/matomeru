@@ -1063,6 +1063,12 @@
     "description": "show how many times each context item was seen (×12): the Seen column of the Project Portal context tables and a badge in the context picker"
   },
   {
+    "name": "context.ignoreValues",
+    "type": "list",
+    "default": [],
+    "description": "context values a capture leaves out: each entry is an exact value or a glob (\"/dev/*\", \"~/hub\"); a matching value is neither recorded as a context item nor counted as an occurrence. Default empty"
+  },
+  {
     "name": "context.extractCodeBlocks",
     "type": "bool",
     "default": true,
