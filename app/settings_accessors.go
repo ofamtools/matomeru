@@ -89,15 +89,18 @@ func (a *App) hostShowOptions(opts views.ShowOptions) views.ShowOptions {
 }
 
 func (a *App) styleOptions() views.StyleOptions {
-	if a.cfg.Settings == nil {
-		return views.DefaultStyleOptions()
+	opts := views.DefaultStyleOptions()
+	if a.cfg.Settings != nil {
+		opts = views.StyleOptions{
+			RowSemanticStyling: a.cfg.Settings.Bool(SetRowSemanticStyling, true),
+			StatusIcons:        a.cfg.Settings.Bool(SetStatusIcons, true),
+			FlagsOnLeft:        a.cfg.Settings.Bool(SetFlagsOnLeft, true),
+			ColorByRecency:     a.cfg.Settings.String(SetColorByRecency, views.RecencyCell),
+			FlagGutter:         a.flagGutterColumns(),
+		}
 	}
-	return views.StyleOptions{
-		RowSemanticStyling: a.cfg.Settings.Bool(SetRowSemanticStyling, true),
-		StatusIcons:        a.cfg.Settings.Bool(SetStatusIcons, true),
-		FlagsOnLeft:        a.cfg.Settings.Bool(SetFlagsOnLeft, true),
-		ColorByRecency:     a.cfg.Settings.String(SetColorByRecency, views.RecencyCell),
-	}
+	opts.Pinned, opts.Flags = a.isPinnedRef, a.refRowFlags
+	return opts
 }
 
 func (a *App) topChromeRedesignEnabled() bool {

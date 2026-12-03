@@ -74,6 +74,7 @@ type ReminderRow struct {
 	FiredAt       time.Time
 	Ref           core.Ref
 	ScheduleRef   core.Ref
+	Flags         RowFlags // the reminder's flags, drawn in the left flag gutter
 }
 
 // ReminderHistoryRow is one permanent log entry from schedule.occurrence.

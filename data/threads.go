@@ -43,6 +43,7 @@ type AgentThread struct {
 	UnreadCount  int             `json:"unreadCount"`
 	LastAt       time.Time       `json:"lastAt"`
 	Messages     []ThreadMessage `json:"messages"`
+	Flags        RowFlags        `json:"flags"` // the thread task's flags, drawn in the left flag gutter
 }
 
 // WithoutMessage returns the thread without the message id, with its unread

@@ -81,12 +81,12 @@ func TestPinnedAgentsPinUnpinJumpCycleSendAndChrome(t *testing.T) {
 	rail := f.app.rail()
 	foundStar := false
 	for _, r := range rail.Rows {
-		if r.Ref != nil && r.Ref.ID == f.paneB.ID && r.Facts["pinned"] == true && strings.Contains(data.Text(r.Cells["rail"]), "★") {
+		if r.Ref != nil && r.Ref.ID == f.paneB.ID && r.Facts["pinned"] == true && strings.Contains(r.CellIcons["rail"], "⌖") {
 			foundStar = true
 		}
 	}
 	if !foundStar {
-		t.Fatalf("expected ★ marker and pinned fact on paneB rail row")
+		t.Fatalf("expected the ⌖ pin in the flag gutter and the pinned fact on paneB rail row")
 	}
 
 	// Toggle pin via p on the rail unpins the focused pane, shifting active pinned to the remaining one.

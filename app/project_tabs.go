@@ -430,7 +430,8 @@ func (a *App) buildProjectsDirTable() *table.Model {
 		recs[i] = e.rec
 	}
 	schema := a.schema(data.KindTask)
-	fresh := views.TableFromRecordsWith(schema, recs, a.styleOptions())
+	styleOpts := a.styleOptions()
+	fresh := views.TableFromRecordsWith(schema, recs, styleOpts)
 	fresh.Columns = []table.Column{{Key: "title", Title: "Projects"}}
 
 	tabSlots := map[string]int{}
@@ -458,6 +459,7 @@ func (a *App) buildProjectsDirTable() *table.Model {
 			row.Facts[factOpenable] = true
 		}
 	}
+	views.ApplyFlagGutter(fresh, styleOpts)
 
 	old := a.nav.tables[projectsDirTable]
 	tbl := keep(old, fresh)

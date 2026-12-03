@@ -32,6 +32,7 @@ const maxJumpHistory = 100
 // Work history, global jump history, focus tracking, filtering, command line,
 // registers, and macros.
 type NavController struct {
+	flags         flagGutterCache // the record flags the row gutters read (flag_gutter.go)
 	tables        map[string]*table.Model
 	tableRecs     map[string][]data.Record
 	recCacheKeys  map[string]string

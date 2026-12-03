@@ -405,6 +405,11 @@ func TestTaskOutlineGutterQueueDispatchAgentPickupAndOptOut(t *testing.T) {
 		a.syncTreeModel(tm, data.KindTask, workTable)
 		for _, row := range tm.Flatten() {
 			if row.ID == id {
+				// The rule glyph is the first gutter cell once the flag
+				// gutter follows it.
+				if len(row.Node.Gutters) > 0 {
+					return row.Node.Gutters[0].Glyph, row.Node.Gutters[0].Tone, tm.ShowGutter
+				}
 				return row.Node.Gutter, row.Node.GutterTone, tm.ShowGutter
 			}
 		}

@@ -209,7 +209,13 @@ func (a *App) threadsView(projectID, section string) ui.ViewNode {
 		}
 	}
 
+	st := a.styleOptions()
+	threads = slices.Clone(threads)
+	for i := range threads {
+		threads[i].Flags = st.RefFlags(threads[i].TaskRef)
+	}
 	spec := views.ThreadsPageSpec{
+		FlagGutter:    flagGutterOf(st),
 		Threads:       threads,
 		SelectedIdx:   tc.list.SelectedIdx,
 		FilterQuery:   tc.list.FilterQuery(),

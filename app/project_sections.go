@@ -424,7 +424,8 @@ func (a *App) projectSectionPages(s core.State, ws projectWorkspaceData) ui.View
 		pc.setOpenPageID(ws.projectKey, "")
 	}
 	pages := a.filterProjectRecords(projectPagesTable, data.KindPage, ws.pages)
-	cacheKey := fmt.Sprintf("pages|%s|%d|%v|%s|%d|%s", ws.projectKey, ws.cacheRev, a.nav.showArchived, ws.cacheRailKey, len(pages), a.zeroFieldSpecs[projectPagesTable].FilterSummary())
+	st := a.styleOptions()
+	cacheKey := fmt.Sprintf("pages|%s|%d|%v|%s|%d|%s", ws.projectKey, ws.cacheRev, a.nav.showArchived, ws.cacheRailKey, len(pages), a.zeroFieldSpecs[projectPagesTable].FilterSummary()) + a.flagGutterCacheKey(st)
 	tbl, cached := a.cachedProjectTable(projectPagesTable, cacheKey)
 	if !cached {
 		cols := []table.Column{
@@ -433,6 +434,7 @@ func (a *App) projectSectionPages(s core.State, ws projectWorkspaceData) ui.View
 			{Key: "pane", Title: "Pane", Width: 18},
 			{Key: "flags", Title: "Flags", Width: 5},
 		}
+		cols = withoutFlagsColumn(cols, st)
 		rows := make([]table.Row, 0, len(pages)+1)
 		rows = append(rows, table.Row{
 			ID: projectPagesOutlineRowID, Scope: scopeProjectPages,
@@ -440,6 +442,7 @@ func (a *App) projectSectionPages(s core.State, ws projectWorkspaceData) ui.View
 			Facts:  map[string]any{"section": "pages", "projectOutlineEntry": true},
 			Badges: []ui.Badge{{Text: "pinned", Tone: "accent"}},
 		})
+		views.SetRowFlagGutter(&rows[0], views.RowFlags{Pinned: true}, st)
 		paneTitles := make(map[string]string, len(ws.panes))
 		paneSchema := a.schema(data.KindPane)
 		for _, p := range ws.panes {
@@ -476,8 +479,11 @@ func (a *App) projectSectionPages(s core.State, ws projectWorkspaceData) ui.View
 				},
 				Facts: map[string]any{"section": "pages", "pageId": p.ID, "projectPageRow": true, "unread": unread},
 			})
+			views.SetRowFlagGutter(&rows[len(rows)-1], st.RowFlagsOf(p, a.now()), st)
 		}
-		tbl = a.keepProjectTable(projectPagesTable, table.New(cols, rows))
+		fresh := table.New(cols, rows)
+		views.ApplyFlagGutter(fresh, st)
+		tbl = a.keepProjectTable(projectPagesTable, fresh)
 		a.storeProjectTableKey(projectPagesTable, cacheKey)
 	}
 	node := tbl.View(projectPagesTable)
@@ -537,7 +543,7 @@ func (a *App) filterProjectRecords(tableID, kind string, recs []data.Record) []d
 func (a *App) projectRecordPanel(panelID, tableID, kind, section, title, panelScope string, ws projectWorkspaceData, recs []data.Record, badges []ui.Badge) ui.ViewNode {
 	filtered := a.filterProjectRecords(tableID, kind, recs)
 	st := a.styleOptions()
-	cacheKey := fmt.Sprintf("rec|%s|%s|%s|%d|%v|%v:%v|%d|%s", tableID, ws.projectKey, kind, ws.cacheRev, a.nav.showArchived, st.RowSemanticStyling, st.StatusIcons, len(filtered), a.zeroFieldSpecs[tableID].FilterSummary())
+	cacheKey := fmt.Sprintf("rec|%s|%s|%s|%d|%v|%v:%v|%d|%s", tableID, ws.projectKey, kind, ws.cacheRev, a.nav.showArchived, st.RowSemanticStyling, st.StatusIcons, len(filtered), a.zeroFieldSpecs[tableID].FilterSummary()) + a.flagGutterCacheKey(st)
 	tbl, cached := a.cachedProjectTable(tableID, cacheKey)
 	if !cached {
 		schema := a.schema(kind)
@@ -548,6 +554,7 @@ func (a *App) projectRecordPanel(panelID, tableID, kind, section, title, panelSc
 				fresh.Rows[i].Facts[factOpenable] = true
 			}
 		}
+		views.ApplyFlagGutter(fresh, st)
 		tbl = a.keepProjectTable(tableID, fresh)
 		a.storeProjectTableKey(tableID, cacheKey)
 	}
@@ -749,7 +756,7 @@ func (a *App) syncProjectSectionTree(treeID string, ws projectWorkspaceData, sch
 	if schema.Kind == data.KindPane {
 		telSeq = a.telemetryViewSeq()
 	}
-	cacheKey := fmt.Sprintf("tree|%s|%s|%s|%d|%d|%v|%s|%v:%v:%v|%d|%s%s", treeID, ws.projectKey, schema.Kind, ws.cacheRev, telSeq, a.nav.showArchived, ws.cacheRailKey, st.RowSemanticStyling, st.StatusIcons, guides, len(recs), a.archiveAnimCacheKey(), a.outlineViewSyncSuffix(treeID))
+	cacheKey := fmt.Sprintf("tree|%s|%s|%s|%d|%d|%v|%s|%v:%v:%v|%d|%s%s", treeID, ws.projectKey, schema.Kind, ws.cacheRev, telSeq, a.nav.showArchived, ws.cacheRailKey, st.RowSemanticStyling, st.StatusIcons, guides, len(recs), a.archiveAnimCacheKey(), a.outlineViewSyncSuffix(treeID)) + a.flagGutterCacheKey(st)
 	if tm, ok := a.cachedProjectTree(treeID, cacheKey); ok {
 		return tm
 	}
@@ -766,7 +773,7 @@ func (a *App) syncProjectSectionTree(treeID string, ws projectWorkspaceData, sch
 	}
 	opts := views.TreeOptions{
 		Style: st, GapTopLevel: false, ShowFoldCount: true, ResolveRef: resolveRef,
-		Guides: guides,
+		Guides: guides, ShowGutter: a.outlineGutterEnabled(),
 		EnrichNode: func(rec data.Record, nd *tree.Node) {
 			if a.openable(rec) {
 				if nd.Facts == nil {

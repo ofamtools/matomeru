@@ -526,7 +526,7 @@ func (a *App) treeSyncKey(rev int64, kind, treeID string, cs *cleanSlateState) s
 		csFP = "1:" + cleanSlateSyncKey(cs)
 	}
 	csFP += a.focusOutlineKey(kind) + a.outlineViewSyncSuffix(treeID)
-	return fmt.Sprintf("%d|%s|%s|%v|%s|%s|%s|%v:%v:%v:%v:%v:%v:%s", rev, kind, treeID, a.treeShowArchived(treeID), a.archiveAnimCacheKey(), expFP, csFP, st.RowSemanticStyling, st.StatusIcons, gap, guides, wrap, a.outlineStartCollapsed(), a.outlineMarkdownMode())
+	return fmt.Sprintf("%d|%s|%s|%v|%s|%s|%s|%v:%v:%v:%v:%v:%v:%s", rev, kind, treeID, a.treeShowArchived(treeID), a.archiveAnimCacheKey(), expFP, csFP, st.RowSemanticStyling, st.StatusIcons, gap, guides, wrap, a.outlineStartCollapsed(), a.outlineMarkdownMode()) + a.flagGutterCacheKey(st)
 }
 
 func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, []data.TreeNode) {

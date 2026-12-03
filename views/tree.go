@@ -51,6 +51,7 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 		parentField = h.ParentField
 		rootTitle = h.RootTitle
 	}
+	drawnFlags := treeFlagColumns(opts)
 
 	var convert func(ns []data.TreeNode) []tree.Node
 	convert = func(ns []data.TreeNode) []tree.Node {
@@ -166,21 +167,13 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 					meta = append(meta, ui.TreeMeta{Text: txt, Tone: tone})
 				}
 			}
-			if rec.IsStarred() {
-				tone := ""
-				if opts.Style.RowSemanticStyling {
-					tone = "icon.star"
-				}
-				meta = append(meta, ui.TreeMeta{Text: "★", Tone: tone})
-			}
-			if rec.IsArchived() {
-				meta = append(meta, ui.TreeMeta{Text: "archived", Tone: "muted"})
-			}
-			if rec.IsSnoozed(now) {
-				meta = append(meta, ui.TreeMeta{Text: "snoozed", Tone: "muted"})
-			}
+			flags := opts.Style.RowFlagsOf(rec, now)
+			// Flags the gutter does not draw (all of them when ui.flagsOnLeft
+			// or outline.gutter is off) trail the row.
+			meta = append(meta, flagMeta(flags, opts.Style, drawnFlags)...)
 
 			facts := RecordFacts(schema, rec, now)
+			flags.AddFacts(facts)
 			if rootTitle != "" {
 				facts[strings.ToLower(rootTitle)] = n.IsRoot()
 			}
@@ -203,6 +196,7 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 			if opts.EnrichNode != nil {
 				opts.EnrichNode(rec, &nd)
 			}
+			finishTreeRowFlags(&nd, flags, drawnFlags, opts.Style, len(schema.GutterRules) > 0)
 			if len(n.Children) > 0 {
 				nd.Children = convert(n.Children)
 			}
@@ -215,7 +209,7 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 	tm.GapTopLevel = opts.GapTopLevel
 	tm.Guides = opts.Guides
 	tm.ShowFoldCount = opts.ShowFoldCount
-	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
+	tm.ShowGutter, tm.GutterCols = treeShowsGutter(opts, len(schema.GutterRules) > 0, drawnFlags), opts.GutterCols
 	tm.Clamp()
 	return tm
 }

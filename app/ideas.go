@@ -147,6 +147,7 @@ func (a *App) syncIdeas() {
 func (a *App) ideasSpace() ui.ViewNode {
 	a.syncIdeas()
 	rows := make([]views.IdeaRow, 0, len(a.ideas.visible))
+	st := a.styleOptions()
 	for _, rec := range a.ideas.visible {
 		_, project := a.resolveRefTitle(rec, data.FieldIdeaProject)
 		if data.IsTaskKind(rec.Kind) {
@@ -154,14 +155,14 @@ func (a *App) ideasSpace() ui.ViewNode {
 		}
 		rows = append(rows, views.IdeaRow{
 			ID: rec.ID, Ref: rec.Ref(), Promoted: rec.Text(data.FieldIdeaPromotedAt) != "", Title: rec.Text("title"), Summary: ideaSummary(rec), Project: project,
-			Updated: ideaUpdated(rec),
+			Updated: ideaUpdated(rec), Flags: st.RowFlagsOf(rec, a.now()),
 		})
 	}
 	sel := a.ideas.list.SelectedIdx
 	if len(rows) == 0 {
 		sel = -1
 	}
-	node := views.IdeasView(views.IdeasViewSpec{Ideas: rows, SelectedIdx: sel, Now: a.now(), ShowPromoted: a.workFlag(SetWorkIdeasShowPromoted, false)})
+	node := views.IdeasView(views.IdeasViewSpec{Ideas: rows, SelectedIdx: sel, Now: a.now(), ShowPromoted: a.workFlag(SetWorkIdeasShowPromoted, false), FlagGutter: flagGutterOf(st)})
 	if a.workFlag(SetWorkNeedsMeStrip, true) {
 		entries, err := a.loadNeedsMe(a.standaloneQueueProjectScope())
 		if err == nil {

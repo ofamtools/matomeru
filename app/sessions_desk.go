@@ -204,8 +204,14 @@ func (a *App) selectSession(paneID string) {
 func (a *App) sessionsSpace() ui.ViewNode {
 	a.syncSessions()
 	sc := a.sessions
+	st := a.styleOptions()
+	rows := slices.Clone(sc.visible)
+	for i := range rows {
+		rows[i].Flags = st.RefFlags(rows[i].PaneRef)
+	}
 	spec := views.SessionsDeskSpec{
-		Rows: sc.visible, SelectedIdx: sc.list.SelectedIdx, Totals: sc.totals,
+		FlagGutter: flagGutterOf(st),
+		Rows:       rows, SelectedIdx: sc.list.SelectedIdx, Totals: sc.totals,
 		FilterQuery: sc.list.FilterQuery(), GroupBy: sc.groupBy, SortBy: sc.sortBy,
 		ShowChecklist: a.sessionsChecklistEnabled(), Now: a.now(),
 	}

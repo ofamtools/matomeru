@@ -724,5 +724,8 @@ func (a *App) decoratePinnedProjectRow(row *table.Row, projectID string) {
 		return
 	}
 	row.Facts["pinnedProject"] = true
+	if a.styleOptions().FlagGutterOn() {
+		return // the pin shows in the row's flag gutter (flag_gutter.go)
+	}
 	row.Badges = append(row.Badges, ui.Badge{Text: "⌖ pinned", Tone: "accent"})
 }

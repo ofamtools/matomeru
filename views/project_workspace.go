@@ -47,6 +47,7 @@ type ProjectNavNode struct {
 	Expanded    bool
 	Children    []ProjectNavNode
 	Facts       map[string]any
+	Flags       RowFlags // the row's record flags, drawn in the flag gutter (project_nav_flags.go)
 }
 
 // ProjectNavSection is a pure value object describing one entry in the
@@ -68,6 +69,7 @@ type ProjectNavSection struct {
 	// Facts are extra facts of the row; a FactRowToken among them names the
 	// theme token the row is drawn in.
 	Facts map[string]any
+	Flags RowFlags // the flags of the record the row stands for (a by-pane pane), drawn in the flag gutter
 }
 
 // ProjectNavPriorityKeys is the default priority order for top-level Project
@@ -88,6 +90,7 @@ type ProjectNavOptions struct {
 	Compact         bool     // true: omit zero-only badges and add breathing room between section groups
 	PriorityOrder   []string // optional section keys promoted to the top ("Core") group; nil keeps caller order
 	SectionMaxItems int      // > 0: a section with more child rows scrolls inside a viewport this many rows high; 0: unlimited
+	FlagGutter      []string // the flag columns every row draws after the unread and current columns (StyleOptions.FlagGutter); none: no flag gutter
 }
 
 // OrderProjectNavSections returns items ordered with any section matching
@@ -155,7 +158,7 @@ func projectNavRows(spec ProjectWorkspaceSpec, navItems []ProjectNavSection, unr
 		}
 		navRows = append(navRows, projectNavRow(item, spec.ActiveKey, unreadDotOnly, spec.NavOptions))
 		if len(item.Children) > 0 {
-			childRows := appendProjectNavChildren(nil, item.Children, 1, unreadDotOnly)
+			childRows := appendProjectNavChildren(nil, item.Children, 1, unreadDotOnly, spec.NavOptions.FlagGutter)
 			navRows = append(navRows, capProjectNavSectionRows(spec.ProjectID, item.Key, childRows, spec.NavOptions.SectionMaxItems)...)
 		}
 	}
@@ -425,6 +428,7 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		b.write("  ", "")
 		gutterPlain = "  "
 	}
+	gutterPlain += writeProjectNavFlags(&b, item.Flags, opts.FlagGutter)
 
 	var focusedText string
 	if item.Expandable {
@@ -488,7 +492,7 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		"text":        b.sb.String(),
 		"focusedText": focusedText,
 	}
-	if len(b.spans) > 0 && unreadDotOnly {
+	if len(b.spans) > 0 && navSpansShown(unreadDotOnly, item.Flags) {
 		props["spans"] = b.spans
 	}
 
@@ -574,7 +578,7 @@ func appendNavProgressBar(b *navSpanBuilder, focusedBody *strings.Builder, runs 
 	focusedBody.WriteString(" ")
 }
 
-func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, depth int, unreadDotOnly bool) []ui.ViewNode {
+func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, depth int, unreadDotOnly bool, flagCols []string) []ui.ViewNode {
 	// Section text starts 4 cols past the fixed 2-col gutter (chev + space + icon + space).
 	// Indenting depth-1 children by 4 spaces (and +2 per deeper level) aligns the child's
 	// tree bullet/chevron right under the section label so child text is clearly indented
@@ -598,6 +602,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 		} else {
 			b.write("  ", "")
 		}
+		gutterPlain += writeProjectNavFlags(&b, child.Flags, flagCols)
 
 		b.write(indent, "")
 
@@ -678,12 +683,13 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 		if child.Facts != nil {
 			maps.Copy(facts, child.Facts)
 		}
+		addNavNodeFlagFacts(facts, child)
 
 		props := map[string]any{
 			"text":        b.sb.String(),
 			"focusedText": focusedText,
 		}
-		if len(b.spans) > 0 && (unreadDotOnly || len(child.ProgressBar) > 0) {
+		if len(b.spans) > 0 && (navSpansShown(unreadDotOnly, child.Flags) || len(child.ProgressBar) > 0) {
 			props["spans"] = b.spans
 		}
 
@@ -702,7 +708,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 		applyNodeRowToken(&row)
 		dst = append(dst, row)
 		if len(child.Children) > 0 {
-			dst = appendProjectNavChildren(dst, child.Children, depth+1, unreadDotOnly)
+			dst = appendProjectNavChildren(dst, child.Children, depth+1, unreadDotOnly, flagCols)
 		}
 	}
 	return dst

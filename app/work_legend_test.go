@@ -78,7 +78,7 @@ func TestWorkLegendModalForExternalUser(t *testing.T) {
 			order = append(order, e.Where)
 		}
 	}
-	if got, want := strings.Join(order, "|"), "Gutter 1 attention|Gutter 2 refinement|Gutter 3 pipeline|Gutter 4 flags|Gutter 5 subtasks|Status icon|Badge"; got != want {
+	if got, want := strings.Join(order, "|"), "Gutter 1 attention|Gutter 2 refinement|Gutter 3 pipeline|Gutter 4 starred|Gutter 5 pinned|Gutter 6 archived|Gutter 7 subtasks|Status icon|Badge"; got != want {
 		t.Fatalf("legend order = %q, want %q", got, want)
 	}
 	glyphs := map[string]string{}
@@ -89,7 +89,7 @@ func TestWorkLegendModalForExternalUser(t *testing.T) {
 		"gutter.attention.needs-you": "!", "gutter.attention.unread": "•",
 		"gutter.refinement.idea": "◇", "gutter.refinement.raw": "≈", "gutter.refinement.proposal": "✦", "gutter.refinement.ready": "◆",
 		"gutter.pipeline.running": "●", "gutter.pipeline.sent": "◐", "gutter.pipeline.queued": "◎", "gutter.pipeline.done": "✓",
-		"gutter.flags.starred": "★", "gutter.flags.snoozed": "z", "gutter.flags.archived": "▣",
+		"gutter.starred.starred": "★", "gutter.pinned.pinned": "⌖", "gutter.archived.archived": "▣",
 		"gutter.subtasks.subtasks": "+",
 		"status.todo":              "○", "status.active": "▶", "status.blocked": "!", "status.done": "✓",
 		"badge.unreviewed": data.WorkUnreviewedGlyph,

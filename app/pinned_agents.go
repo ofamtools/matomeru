@@ -249,7 +249,9 @@ func (a *App) pinnedAgentChromeChip() string {
 	return "★ " + title
 }
 
-// decoratePinnedRailRow adds a subtle ★ marker and pinned facts to a pane rail row.
+// decoratePinnedRailRow adds the pinned facts to a pane rail row. The pin
+// itself shows in the row's flag gutter (flag_gutter.go); with the gutter
+// off, a ★ marker in front of the title shows it.
 func (a *App) decoratePinnedRailRow(row *table.Row, pane data.Record) {
 	if row == nil || !pane.Bool("pinned") {
 		return
@@ -258,6 +260,9 @@ func (a *App) decoratePinnedRailRow(row *table.Row, pane data.Record) {
 	active, _, _ := a.activePinnedPane()
 	isActive := active != nil && active.ID == pane.ID
 	row.Facts["activePinned"] = isActive
+	if a.styleOptions().FlagGutterOn() {
+		return
+	}
 	if cur, ok := row.Cells["rail"].(string); ok {
 		row.Cells["rail"] = "★ " + cur
 	}

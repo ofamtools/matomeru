@@ -154,7 +154,11 @@ func TestQueuePageViewLayoutFactsAndFilter(t *testing.T) {
 	if list.Filter == nil || list.Filter.ID != QueueListID {
 		t.Fatalf("the items table must declare ViewNode.Filter so / works through trait.filter: %+v", list.Filter)
 	}
-	rows := list.Props["rows"].([][]any)
+	raw := list.Props["rows"].([]any)
+	rows := make([][]any, len(raw))
+	for i, r := range raw {
+		rows[i] = r.(ui.TableRowSpec).Cells
+	}
 	if len(rows) != 2 || rows[0][1] != "dispatched" || rows[1][1] != data.AgentStatusWorking || list.Props["selected"] != 1 {
 		t.Errorf("rows = %v selected %v", rows, list.Props["selected"])
 	}

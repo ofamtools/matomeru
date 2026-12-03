@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"ofam.dev/ochazuke/ui"
 )
 
 func TestIdeasViewBadgeAndFacts(t *testing.T) {
@@ -24,8 +26,9 @@ func TestIdeasViewBadgeAndFacts(t *testing.T) {
 	if node.Facts["empty"] != false || node.Facts["count"] != 2 || node.Facts["selectedIdea"] != "b" || node.Scope != ScopeIdeas {
 		t.Fatalf("facts: %v scope %q", node.Facts, node.Scope)
 	}
-	rows := node.Find(IdeasListID).Props["rows"].([][]any)
-	if rows[0][0] != "✧ Offline" || rows[0][3] == "" || rows[1][1] != "extensions" {
+	rows := node.Find(IdeasListID).Props["rows"].([]any)
+	first, second := rows[0].(ui.TableRowSpec).Cells, rows[1].(ui.TableRowSpec).Cells
+	if first[0] != "✧ Offline" || first[3] == "" || second[1] != "extensions" {
 		t.Fatalf("rows: %v", rows)
 	}
 }

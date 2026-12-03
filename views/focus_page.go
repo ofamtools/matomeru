@@ -29,6 +29,9 @@ const (
 
 // FocusCenterSpec is the pure data contract of FocusCenterView.
 type FocusCenterSpec struct {
+	// FlagGutter are the flag gutter columns the list draws
+	// (StyleOptions.FlagGutter when on); none: no gutter.
+	FlagGutter []string
 	// Rows are the table's projects in display order (already filtered by
 	// the caller); SelectedIdx is the focused one, or -1 for none. Total
 	// counts every project, whatever the filter shows.
@@ -272,8 +275,9 @@ func focusProjectsTable(spec FocusCenterSpec, selected int, filtering bool) ui.V
 		for i, col := range focusColumns {
 			cells[i], tones[i] = col.Cell(r, spec.Now)
 		}
-		rows = append(rows, ui.TableRowSpec{Cells: cells, CellTones: tones})
+		rows = append(rows, WithFlagGutterCell(ui.TableRowSpec{Cells: cells, CellTones: tones}, r.Flags, spec.FlagGutter))
 	}
+	titles = FlagGutterTitles(titles, spec.FlagGutter)
 	table := ui.ViewNode{
 		ID:        FocusProjectsID,
 		Kind:      ui.KindTable,

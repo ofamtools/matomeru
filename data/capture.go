@@ -45,6 +45,7 @@ type CaptureRow struct {
 	Error        string
 	Archived     bool
 	Ref          core.Ref
+	Flags        RowFlags // the capture record's flags, drawn in the left flag gutter
 }
 
 // CaptureTitleFromBody derives a concise single-line title from captured body text.

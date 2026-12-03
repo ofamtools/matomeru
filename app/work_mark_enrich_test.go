@@ -31,7 +31,9 @@ func TestWorkMarkGutterSettingAndFacts(t *testing.T) {
 		on          bool
 		glyph, tone string
 		cols        string
-	}{{true, "", "", " ◆◎  "}, {false, "◇", "muted", ""}, {true, "", "", " ◆◎  "}} {
+		modelCols   int
+	}{{true, "", "", " ◆◎    ", 7}, {false, "", "", "◇   ", 0}, {true, "", "", " ◆◎    ", 7}} {
+		// work.markGutter off: the rule glyph leads the shared flag gutter.
 		setSettingForTest(t, a, SetWorkMarkGutter, tc.on)
 		a.applySettings()
 		a.syncTreeModel(tm, data.KindTask, workTable)
@@ -39,7 +41,7 @@ func TestWorkMarkGutterSettingAndFacts(t *testing.T) {
 			t.Fatalf("nodes = %+v", tm.Nodes)
 		}
 		nd := tm.Nodes[0]
-		if nd.Gutter != tc.glyph || nd.GutterTone != tc.tone || gutterText(nd) != tc.cols || tm.GutterCols != len([]rune(tc.cols)) {
+		if nd.Gutter != tc.glyph || nd.GutterTone != tc.tone || gutterText(nd) != tc.cols || tm.GutterCols != tc.modelCols {
 			t.Fatalf("on=%v: gutter=%q tone=%q columns=%q (model %d), want %q %q %q", tc.on, nd.Gutter, nd.GutterTone, gutterText(nd), tm.GutterCols, tc.glyph, tc.tone, tc.cols)
 		}
 		if nd.Facts["readiness"] != data.ReadinessRefined || nd.Facts["refinementMark"] != "ready" || nd.Facts["pipelineMark"] != "queued" || nd.Facts["needsAttention"] != false {
@@ -99,7 +101,7 @@ func TestWorkMarkUnreviewedBadgeSetting(t *testing.T) {
 		}
 		nd := tree.Node{}
 		a.applyWorkMark(rec, &nd, nil)
-		if gutterText(nd) != " ◆✓  " || len(nd.Badges) != tc.wantBadges || nd.Facts["workMarkUnreviewed"] != !tc.reviewed {
+		if gutterText(nd) != " ◆✓    " || len(nd.Badges) != tc.wantBadges || nd.Facts["workMarkUnreviewed"] != !tc.reviewed {
 			t.Fatalf("on=%v reviewed=%v: node = %+v", tc.on, tc.reviewed, nd)
 		}
 		if tc.wantBadges == 1 && nd.Badges[0] != (ui.Badge{Text: data.WorkUnreviewedGlyph, Tone: "work.mark.done"}) {

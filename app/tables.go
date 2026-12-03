@@ -65,7 +65,7 @@ func (a *App) records(id, kind string) *table.Model {
 	if !a.isExternalKind(kind) && a.Store != nil {
 		rev = a.storeRev()
 		key := fmt.Sprintf("%s|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
-		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind) + "|" + a.Store.OrderingName(kind)
+		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind) + "|" + a.Store.OrderingName(kind) + a.flagGutterCacheKey(styleOpts)
 		if a.tableCached(id, key, rev) {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
@@ -132,6 +132,7 @@ func (a *App) records(id, kind string) *table.Model {
 	}
 	a.noteBaseColumns(id, fresh.Columns)
 	fresh.Columns = a.applyCustomColumns(kind, schema, fresh.Columns)
+	a.applyTableFlagGutter(fresh, styleOpts)
 	tbl := keep(a.nav.tables[id], fresh)
 	if a.nav.tables[id] == nil {
 		tbl.MatchMode = a.matchMode()

@@ -29,6 +29,7 @@ type IdeaRow struct {
 	Summary  string
 	Project  string
 	Updated  time.Time
+	Flags    RowFlags // the idea record's flags, drawn in the left flag gutter
 }
 
 // IdeasViewSpec is the pure data contract of IdeasView.
@@ -38,6 +39,7 @@ type IdeasViewSpec struct {
 	ProjectTitle string
 	Now          time.Time
 	ShowPromoted bool
+	FlagGutter   []string // the flag gutter columns (StyleOptions.FlagGutter when on); none: no gutter
 }
 
 // IdeasView presents the owner's ideas with the non-actionable badge. It
@@ -59,13 +61,13 @@ func IdeasView(spec IdeasViewSpec) ui.ViewNode {
 		Props: map[string]any{"text": line.String(), "spans": line.spans},
 	}, 1)
 
-	rows := make([][]any, 0, len(spec.Ideas))
+	rows := make([]any, 0, len(spec.Ideas))
 	for _, idea := range spec.Ideas {
 		title := "✧ " + idea.Title
 		if idea.Promoted {
 			title += " · promoted"
 		}
-		rows = append(rows, []any{title, idea.Summary, idea.Project, formatRelativeAge(idea.Updated, spec.Now)})
+		rows = append(rows, FlagGutterRow([]any{title, idea.Summary, idea.Project, formatRelativeAge(idea.Updated, spec.Now)}, idea.Flags, spec.FlagGutter))
 	}
 	selected := -1
 	if spec.SelectedIdx >= 0 && spec.SelectedIdx < len(rows) {
@@ -78,7 +80,7 @@ func IdeasView(spec IdeasViewSpec) ui.ViewNode {
 		Filter:    &ui.FilterSpec{ID: IdeasListID, Prefix: "ideas ", Fields: []string{"title", "summary", "project"}},
 		Box:       layout.Constraints{Flex: 1},
 		Props: map[string]any{
-			"columns":  []any{"Idea", "Summary", "Project", "Updated"},
+			"columns":  FlagGutterTitles([]any{"Idea", "Summary", "Project", "Updated"}, spec.FlagGutter),
 			"rows":     rows,
 			"selected": selected,
 		},

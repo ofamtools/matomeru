@@ -176,7 +176,7 @@
     "name": "work.gutterColumns",
     "type": "string",
     "default": "attention,refinement,pipeline,flags,subtasks",
-    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks); a column left out is not drawn"
+    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks, or a single flag: starred, pinned, archived, snoozed); flags stands for the ui.flagGutterColumns columns; a column left out is not drawn"
   },
   {
     "name": "work.markBadge",

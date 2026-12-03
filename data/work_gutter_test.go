@@ -18,28 +18,31 @@ func gutterGlyphs(cells []WorkGutterCell) string {
 // Every column projects independently: one cell each, blank when it has
 // nothing to say, with the stated precedence inside a column.
 func TestWorkGutterCells(t *testing.T) {
+	// The Work default: its own columns, with the flags group standing for
+	// the default flag columns.
+	defaultCols := ExpandGutterColumns([]string{WorkGutterAttention, WorkGutterRefinement, WorkGutterPipeline, WorkGutterFlags, WorkGutterSubtasks}, FlagGutterColumnNames())
 	for _, tc := range []struct {
 		name string
 		in   WorkGutterInput
 		want string
 	}{
-		{"legacy refined", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRefined}}, " ◆   "},
-		{"raw", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRaw}}, " ≈   "},
-		{"idea", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessIdea}}, " ◇   "},
-		{"queued proposal keeps both", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessProposed, Queued: true}}, " ✦◎  "},
-		{"unread note is no longer overwritten", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRaw, Queued: true}, UnreadAgentNotes: 2}, "•≈◎  "},
-		{"needs you over unread", WorkGutterInput{WorkMarkInput: WorkMarkInput{NeedsYou: true}, UnreadAgentNotes: 1}, "!◆   "},
-		{"blocked and needs you keeps !", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "blocked", LaneStates: []string{"pushback"}}}, "!◆   "},
-		{"running over sent, queued and done", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "done", Queued: true, Dispatched: true, AgentWorking: true, OwnerReviewed: true}}, " ◆●  "},
-		{"sent over queued", WorkGutterInput{WorkMarkInput: WorkMarkInput{Queued: true, Dispatched: true}}, " ◆◐  "},
-		{"done", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "cancelled", OwnerReviewed: true}}, " ◆✓  "},
-		{"starred over snoozed and archived", WorkGutterInput{Starred: true, Snoozed: true, Archived: true}, " ◆ ★ "},
-		{"snoozed over archived", WorkGutterInput{Snoozed: true, Archived: true}, " ◆ z "},
-		{"archived", WorkGutterInput{Archived: true}, " ◆ ▣ "},
-		{"subtasks are blank until folded", WorkGutterInput{HasSubtasks: true}, " ◆   "},
+		{"legacy refined", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRefined}}, " ◆     "},
+		{"raw", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRaw}}, " ≈     "},
+		{"idea", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessIdea}}, " ◇     "},
+		{"queued proposal keeps both", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessProposed, Queued: true}}, " ✦◎    "},
+		{"unread note is no longer overwritten", WorkGutterInput{WorkMarkInput: WorkMarkInput{Readiness: ReadinessRaw, Queued: true}, UnreadAgentNotes: 2}, "•≈◎    "},
+		{"needs you over unread", WorkGutterInput{WorkMarkInput: WorkMarkInput{NeedsYou: true}, UnreadAgentNotes: 1}, "!◆     "},
+		{"blocked and needs you keeps !", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "blocked", LaneStates: []string{"pushback"}}}, "!◆     "},
+		{"running over sent, queued and done", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "done", Queued: true, Dispatched: true, AgentWorking: true, OwnerReviewed: true}}, " ◆●    "},
+		{"sent over queued", WorkGutterInput{WorkMarkInput: WorkMarkInput{Queued: true, Dispatched: true}}, " ◆◐    "},
+		{"done", WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "cancelled", OwnerReviewed: true}}, " ◆✓    "},
+		{"starred, pinned and archived show together", WorkGutterInput{Starred: true, Pinned: true, Snoozed: true, Archived: true}, " ◆ ★⌖▣ "},
+		{"pinned", WorkGutterInput{Pinned: true}, " ◆  ⌖  "},
+		{"archived", WorkGutterInput{Archived: true}, " ◆   ▣ "},
+		{"subtasks are blank until folded", WorkGutterInput{HasSubtasks: true}, " ◆     "},
 	} {
-		cells := WorkGutterCells(tc.in, nil, "")
-		if got := gutterGlyphs(cells); got != tc.want || len(cells) != 5 {
+		cells := WorkGutterCells(tc.in, defaultCols, "")
+		if got := gutterGlyphs(cells); got != tc.want || len(cells) != 7 {
 			t.Errorf("%s: gutter = %q (%d cells), want %q", tc.name, got, len(cells), tc.want)
 		}
 	}
@@ -57,13 +60,13 @@ func TestWorkGutterCells(t *testing.T) {
 	// The pipeline cell yields to a status icon that already draws its glyph,
 	// and keeps its key; the attention column never yields.
 	done := WorkGutterInput{WorkMarkInput: WorkMarkInput{WorkStatus: "done", OwnerReviewed: true}}
-	if cells := WorkGutterCells(done, nil, "✓"); gutterGlyphs(cells) != " ◆   " || WorkGutterKey(cells, WorkGutterPipeline) != "done" {
+	if cells := WorkGutterCells(done, defaultCols, "✓"); gutterGlyphs(cells) != " ◆     " || WorkGutterKey(cells, WorkGutterPipeline) != "done" {
 		t.Fatalf("deduped done = %q key %q", gutterGlyphs(cells), WorkGutterKey(cells, WorkGutterPipeline))
 	}
-	if cells := WorkGutterCells(WorkGutterInput{WorkMarkInput: WorkMarkInput{NeedsYou: true, WorkStatus: "blocked"}}, nil, "!"); gutterGlyphs(cells) != "!◆   " {
+	if cells := WorkGutterCells(WorkGutterInput{WorkMarkInput: WorkMarkInput{NeedsYou: true, WorkStatus: "blocked"}}, defaultCols, "!"); gutterGlyphs(cells) != "!◆     " {
 		t.Fatalf("needs-you beside the blocked icon = %q, want the ! kept", gutterGlyphs(cells))
 	}
-	if names := WorkGutterColumnNames(); len(names) != 5 || names[0] != WorkGutterAttention || names[4] != WorkGutterSubtasks {
+	if names := WorkGutterColumnNames(); len(names) != 8 || names[0] != WorkGutterAttention || names[7] != WorkGutterSubtasks {
 		t.Fatalf("column order = %v", names)
 	}
 }

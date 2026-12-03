@@ -898,7 +898,13 @@
     "name": "ui.flagsOnLeft",
     "type": "bool",
     "default": true,
-    "description": "place unread/star/snooze/archive flag marks on the left edge of tables beside focus"
+    "description": "draw record flags (ui.flagGutterColumns) in a left gutter on every row that lists a record: tables, trees and outlines, the panes rail, the Project Portal nav and record pickers; off puts them back at the right end (the tables flags column, trailing marks on tree rows)"
+  },
+  {
+    "name": "ui.flagGutterColumns",
+    "type": "string",
+    "default": "starred,pinned,archived",
+    "description": "the left flag gutter columns, left to right, comma-separated (starred, pinned, archived, snoozed); each flag has its own fixed column so rows never shift; empty draws no flag gutter. The Work gutter flags column shows the same columns"
   },
   {
     "name": "ui.colorByRecency",
@@ -1558,7 +1564,7 @@
     "name": "work.gutterColumns",
     "type": "string",
     "default": "attention,refinement,pipeline,flags,subtasks",
-    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks); a column left out is not drawn"
+    "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks, or a single flag: starred, pinned, archived, snoozed); flags stands for the ui.flagGutterColumns columns; a column left out is not drawn"
   },
   {
     "name": "work.markBadge",

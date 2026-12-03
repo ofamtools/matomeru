@@ -156,12 +156,15 @@ func TestTreeFromNodesTasksOptOutsAndGapTopLevel(t *testing.T) {
 		if m.Text == "P0" && m.Tone == "error" {
 			hasP0Err = true
 		}
-		if m.Text == "★" && m.Tone == "icon.star" {
+	}
+	// The star is in the flag gutter, not the trailing meta.
+	for _, c := range n0.Gutters {
+		if c.Glyph == "★" && c.Tone == "icon.star" {
 			hasStar = true
 		}
 	}
 	if !hasProj || !hasP0Err || !hasStar {
-		t.Fatalf("root task meta = %+v, want project/P0(error)/★(icon.star)", n0.Meta)
+		t.Fatalf("root task meta = %+v gutter %+v, want project/P0(error) and ★(icon.star) in the gutter", n0.Meta, n0.Gutters)
 	}
 
 	// GapTopLevel=true inserts a blank spacer line between Root One and Root Two.
@@ -347,7 +350,7 @@ func TestTreeFromNodesTaskGutterRulesAndOptOut(t *testing.T) {
 		}),
 	}
 
-	tm := TreeFromNodes(taskSchema, nodes, DefaultTreeOptions())
+	tm := TreeFromNodes(taskSchema, nodes, ruleGutterTreeOptions())
 	if !tm.ShowGutter {
 		t.Fatal("expected ShowGutter=true for KindTask with DefaultTreeOptions")
 	}
@@ -398,7 +401,7 @@ func TestTreeFromNodesTaskGutterRulesAndOptOut(t *testing.T) {
 	wantText(t, out, "◇", "↗", "●", "?", "✓", "agent:queued", "agent:working", "agent:needs you", "agent:done")
 
 	// Opt-out ShowGutter=false disables gutter while preserving inline badges.
-	offOpts := DefaultTreeOptions()
+	offOpts := ruleGutterTreeOptions()
 	offOpts.ShowGutter = false
 	tmOff := TreeFromNodes(taskSchema, nodes, offOpts)
 	if tmOff.ShowGutter {
@@ -414,7 +417,7 @@ func TestTreeFromNodesTaskGutterRulesAndOptOut(t *testing.T) {
 	}
 
 	// RowSemanticStyling=false keeps gutter glyph but clears GutterTone.
-	noColorOpts := DefaultTreeOptions()
+	noColorOpts := ruleGutterTreeOptions()
 	noColorOpts.Style.RowSemanticStyling = false
 	tmNoColor := TreeFromNodes(taskSchema, nodes, noColorOpts)
 	if tmNoColor.Nodes[2].Gutter != "↗" || tmNoColor.Nodes[2].GutterTone != "" {
@@ -430,8 +433,17 @@ func TestTreeFromNodesTaskGutterRulesAndOptOut(t *testing.T) {
 			Fields:        map[string]any{"title": "Lane One", "laneStatus": "running"},
 			ArchiveStatus: data.ArchiveActive,
 		},
-	}}, DefaultTreeOptions())
+	}}, ruleGutterTreeOptions())
 	if laneTree.ShowGutter {
 		t.Fatal("expected ShowGutter=false for schema without GutterRules")
 	}
+}
+
+// ruleGutterTreeOptions are DefaultTreeOptions without the flag gutter, for
+// the tests of a schema's single-glyph gutter rules (the flag gutter has its
+// own tests in flag_gutter_test.go).
+func ruleGutterTreeOptions() TreeOptions {
+	opts := DefaultTreeOptions()
+	opts.Style.FlagGutter = nil
+	return opts
 }

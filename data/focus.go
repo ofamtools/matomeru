@@ -626,6 +626,7 @@ type FocusProject struct {
 
 // FocusProjectRow is one project of the Focus & Pomodoro Control Center.
 type FocusProjectRow struct {
+	Flags         RowFlags // the project's flags, drawn in the left flag gutter
 	ProjectID     string
 	Title         string
 	Priority      bool

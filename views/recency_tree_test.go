@@ -40,6 +40,7 @@ func TestColorByRecencyAndFlagsOnLeft(t *testing.T) {
 	// Default StyleOptions: Flags placed on the left edge (col 0 CellIcons) and cell-level recency coloring.
 	rec.StarStatus = data.StarStarred
 	tbl := TableFromRecordsWith(schema, []data.Record{rec}, DefaultStyleOptions())
+	ApplyFlagGutter(tbl, DefaultStyleOptions())
 	if len(tbl.Columns) == 0 || tbl.Columns[len(tbl.Columns)-1].Key == FlagsField {
 		t.Fatalf("expected no far-right Flags column when FlagsOnLeft=true, got %+v", tbl.Columns)
 	}

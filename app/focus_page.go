@@ -167,8 +167,14 @@ func (a *App) focusSpace() ui.ViewNode {
 	titles := a.syncFocus()
 	fc, now := a.focus, a.now()
 	cfg := fc.cfg
+	st := a.styleOptions()
+	rows := slices.Clone(fc.visible)
+	for i := range rows {
+		rows[i].Flags = st.RefFlags(core.Ref{Kind: data.KindTask, ID: rows[i].ProjectID})
+	}
 	spec := views.FocusCenterSpec{
-		Rows: fc.visible, SelectedIdx: fc.list.SelectedIdx, Total: fc.total,
+		FlagGutter: flagGutterOf(st),
+		Rows:       rows, SelectedIdx: fc.list.SelectedIdx, Total: fc.total,
 		FilterQuery: fc.list.FilterQuery(), Budgets: cfg.TimeBudgets, Windows: cfg.ScheduledWindows,
 		ProjectTitles: titles, CaptureBucketID: cfg.CaptureBucketID,
 		PriorityCount:   len(data.TodaysPriorityProjects(cfg, now)),

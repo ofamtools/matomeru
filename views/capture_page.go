@@ -35,6 +35,7 @@ type CapturesPageSpec struct {
 	PinnedCount      int
 	ScopeLabel       string
 	Now              time.Time
+	FlagGutter       []string // the flag gutter columns (StyleOptions.FlagGutter when on); none: no gutter
 }
 
 // CapturesPageView renders the persistent Captures Review log page purely from spec.
@@ -209,8 +210,9 @@ func capturesTable(spec CapturesPageSpec, selected int, filtering bool) ui.ViewN
 		for i, col := range captureColumns {
 			cells[i], tones[i] = col.Cell(r, spec.Now)
 		}
-		rows = append(rows, ui.TableRowSpec{Cells: cells, CellTones: tones})
+		rows = append(rows, WithFlagGutterCell(ui.TableRowSpec{Cells: cells, CellTones: tones}, r.Flags, spec.FlagGutter))
 	}
+	titles = FlagGutterTitles(titles, spec.FlagGutter)
 	tbl := ui.ViewNode{
 		ID:        CapturesListID,
 		Kind:      ui.KindTable,

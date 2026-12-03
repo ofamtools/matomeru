@@ -65,7 +65,11 @@ func (a *App) pageTreeView(node ui.ViewNode, props mtmconfig.PageTreeProps) ui.V
 			return c
 		})
 	}
-	nodes := pageTreeNodes(schema, recs, props, a.styleOptions())
+	styleOpts := a.styleOptions()
+	nodes := pageTreeNodes(schema, recs, props, styleOpts)
+	// Record rows draw the flag gutter; group and detail rows pad to it.
+	pt.model.ShowGutter = styleOpts.FlagGutterOn()
+	views.AlignGutterColumns(nodes, len(flagGutterOf(styleOpts)))
 	if props.DefaultFolded {
 		if pt.model.Folded == nil {
 			pt.model.Folded = map[string]bool{}
@@ -126,8 +130,9 @@ func pageTreeRecordNode(schema data.Schema, rec data.Record, props mtmconfig.Pag
 	st := views.ResolveRecordStyle(schema, rec, opts)
 	nd := tree.Node{
 		ID: rec.ID, Label: label, LabelRuns: ui.MarkdownInlineRuns(label), Ref: &ref, Scope: schema.Kind,
-		RowToken: st.RowTone, Icon: st.Icon, IconTone: st.IconTone, Badges: views.StatusBadges(schema, rec),
+		RowToken: st.RowTone, Icon: st.Icon, IconTone: st.IconTone, Badges: views.RowBadges(views.StatusBadges(schema, rec), opts),
 	}
+	views.AppendFlagGutter(&nd, opts.RowFlagsOf(rec, time.Now()), opts, false)
 	for _, d := range props.Details {
 		value := detailValue(rec, d)
 		if value == "" {

@@ -12,25 +12,30 @@ import (
 // SetWorkGutterColumns names the Work outline's gutter columns, left to right.
 const SetWorkGutterColumns = "work.gutterColumns"
 
+// defaultWorkGutterColumns is work.gutterColumns' default: the flags group
+// stands for the shared flag gutter's columns (ui.flagGutterColumns).
+var defaultWorkGutterColumns = []string{data.WorkGutterAttention, data.WorkGutterRefinement, data.WorkGutterPipeline, data.WorkGutterFlags, data.WorkGutterSubtasks}
+
 // workGutterColumns is the gutter's columns in the configured order: the
-// names in work.gutterColumns that are columns, or every column when none is.
-// It is nil when the gutter is off (work.markGutter or outline.gutter), and
-// then the outline keeps its plain one-cell gutter.
+// names in work.gutterColumns that are columns, with "flags" standing for
+// the flag gutter's columns (ui.flagGutterColumns), or the default columns
+// when none is. It is nil when the gutter is off (work.markGutter or
+// outline.gutter), and then the outline keeps its plain one-cell gutter.
 func (a *App) workGutterColumns() []string {
 	if !a.workMarkGutterEnabled() || !a.outlineGutterEnabled() {
 		return nil
 	}
 	all := data.WorkGutterColumnNames()
-	var cols []string
-	for _, name := range strings.Split(a.workText(SetWorkGutterColumns, strings.Join(all, ",")), ",") {
-		if name = strings.TrimSpace(name); slices.Contains(all, name) && !slices.Contains(cols, name) {
-			cols = append(cols, name)
+	var names []string
+	for _, name := range strings.Split(a.workText(SetWorkGutterColumns, strings.Join(defaultWorkGutterColumns, ",")), ",") {
+		if name = strings.TrimSpace(name); slices.Contains(all, name) || name == data.WorkGutterFlags {
+			names = append(names, name)
 		}
 	}
-	if len(cols) == 0 {
-		return all
+	if len(names) == 0 {
+		names = defaultWorkGutterColumns
 	}
-	return cols
+	return data.ExpandGutterColumns(names, a.flagGutterColumns())
 }
 
 // workGutterColCount is the fixed gutter width, in columns, of a tree of
@@ -49,6 +54,7 @@ func (a *App) workGutterInput(rec data.Record, mark data.WorkMarkInput, facts ma
 	return data.WorkGutterInput{
 		WorkMarkInput: mark, UnreadAgentNotes: unread,
 		Starred: rec.IsStarred(), Snoozed: rec.IsSnoozed(a.now()), Archived: rec.IsArchived(),
+		Pinned: a.isPinnedRef(rec.Ref()) || rec.Bool(data.PinPinned),
 	}
 }
 

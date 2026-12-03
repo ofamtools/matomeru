@@ -71,6 +71,9 @@ type ThreadsPageSpec struct {
 	// Section, when set, is the Project Portal section the page is embedded
 	// in; it is published as the "section" fact.
 	Section string
+	// FlagGutter are the flag gutter columns the thread list draws
+	// (StyleOptions.FlagGutter when on); none: no gutter.
+	FlagGutter []string
 }
 
 // ThreadsPageView presents the aggregated agent threads and the selected or
@@ -562,10 +565,10 @@ func threadsRail(spec ThreadsPageSpec, selected int, filtering bool) ui.ViewNode
 			agent, agentTone = "no agent yet", "muted"
 		}
 		recency, recencyTone := ThreadRecency(th.LastAt, spec.Now)
-		rows = append(rows, ui.TableRowSpec{
+		rows = append(rows, WithFlagGutterCell(ui.TableRowSpec{
 			Cells:     []any{th.Title, agent, unread, fmt.Sprintf("%d", len(th.Messages)), recency},
 			CellTones: []string{titleTone, agentTone, unreadTone, "muted", recencyTone},
-		})
+		}, th.Flags, spec.FlagGutter))
 	}
 	rail := ui.ViewNode{
 		ID:        ThreadsListID,
@@ -574,7 +577,7 @@ func threadsRail(spec ThreadsPageSpec, selected int, filtering bool) ui.ViewNode
 		Filter:    &ui.FilterSpec{ID: ThreadsListID, Prefix: "threads ", Fields: []string{"title", "agent", "project", "message"}},
 		Box:       layout.Constraints{Flex: 1},
 		Props: map[string]any{
-			"columns":   []any{"Thread", "Agent / Pane", "Unread", "Msgs", "Last"},
+			"columns":   FlagGutterTitles([]any{"Thread", "Agent / Pane", "Unread", "Msgs", "Last"}, spec.FlagGutter),
 			"rows":      rows,
 			"selected":  selected,
 			"scrollKey": spec.Section + "|" + spec.ProjectTitle,

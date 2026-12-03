@@ -431,6 +431,7 @@ func (a *App) buildRail() *table.Model {
 		a.decoratePinnedRailRow(row, pane)
 		a.applyArchiveAnimToRow(row, "rail", data.Text(row.Cells["rail"]), pane.Ref())
 	}
+	views.ApplyFlagGutter(fresh, styleOpts)
 	a.panes.railProjectRefs = projRefs
 	a.panes.railGroupPanes = groupPanes
 

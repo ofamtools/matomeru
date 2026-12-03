@@ -40,6 +40,9 @@ var RemindersViewOrder = []string{
 
 // RemindersPageSpec is the pure data contract of RemindersPageView.
 type RemindersPageSpec struct {
+	// FlagGutter are the flag gutter columns the reminder list draws
+	// (StyleOptions.FlagGutter when on); none: no gutter.
+	FlagGutter     []string
 	ViewMode       string // all | daily | scheduled | pending | history
 	Rows           []data.ReminderRow
 	HistoryRows    []data.ReminderHistoryRow
@@ -189,8 +192,9 @@ func remindersTableNode(spec RemindersPageSpec, mode string, filtering bool) ui.
 	cols := remindersColumnsForView(mode)
 	rows := make([]any, 0, len(spec.Rows))
 	for _, r := range spec.Rows {
-		rows = append(rows, remindersRowSpec(r, mode, spec.Now))
+		rows = append(rows, WithFlagGutterCell(remindersRowSpec(r, mode, spec.Now), r.Flags, spec.FlagGutter))
 	}
+	cols = FlagGutterTitles(cols, spec.FlagGutter)
 	selected := spec.SelectedIdx
 	if len(rows) == 0 {
 		selected = -1
