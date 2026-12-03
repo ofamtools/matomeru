@@ -262,14 +262,14 @@ func TestBindingEditor(t *testing.T) {
 	if a.Modal() != "bindings" || a.Mode() != ModeBindings || len(a.bind.bindEd.Filtered()) != len(a.baseBindings()) {
 		t.Fatalf("B: modal %q mode %s", a.Modal(), a.Mode())
 	}
-	filter("key:Z verb:record", 3)                  // snooze, unsnooze and z f (record.edit in the form)
+	filter("key:Z verb:record mode:normal", 3)      // snooze, unsnooze and z f (record.edit in the form)
 	filter("mode:terminal-leader key:d", 1)         // detach
 	filter("verb:record.star mode:normal key:m", 1) // one primary binding
 	if frame := d.Frame(); !strings.Contains(frame, "same-key-diff-when") {
 		t.Fatalf("the conflict note of m is not shown:\n%s", frame)
 	}
-	filter("conflict:same-key-diff-when key:m verb:record", 2)
-	filter("verb:record.star key:m", 1)
+	filter("conflict:same-key-diff-when key:m verb:record mode:normal", 2)
+	filter("verb:record.star key:m mode:normal", 1)
 
 	// Rebind to a two-key sequence.
 	d.Keys("r", "z", "x", "enter")
@@ -309,7 +309,7 @@ func TestBindingEditor(t *testing.T) {
 		t.Fatalf("after reset bindings.json = %+v", rows)
 	}
 	// Unbind, undo, redo.
-	filter("verb:record.star key:m", 1)
+	filter("verb:record.star key:m mode:normal", 1)
 	d.Keys("x")
 	if rows := saved(); len(rows) != 1 || !rows[0].Unbind || rows[0].Command != views.CmdStar {
 		t.Fatalf("after unbind bindings.json = %+v", rows)

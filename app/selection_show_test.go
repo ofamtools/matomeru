@@ -47,8 +47,8 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	// e opens the record page in a modal: the same page, focused on the same row.
 	a.Shell.State = withFocus(a.State(), pane+"show.prop.env.FOO")
 	d.Keys("e")
-	m, _ := a.modals.Get(recordPageModalID).(*recordPageModal)
-	if m == nil || m.ref != child.Ref() || m.focus != "show.prop.env.FOO" {
+	view = a.View(a.State())
+	if ov := view.ByID("modal." + recordPageModalID); ov == nil || ov.Ref == nil || *ov.Ref != child.Ref() || a.Focus() != recordPagePrefix+"show.prop.env.FOO" {
 		t.Fatalf("e did not open the record page modal on the focused row (modal %q, status %q)", a.Modal(), a.Status())
 	}
 	view = a.View(a.State())
@@ -56,7 +56,7 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 		t.Fatalf("the modal does not draw the pane's page:\npane  %v\nmodal %v", paneIDs, modalIDs)
 	}
 	d.Keys("j")
-	if m.focus == "show.prop.env.FOO" {
+	if a.Focus() == recordPagePrefix+"show.prop.env.FOO" || !strings.HasPrefix(a.Focus(), recordPagePrefix) {
 		t.Fatalf("j did not move the focus inside the record page modal")
 	}
 
@@ -76,8 +76,7 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 	// (show.inlineEdit off: enter edits in the form; on, it edits in place,
 	// field_edit_test.go.)
 	setAppSetting(a, SetShowInlineEdit, false)
-	m.focus = "show.prop.branch"
-	a.Shell.State = a.modals.SyncFrame(a.State())
+	focusRecordPageRow(t, a, d, "show.prop.branch")
 	d.Keys("enter")
 	rf := a.activeRecordForm()
 	if rf == nil || rf.ref == nil || *rf.ref != child.Ref() || a.Mode() != ModeFormEdit {

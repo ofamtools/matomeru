@@ -919,13 +919,13 @@ func (a *App) projectNavNodeOpen(s core.State, focusID string) core.StepResult {
 	a.viewMemo.gen++
 	s = withFocus(s, "project.content")
 	for _, n := range a.focusables(s) {
-		if n.id == showHeader {
+		if n.ID == showHeader {
 			return core.Next(withFocus(s, showHeader))
 		}
 	}
 	for _, n := range a.focusables(s) {
-		if n.region == "project.content" || n.region == "site.content" || n.region == showHeader {
-			return core.Next(withFocus(s, n.id))
+		if n.Region == "project.content" || n.Region == "site.content" || n.Region == showHeader {
+			return core.Next(withFocus(s, n.ID))
 		}
 	}
 	return core.Next(a.column(s, 1))

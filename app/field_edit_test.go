@@ -37,12 +37,17 @@ func fieldOf(t *testing.T, a *App, ref core.Ref, field string) any {
 
 func focusRecordPageRow(t *testing.T, a *App, d *Driver, id string) {
 	t.Helper()
-	m, ok := a.modals.Top().(*recordPageModal)
-	if !ok {
+	if a.Modal() != recordPageModalID {
 		t.Fatalf("record page modal not on top: %v", a.modals.IDs())
 	}
-	m.focus = id
-	a.Shell.State = a.modals.SyncFrame(a.State())
+	// Walk there as a user does: from the top, one row at a time.
+	d.Keys("g", "g")
+	for i := 0; i < 400 && a.Focus() != recordPagePrefix+id; i++ {
+		d.Keys("j")
+	}
+	if a.Focus() != recordPagePrefix+id {
+		t.Fatalf("the record page draws no row %q (focus %q)", id, a.Focus())
+	}
 	a.viewMemo.overlayGen++
 	_ = d.Frame()
 }

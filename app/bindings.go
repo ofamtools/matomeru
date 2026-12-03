@@ -15,7 +15,7 @@ const (
 	ModePickerFilter   = modal.ModePickerFilter
 	ModeForm           = "form"         // a modal form: moving between fields
 	ModeFormEdit       = "form-edit"    // typing into a form field
-	ModeOutline        = "outline"      // the outline overlay; falls back to normal
+	ModeOutline        = "outline"      // the outline overlay; its keys are its own rows (bindings/outline.json)
 	ModeOutlineEdit    = "outline-edit" // in-place inline editing inside Outline / Tasks tree
 
 	ModeBindings        = "bindings"         // the binding editor: moving between rows

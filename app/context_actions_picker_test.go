@@ -97,6 +97,8 @@ func TestContextActionsListsChainAndDirectRelations(t *testing.T) {
 			subjects = append(subjects, *fr.Subject)
 		}
 	}
+	// A node with a Ref also yields its trait.ref frame: one subject per record.
+	subjects = slices.Compact(subjects)
 	if want := []core.Ref{f.child.Ref(), f.task.Ref()}; !slices.Equal(subjects, want) {
 		t.Fatalf("fixture context chain = %v, want %v", subjects, want)
 	}

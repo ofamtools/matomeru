@@ -1,6 +1,8 @@
 [
   {"mode": "normal", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev view"},
   {"mode": "normal", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next view"},
+  {"mode": "outline", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev view"},
+  {"mode": "outline", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next view"},
   {"mode": "form", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev density"},
   {"mode": "form", "keys": [")"], "command": "view.cycle", "args": {"dir":1}, "hint": "next density"},
   {"mode": "picker", "keys": ["("], "command": "view.cycle", "args": {"dir":-1}, "hint": "prev view"},

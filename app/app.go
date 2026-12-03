@@ -617,8 +617,8 @@ func (a *App) register() {
 		"motion.scroll.down", "motion.scroll.up", "motion.group.next", "motion.group.prev"} {
 		a.handle(id, a.motion)
 	}
-	a.handle(core.CmdFocusNext, func(s core.State, c core.Command) core.StepResult { return core.Next(a.step(s, c.Times())) })
-	a.handle(core.CmdFocusPrev, func(s core.State, c core.Command) core.StepResult { return core.Next(a.step(s, -c.Times())) })
+	a.handle(core.CmdFocusNext, func(s core.State, c core.Command) core.StepResult { return a.focusStep(s, c, c.Times()) })
+	a.handle(core.CmdFocusPrev, func(s core.State, c core.Command) core.StepResult { return a.focusStep(s, c, -c.Times()) })
 	a.handle(core.CmdPageOpen, func(s core.State, c core.Command) core.StepResult {
 		if slot := intArg(c.Args["slot"]); slot > 0 {
 			return core.Next(a.openTabSlot(s, slot))

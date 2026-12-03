@@ -792,8 +792,8 @@ func (a *App) settleHomeFocusAfterRead(s core.State, prevFocus string) core.Stat
 		return s
 	}
 	for _, n := range a.focusables(s) {
-		if n.region == "project.content" {
-			return withFocus(s, n.id)
+		if n.Region == "project.content" {
+			return withFocus(s, n.ID)
 		}
 	}
 	if fallback := projectNavPrefix + "home"; root.Find(fallback) != nil {

@@ -598,15 +598,15 @@ func (a *App) applyProjectSectionSelection(pc *ProjectController, projKey, sec s
 	}
 }
 
-func projectSectionEntryFocus(sec string, nodes []fnode) string {
+func projectSectionEntryFocus(sec string, nodes []ui.FocusNode) string {
 	for _, def := range defaultProjectNavSections {
-		if def.Key == sec && def.EntryFocus != "" && slices.Contains(nodes, fnode{def.EntryFocus, "project.content"}) {
+		if def.Key == sec && def.EntryFocus != "" && slices.Contains(nodes, ui.FocusNode{ID: def.EntryFocus, Region: "project.content"}) {
 			return def.EntryFocus
 		}
 	}
 	for _, n := range nodes {
-		if n.region == "project.content" {
-			return n.id
+		if n.Region == "project.content" {
+			return n.ID
 		}
 	}
 	return ""
@@ -668,7 +668,7 @@ func (a *App) projectPageBack(s core.State, _ core.Command) core.StepResult {
 	}
 	target := projectNavPrefix + pc.activeSection(projKey)
 	for _, n := range a.focusables(s) {
-		if n.id == target {
+		if n.ID == target {
 			return core.Next(withFocus(s, target))
 		}
 	}
@@ -701,8 +701,8 @@ func (a *App) projectContentOpen(s core.State, c core.Command) core.StepResult {
 			a.syncProjectNavPointer("tasks")
 			a.viewMemo.gen++
 			for _, n := range a.focusables(s) {
-				if n.region == "project.content" {
-					return core.Next(withFocus(s, n.id))
+				if n.Region == "project.content" {
+					return core.Next(withFocus(s, n.ID))
 				}
 			}
 			return core.Next(withFocus(s, projectNavPrefix+"tasks"))

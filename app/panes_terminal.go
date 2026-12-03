@@ -12,6 +12,7 @@ import (
 	"ofam.dev/matomeru/ptyhost"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 )
 
 type termBuf struct {
@@ -182,8 +183,8 @@ func (a *App) sitePageOpen(s core.State, c core.Command) core.StepResult {
 		focus := views.PageScrollID
 		if page.Text("pageKind") == "questions" {
 			for _, n := range a.focusables(s) {
-				if n.region == "site.content" && n.id != views.PageScrollID {
-					focus = n.id
+				if n.Region == "site.content" && n.ID != views.PageScrollID {
+					focus = n.ID
 					break
 				}
 			}
@@ -198,8 +199,8 @@ func (a *App) sitePageOpen(s core.State, c core.Command) core.StepResult {
 		return core.Next(withMode(withFocus(s, focus), ModePage))
 	}
 	for _, n := range a.focusables(s) {
-		if n.region == "site.content" && n.id != views.PageScrollID {
-			return core.Next(withFocus(s, n.id))
+		if n.Region == "site.content" && n.ID != views.PageScrollID {
+			return core.Next(withFocus(s, n.ID))
 		}
 	}
 	return core.Next(withFocus(s, views.PageScrollID))
@@ -225,12 +226,12 @@ func (a *App) siteFocus(s core.State, _ core.Command) core.StepResult {
 		}
 	}
 	for _, n := range a.focusables(s) {
-		if !strings.HasPrefix(n.id, tocPrefix) {
+		if !strings.HasPrefix(n.ID, tocPrefix) {
 			continue
 		}
 		root := a.View(s)
-		if entry := root.Find(n.id); entry != nil && entry.Facts["active"] == true {
-			return core.Next(withFocus(s, n.id))
+		if entry := root.Find(n.ID); entry != nil && entry.Facts["active"] == true {
+			return core.Next(withFocus(s, n.ID))
 		}
 	}
 	return core.Next(a.column(s, 1))
@@ -244,12 +245,12 @@ func (a *App) siteTOCToggle(s core.State, _ core.Command) core.StepResult {
 		a.viewMemo.gen++
 		target := ""
 		nodes := a.focusables(s)
-		if slices.ContainsFunc(nodes, func(n fnode) bool { return n.id == siteScreen }) {
+		if slices.ContainsFunc(nodes, func(n ui.FocusNode) bool { return n.ID == siteScreen }) {
 			target = siteScreen
 		} else {
 			for _, n := range nodes {
-				if n.region == "site.content" {
-					target = n.id
+				if n.Region == "site.content" {
+					target = n.ID
 					break
 				}
 			}
