@@ -253,12 +253,13 @@ func TestProjectShowPage(t *testing.T) {
 		if node == nil || !node.Focusable || (node.Kind != ui.KindCard && node.Kind != ui.KindText) {
 			t.Fatalf("no focusable card/row %q", id)
 		}
-		chain := wantChain(t, root, id, ref, ref.Kind, "trait.ref", "task", "trait.ref", "show", "app")
+		chain := wantChain(t, root, id, ref, ref.Kind, "trait.ref", "trait.filter", "task", "trait.ref", "show", "app")
 		if chain[0].Subject == nil || *chain[0].Subject != ref {
 			t.Fatalf("%s: the card is not its own subject: %v", id, chain[0].Subject)
 		}
-		if *chain[2].Subject != w.project.Ref() { // after the card's own frame and its trait.ref
-			t.Fatalf("%s: page record in chain = %v", id, chain[2].Subject)
+		// After the card's own frame, its trait.ref and its section's trait.filter.
+		if sub := chain[3].Subject; sub == nil || *sub != w.project.Ref() {
+			t.Fatalf("%s: page record in chain = %v", id, sub)
 		}
 	}
 	if facts := ui.ContextChain(root, paneCard, nil)[0].Facts; facts["runStatus"] != "waiting" {
@@ -300,7 +301,7 @@ func TestProjectShowPage(t *testing.T) {
 	}
 	wantText(t, frame(t, subRoot, "", 150, 50), "Show pages", "blocked", "→ Matomeru v2", "Link cards", "enter open focused relation")
 	wantChain(t, subRoot, "show.field.parent", w.project.Ref(), "show.field", "trait.ref", "task", "trait.ref", "show", "app")
-	wantChain(t, subRoot, "show.sec.task.parent.task:leaf", w.leaf.Ref(), "task", "trait.ref", "task", "trait.ref", "show", "app")
+	wantChain(t, subRoot, "show.sec.task.parent.task:leaf", w.leaf.Ref(), "task", "trait.ref", "trait.filter", "task", "trait.ref", "show", "app")
 
 	// A kind with no schema and a missing record.
 	if _, _, err := w.store.Create(data.CreateInput{Kind: "gh.pr", ID: "42", Fields: map[string]any{"title": "Fix flake", "state": "open"}}, owner); err != nil {
@@ -614,7 +615,7 @@ func TestNoteShowsWhatItIsAbout(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantText(t, frame(t, root, "", 150, 40), "Loose jot", "note:note2", "About", "Matomeru v2")
-	wantChain(t, root, "show.sec.rel.about.out.task:proj", w.project.Ref(), "task", "trait.ref", "note", "trait.ref", "show", "app")
+	wantChain(t, root, "show.sec.rel.about.out.task:proj", w.project.Ref(), "task", "trait.ref", "trait.filter", "note", "trait.ref", "show", "app")
 	// The filter over every field finds a record by a field no column shows.
 	tbl := TableFromRecords(w.schema(data.KindTask), w.all(t, data.KindTask))
 	tbl.Query, tbl.FilterField = "rebuild on ochazuke", AnyField

@@ -7,6 +7,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -605,6 +606,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			ID:       "show.sec." + sec.key,
 			Kind:     ui.KindVStack,
 			Title:    sec.title,
+			Traits:   []string{traits.TraitFilter}, // / narrows the section's rows
 			Children: secRows,
 		})
 	}

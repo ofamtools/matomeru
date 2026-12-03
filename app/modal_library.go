@@ -125,6 +125,14 @@ func (a *App) settingBoolOr(name string, def bool) bool {
 // them as modal.stackUnder says; otherwise each frame is drawn on its own.
 // Every modal that filters mounts its Filterable as it is drawn.
 func (a *App) stackOverlays(s core.State) []ui.ViewNode {
+	out := a.stackOverlayViews(s)
+	for i := range out {
+		a.applyDynamicViewFilters(&out[i]) // a filter narrows a modal's lists as it does the page's
+	}
+	return out
+}
+
+func (a *App) stackOverlayViews(s core.State) []ui.ViewNode {
 	ids := make([]string, len(s.Modals))
 	for i, m := range s.Modals {
 		ids[i] = m.ID
