@@ -122,6 +122,12 @@ type ShowOptions struct {
 	// WrapFieldRows wraps a text field row's value that does not fit the
 	// width under its label (hanging indent) instead of cutting it with "…".
 	WrapFieldRows bool
+	// CellFocus splits each Props row into a name cell and a value cell, and
+	// each one-column relation line into a title cell and a meta cell, each
+	// focusable on its own (facts cellRow, cellCol), so the focus and the
+	// keys land on one cell (setting show.cellFocus). false keeps one
+	// focusable row each.
+	CellFocus bool
 	// FieldGroups orders the Props rows by field group (data.FieldGroupOf),
 	// in this order, the noun's field order kept inside a group (setting
 	// show.fieldGroups); nil keeps the noun's field order alone

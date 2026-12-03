@@ -26,6 +26,12 @@
     "description": "order of the fields on record pages (Show tab, index right pane, record page modal) and the edit form: type groups them by type in show.fieldGroups' order, the noun's fieldOrder inside a group; schema keeps the noun's fieldOrder alone"
   },
   {
+    "name": "show.cellFocus",
+    "type": "bool",
+    "default": true,
+    "description": "record pages (Show tab, index right pane, record page modal e) focus one cell, not the whole row: a field's name or its value, a relation line's title or its summary; h/l move between the cells of a row, j/k keep the column, enter on a name opens the field's record (off: one focusable row each)"
+  },
+  {
     "name": "show.fieldGroups",
     "type": "list",
     "default": [

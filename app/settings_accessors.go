@@ -30,6 +30,7 @@ func (a *App) showOptions() views.ShowOptions {
 		ShowMetadata:    metadata,
 		ShowContent:     showContent,
 		FieldGroups:     a.fieldGroups(),
+		CellFocus:       a.cellFocusEnabled(),
 	}
 	if a.showEmptyMode() == ShowEmptyShow {
 		// Every property and relation section, set or not.

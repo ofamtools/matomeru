@@ -289,7 +289,11 @@ func columnEntryRow(sec section, entry sectionEntry, opts ShowOptions, markerCol
 		spans = append(spans, ui.ToneSpan{From: metaStart, Tone: "muted"})
 	}
 	t := entry.ref
-	return ui.ViewNode{
+	metaAt := 0
+	if meta != "" {
+		metaAt = metaStart
+	}
+	return entryCells(ui.ViewNode{
 		ID:        entry.id,
 		Kind:      ui.KindText,
 		Scope:     entry.ref.Kind,
@@ -299,7 +303,7 @@ func columnEntryRow(sec section, entry sectionEntry, opts ShowOptions, markerCol
 		Title:     ev.title,
 		Props:     map[string]any{"text": line, "wrap": false, "spans": spans},
 		Facts:     ev.facts,
-	}
+	}, metaAt, opts.CellFocus)
 }
 
 // cutLine is s cut to width cells ending in "…", spacing kept; width <= 0

@@ -217,6 +217,8 @@ func TestIndexPaneColumnLayout(t *testing.T) {
 					rules++
 				case c.Focusable && c.Ref != nil:
 					rows++
+				case c.Kind == ui.KindHStack && len(c.Children) > 0 && c.Children[0].Focusable && c.Children[0].Ref != nil:
+					rows++ // a line split into cells (show.cellFocus)
 				}
 			}
 			if rows == 0 || rules != rows-1 {

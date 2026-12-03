@@ -349,6 +349,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 			Facts:     facts,
 		})
 	}
+	rows = fieldCellRows(rows, rec.Kind, runeLen(prefixForEmpty(stacked, mw))+labelColumn, opts.CellFocus)
 
 	if len(rows) == 0 {
 		rows = append(rows, text("show.props.empty", prefixFor()+"—", "muted"))

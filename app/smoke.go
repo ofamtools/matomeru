@@ -488,14 +488,14 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("h", "j", "l")
 	k.check("the density changes the theme too", a.Shell.Theme.Name == defaultThemeName && a.Shell.Theme.Density == "spacious")
 	k.Keys("h", "esc", "esc", "1", "S")
-	for range 13 { // panes.laneProgressBar's row in the settings form
+	for range 14 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc")
 	k.check("panes.laneProgressBar on reveals the opt-in top bar",
 		a.cfg.Settings.Bool(SetLaneBar, false) && k.has("Matomeru v2 Step 2", "3/6", "50%") && !k.has2("Lane: Matomeru v2 Step 2"))
 	k.Keys("S")
-	for range 13 { // panes.laneProgressBar's row in the settings form
+	for range 14 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc", "2", "g", "g")

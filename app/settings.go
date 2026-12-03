@@ -234,6 +234,7 @@ const (
 	SetShowEmptyMode                   = "show.empty"
 	SetShowFieldGroups                 = "show.fieldGroups"
 	SetShowFieldOrder                  = "show.fieldOrder"
+	SetShowCellFocus                   = "show.cellFocus"
 	SetEditSurface                     = "edit.surface"
 	SetIndexEnterFocusesPage           = "index.enterFocusesPage"
 	SetShowEnterEditsField             = "show.enterEditsField"

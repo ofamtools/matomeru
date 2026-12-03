@@ -8,6 +8,8 @@
   {"mode": "record-page", "keys": ["+"], "command": "record.relation.edit", "when": "facts.relationKind != null && facts.sectionKey != null", "hint": "add/remove related"},
   {"mode": "record-page", "keys": ["j"], "command": "motion.down"},
   {"mode": "record-page", "keys": ["k"], "command": "motion.up"},
+  {"mode": "record-page", "keys": ["h"], "command": "motion.left", "when": "settings.show.cellFocus != false"},
+  {"mode": "record-page", "keys": ["l"], "command": "motion.right", "when": "settings.show.cellFocus != false"},
   {"mode": "record-page", "keys": ["g","g"], "command": "motion.top"},
   {"mode": "record-page", "keys": ["G"], "command": "motion.bottom"},
   {"mode": "record-page", "keys": ["ctrl+d"], "command": "motion.half.down"},

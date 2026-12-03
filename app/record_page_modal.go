@@ -120,5 +120,23 @@ func (a *App) openRecordPage(s core.State, target core.Ref, field string) core.S
 		Render: func(w, _ int, focusID string) []ui.ViewNode {
 			return []ui.ViewNode{a.recordPage(*ref, focusID, w)}
 		},
+		OnCommand: func(cmd core.Command, focusID string) modal.Result {
+			return a.recordPageCellMove(*ref, cmd, focusID)
+		},
 	}))
+}
+
+// recordPageCellMove moves the record page modal's focus between cells
+// (cellStep), as on the Show tab and the index pane; a motion that is not a
+// cell move is left to the modal's own focus moves.
+func (a *App) recordPageCellMove(ref core.Ref, cmd core.Command, focusID string) modal.Result {
+	if !a.cellFocusEnabled() {
+		return modal.Result{}
+	}
+	page := a.recordPage(ref, focusID, 0)
+	target, ok := cellStep(page, ui.Focusables(page, nil), focusID, cmd.ID, cmd.Times(), &a.nav.cellCol)
+	if !ok {
+		return modal.Result{}
+	}
+	return modal.Result{Handled: true, FocusID: target}
 }

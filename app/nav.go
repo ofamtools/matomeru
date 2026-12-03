@@ -40,6 +40,7 @@ type NavController struct {
 	presets       *table.PresetStore
 	activePreset  map[string]string
 	showEmptyMode string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
+	cellCol       int    // the record page cell column j and k keep (views.CellColValue to start)
 	showArchived  bool
 	history       []historyEntry
 	histPos       int
@@ -90,6 +91,7 @@ func newNavController() *NavController {
 		filters:          traits.NewFilterRegistry(),
 		histPos:          -1,
 		jumpPos:          -1,
+		cellCol:          views.CellColValue,
 		indexFocus:       workTable,
 	}
 }
@@ -574,7 +576,7 @@ func (a *App) motion(s core.State, c core.Command) core.StepResult {
 		}
 		// At the list's edge with nav.edgeFocusSpill=true, spill into the next thing drawn.
 	}
-	if res, handled := a.showScrollMotion(s, c); handled {
+	if res, handled := a.showMotion(s, c); handled {
 		return res
 	}
 	switch c.ID {
