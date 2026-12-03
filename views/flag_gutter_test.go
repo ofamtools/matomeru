@@ -169,7 +169,8 @@ func TestFlagGutterSiteTOC(t *testing.T) {
 	flags := tocFlags{cols: data.FlagGutterColumnNames()}
 	open := compactTOCRow(page, true, false, flags).Props["text"]
 	plain := compactTOCRow(data.Record{Kind: data.KindPage, ID: "p2", Fields: map[string]any{"title": "Notes"}}, false, false, flags).Props["text"]
-	if open != "◆ ★⌖  ≡ Notes" || plain != "      ≡ Notes" {
+	nb := func(s string) string { return strings.ReplaceAll(s, " ", "\u00a0") }
+	if open != nb("◆ ★⌖  ≡ ")+"Notes" || plain != nb("      ≡ ")+"Notes" {
 		t.Fatalf("TOC entries = %q and %q", open, plain)
 	}
 }

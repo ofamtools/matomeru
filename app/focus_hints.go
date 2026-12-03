@@ -78,7 +78,7 @@ func isTitledContainer(n *ui.ViewNode) bool {
 
 func isLeadingHintGlyph(r rune) bool {
 	switch r {
-	case '◆', '●', '▣', '≡', '?', '★', '▪', '◈', '▸', '▾', '•', '·':
+	case '◆', '●', '▣', '≡', '?', '★', '▪', '◈', '▸', '▾', '•', '·', '⌖':
 		return true
 	}
 	return false
@@ -114,7 +114,8 @@ func nodeOwnFocusLabel(n *ui.ViewNode) string {
 		return ""
 	}
 	if t := strings.TrimSpace(n.Title); t != "" {
-		return t
+		// A card title may lead with the flag gutter (a TOC card).
+		return cleanFocusHintText(t)
 	}
 	if n.Kind == ui.KindText && n.Props != nil {
 		if raw, ok := n.Props["text"].(string); ok && strings.TrimSpace(raw) != "" {

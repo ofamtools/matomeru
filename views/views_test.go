@@ -633,13 +633,13 @@ func TestCompactTOCFocusContrastAndMovingCursor(t *testing.T) {
 	// Focus on page2 while Screen remains the active (open) page.
 	f, solved := ui.Render(site, th, "site.toc.page2", 130, 30)
 	plain := stripANSI(f.ANSI)
-	if !strings.Contains(plain, "◆ ▣ Screen") {
+	if !strings.Contains(plain, "◆\u00a0▣\u00a0Screen") {
 		t.Fatalf("active unfocused Screen row should show ◆ marker, got:\n%s", plain)
 	}
-	if strings.Contains(plain, "▸ ▣ Screen") {
+	if strings.Contains(plain, "▸\u00a0▣\u00a0Screen") {
 		t.Fatalf("unfocused Screen row must not show focus cursor ▸, got:\n%s", plain)
 	}
-	if !strings.Contains(plain, "▸ ? Questions") {
+	if !strings.Contains(plain, "▸\u00a0?\u00a0Questions") {
 		t.Fatalf("focused compact TOC row should show ▸ cursor, got:\n%s", plain)
 	}
 	rScreen := solved.Rects["site.toc.screen"]

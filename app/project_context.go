@@ -86,18 +86,7 @@ func (a *App) buildContextSectionTable(tableID, section string, ws projectWorksp
 		a.panes.projectCtxRows = map[string]CollectedContextItem{}
 	}
 	for i, it := range items {
-		tier, status, rowTone := "Collected", "", ""
-		var badges []ui.Badge
-		switch {
-		case it.Official:
-			tier, status, rowTone = "★ Official (Auto)", "[official · auto]", "accent"
-			badges = append(badges, ui.Badge{Text: "official · auto", Tone: "accent"})
-		case it.Pinned && !st.FlagGutterOn():
-			status = "[pinned]"
-			badges = append(badges, ui.Badge{Text: "pinned", Tone: "info"})
-		case it.Starred && !st.FlagGutterOn():
-			status = "★"
-		}
+		tier, status, rowTone, badges := contextItemTier(it, st.FlagGutterOn())
 		display := it.Value
 		if it.Kind == contextitems.KindCode {
 			display = singleLineContextText(it.Label)
