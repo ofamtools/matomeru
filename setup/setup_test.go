@@ -1,9 +1,12 @@
 package setup
 
 import (
+	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -377,7 +380,7 @@ func TestSyncSkills_IdempotentSharedDirAndRealDirProtection(t *testing.T) {
 		byTarget[a.Target] = a
 	}
 
-	for _, name := range []string{"ofam-wave-release", "neon-handoff"} {
+	for _, name := range wantEmbeddedSkillNames {
 		if got := byTarget["hub/"+name]; got.Status != StatusCreated {
 			t.Errorf("hub/%s = %+v, want created", name, got)
 		}
@@ -1326,5 +1329,63 @@ func TestSetupDryRunAndCheck(t *testing.T) {
 	}
 	if chk3.OK {
 		t.Fatalf("expected CheckMachine to detect drift, got OK=true")
+	}
+}
+
+// wantEmbeddedSkillNames are the skills shipped in the binary, in the sorted
+// order discovery returns them.
+var wantEmbeddedSkillNames = []string{
+	"mtm-data",
+	"mtm-lanes",
+	"mtm-orchestrate",
+	"mtm-triage",
+	"mtm-ui",
+	"neon-handoff",
+	"ofam-wave-release",
+}
+
+func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {
+	var got []string
+	for _, es := range embeddedSkills {
+		got = append(got, es.name)
+		raw, err := fs.ReadFile(embeddedSkillsFS, es.embedPath)
+		if err != nil {
+			t.Fatalf("read %s: %v", es.embedPath, err)
+		}
+		head := string(raw)
+		if !strings.HasPrefix(head, "---\nname: "+es.name+"\ndescription: ") {
+			t.Errorf("%s: frontmatter must open with name %q then description", es.embedPath, es.name)
+		}
+	}
+	if !slices.Equal(got, wantEmbeddedSkillNames) {
+		t.Fatalf("discovered skills = %v, want %v", got, wantEmbeddedSkillNames)
+	}
+
+	home := t.TempDir()
+	actions, err := SyncSkills(Options{Home: home, Now: fixedClock()})
+	if err != nil {
+		t.Fatalf("SyncSkills: %v", err)
+	}
+	byTarget := map[string]Action{}
+	for _, a := range actions {
+		byTarget[a.Target] = a
+	}
+	hub := filepath.Join(home, ".agents", "skills")
+	for _, es := range embeddedSkills {
+		want, _ := fs.ReadFile(embeddedSkillsFS, es.embedPath)
+		seeded, rerr := os.ReadFile(filepath.Join(hub, es.name, "SKILL.md"))
+		if rerr != nil || !bytes.Equal(seeded, want) {
+			t.Errorf("hub copy of %s differs from the embedded skill (err %v)", es.name, rerr)
+		}
+		for _, tgt := range defaultSkillTargets {
+			if got := byTarget[tgt.name+"/"+es.name]; got.Status != StatusLinked {
+				t.Errorf("%s/%s = %+v, want linked", tgt.name, es.name, got)
+			}
+			link := filepath.Join(home, tgt.rel, es.name, "SKILL.md")
+			linked, rerr := os.ReadFile(link)
+			if rerr != nil || !bytes.Equal(linked, want) {
+				t.Errorf("%s does not resolve to the embedded skill (err %v)", link, rerr)
+			}
+		}
 	}
 }

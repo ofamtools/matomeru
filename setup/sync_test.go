@@ -2,10 +2,12 @@ package setup
 
 import (
 	"encoding/hex"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func TestAssetsHash_StableSHA256Hex(t *testing.T) {
@@ -336,5 +338,37 @@ func TestPurgeAgents_DedupDryRunAndRoundTrip(t *testing.T) {
 	}
 	if afterBad, _ := os.ReadFile(badFile); string(afterBad) != badContent {
 		t.Fatalf("malformed file was modified during purge")
+	}
+}
+
+func TestAssetsHash_CoversEveryDiscoveredSkill(t *testing.T) {
+	skills := fstest.MapFS{}
+	for _, es := range embeddedSkills {
+		raw, err := fs.ReadFile(embeddedSkillsFS, es.embedPath)
+		if err != nil {
+			t.Fatalf("read %s: %v", es.embedPath, err)
+		}
+		skills[es.embedPath] = &fstest.MapFile{Data: raw}
+	}
+	hash := func() string { return assetsHash(embeddedOFAMRules, skills, embeddedOMPExtension) }
+	base := hash()
+	if base != AssetsHash() {
+		t.Fatalf("a copy of the embedded skills hashes to %q, AssetsHash is %q", base, AssetsHash())
+	}
+
+	// Editing any one skill changes the hash.
+	for _, es := range embeddedSkills {
+		orig := skills[es.embedPath].Data
+		skills[es.embedPath].Data = append(append([]byte{}, orig...), '\n')
+		if hash() == base {
+			t.Errorf("editing %s did not change AssetsHash", es.name)
+		}
+		skills[es.embedPath].Data = orig
+	}
+
+	// So does adding one, with no list to update.
+	skills["assets/skills/mtm-new/SKILL.md"] = &fstest.MapFile{Data: []byte("---\nname: mtm-new\n---\n")}
+	if hash() == base {
+		t.Error("adding a skill did not change AssetsHash")
 	}
 }

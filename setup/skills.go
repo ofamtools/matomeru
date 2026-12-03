@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -26,9 +27,26 @@ type embeddedSkill struct {
 	embedPath string
 }
 
-var embeddedSkills = []embeddedSkill{
-	{name: "ofam-wave-release", embedPath: "assets/skills/ofam-wave-release/SKILL.md"},
-	{name: "neon-handoff", embedPath: "assets/skills/neon-handoff/SKILL.md"},
+// embeddedSkillsGlob matches every skill embedded in the binary: adding a
+// directory with a SKILL.md under assets/skills ships a new skill, with no
+// list to keep in step.
+const embeddedSkillsGlob = "assets/skills/*/SKILL.md"
+
+var embeddedSkills = discoverEmbeddedSkills(embeddedSkillsFS)
+
+// discoverEmbeddedSkills returns the skills in fsys, sorted by embed path. The
+// skill's name is its directory name.
+func discoverEmbeddedSkills(fsys fs.FS) []embeddedSkill {
+	paths, err := fs.Glob(fsys, embeddedSkillsGlob)
+	if err != nil {
+		return nil
+	}
+	slices.Sort(paths)
+	skills := make([]embeddedSkill, 0, len(paths))
+	for _, p := range paths {
+		skills = append(skills, embeddedSkill{name: path.Base(path.Dir(p)), embedPath: p})
+	}
+	return skills
 }
 
 var ofamSkillPrefixes = []string{

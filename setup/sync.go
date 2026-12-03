@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 )
 
@@ -17,8 +16,14 @@ import (
 const SyncStampFilename = "setup-assets.sha256"
 
 // AssetsHash returns a deterministic SHA-256 hex digest over all embedded setup
-// assets (OFAM rules, embedded skills, and the OMP extension).
+// assets (OFAM rules, every embedded skill, and the OMP extension).
 func AssetsHash() string {
+	return assetsHash(embeddedOFAMRules, embeddedSkillsFS, embeddedOMPExtension)
+}
+
+// assetsHash hashes the rules, every skill discovered in skillsFS (in sorted
+// path order) and the OMP extension, so adding or editing a skill changes it.
+func assetsHash(rules string, skillsFS fs.FS, ompExtension string) string {
 	h := sha256.New()
 	writePart := func(name string, data []byte) {
 		h.Write([]byte(name))
@@ -27,26 +32,15 @@ func AssetsHash() string {
 		h.Write([]byte{0})
 	}
 
-	writePart("ofam-rules.md", []byte(embeddedOFAMRules))
-
-	var skillPaths []string
-	_ = fs.WalkDir(embeddedSkillsFS, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		skillPaths = append(skillPaths, path)
-		return nil
-	})
-	sort.Strings(skillPaths)
-	for _, p := range skillPaths {
-		raw, err := fs.ReadFile(embeddedSkillsFS, p)
+	writePart("ofam-rules.md", []byte(rules))
+	for _, es := range discoverEmbeddedSkills(skillsFS) {
+		raw, err := fs.ReadFile(skillsFS, es.embedPath)
 		if err != nil {
 			continue
 		}
-		writePart(p, raw)
+		writePart(es.embedPath, raw)
 	}
-
-	writePart("omp-extension", []byte(embeddedOMPExtension))
+	writePart("omp-extension", []byte(ompExtension))
 	return hex.EncodeToString(h.Sum(nil))
 }
 
