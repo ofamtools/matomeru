@@ -68,49 +68,104 @@ func (a *App) leavesOnRestore(listID string) bool {
 	return a.tableArchiveStatus(listID) == data.ArchiveArchived
 }
 
-// treeNeighbourID is the row the cursor goes to when the focused row (and
-// everything under it) leaves tm: the next sibling down that stays, else
-// the nearest row above that stays, else any row below that stays. A row
-// leaves with its record in gone or with an ancestor that leaves. Group
-// nodes are never a target. It returns "" when the focused row stays.
-func treeNeighbourID(tm *tree.Model, gone map[string]bool) string {
-	rows := tm.Flatten()
-	leaving := make([]bool, len(rows))
-	leavingByID := make(map[string]bool, len(rows))
-	focused := -1
-	for i, r := range rows {
-		leaving[i] = !isQueryGroupNode(r.Node) && gone[recordNodeID(r.Node)] || leavingByID[r.ParentID]
-		leavingByID[r.ID] = leaving[i]
-		if !r.Draft && r.ID == tm.SelectedID {
-			focused = i
-		}
-	}
-	if focused < 0 || !leaving[focused] {
-		return ""
-	}
-	stays := func(i int) bool { return !leaving[i] && !rows[i].Draft && !isQueryGroupNode(rows[i].Node) }
-	at := rows[focused]
-	for j := focused + 1; j < len(rows); j++ {
-		r := rows[j]
-		if r.Depth > at.Depth {
-			continue
-		}
-		if r.Depth < at.Depth || r.ParentID != at.ParentID || isQueryGroupNode(r.Node) {
-			break
-		}
-		if stays(j) {
-			return r.ID
-		}
+// regionStep says how a row below the focused one relates to its region.
+type regionStep int
+
+const (
+	regionIn   regionStep = iota // a row of the same region
+	regionSkip                   // a row inside the leaving row (its subtree)
+	regionEnd                    // the first row past the region
+)
+
+// neighbourIndex is the shared scan behind the cursor step: the first row
+// that stays going down inside the region, else the nearest row above that
+// stays, else any row below that stays; -1 when none does.
+func neighbourIndex(n, focused int, region func(int) regionStep, stays func(int) bool) int {
+	if j := downInRegion(n, focused, region, stays); j >= 0 {
+		return j
 	}
 	for j := focused - 1; j >= 0; j-- {
 		if stays(j) {
-			return rows[j].ID
+			return j
 		}
 	}
-	for j := focused + 1; j < len(rows); j++ {
+	for j := focused + 1; j < n; j++ {
 		if stays(j) {
-			return rows[j].ID
+			return j
 		}
+	}
+	return -1
+}
+
+func downInRegion(n, focused int, region func(int) regionStep, stays func(int) bool) int {
+	for j := focused + 1; j < n; j++ {
+		switch region(j) {
+		case regionSkip:
+			continue
+		case regionEnd:
+			return -1
+		}
+		if stays(j) {
+			return j
+		}
+	}
+	return -1
+}
+
+// runStep runs a cursor step from stepOffLeaving (nil does nothing).
+func runStep(step func()) {
+	if step != nil {
+		step()
+	}
+}
+
+// treeLeaving marks the flattened rows that leave with gone: a record in
+// gone, or any row under one. Group nodes leave only with their parent.
+func treeLeaving(rows []tree.VisibleRow, gone map[string]bool) []bool {
+	leaving := make([]bool, len(rows))
+	byID := make(map[string]bool, len(rows))
+	for i, r := range rows {
+		leaving[i] = !isQueryGroupNode(r.Node) && gone[recordNodeID(r.Node)] || byID[r.ParentID]
+		byID[r.ID] = leaving[i]
+	}
+	return leaving
+}
+
+// focusedTreeIndex is the index of tm's selected row in rows, or -1.
+func focusedTreeIndex(tm *tree.Model, rows []tree.VisibleRow) int {
+	for i, r := range rows {
+		if !r.Draft && r.ID == tm.SelectedID {
+			return i
+		}
+	}
+	return -1
+}
+
+// treeNeighbourID is the row the cursor goes to when the focused row (and
+// everything under it) leaves tm: the next sibling down that stays, else
+// the nearest row above that stays, else any row below that stays. Group
+// nodes are never a target. It returns "" when the focused row stays.
+func treeNeighbourID(tm *tree.Model, gone map[string]bool) string {
+	rows := tm.Flatten()
+	leaving := treeLeaving(rows, gone)
+	focused := focusedTreeIndex(tm, rows)
+	if focused < 0 || !leaving[focused] {
+		return ""
+	}
+	at := rows[focused]
+	region := func(j int) regionStep {
+		r := rows[j]
+		switch {
+		case r.Depth > at.Depth:
+			return regionSkip
+		case r.Depth < at.Depth || r.ParentID != at.ParentID || isQueryGroupNode(r.Node):
+			return regionEnd
+		}
+		return regionIn
+	}
+	stays := func(i int) bool { return !leaving[i] && !rows[i].Draft && !isQueryGroupNode(rows[i].Node) }
+	if j := neighbourIndex(len(rows), focused, region, stays); j >= 0 {
+		return rows[j].ID
 	}
 	return ""
 }
@@ -123,21 +178,15 @@ func tableNeighbourID(tbl *table.Model, gone map[string]bool) string {
 	if focused < 0 || focused >= len(items) || items[focused].Header || !tableRowLeaving(items[focused].Row, gone) {
 		return ""
 	}
+	region := func(j int) regionStep {
+		if items[j].Header {
+			return regionEnd
+		}
+		return regionIn
+	}
 	stays := func(i int) bool { return !items[i].Header && !tableRowLeaving(items[i].Row, gone) }
-	for j := focused + 1; j < len(items) && !items[j].Header; j++ {
-		if stays(j) {
-			return items[j].Row.ID
-		}
-	}
-	for j := focused - 1; j >= 0; j-- {
-		if stays(j) {
-			return items[j].Row.ID
-		}
-	}
-	for j := focused + 1; j < len(items); j++ {
-		if stays(j) {
-			return items[j].Row.ID
-		}
+	if j := neighbourIndex(len(items), focused, region, stays); j >= 0 {
+		return items[j].Row.ID
 	}
 	return ""
 }

@@ -103,9 +103,7 @@ func (a *App) archiveRecord(s core.State, c core.Command) core.StepResult {
 	}
 	step := a.stepOffLeaving(s, refs, a.leavesOnArchive)
 	return a.confirmArchive(s, c, refs, func() core.StepResult {
-		if step != nil {
-			step()
-		}
+		runStep(step)
 		return a.archiveRefs(s, refs, fromSel)
 	})
 }
@@ -176,9 +174,7 @@ func (a *App) restoreRecord(s core.State, c core.Command) core.StepResult {
 		a.say("nothing here to restore")
 		return core.Next(s)
 	}
-	if step := a.stepOffLeaving(s, refs, a.leavesOnRestore); step != nil {
-		step()
-	}
+	runStep(a.stepOffLeaving(s, refs, a.leavesOnRestore))
 	if fromSel {
 		a.clearActiveVisual(s)
 	}
