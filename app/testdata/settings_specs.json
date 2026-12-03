@@ -559,13 +559,13 @@
       "letters",
       "chord"
     ],
-    "description": "how the Zero-Field query labels its field and value chips: letters are the shortest prefix-free letter keys (no digits, no fixed prefix); chord is the earlier e plus digit/letter chord"
+    "description": "how the Zero-Field query labels its field chips: letters are generated letter keys from hints.fieldAlphabet (no digits, no fixed prefix); chord is the earlier e plus digit/letter chord"
   },
   {
     "name": "hints.fieldAlphabet",
     "type": "string",
-    "default": "asdfghjklwertuiopyzxcvbnm",
-    "description": "letters the Zero-Field query labels its field and value chips with, home row first (letters the fixed actions use are left out)"
+    "default": "depBCDEFGHIJKLMNOQUVWXYZ",
+    "description": "keys the Zero-Field query labels its field chips with, single keys first: lowercase then shifted letters (keys an action or value chip takes are left out; case counts)"
   },
   {
     "name": "panes.composerCompact",
