@@ -169,11 +169,11 @@ func TestIndexView(t *testing.T) {
 	tbl := TableFromRecords(schema, w.all(t, data.KindTask))
 	root := IndexView(schema, tbl, "idx")
 	wantText(t, frame(t, root, "idx.table", 110, 16), "Tasks", "Title", "Status", "Priority", "Matomeru v2", "Data layer", "Link cards", "task:sub2")
-	wantChain(t, root, "idx.table", w.project.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "index", "trait.filter", "app")
+	wantChain(t, root, "idx.table", w.project.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.ref", "index", "trait.filter", "app")
 
 	// Moving the selection changes the subject, with nothing registered per row.
 	tbl.SelectedIdx = 2
-	chain := wantChain(t, IndexView(schema, tbl, "idx"), "idx.table", w.sub2.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "index", "trait.filter", "app")
+	chain := wantChain(t, IndexView(schema, tbl, "idx"), "idx.table", w.sub2.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.ref", "index", "trait.filter", "app")
 	if chain[0].Facts["workStatus"] != "blocked" || chain[0].Facts[data.ColArchiveStatus] != data.ArchiveActive {
 		t.Fatalf("row facts = %v", chain[0].Facts)
 	}
@@ -204,12 +204,12 @@ func TestIndexView(t *testing.T) {
 		recs := w.all(t, kind)
 		view := IndexView(s, TableFromRecords(s, recs), "idx")
 		wantText(t, frame(t, view, "idx.table", 110, 12), wants...)
-		wantChain(t, view, "idx.table", recs[0].Ref(), kind, "trait.nav", "trait.scroll", "trait.filter", "trait.select", "index", "trait.filter", "app")
+		wantChain(t, view, "idx.table", recs[0].Ref(), kind, "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.ref", "index", "trait.filter", "app")
 	}
 
 	// An empty list still has the type as its context, so "new" has a target.
 	empty := IndexView(w.schema(data.KindExtension), TableFromRecords(w.schema(data.KindExtension), nil), "idx")
-	wantChain(t, empty, "idx.table", core.Ref{Kind: data.KindExtension}, "extension", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "index", "trait.filter", "app")
+	wantChain(t, empty, "idx.table", core.Ref{Kind: data.KindExtension}, "extension", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.ref", "index", "trait.filter", "app")
 }
 
 func TestProjectShowPage(t *testing.T) {
@@ -252,12 +252,12 @@ func TestProjectShowPage(t *testing.T) {
 		if node == nil || !node.Focusable || (node.Kind != ui.KindCard && node.Kind != ui.KindText) {
 			t.Fatalf("no focusable card/row %q", id)
 		}
-		chain := wantChain(t, root, id, ref, ref.Kind, "task", "show", "app")
+		chain := wantChain(t, root, id, ref, ref.Kind, "trait.ref", "task", "trait.ref", "show", "app")
 		if chain[0].Subject == nil || *chain[0].Subject != ref {
 			t.Fatalf("%s: the card is not its own subject: %v", id, chain[0].Subject)
 		}
-		if *chain[1].Subject != w.project.Ref() {
-			t.Fatalf("%s: page record in chain = %v", id, chain[1].Subject)
+		if *chain[2].Subject != w.project.Ref() { // after the card's own frame and its trait.ref
+			t.Fatalf("%s: page record in chain = %v", id, chain[2].Subject)
 		}
 	}
 	if facts := ui.ContextChain(root, paneCard, nil)[0].Facts; facts["runStatus"] != "waiting" {
@@ -290,7 +290,7 @@ func TestProjectShowPage(t *testing.T) {
 		"claude: views", "pane:w12", "waiting", "Pid", "4242", "→ Matomeru v2", "Pages", "Questions", "enter open Matomeru v2")
 	// A Ref field is a focusable field row (scope show.field, its field
 	// keys) carrying the target's Ref.
-	wantChain(t, paneRoot, "show.field.task", w.project.Ref(), "show.field", "pane", "show", "app")
+	wantChain(t, paneRoot, "show.field.task", w.project.Ref(), "show.field", "trait.ref", "pane", "trait.ref", "show", "app")
 
 	// A subtask links up to its parent and lists its own subtasks.
 	subRoot, err := loadShow(w.store, w.sub2.Ref(), "")
@@ -298,8 +298,8 @@ func TestProjectShowPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantText(t, frame(t, subRoot, "", 150, 50), "Show pages", "blocked", "→ Matomeru v2", "Link cards", "enter open focused relation")
-	wantChain(t, subRoot, "show.field.parent", w.project.Ref(), "show.field", "task", "show", "app")
-	wantChain(t, subRoot, "show.sec.task.parent.task:leaf", w.leaf.Ref(), "task", "task", "show", "app")
+	wantChain(t, subRoot, "show.field.parent", w.project.Ref(), "show.field", "trait.ref", "task", "trait.ref", "show", "app")
+	wantChain(t, subRoot, "show.sec.task.parent.task:leaf", w.leaf.Ref(), "task", "trait.ref", "task", "trait.ref", "show", "app")
 
 	// A kind with no schema and a missing record.
 	if _, _, err := w.store.Create(data.CreateInput{Kind: "gh.pr", ID: "42", Fields: map[string]any{"title": "Fix flake", "state": "open"}}, owner); err != nil {
@@ -339,7 +339,7 @@ func TestEditView(t *testing.T) {
 	root := EditView(schema, &w.sub1, fm, "edit")
 	wantText(t, frame(t, root, "edit.form", 100, 16),
 		"Edit Data layer", "task:sub1", "title", "Data layer", "workStatus", "(•) done", "priority", "(•) P1", "parent", "task:proj", "defaultDir", "save")
-	chain := wantChain(t, root, "edit.form", w.sub1.Ref(), "form", "edit", "app")
+	chain := wantChain(t, root, "edit.form", w.sub1.Ref(), "form", "edit", "trait.ref", "app")
 	if chain[0].Facts["field"] != "title" || chain[0].Facts["fieldKind"] != "text" {
 		t.Fatalf("form facts = %v", chain[0].Facts)
 	}
@@ -372,7 +372,7 @@ func TestEditView(t *testing.T) {
 	blank := FormForRecord(paneSchema, nil)
 	newRoot := EditView(paneSchema, nil, blank, "new")
 	wantText(t, frame(t, newRoot, "new.form", 130, 14), "New pane", "runStatus", "(•) unknown", "cwd", "pid")
-	wantChain(t, newRoot, "new.form", core.Ref{Kind: data.KindPane}, "form", "edit", "app")
+	wantChain(t, newRoot, "new.form", core.Ref{Kind: data.KindPane}, "form", "edit", "trait.ref", "app")
 }
 
 func tocIDs(root ui.ViewNode) []string {
@@ -413,13 +413,13 @@ func TestPaneSiteView(t *testing.T) {
 		}
 	}
 	// Every entry is a ui.page with its own Ref, inside the pane.
-	if entry := wantChain(t, root, "site.toc.page2", w.asks.Ref(), "ui.page", "toc", "trait.filter", "pane", "site", "app"); *entry[0].Subject != w.asks.Ref() {
+	if entry := wantChain(t, root, "site.toc.page2", w.asks.Ref(), "ui.page", "trait.ref", "toc", "trait.filter", "pane", "trait.ref", "site", "app"); *entry[0].Subject != w.asks.Ref() {
 		t.Fatalf("entry subject = %v", entry[0].Subject)
 	}
-	wantChain(t, root, "site.toc.screen", screenRef, "ui.page", "toc", "trait.filter", "pane", "site", "app")
-	chain := wantChain(t, root, "site.screen", screenRef, "terminal", "ui.page", "pane", "site", "app")
-	if chain[0].Subject != nil || *chain[2].Subject != w.pane.Ref() {
-		t.Fatalf("pane in chain = %v", chain[2].Subject)
+	wantChain(t, root, "site.toc.screen", screenRef, "ui.page", "trait.ref", "toc", "trait.filter", "pane", "trait.ref", "site", "app")
+	chain := wantChain(t, root, "site.screen", screenRef, "terminal", "ui.page", "trait.ref", "pane", "trait.ref", "site", "app")
+	if chain[0].Subject != nil || *chain[3].Subject != w.pane.Ref() { // after the page's frame and its trait.ref
+		t.Fatalf("pane in chain = %v", chain[3].Subject)
 	}
 
 	// An active page renders its stored tree; its cards keep their own scope.
@@ -429,7 +429,8 @@ func TestPaneSiteView(t *testing.T) {
 		t.Fatal("the terminal is shown while another page is active")
 	}
 	chain = ui.ContextChain(root, "opt-1", nil)
-	if len(chain) != 5 || chain[0].Scope != "choice" || chain[1].Scope != "ui.page" || *chain[1].Subject != w.page.Ref() || chain[2].Scope != "pane" {
+	// choice, the page and its trait.ref, the pane and its trait.ref, site, app.
+	if len(chain) != 7 || chain[0].Scope != "choice" || chain[1].Scope != "ui.page" || *chain[1].Subject != w.page.Ref() || chain[3].Scope != "pane" {
 		t.Fatalf("chain inside the page = %+v", chain)
 	}
 	root = PaneSiteView(w.pane, pages, "page2", "")
@@ -530,16 +531,16 @@ func TestOutlineView(t *testing.T) {
 	if tree.Kind != ui.KindTree || tree.Props["selected"] != 3 || tree.Props["guides"] != true {
 		t.Fatalf("tree props = %v", tree.Props)
 	}
-	chain := wantChain(t, root, "outline.tree", w.leaf.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "outline", "trait.filter", "app")
+	chain := wantChain(t, root, "outline.tree", w.leaf.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "trait.ref", "outline", "trait.filter", "app")
 	if chain[0].Facts["depth"] != 2 || chain[0].Facts["project"] != false || chain[0].Facts["workStatus"] != "todo" {
 		t.Fatalf("selected row facts = %v", chain[0].Facts)
 	}
 	// A root task is selected as a project; an unknown selection falls to the first row.
-	chain = wantChain(t, OutlineView(nodes, "proj2", "outline"), "outline.tree", other.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "outline", "trait.filter", "app")
+	chain = wantChain(t, OutlineView(nodes, "proj2", "outline"), "outline.tree", other.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "trait.ref", "outline", "trait.filter", "app")
 	if chain[0].Facts["project"] != true {
 		t.Fatalf("root row facts = %v", chain[0].Facts)
 	}
-	wantChain(t, OutlineView(nodes, "gone", "outline"), "outline.tree", w.project.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "outline", "trait.filter", "app")
+	wantChain(t, OutlineView(nodes, "gone", "outline"), "outline.tree", w.project.Ref(), "task", "trait.nav", "trait.scroll", "trait.filter", "trait.select", "trait.fold", "trait.ref", "outline", "trait.filter", "app")
 	wantText(t, frame(t, OutlineView(nil, "", "outline"), "outline.tree", 60, 6), "0 projects")
 }
 
@@ -612,7 +613,7 @@ func TestNoteShowsWhatItIsAbout(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantText(t, frame(t, root, "", 150, 40), "Loose jot", "note:note2", "About", "Matomeru v2")
-	wantChain(t, root, "show.sec.rel.about.out.task:proj", w.project.Ref(), "task", "note", "show", "app")
+	wantChain(t, root, "show.sec.rel.about.out.task:proj", w.project.Ref(), "task", "trait.ref", "note", "trait.ref", "show", "app")
 	// The filter over every field finds a record by a field no column shows.
 	tbl := TableFromRecords(w.schema(data.KindTask), w.all(t, data.KindTask))
 	tbl.Query, tbl.FilterField = "rebuild on ochazuke", AnyField

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -417,7 +418,8 @@ func TestInspect(t *testing.T) {
 	for _, a := range actions {
 		byID[a.ID] = a
 	}
-	if a := byID["record.star"]; !a.Bound || len(a.Keys) != 2 || a.Keys[0] != "m" || a.Keys[1] != "*" {
+	// m and * in normal, and the same rows of the outline and the record page.
+	if a := byID["record.star"]; !a.Bound || !slices.Equal(a.Keys, []string{"m", "*", "outline: m", "outline: *", "record-page: m", "record-page: *"}) {
 		t.Fatalf("record.star = %+v", a)
 	}
 	if a, ok := byID["table.group.field.cycle"]; !ok || a.Bound || a.Keys == nil {
@@ -444,7 +446,7 @@ func TestInspect(t *testing.T) {
 	for _, m := range modes {
 		found[m.Name] = m
 	}
-	if !found["terminal"].Passthrough || found["outline"].Base != "normal" || found["normal"].Bindings == 0 || found["reader"].Bindings == 0 {
+	if !found["terminal"].Passthrough || found["outline"].Base != "global" || found["normal"].Bindings == 0 || found["reader"].Bindings == 0 {
 		t.Fatalf("modes = %+v", modes)
 	}
 
