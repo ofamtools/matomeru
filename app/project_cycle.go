@@ -102,20 +102,11 @@ func (a *App) projectPaneCycle(s core.State, c core.Command) core.StepResult {
 		a.say("open a project portal first (%s is off)", SetPanesCycleAnywhere)
 		return core.Next(s)
 	}
-	owner, ok := a.cycleOwner(s, c)
-	if !ok {
-		a.say("no project here · open a project portal or focus a pane of a project")
-		return core.Next(s)
-	}
-	inPortal := projKey != "" && projKey == owner.ID
-	ws := a.cycleWorkspace(s, owner, inPortal)
-	source := strings.TrimSpace(c.Arg("list"))
-	if source == "" {
-		source = a.cfg.Settings.String(SetPanesCycleSource, cycleSourceList)
-	}
-	set := a.cycleMembers(owner, ws, source)
+	owner, hasOwner := a.cycleOwner(s, c)
+	inPortal := hasOwner && projKey != "" && projKey == owner.ID
+	ws, set := a.cycleSetFor(s, c, owner, hasOwner, inPortal)
 	if len(set.members) == 0 {
-		a.say("no panes in %s's cycle list or nav", a.title(owner))
+		a.say("no panes to cycle in %s", cycleSourceLabels[set.source])
 		return core.Next(s)
 	}
 	curID := a.currentPaneID(s)
@@ -132,6 +123,21 @@ func (a *App) projectPaneCycle(s core.State, c core.Command) core.StepResult {
 	s = a.openCycledPane(s, c, projKey, inPortal, ws, next)
 	a.say("%s", a.cycleStatus(set, idx, next))
 	return core.Next(s)
+}
+
+// cycleSetFor is what a cycle walks: the owner project's set by the list
+// argument or panes.cycle.source; with no project here, every pane the rail
+// lists, in rail order, less the states panes.cycle.skipOutsideProject names.
+func (a *App) cycleSetFor(s core.State, c core.Command, owner core.Ref, hasOwner, inPortal bool) (projectWorkspaceData, cycleSet) {
+	if !hasOwner {
+		return projectWorkspaceData{}, a.railCycleSet()
+	}
+	ws := a.cycleWorkspace(s, owner, inPortal)
+	source := strings.TrimSpace(c.Arg("list"))
+	if source == "" {
+		source = a.cfg.Settings.String(SetPanesCycleSource, cycleSourceList)
+	}
+	return ws, a.cycleMembers(owner, ws, source)
 }
 
 // cycleWorkspace is the project's workspace data: the open portal's, or the

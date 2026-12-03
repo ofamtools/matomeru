@@ -4,9 +4,9 @@
   {"mode": "normal", "keys": ["g",">"], "command": "pane.cyclePinnedNext", "hint": "next pinned agent"},
   {"mode": "normal", "keys": ["g","<"], "command": "pane.cyclePinnedPrev", "hint": "prev pinned agent"},
   {"mode": "normal", "keys": ["g","B"], "command": "pane.togglePin", "hint": "pin/unpin agent pane"},
-  {"mode": "normal", "scope": "rail", "keys": ["p"], "command": "pane.togglePin", "when": "facts.onPane", "hint": "pin/unpin agent"},
-  {"mode": "normal", "scope": "project.panes", "keys": ["p"], "command": "pane.togglePin", "hint": "pin/unpin agent"},
-  {"mode": "normal", "scope": "project.nav", "keys": ["p"], "command": "pane.togglePin", "when": "facts.section == \"panes\" && facts.navNode", "hint": "pin/unpin agent"},
-  {"mode": "normal", "scope": "project.tab", "keys": ["p"], "command": "pane.togglePin", "when": "facts.inChildPaneView", "hint": "pin/unpin agent"},
-  {"mode": "normal", "scope": "terminal", "keys": ["p"], "command": "pane.togglePin", "hint": "pin/unpin agent"}
+  {"mode": "normal", "scope": "rail", "keys": ["p"], "command": "pane.togglePin.cycleAdd", "when": "facts.onPane", "hint": "pin/unpin agent"},
+  {"mode": "normal", "scope": "project.panes", "keys": ["p"], "command": "pane.togglePin.cycleAdd", "hint": "pin/unpin agent"},
+  {"mode": "normal", "scope": "project.nav", "keys": ["p"], "command": "pane.togglePin.cycleAdd", "when": "facts.section == \"panes\" && facts.navNode", "hint": "pin/unpin agent"},
+  {"mode": "normal", "scope": "project.tab", "keys": ["p"], "command": "pane.togglePin.cycleAdd", "when": "facts.inChildPaneView", "hint": "pin/unpin agent"},
+  {"mode": "normal", "scope": "terminal", "keys": ["p"], "command": "pane.togglePin.cycleAdd", "hint": "pin/unpin agent"}
 ]

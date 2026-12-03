@@ -19,6 +19,10 @@ type Verb struct {
 type Step struct {
 	Verb string         `json:"verb"`
 	Args map[string]any `json:"args,omitempty"`
+	// When is a guard over facts.* and settings.* (the bindings when
+	// language), read just before the step runs; a step whose guard does not
+	// hold is skipped.
+	When string `json:"when,omitempty"`
 }
 
 // Load reads verb records in registration order. New IDs absent from the order

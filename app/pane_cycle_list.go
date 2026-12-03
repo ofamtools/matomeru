@@ -26,6 +26,13 @@ const (
 	SetPanesCycleWrap             = "panes.cycle.wrap"
 	SetPanesCycleAnywhere         = "panes.cycle.anywhere"
 	SetProjectsPaneCycleNavFollow = "projects.paneCycle.navFollows"
+	// SetPanesCycleSkipOutsideProject: the states the walk over every rail
+	// pane steps over when no project is here.
+	SetPanesCycleSkipOutsideProject = "panes.cycle.skipOutsideProject"
+	// SetPanesCycleAddOnPin: pinning a pane also adds it to its project's
+	// cycle list (a guarded step of the composed verb pane.togglePin.cycleAdd,
+	// defaults/verbs/panes.json).
+	SetPanesCycleAddOnPin = "panes.cycle.addOnPin"
 )
 
 // Sources of the cycle set (panes.cycle.source, or the list argument).
@@ -33,6 +40,7 @@ const (
 	cycleSourceList   = "list"
 	cycleSourceNav    = "nav"
 	cycleSourcePinned = "pinned"
+	cycleSourceRail   = "rail" // every rail pane: no project here
 )
 
 // Facts every context carries (App.Shell.AppFacts): the pane the user is on
@@ -49,15 +57,16 @@ var cycleSourceLabels = map[string]string{
 	cycleSourceList:   "cycle",
 	cycleSourceNav:    "panes in nav order",
 	cycleSourcePinned: "pinned panes",
+	cycleSourceRail:   "panes in rail order",
 }
 
 // cycleSet is the panes one cycle walks: the members, in order, after the
 // skipped ones were left out.
 type cycleSet struct {
-	source   string
-	members  []data.Record
-	skipped  int
-	fellBack bool // the configured source was empty or all skipped
+	source  string
+	members []data.Record
+	skipped int
+	note    string // why this set: "cycle list empty", "no project here"
 }
 
 // withCurrentPaneFacts adds factCurrentPane and factCurrentProject to the
@@ -173,7 +182,10 @@ func (a *App) cycleMembers(owner core.Ref, ws projectWorkspaceData, source strin
 	set := cycleSet{source: order[0]}
 	for i, src := range order {
 		members, skipped := a.skipCycleMembers(a.cycleSource(src, owner, ws))
-		set = cycleSet{source: src, members: members, skipped: skipped, fellBack: i > 0}
+		set = cycleSet{source: src, members: members, skipped: skipped}
+		if i > 0 {
+			set.note = "cycle list empty"
+		}
 		if len(members) > 0 {
 			break
 		}
@@ -223,7 +235,20 @@ func navDrawingOrder(nodes []data.TreeNode) []data.Record {
 // skipCycleMembers leaves out the members in a state panes.cycle.skip names,
 // keeping the order, and counts them.
 func (a *App) skipCycleMembers(recs []data.Record) ([]data.Record, int) {
-	states := a.cfg.Settings.Strings(SetPanesCycleSkip, []string{"archived", "snoozed"})
+	return a.skipStates(recs, a.cfg.Settings.Strings(SetPanesCycleSkip, []string{"archived", "snoozed"}))
+}
+
+// railCycleSet is every pane the rail lists, in rail order, less the states
+// panes.cycle.skipOutsideProject names: the walk when no project is here.
+func (a *App) railCycleSet() cycleSet {
+	states := a.cfg.Settings.Strings(SetPanesCycleSkipOutsideProject, []string{"archived", "snoozed", "dead", "exited"})
+	members, skipped := a.skipStates(a.loadRailDurablePanes(), states)
+	return cycleSet{source: cycleSourceRail, members: members, skipped: skipped, note: "no project here"}
+}
+
+// skipStates leaves out the records in one of states, keeping the order, and
+// counts them.
+func (a *App) skipStates(recs []data.Record, states []string) ([]data.Record, int) {
 	out := make([]data.Record, 0, len(recs))
 	for _, rec := range recs {
 		if !slices.ContainsFunc(states, func(st string) bool { return a.recordInState(rec, st) }) {
@@ -275,8 +300,8 @@ func cycleTarget(cur, n, dir int, to string, wrap bool) (int, bool) {
 // position, the pane, and what was left out.
 func (a *App) cycleStatus(set cycleSet, idx int, pane data.Record) string {
 	line := fmt.Sprintf("%s %d/%d: %s", cycleSourceLabels[set.source], idx+1, len(set.members), views.Title(a.schema(data.KindPane), pane))
-	if set.fellBack {
-		line += " · cycle list empty"
+	if set.note != "" {
+		line += " · " + set.note
 	}
 	if set.skipped > 0 {
 		line += fmt.Sprintf(" · %d skipped", set.skipped)
