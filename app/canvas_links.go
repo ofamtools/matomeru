@@ -9,6 +9,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/picker"
@@ -351,7 +352,13 @@ func (a *App) jumpCanvasHeading(s core.State, pageID string, headings []canvasHe
 		cs.headingIdx = idx
 	}
 	targetY, _ := a.canvasHeadingTargetY(s, h)
-	a.setPageScrollOffset(pageID, targetY)
+	info, hasInfo := s.Layout.Scrolls[views.PageScrollID]
+	st := scrollStateFromInfo(a.pageScrollOffset(pageID), info, hasInfo)
+	// Reveal keeps ui.scrolloff rows above the heading; the heading is
+	// placed from the top so a jump never lands it below the fold.
+	st.OffsetY = targetY
+	st = traits.ScrollReveal(st, a.scrollConfig(), traits.ItemSpan{ID: h.NodeID, Y: targetY, H: 1})
+	a.setPageScrollOffset(pageID, st.OffsetY)
 	a.say("heading %d/%d · %s", idx+1, len(headings), h.Text)
 	return s
 }
