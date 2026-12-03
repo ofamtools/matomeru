@@ -71,8 +71,9 @@ func TestFilesViewTabs(t *testing.T) {
 				"hasSelection": true, "selectedPath": tc.path, "selectedIsDir": tc.dir,
 				"count": tc.count, "hasFilter": false,
 			}
-			if len(chain) < 2 || chain[0].Scope != "trait.filter" || chain[1].Scope != ScopeFiles || !maps.Equal(chain[1].Facts, want) {
-				t.Fatalf("selected context = %+v, want trait.filter + %v", chain, want)
+			// The list's traits (its kind's nav and scroll, and filter), then the page.
+			if len(chain) < 4 || chain[2].Scope != "trait.filter" || chain[3].Scope != ScopeFiles || !maps.Equal(chain[3].Facts, want) {
+				t.Fatalf("selected context = %+v, want trait.nav, trait.scroll, trait.filter + %v", chain, want)
 			}
 			if filter, id := ui.ResolveFilterSpec(root, FilesListID); filter == nil || id != FilesListID || filter.Prefix != "files " {
 				t.Fatalf("list filter = %+v (%q)", filter, id)
