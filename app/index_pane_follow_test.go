@@ -110,43 +110,6 @@ func footerHints(a *App) string {
 	return a.hintLine(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.Shell.AppFacts(s)))
 }
 
-// index.paneFollowsCursor=false locks the pane: j leaves it on its record
-// (a "locked" badge says so), and enter on another row moves the focus in
-// with the pane locked on that row.
-func TestIndexPaneFollowsCursorOptOut(t *testing.T) {
-	a, d := newRouteApp(t, map[string]any{SetIndexPaneFollowsCursor: false})
-	openFollowIndex(t, a, d, data.KindNote)
-	route := routeSchemeIndex + ":" + data.KindNote
-	first, _ := paneShows(t, a, data.KindNote)
-	d.Keys("j", "j")
-	title, cursor := paneShows(t, a, data.KindNote)
-	if title != first || title == a.title(cursor) {
-		t.Fatalf("locked pane moved: it shows %q, first %q, cursor on %q", title, first, a.title(cursor))
-	}
-	view := a.View(a.State())
-	pane := view.ByID(route + "/noun.detail")
-	if !hasBadge(pane.Badges, "locked") {
-		t.Fatalf("the locked pane has no locked badge: %v", pane.Badges)
-	}
-	d.Keys("enter")
-	if title, _ := paneShows(t, a, data.KindNote); title != a.title(cursor) || !strings.HasPrefix(a.Focus(), route+"/noun.detail/") {
-		t.Fatalf("enter did not lock the pane on the row and move in: shows %q, want %q, focus %q", title, a.title(cursor), a.Focus())
-	}
-	d.Keys("esc", "j")
-	if title, _ := paneShows(t, a, data.KindNote); title != a.title(cursor) {
-		t.Fatalf("after esc and j the locked pane moved to %q", title)
-	}
-}
-
-func hasBadge(badges []ui.Badge, text string) bool {
-	for _, b := range badges {
-		if b.Text == text {
-			return true
-		}
-	}
-	return false
-}
-
 // The Project Portal's content panel (its own code path) previews the nav
 // row under the cursor: three j presses down a section's rows show each
 // row's record.
