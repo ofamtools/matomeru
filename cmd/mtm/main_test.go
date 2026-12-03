@@ -446,7 +446,7 @@ func TestInspect(t *testing.T) {
 	for _, m := range modes {
 		found[m.Name] = m
 	}
-	if !found["terminal"].Passthrough || found["outline"].Base != "global" || found["normal"].Bindings == 0 || found["reader"].Bindings == 0 {
+	if !found["terminal"].Passthrough || found["outline"].Base != "browse" || found["normal"].Bindings == 0 || found["reader"].Bindings == 0 {
 		t.Fatalf("modes = %+v", modes)
 	}
 

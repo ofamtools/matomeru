@@ -274,7 +274,8 @@ func TestAskUnreadLifecycle(t *testing.T) {
 	if frame, _ := ui.Render(root, ui.DefaultDarkTheme(), form.ID, 80, 20); !strings.Contains(frame.ANSI, "Keep or drop Saved Panes?") {
 		t.Fatalf("question does not render:\n%s", frame.ANSI)
 	}
-	if chain := ui.ContextChain(root, form.ID, nil); len(chain) != 3 || chain[0].Scope != "form" || chain[1].Scope != ScopeQuestion {
+	// form, its kind's default traits (trait.nav, trait.scroll), the question, app.
+	if chain := ui.ContextChain(root, form.ID, nil); len(chain) != 5 || chain[0].Scope != "form" || chain[3].Scope != ScopeQuestion {
 		t.Fatalf("context chain = %+v", chain)
 	}
 
