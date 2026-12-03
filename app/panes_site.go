@@ -165,6 +165,8 @@ func (a *App) buildPaneSiteNode(s core.State, pane data.Record, embedded bool) u
 		HideTOC:           !a.cfg.Settings.Bool(SetShowTOC, true),
 		LaneHint:          laneBarHint,
 		PaneFacts:         a.paneAlertFacts(pane),
+		FlagGutter:        flagGutterOf(a.styleOptions()),
+		Pinned:            a.isPinnedRef,
 	}
 	if a.Shell != nil {
 		opts.Width = a.Shell.State.Layout.Rects["site"].W // 0 until the site was drawn once

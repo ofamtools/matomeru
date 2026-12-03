@@ -239,6 +239,7 @@ func (a *App) projectSectionLevel2(ws projectWorkspaceData, def projectNavDef) (
 	all := make([]picker.Item, 0, len(leafItems)+1)
 	all = append(all, sectionOverviewItem(def, len(leafItems)))
 	all = append(all, leafItems...)
+	a.flagPickerItems(all)
 	title := fmt.Sprintf("%s (%d)", def.Label, len(leafItems))
 	placeholder := fmt.Sprintf("filter %s · enter open · h/backspace back", strings.ToLower(def.Label))
 	return picker.Level{Title: title, Placeholder: placeholder, Items: all}, true

@@ -62,6 +62,7 @@ func (r storeRefResolver) RefItems(kind string) []picker.Item {
 			Keywords: []string{rec.ID, title},
 		})
 	}
+	r.a.flagPickerItems(out)
 	return out
 }
 

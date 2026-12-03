@@ -65,6 +65,7 @@ const FlagsField = "flags"
 const (
 	starredBadgeText  = "★ starred"
 	archivedBadgeText = "archived"
+	pinnedBadgeText   = "pinned" // a list's own pin badge (a page picker's)
 )
 
 // Scopes of the views themselves. A focused record always adds its own kind

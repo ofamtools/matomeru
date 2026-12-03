@@ -229,7 +229,7 @@ func columnSection(sec section, opts ShowOptions, width int, now time.Time) ui.V
 			{From: runeLen(title), Tone: "muted"},
 		}},
 	}}
-	marker := sectionHasMarker(sec.entries)
+	marker := sectionHasMarker(sec.entries, opts)
 	for i, entry := range sec.entries {
 		if i > 0 {
 			rows = append(rows, columnRule(fmt.Sprintf("show.sec.%s.rule.%d", sec.key, i)))
@@ -245,7 +245,7 @@ func columnSection(sec section, opts ShowOptions, width int, now time.Time) ui.V
 // is cut with "…".
 func columnEntryRow(sec section, entry sectionEntry, opts ShowOptions, markerColumn bool, width int, now time.Time) ui.ViewNode {
 	ev := newEntryView(sec, entry, opts)
-	markerText, markerTone := entryMarker(markerColumn, ev.unread, ev.starred)
+	markerText, markerTone := entryMarker(markerColumn, ev)
 	lead := " " + markerText + ev.glyph + " "
 	meta := entrySummaryCols(entry.schema, entry.rec, now)
 	var line string

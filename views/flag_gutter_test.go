@@ -69,6 +69,15 @@ func TestFlagGutterIndexTable(t *testing.T) {
 	if strings.Contains(out, "★ starred") {
 		t.Fatalf("the star badge repeats the gutter:\n%s", out)
 	}
+	// Grouped, the group headers keep the first column and every record's
+	// title still starts at the same screen column, flagged or not.
+	tbl.GroupField = "starStatus"
+	grouped := frame(t, tbl.View("t"), "", 60, 10)
+	t.Log("\n" + grouped)
+	checkGutter(t, grouped, wantFlags)
+	if !strings.Contains(grouped, "starred (2)") || !strings.Contains(grouped, "unstarred (2)") {
+		t.Fatalf("group headers lost their text:\n%s", grouped)
+	}
 	// ui.flagsOnLeft off: the legacy flags column at the right end.
 	opts.FlagsOnLeft = false
 	tbl = TableFromRecordsWith(schema, recs, opts)
@@ -150,5 +159,30 @@ func TestAppendFlagGutterKeepsRuleCell(t *testing.T) {
 	}
 	if got != "│ ⌖ " || nd.Gutter != "" {
 		t.Fatalf("gutter = %q (single %q), want the rule cell then the flags", got, nd.Gutter)
+	}
+}
+
+// A pane TOC entry keeps its open-page ◆ in its own column and draws the
+// flag gutter after it; the entry's own star and pin marks go.
+func TestFlagGutterSiteTOC(t *testing.T) {
+	page := data.Record{Kind: data.KindPage, ID: "p1", Fields: map[string]any{"title": "Notes", "pinned": true}, StarStatus: data.StarStarred}
+	flags := tocFlags{cols: data.FlagGutterColumnNames()}
+	open := compactTOCRow(page, true, false, flags).Props["text"]
+	plain := compactTOCRow(data.Record{Kind: data.KindPage, ID: "p2", Fields: map[string]any{"title": "Notes"}}, false, false, flags).Props["text"]
+	if open != "◆ ★⌖  ≡ Notes" || plain != "      ≡ Notes" {
+		t.Fatalf("TOC entries = %q and %q", open, plain)
+	}
+}
+
+// A related record's row on a record page leads with the unread cell and
+// the flag cells in its marker column.
+func TestFlagGutterShowEntryMarker(t *testing.T) {
+	ev := entryView{flags: RowFlags{Starred: true, Archived: true}, flagCols: data.FlagGutterColumnNames()}
+	if text, tone := entryMarker(true, ev); text != " ★ ▣ " || tone != "icon.star" {
+		t.Fatalf("marker = %q %q", text, tone)
+	}
+	ev.unread = true
+	if text, tone := entryMarker(true, ev); text != "●★ ▣ " || tone != "warning" {
+		t.Fatalf("unread marker = %q %q", text, tone)
 	}
 }

@@ -1,5 +1,12 @@
 package views
 
+import (
+	"time"
+
+	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
+)
+
 // The Project Portal nav draws its rows as text, so it writes the shared
 // flag gutter (FlagGutterText) itself, right after its own two gutter
 // columns: column 0 is the unread dot, column 1 the current-record marker,
@@ -32,3 +39,23 @@ func addNavNodeFlagFacts(facts map[string]any, child ProjectNavNode) {
 		child.Flags.AddFacts(facts)
 	}
 }
+
+// tocFlags is what a pane TOC entry needs for the flag gutter: its columns
+// and the workspace pin lookup.
+type tocFlags struct {
+	cols   []string
+	pinned func(core.Ref) bool
+}
+
+func siteTOCFlags(opts SiteOptions) tocFlags {
+	return tocFlags{cols: opts.FlagGutter, pinned: opts.Pinned}
+}
+
+// of are page's flags.
+func (t tocFlags) of(page data.Record) RowFlags {
+	return RecordRowFlags(page, t.pinned != nil && t.pinned(page.Ref()), time.Now())
+}
+
+// ownMarks reports whether an entry draws its own star and pin marks: only
+// when the flag gutter does not.
+func (t tocFlags) ownMarks() bool { return len(t.cols) == 0 }

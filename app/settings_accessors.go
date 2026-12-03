@@ -21,6 +21,8 @@ func (a *App) showOptions() views.ShowOptions {
 	}
 	chips := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowTitleAttachmentChips, true)
 	opts := views.ShowOptions{
+		FlagGutter:               flagGutterOf(a.styleOptions()),
+		Pinned:                   a.isPinnedRef,
 		TitleAttachmentChips:     chips,
 		DeclarativePresentations: a.declarativePresentations(),
 

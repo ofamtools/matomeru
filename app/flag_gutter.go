@@ -8,6 +8,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/widgets/picker"
 	"ofam.dev/ochazuke/widgets/table"
 )
 
@@ -173,4 +174,38 @@ func withoutFlagsColumn(cols []table.Column, opts views.StyleOptions) []table.Co
 		return cols
 	}
 	return slices.DeleteFunc(slices.Clone(cols), func(c table.Column) bool { return c.Key == views.FlagsField })
+}
+
+// contextItemFlags are a collected context item's flags: its own star and
+// pin (the item's, which the context store keeps), and the archive of the
+// record it is, when it is one.
+func contextItemFlags(it CollectedContextItem, rec data.Record, present bool) views.RowFlags {
+	return views.RowFlags{Starred: it.Starred, Pinned: it.Pinned, Archived: present && rec.IsArchived()}
+}
+
+// flagPickerItems puts the flag gutter in front of each picker item's title:
+// the flags of the record the item points at, blank cells for an item that
+// points at none (an overview row), so titles line up. The items' own flag
+// badges go when the gutter draws them.
+func (a *App) flagPickerItems(items []picker.Item) {
+	opts := a.styleOptions()
+	if !opts.FlagGutterOn() {
+		return
+	}
+	for i := range items {
+		var f views.RowFlags
+		if items[i].Ref != nil {
+			f = opts.RefFlags(*items[i].Ref)
+		}
+		items[i].Title = views.FlagGutterPrefix(f, opts) + items[i].Title
+		items[i].Badges = views.RowBadges(items[i].Badges, opts)
+	}
+}
+
+// flagRecordTitle is title led by the flag gutter of the record ref points
+// at (a palette entry that stands for a record); title alone with the
+// gutter off.
+func (a *App) flagRecordTitle(ref core.Ref, title string) string {
+	opts := a.styleOptions()
+	return views.FlagGutterPrefix(opts.RefFlags(ref), opts) + title
 }

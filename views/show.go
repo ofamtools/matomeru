@@ -133,6 +133,13 @@ type ShowOptions struct {
 	// show.fieldGroups); nil keeps the noun's field order alone
 	// (show.fieldOrder=schema).
 	FieldGroups []string
+	// FlagGutter are the flag gutter columns each related record's row
+	// draws in its marker column (StyleOptions.FlagGutter when on); none
+	// keeps the plain unread/star marker.
+	FlagGutter []string
+	// Pinned reports whether the workspace pins a related record; nil is
+	// never.
+	Pinned func(core.Ref) bool
 	// ExtraBadges appends caller-supplied badges (e.g. preview hints) directly
 	// to the Show header during presentation.
 	ExtraBadges []ui.Badge
