@@ -720,12 +720,13 @@ func (a *App) paletteSpaceEntries() []palette.Entry {
 			title, desc = "tab."+tb.title, "Switch to project tab "+tb.title
 		}
 		pageSpec.Description = desc
-		entries = append(entries, palette.Entry{
-			Spec: pageSpec,
-			Item: picker.Item{ID: "space." + tb.id, Title: title, Subtitle: desc,
-				Data: defaults, Badges: []ui.Badge{{Text: fmt.Sprint(i + 1)}}},
-			Defaults: defaults,
-		})
+		item := picker.Item{ID: "space." + tb.id, Title: title, Subtitle: desc,
+			Data: defaults, Badges: []ui.Badge{{Text: fmt.Sprint(i + 1)}}}
+		if tb.dynamic && tb.projectID != "" {
+			// A project tab stands for a record: the project's flags lead it.
+			item.Title = a.flagRecordTitle(core.Ref{Kind: data.KindTask, ID: tb.projectID}, item.Title)
+		}
+		entries = append(entries, palette.Entry{Spec: pageSpec, Item: item, Defaults: defaults})
 	}
 	for _, sp := range a.spaceDefs() {
 		if listed[sp.id] {

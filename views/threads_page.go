@@ -189,7 +189,7 @@ func threadsIndexChildren(spec ThreadsPageSpec, totalUnread int, filtering bool)
 	} else {
 		cards := make([]ui.ViewNode, 0, len(spec.Threads))
 		for _, th := range spec.Threads {
-			cards = append(cards, threadIndexCard(th, spec.Now))
+			cards = append(cards, threadIndexCard(th, spec.Now, spec.FlagGutter))
 		}
 		children = append(children, ui.ViewNode{
 			ID:     ThreadsIndexScrollID,
@@ -211,7 +211,7 @@ func threadsIndexChildren(spec ThreadsPageSpec, totalUnread int, filtering bool)
 	return children
 }
 
-func threadIndexCard(th data.AgentThread, now time.Time) ui.ViewNode {
+func threadIndexCard(th data.AgentThread, now time.Time, flagCols []string) ui.ViewNode {
 	var badges []ui.Badge
 	if th.UnreadCount > 0 {
 		badges = append(badges, ui.Badge{Text: fmt.Sprintf("● %d unread", th.UnreadCount), Tone: "unread"})
@@ -245,7 +245,7 @@ func threadIndexCard(th data.AgentThread, now time.Time) ui.ViewNode {
 		Ref:       refCopy,
 		Focusable: true,
 		Unread:    th.UnreadCount > 0,
-		Title:     th.Title,
+		Title:     FlagGutterPrefixCols(th.Flags, flagCols) + th.Title,
 		Tone:      tone,
 		Badges:    badges,
 		Props:     map[string]any{"summary": buildThreadSnippet(th, 260)},

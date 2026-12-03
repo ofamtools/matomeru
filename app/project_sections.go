@@ -569,7 +569,8 @@ func (a *App) projectRecordPanel(panelID, tableID, kind, section, title, panelSc
 }
 
 func (a *App) projectSectionWorktrees(ws projectWorkspaceData) ui.ViewNode {
-	cacheKey := fmt.Sprintf("wt|%s|%d|%v|%s|%d", ws.projectKey, ws.cacheRev, a.nav.showArchived, ws.cacheRailKey, len(ws.worktrees))
+	st := a.styleOptions()
+	cacheKey := fmt.Sprintf("wt|%s|%d|%v|%s|%d", ws.projectKey, ws.cacheRev, a.nav.showArchived, ws.cacheRailKey, len(ws.worktrees)) + a.flagGutterCacheKey(st)
 	tbl, cached := a.cachedProjectTable(projectWorktreesTable, cacheKey)
 	if !cached {
 		cols := []table.Column{
@@ -590,8 +591,13 @@ func (a *App) projectSectionWorktrees(ws projectWorkspaceData) ui.ViewNode {
 			if wt.Gone {
 				rows[i].Tone, rows[i].Badges = worktreeGoneTone, []ui.Badge{{Text: "gone", Tone: "muted"}}
 			}
+			// A worktree is a computed path: its gutter lights only for
+			// the record it points at (wt.Ref), blank otherwise.
+			views.SetRowFlagGutter(&rows[i], st.RefFlags(ref), st)
 		}
-		tbl = a.keepProjectTable(projectWorktreesTable, table.New(cols, rows))
+		fresh := table.New(cols, rows)
+		views.ApplyFlagGutter(fresh, st)
+		tbl = a.keepProjectTable(projectWorktreesTable, fresh)
 		a.storeProjectTableKey(projectWorktreesTable, cacheKey)
 	}
 	node := tbl.View(projectWorktreesTable)
@@ -614,7 +620,7 @@ func (a *App) projectSectionWorktrees(ws projectWorkspaceData) ui.ViewNode {
 func (a *App) projectSectionNotes(ws projectWorkspaceData) ui.ViewNode {
 	notes := a.filterProjectRecords(projectNotesTable, data.KindNote, ws.notes)
 	st := a.styleOptions()
-	cacheKey := fmt.Sprintf("notes|%s|%d|%v|%v:%v|%d|%s", ws.projectKey, ws.cacheRev, a.nav.showArchived, st.RowSemanticStyling, st.StatusIcons, len(notes), a.zeroFieldSpecs[projectNotesTable].FilterSummary())
+	cacheKey := fmt.Sprintf("notes|%s|%d|%v|%v:%v|%d|%s", ws.projectKey, ws.cacheRev, a.nav.showArchived, st.RowSemanticStyling, st.StatusIcons, len(notes), a.zeroFieldSpecs[projectNotesTable].FilterSummary()) + a.flagGutterCacheKey(st)
 	tbl, cached := a.cachedProjectTable(projectNotesTable, cacheKey)
 	if !cached {
 		cols := []table.Column{
@@ -639,15 +645,18 @@ func (a *App) projectSectionNotes(ws projectWorkspaceData) ui.ViewNode {
 				facts[factOpenable] = true
 			}
 			rows[i] = table.Row{
-				ID: data.RefText(ref), Ref: &ref, Scope: data.KindNote, Badges: views.StatusBadges(schema, n),
+				ID: data.RefText(ref), Ref: &ref, Scope: data.KindNote, Badges: views.RowBadges(views.StatusBadges(schema, n), st),
 				Cells: map[string]any{
 					"title": title, "target": target, "authorKind": author, "body": excerpt,
 					views.AnyField: strings.Join([]string{title, target, author, n.Text("body")}, " "),
 				},
 				Facts: facts,
 			}
+			views.SetRowFlagGutter(&rows[i], st.RowFlagsOf(n, a.now()), st)
 		}
-		tbl = a.keepProjectTable(projectNotesTable, table.New(cols, rows))
+		fresh := table.New(cols, rows)
+		views.ApplyFlagGutter(fresh, st)
+		tbl = a.keepProjectTable(projectNotesTable, fresh)
 		a.storeProjectTableKey(projectNotesTable, cacheKey)
 	}
 	node := tbl.View(projectNotesTable)

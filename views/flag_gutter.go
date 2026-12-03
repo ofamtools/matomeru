@@ -187,6 +187,11 @@ func ApplyFlagGutter(tbl *table.Model, opts StyleOptions) {
 		return
 	}
 	key := tbl.Columns[0].Key
+	if tbl.Columns[0].Width > 0 {
+		// A fixed-width first column grows by the gutter and its space.
+		tbl.Columns = slices.Clone(tbl.Columns)
+		tbl.Columns[0].Width += len(opts.FlagGutter) + 1
+	}
 	for i := range tbl.Rows {
 		row := &tbl.Rows[i]
 		text, tone := flagGutterIcon(data.RowFlagsFromFacts(row.Facts), opts.FlagGutter)
@@ -275,7 +280,16 @@ func FlagGutterPrefix(f RowFlags, opts StyleOptions) string {
 	if !opts.FlagGutterOn() {
 		return ""
 	}
-	text, _ := FlagGutterText(f, opts.FlagGutter, 0)
+	return FlagGutterPrefixCols(f, opts.FlagGutter)
+}
+
+// FlagGutterPrefixCols is FlagGutterPrefix for a view that holds the
+// gutter's columns itself (a spec's FlagGutter): none is no prefix.
+func FlagGutterPrefixCols(f RowFlags, cols []string) string {
+	if len(cols) == 0 {
+		return ""
+	}
+	text, _ := FlagGutterText(f, cols, 0)
 	return text + " "
 }
 
@@ -288,6 +302,7 @@ func RowBadges(badges []ui.Badge, opts StyleOptions) []ui.Badge {
 	drawn := map[string]bool{
 		starredBadgeText:  slices.Contains(opts.FlagGutter, data.WorkGutterStarred),
 		archivedBadgeText: slices.Contains(opts.FlagGutter, data.WorkGutterArchived),
+		pinnedBadgeText:   slices.Contains(opts.FlagGutter, data.WorkGutterPinned),
 	}
 	return slices.DeleteFunc(slices.Clone(badges), func(b ui.Badge) bool { return drawn[b.Text] })
 }

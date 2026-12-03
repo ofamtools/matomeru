@@ -75,7 +75,8 @@ func (a *App) projectContextTableModel(ws projectWorkspaceData) *table.Model {
 }
 
 func (a *App) buildContextSectionTable(tableID, section string, ws projectWorkspaceData, items []CollectedContextItem, cols []table.Column) *table.Model {
-	cacheKey := fmt.Sprintf("ctx|%s|%s|%d|%d|%v|%s|%d|%s", tableID, ws.projectKey, ws.contextRev, ws.cacheCtxGen, a.nav.showArchived, ws.cacheRailKey, len(items), a.contextOrderingName()) + fmt.Sprint(len(cols))
+	st := a.styleOptions()
+	cacheKey := fmt.Sprintf("ctx|%s|%s|%d|%d|%v|%s|%d|%s", tableID, ws.projectKey, ws.contextRev, ws.cacheCtxGen, a.nav.showArchived, ws.cacheRailKey, len(items), a.contextOrderingName()) + fmt.Sprint(len(cols)) + a.flagGutterCacheKey(st)
 	if tbl, ok := a.cachedProjectTable(tableID, cacheKey); ok && (len(items) == 0 || len(a.panes.projectCtxRows) > 0) {
 		a.panes.projectCtxGroup, a.panes.projectCtxRef = ws.groupName, ws.projRef
 		return tbl
@@ -91,10 +92,10 @@ func (a *App) buildContextSectionTable(tableID, section string, ws projectWorksp
 		case it.Official:
 			tier, status, rowTone = "★ Official (Auto)", "[official · auto]", "accent"
 			badges = append(badges, ui.Badge{Text: "official · auto", Tone: "accent"})
-		case it.Pinned:
+		case it.Pinned && !st.FlagGutterOn():
 			status = "[pinned]"
 			badges = append(badges, ui.Badge{Text: "pinned", Tone: "info"})
-		case it.Starred:
+		case it.Starred && !st.FlagGutterOn():
 			status = "★"
 		}
 		display := it.Value
@@ -129,10 +130,13 @@ func (a *App) buildContextSectionTable(tableID, section string, ws projectWorksp
 				"recordId": it.RecordID, "section": section, "unread": unread,
 			},
 		}
+		views.SetRowFlagGutter(&rows[i], contextItemFlags(it, rec, present), st)
 		a.panes.projectCtxRows[it.Key] = it
 	}
 	a.panes.projectCtxGroup, a.panes.projectCtxRef = ws.groupName, ws.projRef
-	tbl := a.keepProjectTable(tableID, table.New(cols, rows))
+	fresh := table.New(cols, rows)
+	views.ApplyFlagGutter(fresh, st)
+	tbl := a.keepProjectTable(tableID, fresh)
 	a.storeProjectTableKey(tableID, cacheKey)
 	return tbl
 }

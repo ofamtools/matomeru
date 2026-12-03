@@ -3,6 +3,7 @@ package views
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -18,11 +19,13 @@ type entryView struct {
 	glyph, glyphTone, rowTone string
 	unread, starred           bool
 	facts                     map[string]any
+	flags                     RowFlags // the related record's flags
+	flagCols                  []string // the flag gutter columns (ShowOptions.FlagGutter)
 }
 
 func newEntryView(sec section, entry sectionEntry, opts ShowOptions) entryView {
 	glyph, glyphTone, rowTone, ended := entryStatusStyle(entry.schema, entry.rec)
-	ev := entryView{title: entry.ref.ID, glyph: glyph, glyphTone: glyphTone, rowTone: rowTone}
+	ev := entryView{title: entry.ref.ID, glyph: glyph, glyphTone: glyphTone, rowTone: rowTone, flagCols: opts.FlagGutter}
 	if opts.DeclarativePresentations && entry.pres.Label != "" {
 		ev.title = entry.pres.Label
 	}
@@ -37,6 +40,7 @@ func newEntryView(sec section, entry sectionEntry, opts ShowOptions) entryView {
 		ev.title = Title(entry.schema, *entry.rec)
 		ev.unread = entry.rec.IsUnreadBy(entry.schema.UnreadField)
 		ev.starred = entry.rec.StarStatus == data.StarStarred
+		ev.flags = RecordRowFlags(*entry.rec, opts.Pinned != nil && opts.Pinned(entry.ref), time.Now())
 		for k, v := range statusFacts(entry.schema, *entry.rec) {
 			facts[k] = v
 		}
@@ -56,9 +60,13 @@ func newEntryView(sec section, entry sectionEntry, opts ShowOptions) entryView {
 	return ev
 }
 
-// sectionHasMarker reports whether any entry is unread or starred, so the
-// section's rows keep a marker column.
-func sectionHasMarker(entries []sectionEntry) bool {
+// sectionHasMarker reports whether the section's rows keep a marker
+// column: always with the flag gutter on, else when an entry is unread or
+// starred.
+func sectionHasMarker(entries []sectionEntry, opts ShowOptions) bool {
+	if len(opts.FlagGutter) > 0 {
+		return true
+	}
 	for _, entry := range entries {
 		if entry.rec != nil && (entry.rec.IsUnreadBy(entry.schema.UnreadField) || entry.rec.StarStatus == data.StarStarred) {
 			return true
@@ -68,11 +76,16 @@ func sectionHasMarker(entries []sectionEntry) bool {
 }
 
 // entryMarker is a row's marker cell and its tone: an unread dot, a star,
-// or blank cells when the section keeps the column; nothing otherwise.
-func entryMarker(column, unread, starred bool) (string, string) {
+// or blank cells when the section keeps the column; nothing otherwise. With
+// the flag gutter on it is the unread dot's cell, then the flag cells (one
+// tone: the dot's, else the first lit flag's).
+func entryMarker(column bool, ev entryView) (string, string) {
+	unread, starred := ev.unread, ev.starred
 	switch {
 	case !column:
 		return "", ""
+	case len(ev.flagCols) > 0:
+		return entryFlagMarker(ev)
 	case unread:
 		return "● ", "warning"
 	case starred:
@@ -181,4 +194,17 @@ func emptySectionRow(sec section, pref string) ui.ViewNode {
 		Props:     map[string]any{"text": pref + "∅ " + hint, "spans": []ui.ToneSpan{{From: 0, Tone: "muted"}}},
 		Facts:     secFacts,
 	}
+}
+
+// entryFlagMarker is entryMarker with the flag gutter on.
+func entryFlagMarker(ev entryView) (string, string) {
+	dot, tone := " ", ""
+	if ev.unread {
+		dot, tone = "●", "warning"
+	}
+	text, flagTone := flagGutterIcon(ev.flags, ev.flagCols)
+	if tone == "" {
+		tone = flagTone
+	}
+	return dot + text + " ", tone
 }

@@ -259,17 +259,19 @@ func (m *refinerReviewModal) newForm() *form.Model {
 
 func (m *refinerReviewModal) body(fm *form.Model, focusID string) ui.ViewNode {
 	rows := make([]views.RefinerReviewRow, 0, len(m.rows))
+	style := m.app.styleOptions()
 	for _, row := range m.rows {
 		rows = append(rows, views.RefinerReviewRow{
 			Group: row.source.ID, Source: m.sourceTitle(row.source), Title: m.items[row.item].Text("title"),
 			Change: m.items[row.item].Text(data.FieldTaskType), Checked: m.checked[row.item],
+			Flags: style.RowFlagsOf(m.items[row.item], m.app.now()),
 		})
 	}
 	hints := make([]ui.ActionHint, 0, len(refinerReviewActions))
 	for _, action := range refinerReviewActions {
 		hints = append(hints, ui.ActionHint{Key: action.key, Label: action.label, Command: action.command})
 	}
-	return views.RefinerReviewBody(refinerReviewScope, rows, m.active, len(m.checked), m.features[m.activeRef()], hints, fm.View(focusID))
+	return views.RefinerReviewBody(refinerReviewScope, rows, m.active, len(m.checked), m.features[m.activeRef()], hints, fm.View(focusID), style)
 }
 
 func (m *refinerReviewModal) command(fm *form.Model, cmd core.Command) (modal.Result, bool) {

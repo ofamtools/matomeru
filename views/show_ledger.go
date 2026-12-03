@@ -543,11 +543,11 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			secRows = append(secRows, text("show.sec."+sec.key+".hdr", hdrText, "accent"))
 		}
 
-		secHasMarker := sectionHasMarker(sec.entries)
+		secHasMarker := sectionHasMarker(sec.entries, opts)
 		for i, entry := range sec.entries {
 			ev := newEntryView(sec, entry, opts)
 			glyph, glyphTone, rowTone := ev.glyph, ev.glyphTone, ev.rowTone
-			title, unread, starred, facts := ev.title, ev.unread, ev.starred, ev.facts
+			title, unread, facts := ev.title, ev.unread, ev.facts
 
 			var pref string
 			if stacked {
@@ -561,7 +561,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			}
 
 			cols := entrySummaryCols(entry.schema, entry.rec, now)
-			markerText, markerTone := entryMarker(secHasMarker, unread, starred)
+			markerText, markerTone := entryMarker(secHasMarker, ev)
 			fixedLen := runeLen(pref) + runeLen(markerText) + runeLen(glyph) + 1 + 3
 			rowTitle, suffix := fitEntryRow(title, cols, shortRefID(entry.ref.ID), fixedLen, opts.Width)
 			bodyText := fmt.Sprintf("%s%s %s", markerText, glyph, rowTitle)

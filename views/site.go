@@ -10,6 +10,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/pageview"
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
@@ -132,9 +133,15 @@ type SiteOptions struct {
 	// HideTOC hides the left Pages table of contents rail and renders only the
 	// active page content inside site.pane.
 	HideTOC bool
+	// FlagGutter are the flag gutter columns every TOC entry draws after
+	// its open/unread marker (StyleOptions.FlagGutter when on); none: the
+	// entries keep their own star and pin marks.
+	FlagGutter []string
+	// Pinned reports whether the workspace pins a page; nil is never.
+	Pinned func(core.Ref) bool
 }
 
-func compactTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
+func compactTOCRow(page data.Record, isActive, isUnread bool, flags tocFlags) ui.ViewNode {
 	ref := page.Ref()
 	marker := " "
 	switch {
@@ -149,15 +156,17 @@ func compactTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
 		icon = "▣"
 	case page.Text("pageKind") == "questions":
 		icon = "?"
-	case page.IsStarred():
+	case flags.ownMarks() && page.IsStarred():
 		icon = "★"
-	case page.Bool("pinned"):
+	case flags.ownMarks() && page.Bool("pinned"):
 		icon = "▪"
 	}
 	title := page.Text("title")
-	lineText := fmt.Sprintf("%s %s %s", marker, icon, title)
-	focusedText := fmt.Sprintf("▸ %s %s", icon, title)
-	if page.IsStarred() && icon != "★" {
+	// The open/unread marker keeps its own column; the flag gutter follows.
+	gutter := FlagGutterPrefixCols(flags.of(page), flags.cols)
+	lineText := fmt.Sprintf("%s %s%s %s", marker, gutter, icon, title)
+	focusedText := fmt.Sprintf("▸ %s%s %s", gutter, icon, title)
+	if flags.ownMarks() && page.IsStarred() && icon != "★" {
 		lineText += " ★"
 		focusedText += " ★"
 	}
@@ -192,11 +201,11 @@ func compactTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
 	}
 }
 
-func cardTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
+func cardTOCRow(page data.Record, isActive, isUnread bool, flags tocFlags) ui.ViewNode {
 	ref := page.Ref()
 	entry := ui.ViewNode{
 		ID: "site.toc." + page.ID, Kind: ui.KindCard, Scope: data.KindPage, Ref: &ref, Focusable: true, Border: true,
-		Title: page.Text("title"), Unread: isUnread,
+		Title: FlagGutterPrefixCols(flags.of(page), flags.cols) + page.Text("title"), Unread: isUnread,
 		Facts: map[string]any{"pageKind": page.Text("pageKind"), "unread": isUnread, "active": isActive,
 			"pinned": page.Bool("pinned"), data.ColArchiveStatus: page.ArchiveStatus, data.ColStarStatus: page.StarStatus,
 			"snoozed": page.IsSnoozed(time.Now())},
@@ -208,18 +217,18 @@ func cardTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
 	if isUnread {
 		entry.Badges = append(entry.Badges, ui.Badge{Text: "Unread", Tone: "warning"})
 	}
-	if page.Bool("pinned") {
+	if flags.ownMarks() && page.Bool("pinned") {
 		entry.Badges = append(entry.Badges, ui.Badge{Text: "pinned"})
 	}
-	if page.IsStarred() {
+	if flags.ownMarks() && page.IsStarred() {
 		entry.Badges = append(entry.Badges, ui.Badge{Text: "★", Tone: "warning"})
 	}
 	return entry
 }
 
-func tightCardTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
+func tightCardTOCRow(page data.Record, isActive, isUnread bool, flags tocFlags) ui.ViewNode {
 	ref := page.Ref()
-	title := page.Text("title")
+	title := FlagGutterPrefixCols(flags.of(page), flags.cols) + page.Text("title")
 	var tags []string
 	if isActive {
 		tags = append(tags, "open")
@@ -227,10 +236,10 @@ func tightCardTOCRow(page data.Record, isActive, isUnread bool) ui.ViewNode {
 	if isUnread {
 		tags = append(tags, "unread")
 	}
-	if page.Bool("pinned") {
+	if flags.ownMarks() && page.Bool("pinned") {
 		tags = append(tags, "pin")
 	}
-	if page.IsStarred() {
+	if flags.ownMarks() && page.IsStarred() {
 		tags = append(tags, "★")
 	}
 	if len(tags) > 0 {
@@ -329,7 +338,7 @@ func buildGroupedCompactTOCEntries(matched []data.Record, active data.Record, op
 	for _, page := range matched {
 		isActive := page.ID == active.ID
 		isUnread := !isScreen(page) && page.IsUnread()
-		node := compactTOCRow(page, isActive, isUnread)
+		node := compactTOCRow(page, isActive, isUnread, siteTOCFlags(opts))
 		switch compactTOCSection(page, isActive, isUnread) {
 		case "screen":
 			pinnedNodes = append(pinnedNodes, node)
@@ -359,12 +368,12 @@ func buildGroupedCompactTOCEntries(matched []data.Record, active data.Record, op
 	return entries
 }
 
-func buildFlatTOCEntries(matched []data.Record, active data.Record, rowFn func(data.Record, bool, bool) ui.ViewNode, filter string, hasLaneTOC bool, laneRow ui.ViewNode) []ui.ViewNode {
+func buildFlatTOCEntries(matched []data.Record, active data.Record, rowFn func(data.Record, bool, bool, tocFlags) ui.ViewNode, flags tocFlags, filter string, hasLaneTOC bool, laneRow ui.ViewNode) []ui.ViewNode {
 	var entries []ui.ViewNode
 	for _, page := range matched {
 		isActive := page.ID == active.ID
 		isUnread := !isScreen(page) && page.IsUnread()
-		entries = append(entries, rowFn(page, isActive, isUnread))
+		entries = append(entries, rowFn(page, isActive, isUnread, flags))
 		if isScreen(page) && hasLaneTOC && filter == "" {
 			entries = append(entries, laneRow)
 			hasLaneTOC = false
@@ -382,11 +391,11 @@ func buildTOCEntries(style string, matched []data.Record, active data.Record, op
 		if opts.TOCGrouped && filter == "" {
 			return buildGroupedCompactTOCEntries(matched, active, opts, hasLaneTOC, laneRow)
 		}
-		return buildFlatTOCEntries(matched, active, compactTOCRow, filter, hasLaneTOC, laneRow)
+		return buildFlatTOCEntries(matched, active, compactTOCRow, siteTOCFlags(opts), filter, hasLaneTOC, laneRow)
 	case TOCStyleTight:
-		return buildFlatTOCEntries(matched, active, tightCardTOCRow, filter, hasLaneTOC, laneRow)
+		return buildFlatTOCEntries(matched, active, tightCardTOCRow, siteTOCFlags(opts), filter, hasLaneTOC, laneRow)
 	default:
-		return buildFlatTOCEntries(matched, active, cardTOCRow, filter, hasLaneTOC, laneRow)
+		return buildFlatTOCEntries(matched, active, cardTOCRow, siteTOCFlags(opts), filter, hasLaneTOC, laneRow)
 	}
 }
 

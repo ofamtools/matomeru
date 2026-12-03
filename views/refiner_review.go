@@ -13,12 +13,13 @@ import (
 type RefinerReviewRow struct {
 	Group, Source, Title, Change string
 	Checked                      bool
+	Flags                        RowFlags // the proposal's flags, drawn in the left flag gutter
 }
 
 // RefinerReviewBody projects the grouped proposal summary alongside the
 // focused proposal's editable form.
-func RefinerReviewBody(id string, rows []RefinerReviewRow, active, checked int, features []string, actions []ui.ActionHint, edit ui.ViewNode) ui.ViewNode {
-	summary := refinerReviewTable(id+".proposals", rows, active)
+func RefinerReviewBody(id string, rows []RefinerReviewRow, active, checked int, features []string, actions []ui.ActionHint, edit ui.ViewNode, style StyleOptions) ui.ViewNode {
+	summary := refinerReviewTable(id+".proposals", rows, active, style)
 	message := fmt.Sprintf("%d checked · ctrl+p / ctrl+n change proposal", checked)
 	if len(features) > 0 {
 		message += " · Features " + strings.Join(features, ", ")
@@ -33,7 +34,7 @@ func RefinerReviewBody(id string, rows []RefinerReviewRow, active, checked int, 
 	}
 }
 
-func refinerReviewTable(id string, rows []RefinerReviewRow, active int) ui.ViewNode {
+func refinerReviewTable(id string, rows []RefinerReviewRow, active int, style StyleOptions) ui.ViewNode {
 	columns := []table.Column{
 		{Key: "check", Title: "✓", Width: 2},
 		{Key: "source", Title: "Raw source", Width: 26},
@@ -58,9 +59,11 @@ func refinerReviewTable(id string, rows []RefinerReviewRow, active int) ui.ViewN
 		if i == active {
 			entry.Tone = "accent"
 		}
+		SetRowFlagGutter(&entry, row.Flags, style)
 		entries = append(entries, entry)
 	}
 	model := table.New(columns, entries)
+	ApplyFlagGutter(model, style)
 	model.SelectedIdx, model.PageSize, model.Offset = active, pageSize, offset
 	node := model.View(id)
 	node.Focusable = false
