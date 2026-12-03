@@ -239,7 +239,8 @@ func TestProjectHomeDashboardAllFiveSectionsAndOrdering(t *testing.T) {
 		}
 	}
 
-	// Verify Panes ordering: attention (paneNeed) -> running (paneRun) -> idle (paneIdle).
+	// Verify Panes ordering by the default panes.order tiers: needs you
+	// (paneNeed) -> idle (paneIdle) -> the rest (paneRun).
 	var paneOrder []string
 	var collectIDs func(n *ui.ViewNode)
 	collectIDs = func(n *ui.ViewNode) {
@@ -253,8 +254,8 @@ func TestProjectHomeDashboardAllFiveSectionsAndOrdering(t *testing.T) {
 	collectIDs(home)
 	wantPaneOrder := []string{
 		views.ProjectHomeItemPrefix + "panes." + f.paneNeed.ID,
-		views.ProjectHomeItemPrefix + "panes." + f.paneRun.ID,
 		views.ProjectHomeItemPrefix + "panes." + f.paneIdle.ID,
+		views.ProjectHomeItemPrefix + "panes." + f.paneRun.ID,
 	}
 	if strings.Join(paneOrder, ",") != strings.Join(wantPaneOrder, ",") {
 		t.Fatalf("panes order = %v, want %v", paneOrder, wantPaneOrder)

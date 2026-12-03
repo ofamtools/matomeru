@@ -23,6 +23,16 @@ func RecordRowFlags(rec Record, pinned bool, now time.Time) RowFlags {
 	}
 }
 
+// Has reports whether the flag a flag column names (starred, pinned,
+// archived, snoozed) is set; ok is false when name names no flag.
+func (f RowFlags) Has(name string) (set, ok bool) {
+	set, ok = map[string]bool{
+		WorkGutterStarred: f.Starred, WorkGutterPinned: f.Pinned,
+		WorkGutterArchived: f.Archived, WorkGutterSnoozed: f.Snoozed,
+	}[name]
+	return set, ok
+}
+
 // Any reports whether any flag is set.
 func (f RowFlags) Any() bool { return f.Starred || f.Pinned || f.Archived || f.Snoozed }
 

@@ -19,6 +19,7 @@
     "panes.railStateColumn",
     "panes.showTOC",
     "panes.group",
+    "panes.order",
     "panes.cycle.source",
     "panes.cycle.skip",
     "panes.cycle.wrap",

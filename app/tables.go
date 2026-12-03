@@ -243,15 +243,16 @@ func (a *App) attention(pane string) bool {
 	return false
 }
 
-// rail returns the pane rail: panes by the owner's last prompt, newest
-// first. Agent input never reorders it, because it never moves promptedAt.
+// rail returns the pane rail: the tiers panes.order names first, then the
+// rest, each by the owner's last prompt, newest first. Agent input never
+// moves promptedAt; an agent changing a pane's state moves it between tiers.
 // Memoized by store change set + telemetry sequence + rail display settings so
 // live terminal frames do zero SQLite queries when neither store nor telemetry
 // changed.
 func (a *App) rail() *table.Model {
 	if a.Store != nil {
 		rev := a.storeRev()
-		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s%s",
+		key := fmt.Sprintf("%d|%d|%t|%s|%t|%s|%t|%t|%s%s%s",
 			rev,
 			a.telemetryViewSeq(),
 			a.nav.showArchived,
@@ -262,6 +263,7 @@ func (a *App) rail() *table.Model {
 			a.cfg.Settings.Bool(SetRailStateColumn, false),
 			a.archiveAnimCacheKey(),
 			a.focusProjectsKey(),
+			a.orderTiersKey(SetPanesOrder),
 		) + a.customColumnsCacheKey(a.kindOfTable(railTable))
 		if key == a.panes.railCacheKey && a.nav.tables[railTable] != nil {
 			a.pageSize(a.nav.tables[railTable], railTable)

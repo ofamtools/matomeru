@@ -392,6 +392,10 @@ func (a *App) homePanesGroup(ws projectWorkspaceData, now time.Time, interactive
 		}
 		return strings.Compare(x.rec.ID, y.rec.ID)
 	})
+	// The panes.order tiers first (none: every pane ranks 0, the order holds).
+	slices.SortStableFunc(entries, func(x, y paneEntry) int {
+		return ws.live.paneTiers[x.rec.Ref()] - ws.live.paneTiers[y.rec.Ref()]
+	})
 
 	schema, pc, limit := a.schema(data.KindPane), a.projectCtrl(), min(len(entries), homeMaxPanes)
 	items := make([]views.ProjectHomeItem, 0, limit)

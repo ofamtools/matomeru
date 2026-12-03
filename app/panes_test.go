@@ -144,6 +144,9 @@ func TestWave3StableProjectPaneRailGrouping(t *testing.T) {
 	}
 	t.Cleanup(func() { a.Close() })
 	enableLegacyPagesForTest(a, SpacePanes)
+	// An empty panes.order keeps the rail in promptedAt order alone: telemetry
+	// never moves a pane (pane_order_test.go covers the tiers).
+	setSettingForTest(t, a, SetPanesOrder, []any{})
 	d := NewDriver(a, 120, 36)
 
 	if got := a.panesGroupMode(); got != PanesGroupProjectPane {

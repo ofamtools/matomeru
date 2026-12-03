@@ -34,6 +34,18 @@
     "description": "how panes are grouped in the rail"
   },
   {
+    "name": "panes.order",
+    "type": "list",
+    "default": [
+      "pinned",
+      "starred",
+      "needs_you",
+      "idle",
+      "done"
+    ],
+    "description": "the order panes are listed in, wherever a project's panes are listed (the Panes rail, the Project Portal nav and its Panes section, the by-pane nav, Project Home, the pane cycle's nav order): panes in the first tier first, then the next, then every other pane; each tier keeps the list's own order (the rail newest prompt first). A tier is a flag a row shows (pinned, starred, archived, snoozed) or a state a pane can be in (needs_you, idle, done, running, waiting, exited, dead, unknown); a pane in two tiers sits in the first. A parent pane rises with its best child, which stays under it. An empty list keeps each list's own order"
+  },
+  {
     "name": "panes.cycle.source",
     "type": "string",
     "default": "list",

@@ -231,12 +231,12 @@ func pageHasUnansweredQuestion(page data.Record) bool {
 	return viewNodeHasUnansweredQuestion(&root)
 }
 
-// buildRail builds the pane rail: panes strictly ordered by the owner's last
-// prompt (promptedAt descending). Agent output, hook telemetry, and needs_you
-// NEVER reorder panes; instead status is shown via row indicator symbols and
-// tone. When panes.group == "project-pane", rows are grouped under their root
-// project (or "Unassigned") while preserving stable promptedAt order within
-// every group and across groups.
+// loadRailDurablePanes reads the rail's panes ordered by the owner's last
+// prompt (promptedAt descending). buildRail then draws the tiers panes.order
+// names first (pinned, starred, needs you, idle, done by default), each tier
+// keeping this order; an empty panes.order keeps it alone. When
+// panes.group == "project-pane", rows are grouped under their root project
+// (or "Unassigned"), a group placed where its first pane falls.
 func (a *App) loadRailDurablePanes() []data.Record {
 	res, err := a.Store.Query(data.Query{Kind: data.KindPane, IncludeArchived: a.nav.showArchived})
 	if err != nil {
@@ -321,7 +321,7 @@ func (a *App) railDurableData() ([]data.Record, map[string]data.Record, map[stri
 
 func (a *App) buildRail() *table.Model {
 	panes, taskByID, paneAttention := a.railDurableData()
-	panes = a.focusFilterPanes(panes, taskByID)
+	panes = a.orderByTiers(a.focusFilterPanes(panes, taskByID), SetPanesOrder)
 
 	paneSchema := a.schema(data.KindPane)
 	taskSchema := a.schema(data.KindTask)
@@ -463,7 +463,7 @@ func (a *App) buildRail() *table.Model {
 
 	switch {
 	case old == nil:
-		// First render: land on the most-recently-prompted pane rather than a group header.
+		// First render: land on the rail's first pane rather than a group header.
 		if len(tbl.Rows) > 0 {
 			selectRow(tbl, tbl.Rows[0].ID)
 		}
