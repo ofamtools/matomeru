@@ -293,7 +293,6 @@ var cyclomaticCeilings = map[string]int{
 	"app/project_tabs.go:(App).sortedProjectsDirEntries":                        37,
 	"app/record_actions.go:(App).recordActionItems":                             27,
 	"app/record_actions.go:(App).recordBindingKeys":                             17,
-	"app/records.go:(App).archiveRecord":                                        19,
 	"app/records.go:(App).create":                                               73,
 	"app/records.go:(App).inferCreateCwd":                                       25,
 	"app/records.go:(App).syncManagedFile":                                      13,

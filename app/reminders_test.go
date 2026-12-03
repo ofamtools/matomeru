@@ -46,6 +46,8 @@ func newRemindersFixture(t *testing.T) *testRemindersFixture {
 		return nil
 	})
 	f.app = a
+	a.cfg.userSettings[SetConfirmArchive] = false // these tests cover archiving, not the prompt
+	a.reloadSettings()
 	f.drv = NewDriver(a, 120, 36)
 	return f
 }

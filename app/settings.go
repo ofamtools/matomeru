@@ -134,6 +134,7 @@ const (
 	SetTreeGuides                      = "ui.treeGuides"
 	SetConfirmQuit                     = "confirm.quit"
 	SetConfirmDaemonReset              = "confirm.daemonReset"
+	SetConfirmArchive                  = "confirm.archive"
 	SetTablePresets                    = "table.presets"
 	SetTableColumns                    = "table.columns"
 	SetNounIndexRichHeader             = "ui.nounIndexRichHeader"

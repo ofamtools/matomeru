@@ -542,10 +542,12 @@ func (a *App) archiveOrRestoreReminder(s core.State, ref core.Ref, title string,
 		a.say("restored reminder: %s", title)
 		return core.Next(s)
 	}
-	if _, _, err := a.Store.Archive(ref, User); err != nil {
-		a.fail("archive reminder", err)
+	return a.confirmThen(s, SetConfirmArchive, a.archiveConfirmOptions([]core.Ref{ref}), func() core.StepResult {
+		if _, _, err := a.Store.Archive(ref, User); err != nil {
+			a.fail("archive reminder", err)
+			return core.Next(s)
+		}
+		a.say("archived reminder: %s", title)
 		return core.Next(s)
-	}
-	a.say("archived reminder: %s", title)
-	return core.Next(s)
+	})
 }

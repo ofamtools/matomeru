@@ -488,6 +488,7 @@ func TestActionSurfaceConsistencyEvals(t *testing.T) {
 
 		// record.archive via palette and restore via MCP data.update
 		runViaPaletteInteractive(t, a, d, views.CmdArchive)
+		d.Keys("y") // confirm.archive asks first
 		assertNoForbiddenStatus(t, "palette record.archive", a.Status())
 		rec, _ = a.Store.Get(ref)
 		if !rec.IsArchived() {

@@ -257,12 +257,14 @@ func (a *App) captureArchiveSelected(s core.State, _ core.Command) core.StepResu
 		a.say("restored capture: %s", row.Title)
 		return core.Next(s)
 	}
-	if _, _, err := a.Store.Archive(row.Ref, User); err != nil {
-		a.fail("archive capture", err)
+	return a.confirmThen(s, SetConfirmArchive, a.archiveConfirmOptions([]core.Ref{row.Ref}), func() core.StepResult {
+		if _, _, err := a.Store.Archive(row.Ref, User); err != nil {
+			a.fail("archive capture", err)
+			return core.Next(s)
+		}
+		a.say("archived capture: %s", row.Title)
 		return core.Next(s)
-	}
-	a.say("archived capture: %s", row.Title)
-	return core.Next(s)
+	})
 }
 
 func (a *App) captureYankSelected(s core.State, _ core.Command) core.StepResult {

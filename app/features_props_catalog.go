@@ -380,7 +380,7 @@ var featuresDomainPropsCatalog = map[string]featuresPropsEntry{
 		Tokens:   []views.FeaturesPropRow{propToken("key", "Key names in hints"), propToken("title", "Tab and panel titles"), propToken("muted", "System stats and quiet status text")},
 	},
 	DomainPickersKey: {
-		Settings: []string{SetPickerDefaultMode, SetModalEscapeGuard, SetConfirmQuit, SetConfirmDaemonReset, SetAnswerShowQuestion, SetProjectSectionPickerNested, SetModalStackUnder, SetRefPickerCloseOnPick, SetFormBoolBadge, SetFormEnumAutocomplete},
+		Settings: []string{SetPickerDefaultMode, SetModalEscapeGuard, SetConfirmQuit, SetConfirmDaemonReset, SetConfirmArchive, SetAnswerShowQuestion, SetProjectSectionPickerNested, SetModalStackUnder, SetRefPickerCloseOnPick, SetFormBoolBadge, SetFormEnumAutocomplete},
 		Facts:    propFacts(scrollFacts, filterFacts, []views.FeaturesPropRow{propFact("markedCount", "int", "How many picker rows are marked")}),
 		Surfaces: []views.FeaturesPropRow{propSurface("items", "prop", "Rows a picker offers"), propSurface("selected", "prop", "The focused picker row"), propSurface("placeholder", "prop", "Text shown while the picker input is empty")},
 		Tokens:   []views.FeaturesPropRow{propToken("input.focus", "The picker's input"), propToken("match", "Text the query matched")},

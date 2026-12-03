@@ -153,6 +153,8 @@ func setupNavTreeFixture(t *testing.T) *navTreeFixture {
 	separateWorkNavForTest(a)
 	t.Cleanup(func() { a.Close() })
 	f.app = a
+	a.cfg.userSettings[SetConfirmArchive] = false // these tests cover archiving, not the prompt
+	a.reloadSettings()
 	f.driver = NewDriver(a, 165, 34)
 	return f
 }
