@@ -134,7 +134,9 @@ func (m *zeroFieldModal) press(ch string) modal.Result {
 	rows := m.actions()
 	if act, ok := actionFor(rows, keys); ok {
 		m.flash = act.Label
-		return zeroFieldVerbs[act.Cmd.Verb](m, act.Cmd)
+		res := zeroFieldVerbs[act.Cmd.Verb](m, act.Cmd)
+		m.focusSearchAfter(act.Cmd)
+		return res
 	}
 	if chordPrefix(rows, keys) {
 		m.pending, m.flash = keys, "chord "+keys+"_ ..."
@@ -276,15 +278,16 @@ func (m *zeroFieldModal) sortArrow(fd data.QueryFieldDef) string {
 	return " ↑"
 }
 
-// valueActions offers the selected field's values, each shown by its
-// presentation (a reference by its target's chip) and toggled by its exact
-// stored value.
+// valueActions offers the selected field's values as one-key chips, each
+// shown by its presentation (a reference by its target's chip) and toggled by
+// its exact stored value. A field with more values than chips offers none
+// here: its values are the value search's (zero_field_values.go).
 func (m *zeroFieldModal) valueActions() []zeroFieldAction {
-	if !m.draft.ShowsValues() {
+	opts := m.valueOptions()
+	if len(opts) == 0 || m.valueSearch() != nil {
 		return nil
 	}
 	active := m.draft.ActiveValues(m.draft.SelectedField)
-	opts := data.FieldOptionsResolved(m.schema, m.draft.SelectedField, m.records, m.labels.Refs(), len(zfValueHints))
 	rows := make([]zeroFieldAction, 0, len(opts))
 	for i, opt := range opts {
 		rows = append(rows, zeroFieldAction{Keys: zfValueHints[i], Label: opt.Presentation.Display(), Row: zfRowValue,
@@ -344,16 +347,17 @@ func chips(rows []zeroFieldAction, row string) []views.ZeroFieldChip {
 	return out
 }
 
-// boundChips are the modal's own key bindings (apply, classic view, ...)
-// as chips, one per command, so the overlay shows what the keymap runs.
-func boundChips() []views.ZeroFieldChip {
+// boundChips are the key bindings of one of the modal's modes (apply,
+// classic view, ...) as chips, one per hint, so the overlay shows what the
+// keymap runs.
+func boundChips(mode string) []views.ZeroFieldChip {
 	seen := map[string]bool{}
 	var out []views.ZeroFieldChip
 	for _, b := range bindingFile("zero_field.json") {
-		if b.Mode != ModeZeroField || b.Hint == "" || len(b.Keys) == 0 || seen[b.Command] {
+		if b.Mode != mode || b.Hint == "" || len(b.Keys) == 0 || seen[b.Hint] {
 			continue
 		}
-		seen[b.Command] = true
+		seen[b.Hint] = true
 		out = append(out, views.ZeroFieldChip{Hint: strings.Join(b.Keys, " "), Label: b.Hint, InactiveTone: "success"})
 	}
 	return out

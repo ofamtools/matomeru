@@ -30,5 +30,6 @@
   {"name": "page", "base": "global"},
   {"name": "note-deck"},
   {"name": "zero-field"},
+  {"name": "zero-field-input"},
   {"name": "reminder-alerts", "base": "global"}
 ]

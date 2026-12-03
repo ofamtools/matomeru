@@ -1,6 +1,7 @@
 package views
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,5 +102,48 @@ func TestZeroFieldModalViewDrawsOnlyTheChipsItIsGiven(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Fatalf("view is missing %q:\n%s", want, text)
 		}
+	}
+}
+
+// The value search of a field with more values than chips sits between the
+// field's count line and the action rows, gives up suggestion rows on a
+// short screen, and dims every hint key while it is typed in.
+func TestZeroFieldModalViewHostsTheValueSearch(t *testing.T) {
+	items := make([]any, 25)
+	for i := range items {
+		items[i] = map[string]any{"label": "[ ] value"}
+	}
+	search := ui.ViewNode{ID: ZeroFieldValuesID, Kind: ui.KindPicker, Focusable: true, Props: map[string]any{"items": items}}
+	spec := zeroFieldTestSpec(0)
+	spec.ValueSearch, spec.ValueSearchInfo, spec.Typing = &search, "25 of 25 values", true
+	node := ZeroFieldModalView(spec)
+	body := node.Find(ZeroFieldID + ".body")
+	if body == nil || len(body.Children) != 3 || body.Children[0].ID != ZeroFieldID || body.Children[1].ID != ZeroFieldValuesID || body.Children[2].ID != ZeroFieldFooterID {
+		t.Fatalf("the value search is not stacked between the stage and the footer: %+v", body)
+	}
+	if h := body.Children[1].Box.FixedH; h != 1+ZeroFieldSearchRows {
+		t.Fatalf("search height = %d, want the prompt and %d rows", h, ZeroFieldSearchRows)
+	}
+	text, runs := zeroFieldBodyText(t, node)
+	if !strings.HasSuffix(text, "task    25 of 25 values") {
+		t.Fatalf("the stage does not end with the field's count line:\n%s", text)
+	}
+	for _, r := range runs {
+		if r.Kind == "badge" && r.Tone == "match" {
+			t.Fatalf("hint %q is drawn live while the search is typed in", r.Label)
+		}
+	}
+	if facts := node.Facts; facts["valueSearch"] != true || facts["typing"] != true {
+		t.Fatalf("facts = %+v", facts)
+	}
+	footer := node.Find(ZeroFieldFooterID).Props["runs"].([]ui.InlineRun)
+	if !slices.ContainsFunc(footer, func(r ui.InlineRun) bool { return r.Tone == "match" && strings.TrimSpace(r.Label) == "esc" }) {
+		t.Fatalf("the action row's keys are not live: %+v", footer)
+	}
+
+	spec.ScreenHeight = 14
+	short := ZeroFieldModalView(spec)
+	if h := short.Find(ZeroFieldValuesID).Box.FixedH; h >= 1+ZeroFieldSearchRows || h < 1+zeroFieldSearchMinRows {
+		t.Fatalf("search height on a short screen = %d", h)
 	}
 }

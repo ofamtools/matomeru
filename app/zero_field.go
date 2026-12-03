@@ -319,12 +319,11 @@ type zeroFieldModal struct {
 	draft   data.QueryDraft
 	pending string
 	flash   string
+	search  zeroFieldValueSearch
 }
 
 func (m *zeroFieldModal) ID() string        { return zeroFieldModalID }
 func (m *zeroFieldModal) Scope() string     { return views.ScopeZeroField }
-func (m *zeroFieldModal) FocusID() string   { return views.ZeroFieldID }
-func (m *zeroFieldModal) Mode() string      { return ModeZeroField }
 func (m *zeroFieldModal) Backdrop() bool    { return true }
 func (m *zeroFieldModal) EscapeGuard() bool { return false }
 
@@ -401,11 +400,11 @@ func (m *zeroFieldModal) Handle(c core.Command) modal.Result {
 		}
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit, Status: summary, SetStatus: true}
 	case CmdZeroFieldKey:
-		return m.press(c.Arg("text"))
+		return m.key(c)
 	case CmdPresetSave:
 		return m.savePreset()
 	}
-	return modal.Result{}
+	return m.searchCommand(c)
 }
 
 func (m *zeroFieldModal) savePreset() modal.Result {
@@ -456,8 +455,9 @@ func (m *zeroFieldModal) matched() []data.Record {
 	return m.draft.Compile(m.schema).Filter(m.records)
 }
 
-func (m *zeroFieldModal) View(w, _ int) ui.ViewNode {
+func (m *zeroFieldModal) View(w, h int) ui.ViewNode {
 	rows := m.actions()
+	search, searchStatus := m.searchView()
 	title := "Zero-Field Query"
 	if m.schema.Title != "" {
 		title += " · " + m.schema.Title
@@ -476,11 +476,15 @@ func (m *zeroFieldModal) View(w, _ int) ui.ViewNode {
 		FieldChips:      chips(rows, zfRowField),
 		ValueChips:      chips(rows, zfRowValue),
 		PresetChips:     chips(rows, zfRowPreset),
-		ActionChips:     append(chips(rows, zfRowAction), boundChips()...),
+		ActionChips:     m.actionChips(rows),
+		ValueSearch:     search,
+		ValueSearchInfo: searchStatus,
+		Typing:          m.search.active,
 		MatchedCount:    len(m.matched()),
 		TotalCount:      len(m.records),
 		StatusHint:      m.flash,
 		ScreenWidth:     w,
+		ScreenHeight:    h,
 	})
 }
 

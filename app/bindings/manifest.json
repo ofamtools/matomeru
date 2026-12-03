@@ -75,6 +75,6 @@
   {"file": "custom_actions.json"},
   {"file": "scope_mode.json"},
   {"file": "terminal_hints.json"},
-  {"readline": ["form-edit", "filter", "search", "picker-filter", "bindings-filter", "commandline", "composer", "outline-edit", "features-note", "threads-compose", "note-deck", "field-edit"]},
+  {"readline": ["form-edit", "filter", "search", "picker-filter", "bindings-filter", "commandline", "composer", "outline-edit", "features-note", "threads-compose", "note-deck", "field-edit", "zero-field-input"]},
   {"file": "chips.json"}
 ]

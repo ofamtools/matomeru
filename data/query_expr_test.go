@@ -183,3 +183,27 @@ func TestGenericPresetStorePersistence(t *testing.T) {
 		t.Fatalf("expected 0 query presets after delete, got %d", len(got))
 	}
 }
+
+// A limit of zero or less returns every distinct value of a field, the
+// 13th and the 25th included; a positive limit keeps the first of them.
+func TestFieldOptionsUnlimitedReturnsEveryValue(t *testing.T) {
+	sc, _ := DefaultSchemas().Get(KindTask)
+	var recs []Record
+	for i := 25; i >= 1; i-- {
+		title := "value " + string(rune('a'+i-1))
+		recs = append(recs, Record{ID: title, Kind: KindTask, Fields: map[string]any{"title": title}},
+			Record{ID: title + "-again", Kind: KindTask, Fields: map[string]any{"title": title}})
+	}
+	for _, limit := range []int{0, -1} {
+		all := FieldOptions(sc, "title", recs, limit)
+		if len(all) != 25 || !slices.IsSorted(all) || all[24] != "value y" {
+			t.Fatalf("limit %d: got %d values %v, want all 25 sorted", limit, len(all), all)
+		}
+	}
+	if got := FieldOptions(sc, "title", recs, 5); len(got) != 5 || got[4] != "value e" {
+		t.Fatalf("limit 5: %v", got)
+	}
+	if got := FieldOptionsResolved(sc, "title", recs, ResolvedRefs{}, 0); len(got) != 25 || got[24].Value != "value y" {
+		t.Fatalf("resolved, no limit: %d options", len(got))
+	}
+}

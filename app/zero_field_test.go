@@ -101,9 +101,16 @@ func TestGenericPresetSaveAndApply(t *testing.T) {
 func zfRenderedHints(m *zeroFieldModal) map[string]bool {
 	out := map[string]bool{}
 	node := m.View(140, 50)
-	for _, r := range node.Find(views.ZeroFieldID).Props["runs"].([]ui.InlineRun) {
-		if r.Kind == "badge" && r.Tone == "match" {
-			out[strings.TrimSpace(r.Label)] = true
+	// With the value search open the rows are two text nodes around it.
+	for _, id := range []string{views.ZeroFieldID, views.ZeroFieldFooterID} {
+		text := node.Find(id)
+		if text == nil {
+			continue
+		}
+		for _, r := range text.Props["runs"].([]ui.InlineRun) {
+			if r.Kind == "badge" && r.Tone == "match" {
+				out[strings.TrimSpace(r.Label)] = true
+			}
 		}
 	}
 	return out
@@ -130,7 +137,7 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 		t.Fatalf("f did not open the Zero-Field modal: %q", a.Modal())
 	}
 	bound := map[string]bool{}
-	for _, c := range boundChips() {
+	for _, c := range boundChips(ModeZeroField) {
 		bound[c.Hint] = true
 	}
 	busy := func(dr *data.QueryDraft) {
@@ -139,11 +146,10 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 		dr.SetOperator(data.ExprOpOr)
 		dr.OpenParen()
 		dr.SelectField("workStatus")
-		dr.ToggleValue("todo")
-		dr.SelectField("id") // 12+ values
+		dr.ToggleValue("todo") // workStatus stays selected: few values, so chips
 	}
 	states := map[string]func(dr *data.QueryDraft){
-		"filter empty": func(dr *data.QueryDraft) { dr.SelectField("id") },
+		"filter empty": func(dr *data.QueryDraft) { dr.SelectField("id") }, // more values than chips: the value search
 		"filter busy":  busy,
 		"group":        func(dr *data.QueryDraft) { busy(dr); dr.SetMode(data.QueryModeGroup); dr.SelectField("workStatus") },
 		"sort records": func(dr *data.QueryDraft) {
@@ -166,8 +172,13 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 			state.draft = data.NewQueryDraft(data.QueryModeFilter, data.QuerySpec{}, base.fields)
 			setup(&state.draft)
 			rows := state.actions()
-			if name == "filter busy" && len(chips(rows, zfRowValue)) < 12 {
-				t.Fatalf("want at least 12 values, got %d", len(chips(rows, zfRowValue)))
+			state.search = zeroFieldValueSearch{}
+			values, search := len(chips(rows, zfRowValue)), state.valueSearch() != nil
+			if name == "filter busy" && (values == 0 || values > defaultZeroFieldValueChipLimit || search) {
+				t.Fatalf("want 1..%d value chips and no search, got %d chips, search=%v", defaultZeroFieldValueChipLimit, values, search)
+			}
+			if name == "filter empty" && (values != 0 || !search) {
+				t.Fatalf("a field with more values than chips shows %d chips, search=%v", values, search)
 			}
 			keys := map[string]bool{}
 			for _, r := range rows {
