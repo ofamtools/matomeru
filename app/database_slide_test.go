@@ -64,10 +64,22 @@ func TestRowsIndexMotionsCrossWindows(t *testing.T) {
 				t.Fatalf("crossWindows=%v: %d window runs after j, ctrl+f, G (%v)", on, got, shellRuns(t, a))
 			}
 			if on {
-				for _, want := range []string{"--slide=1", "--slide=1p", "--slide=end"} {
+				for _, want := range []string{"--slide=1p", "--slide=end"} {
 					if !lastRunHas(t, a, "page "+tid+"/", want) {
 						t.Errorf("no window run with %s in %v", want, shellRuns(t, a))
 					}
+				}
+				// The run (and its toast) names the table, not a blank.
+				res, err := a.Store.Query(data.Query{Kind: data.KindRun})
+				if err != nil {
+					t.Fatal(err)
+				}
+				named := false
+				for _, r := range res.Items {
+					named = named || strings.Contains(r.Text("title"), "next rows items")
+				}
+				if !named {
+					t.Errorf("no window run titled with the table name")
 				}
 			}
 		})
@@ -113,7 +125,14 @@ func TestRowsWindowSlidesToTrueEdges(t *testing.T) {
 	if first, last := served(); first != "81" || last != "130" {
 		t.Fatalf("after the slide to the end the window is %s..%s, want 81..130", first, last)
 	}
+	settle(a, d)
+	if got := focused(); !strings.HasSuffix(got, "/130") {
+		t.Fatalf("after the slide to the end the cursor is on %q, want the true last row (130)", got)
+	}
 	d.Keys("g", "g") // the window's first row; the next g g runs the window verb
+	if got := focused(); !strings.HasSuffix(got, "/81") {
+		t.Fatalf("g g: on %q, want the window's first row (81)", got)
+	}
 	d.Keys("g", "g")
 	if !lastRunHas(t, a, "page "+tid, "--slide=start") {
 		t.Fatalf("g g at the window's first row ran no slide to the start: %v", shellRuns(t, a))
@@ -124,4 +143,22 @@ func TestRowsWindowSlidesToTrueEdges(t *testing.T) {
 	if first, last := served(); first != "1" || last != "50" {
 		t.Fatalf("after the slide to the start the window is %s..%s, want 1..50", first, last)
 	}
+	settle(a, d)
+	if got := focused(); !strings.HasSuffix(got, "/1") {
+		t.Fatalf("after the slide to the start the cursor is on %q, want the true first row (1)", got)
+	}
+}
+
+// settle drives by hand what the live app does after a verb's CLI wrote the
+// table's window: the frame sees the rows source's revision move and starts
+// its background read, and the next messages deliver the rows and redraw.
+func settle(a *App, d *Driver) {
+	a.refreshStoreRev()
+	for i := 0; i < 2; i++ {
+		a.viewMemo.gen++
+		_ = d.Frame()
+		a.WaitBackground()
+		a.Shell.Update(wakeMsg())
+	}
+	_ = d.Frame()
 }

@@ -74,14 +74,14 @@
           "MTM_CONFIG_DIR": "{{configDir}}",
           "MTM_DB": "{{dataPath}}"
         },
-        "title": "next page {{name}}",
+        "title": "next rows {{name|tableName}}",
         "refreshKinds": [
           "db.table",
           "db.row"
         ]
       },
       "feedback": {
-        "success": "Next page of {{name}}"
+        "success": "Next rows of {{name|tableName}}"
       }
     },
     {
@@ -112,14 +112,14 @@
           "MTM_CONFIG_DIR": "{{configDir}}",
           "MTM_DB": "{{dataPath}}"
         },
-        "title": "previous page {{name}}",
+        "title": "previous rows {{name|tableName}}",
         "refreshKinds": [
           "db.table",
           "db.row"
         ]
       },
       "feedback": {
-        "success": "Previous page of {{name}}"
+        "success": "Previous rows of {{name|tableName}}"
       }
     },
     {
@@ -213,7 +213,7 @@
       "scope": "db.row",
       "keys": ["j"],
       "command": "db.table.page_next",
-      "args": {"slide": "1"},
+      "args": {"slide": "1p"},
       "when": "facts.atBottom && settings.database.motionsCrossWindows != false"
     },
     {
@@ -221,7 +221,7 @@
       "scope": "db.row",
       "keys": ["k"],
       "command": "db.table.page_prev",
-      "args": {"slide": "-1"},
+      "args": {"slide": "-1p"},
       "when": "facts.atTop && settings.database.motionsCrossWindows != false"
     },
     {

@@ -490,6 +490,15 @@ func ledgerContentRegion(panel ui.ViewNode, regionNum int, opts ShowOptions, sta
 	}
 }
 
+// sectionTraits are the traits a relation section declares: filter, unless
+// show.sectionFilter turned it off.
+func (o ShowOptions) sectionTraits() []string {
+	if !o.FilterSections {
+		return nil
+	}
+	return []string{traits.TraitFilter}
+}
+
 // ledgerConnectionsRegion renders all filled relation sections as compact 1-line
 // borderless rows (group label on row 0 only, status glyph on left, zero type
 // badges) and collapses empty relation sections behind one focusable fold row.
@@ -606,7 +615,7 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 			ID:       "show.sec." + sec.key,
 			Kind:     ui.KindVStack,
 			Title:    sec.title,
-			Traits:   []string{traits.TraitFilter}, // / narrows the section's rows
+			Traits:   opts.sectionTraits(), // / narrows the section's rows
 			Children: secRows,
 		})
 	}
