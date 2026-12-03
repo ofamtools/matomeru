@@ -23,6 +23,8 @@
     "panes.cycle.skip",
     "panes.cycle.wrap",
     "panes.cycle.anywhere",
+    "panes.cycle.skipOutsideProject",
+    "panes.cycle.addOnPin",
     "ui.toast",
     "ui.treeGuides",
     "ui.rowSemanticStyling",

@@ -623,5 +623,24 @@
         }
       }
     ]
+  },
+  {
+    "id": "pane.togglePin.cycleAdd",
+    "description": "Pin or unpin the pane (pane.togglePin); when it is now pinned and panes.cycle.addOnPin is on, also add it to its project's cycle list (unpinning leaves it in the list)",
+    "composedOf": [
+      {
+        "verb": "pane.togglePin"
+      },
+      {
+        "verb": "record.relation.toggle",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject",
+          "to": "$facts.currentPane",
+          "state": "on"
+        },
+        "when": "settings.panes.cycle.addOnPin && facts.currentProject != \"\" && facts.to.pinned == true"
+      }
+    ]
   }
 ]

@@ -331,28 +331,33 @@ func TestPaneCycleListOrderSkipsNavFollowsAndMembershipKeys(t *testing.T) {
 		t.Fatalf("~ from gamma = %v, want beta (wrap back)", got)
 	}
 
-	// g ( / g ) move the shown pane in its list; the next cycle follows.
+	// J / K move the shown pane in its list; the next cycle follows.
 	f.walk(1, "~") // alpha
-	f.d.Keys("g", ")")
+	f.d.Keys("J")
 	if got := f.listed(); !slices.Equal(got, []string{"gamma", "eps", "delta", "beta", "alpha"}) {
-		t.Fatalf("g ) on alpha: list %v, status %q", got, f.a.Status())
+		t.Fatalf("J on alpha: list %v, status %q", got, f.a.Status())
 	}
 	if got := f.walk(1, "`"); got[0] != "gamma" {
-		t.Fatalf("after g ), ` from alpha (now last) = %v, want gamma", got)
+		t.Fatalf("after J, ` from alpha (now last) = %v, want gamma", got)
 	}
-	f.d.Keys("g", "(")
+	f.d.Keys("K")
 	if got := f.listed(); !slices.Equal(got, []string{"gamma", "eps", "delta", "beta", "alpha"}) {
-		t.Fatalf("g ( on the first pane must leave the list: %v", got)
+		t.Fatalf("K on the first pane must leave the list: %v", got)
 	}
 
-	// g + removes and adds the shown pane.
-	f.d.Keys("g", "+")
+	// pane.cycle.remove takes the shown pane out; p pins it and adds it back
+	// last; p again unpins it and leaves it in the list.
+	f.d.Send(core.CommandEvent{Command: core.Command{ID: "pane.cycle.remove", Actor: User}})
 	if got := f.listed(); slices.Contains(got, "gamma") || !strings.Contains(f.a.Status(), "removed pane-gamma") {
-		t.Fatalf("g + on gamma: list %v status %q", got, f.a.Status())
+		t.Fatalf("pane.cycle.remove on gamma: list %v status %q", got, f.a.Status())
 	}
-	f.d.Keys("g", "+")
+	f.d.Keys("p")
 	if got := f.listed(); len(got) == 0 || got[len(got)-1] != "gamma" {
-		t.Fatalf("g + again must add gamma last: %v (status %q)", got, f.a.Status())
+		t.Fatalf("p must pin gamma and add it last: %v (status %q)", got, f.a.Status())
+	}
+	f.d.Keys("p")
+	if rec, _ := f.store.Get(f.pane["gamma"].Ref()); rec.Bool("pinned") || !slices.Contains(f.listed(), "gamma") {
+		t.Fatalf("p again must unpin gamma and keep it listed: pinned %v list %v", rec.Bool("pinned"), f.listed())
 	}
 
 	// project.cycle.clear empties it in one change, and u restores it.
@@ -365,10 +370,10 @@ func TestPaneCycleListOrderSkipsNavFollowsAndMembershipKeys(t *testing.T) {
 		t.Fatalf("u after clear: list %v, want all 5 back", got)
 	}
 
-	// g ` opens the project's Show page on its Cycle list section.
-	f.d.Keys("g", "`")
+	// % opens the project's Show page on its Cycle list section.
+	f.d.Keys("%")
 	if !strings.HasPrefix(f.a.Focus(), "show.sec.rel.cycle.out") {
-		t.Fatalf("g ` focus %q space %q status %q", f.a.Focus(), f.a.Space(), f.a.Status())
+		t.Fatalf("%% focus %q space %q status %q", f.a.Focus(), f.a.Space(), f.a.Status())
 	}
 }
 
@@ -389,9 +394,33 @@ func TestPaneCycleFromPanesPageAndLiveLeader(t *testing.T) {
 	if got := f.walk(1, "ctrl+a", "`"); got[0] != "alpha" || f.a.Mode() != ModeTerminal {
 		t.Fatalf("ctrl+a ` from live gamma = %v mode %q status %q", got, f.a.Mode(), f.a.Status())
 	}
-	f.d.Keys("ctrl+a", "g", "+")
-	if got := f.listed(); slices.Contains(got, "alpha") || f.a.Mode() != ModeTerminal {
-		t.Fatalf("ctrl+a g + from live alpha: list %v mode %q status %q", got, f.a.Mode(), f.a.Status())
+	f.d.Keys("ctrl+a", "K")
+	if got := f.listed(); !slices.Equal(got, []string{"alpha", "gamma", "beta"}) || f.a.Mode() != ModeTerminal {
+		t.Fatalf("ctrl+a K from live alpha: list %v mode %q status %q", got, f.a.Mode(), f.a.Status())
+	}
+}
+
+// With no project here (a pane that belongs to none), ` walks every pane the
+// rail lists, in rail order, and says so.
+func TestPaneCycleOutsideAnyProjectWalksTheRail(t *testing.T) {
+	f := newCycleFixture(t)
+	loose := f.create(data.KindPane, map[string]any{"title": "pane-loose", "harness": "zsh", "runStatus": "running", "promptedAt": time.Now().UTC().Format(data.TimeFormat)})
+	f.pane["loose"] = loose
+	f.d.Send(core.CommandEvent{Command: core.Command{ID: CmdRouteOpen, Args: map[string]any{"ref": data.RefText(loose.Ref()), "route": "screen"}, Actor: User}})
+	got := f.walk(1, "`")
+	if got[0] == "loose" || f.a.Space() != SpacePanes || !strings.Contains(f.a.Status(), "panes in rail order") || !strings.Contains(f.a.Status(), "no project here") {
+		t.Fatalf("` from a pane with no project = %v, status %q", got, f.a.Status())
+	}
+	// panes.cycle.skipOutsideProject: the default steps over snoozed zeta;
+	// an empty list walks it too.
+	if !strings.Contains(f.a.Status(), "1 skipped") {
+		t.Fatalf("default %s: status %q", SetPanesCycleSkipOutsideProject, f.a.Status())
+	}
+	f.set(SetPanesCycleSkipOutsideProject, []any{})
+	f.d.Send(core.CommandEvent{Command: core.Command{ID: CmdRouteOpen, Args: map[string]any{"ref": data.RefText(loose.Ref()), "route": "screen"}, Actor: User}})
+	f.d.Keys("`")
+	if strings.Contains(f.a.Status(), "skipped") || !strings.Contains(f.a.Status(), "/6:") {
+		t.Fatalf("empty %s: status %q", SetPanesCycleSkipOutsideProject, f.a.Status())
 	}
 }
 
@@ -462,6 +491,24 @@ func TestPaneCycleSettings(t *testing.T) {
 			f.list("gamma", "eps", "beta")
 			if got := f.walk(2, "`"); got[1] != "beta" || !strings.Contains(f.a.Status(), "1 skipped") {
 				return strings.Join(got, ",") + " · " + f.a.Status()
+			}
+			return ""
+		}},
+		{"addOnPin off: p only pins", SetPanesCycleAddOnPin, false, func(f *cycleFixture) string {
+			f.list()
+			f.walk(1, "`")
+			f.d.Keys("p")
+			if rec, _ := f.store.Get(f.pane[f.shown()].Ref()); !rec.Bool("pinned") || len(f.listed()) != 0 {
+				return "pinned " + f.shown() + ", list " + strings.Join(f.listed(), ",") + " · " + f.a.Status()
+			}
+			return ""
+		}},
+		{"addOnPin on: p pins and adds", SetPanesCycleAddOnPin, true, func(f *cycleFixture) string {
+			f.list()
+			f.walk(1, "`")
+			f.d.Keys("p")
+			if got := f.listed(); len(got) != 1 || got[0] != f.shown() {
+				return "list " + strings.Join(got, ",") + " · " + f.a.Status()
 			}
 			return ""
 		}},

@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"slices"
 	"strings"
 
 	verbdefaults "ofam.dev/matomeru/defaults/verbs"
@@ -25,23 +26,28 @@ type VerbStep = verbdefaults.Step
 
 // Aliases returns the bundled composed verbs that run one route.open step.
 func Aliases() ([]Verb, error) {
-	all, err := SingleStep()
+	all, err := Composed()
 	if err != nil {
 		return nil, err
 	}
 	var out []Verb
 	for _, v := range all {
-		if v.ComposedOf[0].Verb == OpenVerb {
+		if v.IsOpenAlias() {
 			out = append(out, v)
 		}
 	}
 	return out, nil
 }
 
-// SingleStep returns every bundled composed verb that runs one step, of any
-// verb: a name for that verb with some of its args fixed (route.open's
-// aliases among them).
-func SingleStep() ([]Verb, error) {
+// IsOpenAlias reports whether v runs one route.open step and nothing else.
+func (v Verb) IsOpenAlias() bool {
+	return len(v.ComposedOf) == 1 && v.ComposedOf[0].Verb == OpenVerb
+}
+
+// Composed returns every bundled composed verb: an id and the verbs it runs,
+// in order, each with some of its args fixed and an optional when guard
+// (route.open's aliases among them).
+func Composed() ([]Verb, error) {
 	rows, err := verbdefaults.Load()
 	if err != nil {
 		return nil, err
@@ -52,19 +58,26 @@ func SingleStep() ([]Verb, error) {
 		return nil, err
 	}
 	for _, v := range rows {
-		if len(v.ComposedOf) == 1 && strings.TrimSpace(v.ComposedOf[0].Verb) != "" && strings.TrimSpace(v.ID) != "" {
-			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: v.ComposedOf, DefinedIn: "defaults/verbs/" + files[v.ID]})
+		steps := slices.DeleteFunc(slices.Clone(v.ComposedOf), func(st VerbStep) bool { return strings.TrimSpace(st.Verb) == "" })
+		if len(steps) > 0 && strings.TrimSpace(v.ID) != "" {
+			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: steps, DefinedIn: "defaults/verbs/" + files[v.ID]})
 		}
 	}
 	return out, nil
 }
 
-// AliasArgs is the args an alias call runs route.open with: the alias's own
+// AliasArgs is the args an alias call runs route.open with: StepArgs of its
+// one step.
+func AliasArgs(v Verb, facts map[string]any, call map[string]any) map[string]any {
+	return StepArgs(v.ComposedOf[0], facts, call)
+}
+
+// StepArgs is the args one step of a composed verb runs with: the step's own
 // args, "$facts.<k>" values read from facts, with the call's args laid over
 // them.
-func AliasArgs(v Verb, facts map[string]any, call map[string]any) map[string]any {
+func StepArgs(step VerbStep, facts map[string]any, call map[string]any) map[string]any {
 	out := map[string]any{}
-	for k, val := range v.ComposedOf[0].Args {
+	for k, val := range step.Args {
 		if name, ok := val.(string); ok {
 			if fact, isFact := strings.CutPrefix(name, "$facts."); isFact {
 				val = facts[fact]

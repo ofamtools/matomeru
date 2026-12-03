@@ -188,6 +188,23 @@
     "description": "` and ~ cycle the current project's panes on every page and from a live pane (off: only inside a Project Portal)"
   },
   {
+    "name": "panes.cycle.skipOutsideProject",
+    "type": "list",
+    "default": [
+      "archived",
+      "snoozed",
+      "dead",
+      "exited"
+    ],
+    "description": "with no project here, ` and ~ walk every pane the rail lists, in rail order, stepping over these states (archived, snoozed, or any value of a pane's enum fields)"
+  },
+  {
+    "name": "panes.cycle.addOnPin",
+    "type": "bool",
+    "default": true,
+    "description": "pinning a pane with p also adds it to its project's cycle list (unpinning leaves it there)"
+  },
+  {
     "name": "ui.toast",
     "type": "bool",
     "default": true,

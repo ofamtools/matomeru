@@ -50,13 +50,13 @@ type routeState struct {
 // ref pane.jumpPinned (defaults/verbs) opens.
 const factPinnedPane = "pinnedPane"
 
-var bundledRouteAliases = sync.OnceValues(routes.SingleStep)
+var bundledRouteAliases = sync.OnceValues(routes.Composed)
 
-// routeOpenIDs lists route.open and every one-step composed verb in
-// defaults/verbs: the aliases of route.open (nouns.pick, pane.jumpPinned)
-// and the aliases of any other verb (pane.cycle.toggle runs
-// record.relation.toggle). Each is registered under its own name with
-// routeOpen, which runs a non-route.open step through runComposedVerb.
+// routeOpenIDs lists route.open and every composed verb in defaults/verbs:
+// the aliases of route.open (nouns.pick, pane.jumpPinned) and every other
+// composed verb (pane.cycle.toggle runs record.relation.toggle). Each is
+// registered under its own name with routeOpen, which runs the others
+// through runComposedVerb.
 func (a *App) routeOpenIDs() []string {
 	verbs, err := bundledRouteAliases()
 	if err != nil {
@@ -141,10 +141,10 @@ func (a *App) settingsMap() map[string]any {
 }
 
 // routeOpen handles route.open (and nouns.pick, its pick=kinds form), and
-// every other one-step composed verb (runComposedVerb).
+// every other composed verb (runComposedVerb).
 func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	if alias, ok := a.nav.routing.aliases[c.ID]; ok {
-		if alias.ComposedOf[0].Verb != routes.OpenVerb {
+		if !alias.IsOpenAlias() {
 			return a.runComposedVerb(s, c, alias)
 		}
 		c.Args = routes.AliasArgs(alias, a.appFacts(s), c.Args)

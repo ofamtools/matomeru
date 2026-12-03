@@ -1,34 +1,62 @@
 package app
 
 import (
+	"maps"
+
 	"ofam.dev/matomeru/routes"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
 
-// runComposedVerb runs a one-step composed verb (defaults/verbs: an id, and
-// one verb with some of its args fixed) through the engine's one trigger:
-// the step's args, "$facts.<k>" read from the app facts, with the call's
-// args laid over them. Every composed verb takes this path; route.open's
-// aliases keep their own (routeOpen), which reads the same args.
+// runComposedVerb runs a composed verb (defaults/verbs: an id and the verbs
+// it runs, in order) through the engine's one trigger, one step after the
+// other: each step's args, "$facts.<k>" read from the app facts as they are
+// after the steps before it, with the call's args laid over them. A step
+// with a when guard runs only when the guard holds (composedStepHolds).
+// Every composed verb takes this path; route.open's one-step aliases keep
+// their own (routeOpen), which reads args the same way.
 func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.StepResult {
-	facts := a.appFacts(s)
 	actor := c.Actor
 	if actor.Kind == "" {
 		actor = User
 	}
-	cmd := core.Command{
-		ID:      v.ComposedOf[0].Verb,
-		Args:    routes.AliasArgs(v, facts, c.Args),
-		Source:  c.Source,
-		Actor:   actor,
-		Target:  c.Target,
-		Targets: c.Targets,
-		Count:   c.Count,
+	for _, step := range v.ComposedOf {
+		facts := a.appFacts(s)
+		args := routes.StepArgs(step, facts, c.Args)
+		if !a.composedStepHolds(step, facts, args) {
+			continue
+		}
+		cmd := core.Command{ID: step.Verb, Args: args, Source: c.Source, Actor: actor, Target: c.Target, Targets: c.Targets, Count: c.Count}
+		res := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, facts), core.CommandEvent{Command: cmd})
+		for _, eff := range res.Effects {
+			a.effect(eff)
+		}
+		s = res.State
 	}
-	step := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, facts), core.CommandEvent{Command: cmd})
-	for _, eff := range step.Effects {
-		a.effect(eff)
+	return core.Next(s)
+}
+
+// composedStepHolds evaluates a step's when guard over the app facts, the
+// settings (settings.*), and the properties of the record the step's to
+// argument names (facts.to.<property>): the language binding guards use. A
+// guard that does not parse says so and skips the step.
+func (a *App) composedStepHolds(step routes.VerbStep, facts, args map[string]any) bool {
+	if step.When == "" {
+		return true
 	}
-	return core.Next(step.State)
+	env := maps.Clone(facts)
+	if env == nil {
+		env = map[string]any{}
+	}
+	env["settings"] = routes.Nest(a.settingsMap())
+	if ref, ok := relationEndArg(args["to"], nil); ok && a.Store != nil {
+		if rec, err := a.Store.Get(ref); err == nil && rec != nil {
+			env["to"] = a.propertyValues(*rec)
+		}
+	}
+	held, err := routes.Guard(step.When, env)
+	if err != nil {
+		a.say("%s: when %q: %v", step.Verb, step.When, err)
+	}
+	return held
 }
