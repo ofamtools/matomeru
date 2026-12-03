@@ -43,9 +43,10 @@ const zfDefaultFieldAlphabet = "depBCDEFGHIJKLMNOQUVWXYZ"
 
 // zfSpreadLabels gives n labels over alpha with no label a prefix of another:
 // single keys first, in alphabet order; once n passes len(alpha), the last
-// few letters become first letters of two-letter labels, as few as will fit
-// them all, and the two-letter labels are dealt round-robin across those
-// first letters so no one key starts them all.
+// few letters become first letters of two-letter labels: at least two of
+// them (when alpha has two), and more only while n labels do not fit; the
+// two-letter labels are dealt round-robin across those first letters so no
+// one key starts them all.
 func zfSpreadLabels(n int, alpha []rune) []string {
 	k := len(alpha)
 	if k == 0 {
