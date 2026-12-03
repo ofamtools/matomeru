@@ -181,3 +181,29 @@ func relationPlaces(rels []RelationMatch) map[string]*RelationPlace {
 	}
 	return out
 }
+
+// ClearRelations removes every stored relation of kind from the record from,
+// in one change set, so one Undo puts them all back in their order. It
+// returns how many it removed; with none, nothing changes. Relations of
+// another kind, or from another record, are not touched.
+func (s *Store) ClearRelations(from core.Ref, kind string, actor core.Actor) (int, *ChangeSet, error) {
+	if kind == "" || from.Kind == "" || from.ID == "" {
+		return 0, nil, errors.New("data: clear relations needs from and kind")
+	}
+	removed := 0
+	summary := fmt.Sprintf("clear %s -%s->", RefText(from), kind)
+	cs, err := s.write(actor, "relation.clear", summary, 0, false, func(t *txn) error {
+		rels, err := relationsOf(t.tx, from, kind, Outgoing)
+		if err != nil {
+			return err
+		}
+		for _, rel := range rels {
+			if err := t.apply(FieldChange{Ref: rel.From, Op: OpUnrelate, Old: rel}); err != nil {
+				return err
+			}
+		}
+		removed = len(rels)
+		return nil
+	})
+	return removed, cs, err
+}

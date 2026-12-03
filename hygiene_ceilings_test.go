@@ -496,7 +496,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/queue_page.go":         13,
 	"app/record_retype.go":      1,
 	"app/refiner.go":            8,
-	"app/relation_order.go":     1,
+	"app/relation_order.go":     3,
 	"app/reminders.go":          11,
 	"app/reminders_notify.go":   4,
 	"app/schemas_config.go":     1,

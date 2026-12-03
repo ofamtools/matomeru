@@ -334,6 +334,54 @@
     ]
   },
   {
+    "id": "record.relation.toggle",
+    "description": "Relate or unrelate two records by one relation kind (from -relation-> to): state on relates (last among its siblings), off unrelates, toggle flips; without from, relation and to it acts on the focused relation section row's relation",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Source record of the relation (default: the focused row's relationFrom)"
+      },
+      {
+        "name": "relation",
+        "type": "string",
+        "description": "Relation kind (default: the focused row's relationName)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Target record of the relation (default: the focused row's relationTo)"
+      },
+      {
+        "name": "state",
+        "type": "string",
+        "enum": [
+          "toggle",
+          "on",
+          "off"
+        ],
+        "default": "toggle",
+        "description": "on relates, off unrelates, toggle flips"
+      }
+    ]
+  },
+  {
+    "id": "record.relation.clear",
+    "description": "Unrelate every relation of one kind from a record in one change (u undoes); without from and relation it clears the focused relation section row's relation kind",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Source record (default: the focused row's relationFrom)"
+      },
+      {
+        "name": "relation",
+        "type": "string",
+        "description": "Relation kind (default: the focused row's relationName)"
+      }
+    ]
+  },
+  {
     "id": "field.edit.insert",
     "description": "Type text into the inline field editor",
     "tags": [

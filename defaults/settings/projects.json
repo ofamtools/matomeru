@@ -90,6 +90,12 @@
     "description": "rows a Project left-nav section shows before it scrolls inside itself (0: unlimited)"
   },
   {
+    "name": "projects.paneCycle.navFollows",
+    "type": "bool",
+    "default": true,
+    "description": "after ` or ~ the Project Portal nav's cursor sits on the cycled pane's row (off: on the Panes section header)"
+  },
+  {
     "name": "project.contextReview",
     "type": "bool",
     "default": true,
