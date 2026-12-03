@@ -15,6 +15,7 @@
   {"mode": "page", "keys": ["space"], "command": "canvas.check.toggle", "when": "facts.canvasMarkdown && facts.onCheckbox", "hint": "toggle checkbox"},
   {"mode": "page", "keys": ["space"], "command": "motion.page.down", "when": "!(facts.canvasMarkdown && facts.onCheckbox)"},
   {"mode": "page", "keys": ["x"], "command": "canvas.check.toggle", "when": "facts.canvasMarkdown && facts.hasCheckboxes", "hint": "toggle checkbox"},
+  {"mode": "page", "keys": ["g", "g"], "command": "motion.top"},
   {"mode": "page", "keys": ["T"], "command": "motion.top"},
   {"mode": "page", "keys": ["home"], "command": "motion.top"},
   {"mode": "page", "keys": ["G"], "command": "motion.bottom"},

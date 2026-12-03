@@ -235,7 +235,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/pane_search.go:(App).paneSearchBuildOpts":                              16,
 	"app/pane_search.go:renderPaneSearchPreview":                                17,
 	"app/panes_canvas.go:(App).canvasActivate":                                  22,
-	"app/panes_canvas.go:(App).canvasMotion":                                    42,
+	"app/panes_canvas.go:(App).canvasMotion":                                    33,
 	"app/panes_canvas.go:(App).canvasViewKey":                                   15,
 	"app/panes_canvas.go:(App).canvasYank":                                      18,
 	"app/panes_canvas.go:(App).enhanceCanvasSite":                               52,

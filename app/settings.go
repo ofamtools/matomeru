@@ -164,6 +164,7 @@ const (
 	SetSessionUXNotes                  = "session.uxNotes"
 	SetPageLockScroll                  = "panes.pageLockScroll"
 	SetInteractiveCanvas               = "panes.interactiveCanvas"
+	SetCanvasRowMotions                = "page.canvasRowMotions"
 	SetTOCLivePreview                  = "panes.tocLivePreview"
 	SetEdgeFocusSpill                  = "nav.edgeFocusSpill"
 	SetLongJumpPolicy                  = "nav.longJumpPolicy"
