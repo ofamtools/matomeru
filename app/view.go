@@ -503,8 +503,10 @@ func (a *App) compiledBindings() *compiledBindingsIndex {
 	return idx
 }
 
-func (a *App) bindingsFor(s core.State, chain []core.ContextFrame, modes, exclude []string, prefix string) []activeBinding {
-	idx := a.compiledBindings()
+// guardEnvs returns the when-guard env of each level of chain: the env a key
+// press resolves with (ochazuke's whenEnv), settings included, so a row
+// guarded by a setting is listed exactly when the key reaches it.
+func (a *App) guardEnvs(s core.State, chain []core.ContextFrame) func(level int) map[string]any {
 	// Facts visible at each level: the level's own over those of the levels outside it.
 	facts := make([]map[string]any, len(chain)+1)
 	for i := len(chain) - 1; i >= 0; i-- {
@@ -522,17 +524,27 @@ func (a *App) bindingsFor(s core.State, chain []core.ContextFrame, modes, exclud
 	}
 	curMode := a.Engine.Mode(s)
 	overlayState := map[string]any{"open": len(s.Modals) > 0, "id": topModalID}
+	settings := core.NestSettings(a.guardSettings())
 	envs := make([]map[string]any, len(chain))
-	envFor := func(level int) map[string]any {
+	return func(level int) map[string]any {
 		if level < 0 || level >= len(chain) {
-			return map[string]any{"mode": curMode, "scope": "", "facts": map[string]any{}, "modal": overlayState, "count": nil, "layer": nil}
+			return map[string]any{"mode": curMode, "scope": "", "facts": map[string]any{}, "settings": settings, "modal": overlayState, "count": nil, "layer": nil}
 		}
 		if envs[level] == nil {
-			envs[level] = map[string]any{"mode": curMode, "scope": chain[level].Scope, "facts": facts[level],
-				"modal": overlayState, "count": nil, "layer": nil}
+			f := chain[level]
+			envs[level] = map[string]any{"mode": curMode, "scope": f.Scope, "facts": facts[level], "settings": settings,
+				"frame": map[string]any{"scope": f.Scope, "nodeId": f.NodeID}, "modal": overlayState, "count": nil, "layer": nil}
+			if sub := f.Subject; sub != nil {
+				envs[level]["subject"] = map[string]any{"kind": sub.Kind, "id": sub.ID}
+			}
 		}
 		return envs[level]
 	}
+}
+
+func (a *App) bindingsFor(s core.State, chain []core.ContextFrame, modes, exclude []string, prefix string) []activeBinding {
+	idx := a.compiledBindings()
+	envFor := a.guardEnvs(s, chain)
 	modesWithAny := make([]string, len(modes)+1)
 	copy(modesWithAny, modes)
 	var out []activeBinding

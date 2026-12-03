@@ -216,6 +216,7 @@
     "index.paneLayout",
     "index.paneTitleLines",
     "index.paneWrapFields",
+    "index.paneFollowsCursor",
     "ui.builtinCustomActions",
     "ui.finalViewDimAncestors",
     "ui.openShowInTab",
