@@ -297,6 +297,43 @@
     ]
   },
   {
+    "id": "record.relation.move",
+    "description": "Move a relation among its siblings (the relations of the same kind from the same record): up, down, to the top or to the bottom; without from, relation and to it moves the focused relation section row's relation",
+    "params": [
+      {
+        "name": "where",
+        "type": "string",
+        "enum": [
+          "up",
+          "down",
+          "top",
+          "bottom"
+        ],
+        "description": "Where the relation goes among its siblings"
+      },
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Source record of the relation (default: the focused row's relationFrom)"
+      },
+      {
+        "name": "relation",
+        "type": "string",
+        "description": "Relation kind (default: the focused row's relationName)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Target record of the relation (default: the focused row's relationTo)"
+      },
+      {
+        "name": "position",
+        "type": "int",
+        "description": "1-based place to move to when where is empty"
+      }
+    ]
+  },
+  {
     "id": "field.edit.insert",
     "description": "Type text into the inline field editor",
     "tags": [

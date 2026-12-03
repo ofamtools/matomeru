@@ -70,6 +70,7 @@ func (a *App) registerFieldEditHandlers() {
 	})
 	a.handle(CmdFieldEditCommit, a.fieldEditCommit)
 	a.handle(CmdFieldEditCancel, a.fieldEditCancel)
+	a.registerRelationOrder()
 }
 
 // focusedFieldTarget reads the focused record page row: the record the page

@@ -41,6 +41,18 @@ func dataRelateToolSpecs(by map[string]any) []ToolSpec {
 				"by":       by,
 			}),
 		},
+		{
+			Name:        ToolRelationMove,
+			Description: "Move a relation among its siblings (the relations of the same kind from the same record, read in position order): up, down, top or bottom, or to a 1-based position. Every sibling is renumbered in one change set, which data.undo takes back. A move to where the relation already is changes nothing (moved: false). Accepts from/to as either {kind, id} objects or \"kind:id\" strings.",
+			InputSchema: object([]string{"from", "relation", "to"}, props{
+				"from":     props{"description": "source ref: {kind, id} object or \"kind:id\" string"},
+				"relation": text("relation kind"),
+				"to":       props{"description": "target ref: {kind, id} object or \"kind:id\" string"},
+				"where":    props{"type": "string", "enum": data.RelationMoves, "description": "where the relation goes among its siblings"},
+				"position": count("1-based place to move to when where is empty"),
+				"by":       by,
+			}),
+		},
 	}
 }
 
@@ -110,4 +122,31 @@ func (d *DataTools) Unrelate(actor core.Actor, args RelateArgs) (map[string]any,
 		return nil, err
 	}
 	return map[string]any{"removed": true, "changeSet": cs}, nil
+}
+
+// RelationMoveArgs are the arguments of data.relation.move.
+type RelationMoveArgs struct {
+	From     json.RawMessage `json:"from"`
+	Relation string          `json:"relation"`
+	To       json.RawMessage `json:"to"`
+	Where    string          `json:"where,omitempty"`
+	Position int             `json:"position,omitempty"`
+	By       string          `json:"by,omitempty"`
+}
+
+// RelationMove moves a relation among its siblings.
+func (d *DataTools) RelationMove(actor core.Actor, args RelationMoveArgs) (data.RelationMoveResult, error) {
+	from, err := parseFlexibleRef(args.From)
+	if err != nil {
+		return data.RelationMoveResult{}, fmt.Errorf("from: %w", err)
+	}
+	to, err := parseFlexibleRef(args.To)
+	if err != nil {
+		return data.RelationMoveResult{}, fmt.Errorf("to: %w", err)
+	}
+	relKind := strings.TrimSpace(args.Relation)
+	if relKind == "" {
+		return data.RelationMoveResult{}, errors.New("relation is required")
+	}
+	return d.store.MoveRelation(data.MoveRelationInput{From: from, Kind: relKind, To: to, Where: args.Where, Position: args.Position}, actor)
 }

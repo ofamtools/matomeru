@@ -41,7 +41,7 @@ func sectionOf(src data.ShowSection) section {
 		always: src.Always, creatable: src.Creatable}
 	for _, link := range src.Links {
 		id := "show.sec." + src.Key + "." + data.RefText(link.Ref)
-		sec.entries = append(sec.entries, sectionEntry{id: id, ref: link.Ref, schema: link.Schema, rec: link.Record, pres: link.Presentation})
+		sec.entries = append(sec.entries, sectionEntry{id: id, ref: link.Ref, schema: link.Schema, rec: link.Record, pres: link.Presentation, place: link.Place})
 	}
 	return sec
 }

@@ -1,5 +1,6 @@
 [
   {"file": "field_edit.json"},
+  {"file": "relation_order.json"},
   {"file": "core.json"},
   {"file": "terminal.json"},
   {"file": "filter.json"},

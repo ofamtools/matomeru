@@ -34,6 +34,7 @@ const (
 	ToolUpdate           = "data.update"
 	ToolRelate           = "data.relate"
 	ToolUnrelate         = "data.unrelate"
+	ToolRelationMove     = "data.relation.move"
 	ToolInheritFrom      = "data.inherit_from"
 )
 
@@ -528,6 +529,11 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		var args RelateArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.Unrelate(agentActor(actor, args.By), args)
+		}
+	case ToolRelationMove:
+		var args RelationMoveArgs
+		if err = decodeArgs(rawArgs, &args); err == nil {
+			out, err = d.RelationMove(agentActor(actor, args.By), args)
 		}
 	case ToolInheritFrom:
 		var args InheritFromArgs

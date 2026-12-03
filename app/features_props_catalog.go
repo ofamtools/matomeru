@@ -50,6 +50,15 @@ var (
 		propFact("rowCount", "int", "How many rows the table shows"),
 		propFact("isGroupHeader", "bool", "The focused row is a group header"),
 	}
+	relationRowFacts = []views.FeaturesPropRow{
+		propFact("relationFrom", "string", "Source record (kind:id) of the relation the focused row stands for"),
+		propFact("relationName", "string", "Kind of the relation the focused row stands for"),
+		propFact("relationTo", "string", "Target record (kind:id) of the relation the focused row stands for"),
+		propFact("relationIndex", "int", "1-based place of that relation among its siblings (same source and kind)"),
+		propFact("relationCount", "int", "How many siblings that relation has, itself included"),
+		propFact("relationFirst", "bool", "That relation is the first of its siblings"),
+		propFact("relationLast", "bool", "That relation is the last of its siblings"),
+	}
 	treeFacts = []views.FeaturesPropRow{
 		propFact("isTree", "bool", "The focused list is a tree"),
 		propFact("folded", "bool", "The focused node is folded"),
@@ -310,7 +319,7 @@ var featuresComponentPropsCatalog = map[string]featuresPropsEntry{
 	},
 	"work.show": {
 		Settings: []string{SetShowLayout, SetIndexPaneLayout, SetShowMetadata, SetShowEmpty, SetShowHideEmptyRelations, SetShowTitleAttachmentChips},
-		Facts:    propFacts(scrollFacts, []views.FeaturesPropRow{propFact("showLayout", "string", "Layout of the record detail"), propFact("relationKind", "string", "Relation section the focus is in"), propFact("sectionKind", "string", "Kind of the focused section")}),
+		Facts:    propFacts(scrollFacts, relationRowFacts, []views.FeaturesPropRow{propFact("showLayout", "string", "Layout of the record detail"), propFact("relationKind", "string", "Relation section the focus is in"), propFact("sectionKind", "string", "Kind of the focused section")}),
 		Surfaces: []views.FeaturesPropRow{propSurface(views.ScopeShow, "scope", "Fields, body and relations of one record")},
 		Tokens:   []views.FeaturesPropRow{propToken("title", "Record title")},
 	},
