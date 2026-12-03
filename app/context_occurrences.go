@@ -190,7 +190,7 @@ func newContextFields(item CollectedContextItem, pane *data.Record, taskRef *cor
 // pane, task and the prompt or response record the capture read), adding to
 // each context record's cached tally. It is bookkeeping: no change set, no
 // store revision move.
-func (a *App) recordOccurrences(idx *ContextController, sighted []CollectedContextItem, pane *data.Record, taskRef *core.Ref, sc sightingScope) {
+func (a *App) recordOccurrences(idx *ContextController, sighted []CollectedContextItem, pane *data.Record, sc sightingScope) {
 	var ins []data.OccurrenceInput
 	for _, it := range sighted {
 		if it.RecordID == "" {
@@ -200,9 +200,6 @@ func (a *App) recordOccurrences(idx *ContextController, sighted []CollectedConte
 			Source: mapContextRecordSource(it.Source), At: it.LastSeenAt, Line: it.Line, Col: it.Col}
 		if pane != nil {
 			in.Pane = pane.Ref()
-		}
-		if taskRef != nil {
-			in.Task = *taskRef
 		}
 		in.Of = sc.from // the response page or document it was read from, if any
 		ins = append(ins, in)

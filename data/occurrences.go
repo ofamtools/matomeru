@@ -8,9 +8,10 @@ import (
 )
 
 // Occurrences: one context record per value (canonKey), and one occurrence
-// record per sighting of it, with refs to the context item, the pane and
-// task it was seen in, and the prompt or response record it was scraped
-// from when there is one. The context record keeps a cached tally
+// record per sighting of it, with refs to the context item, the pane it was
+// seen in, and the prompt or response record it was scraped from when there
+// is one. (No task ref: the pane says it, and a task's page would list every
+// sighting under it.) The context record keeps a cached tally
 // (occurrences, firstSeenAt, lastSeenAt) updated in the same transaction
 // that inserts the occurrences, and a seenIn relation to each pane it was
 // seen in, so a project's context lists follow where it was seen.
@@ -35,7 +36,6 @@ type OccurrenceInput struct {
 	Source  string   // prompt, response, screen, document, historic, ...
 	Of      core.Ref // the prompt or response record, when there is one
 	Pane    core.Ref
-	Task    core.Ref
 	At      time.Time
 	Count   int // sightings the row stands for; 0 means 1
 	Line    int
@@ -57,7 +57,7 @@ func refField(r core.Ref) any {
 
 func (in OccurrenceInput) fields() map[string]any {
 	f := map[string]any{"title": in.Title, "source": in.Source, "at": in.At.UTC().Format(time.RFC3339), "count": max(in.Count, 1)}
-	for name, ref := range map[string]core.Ref{"context": in.Context, "of": in.Of, "pane": in.Pane, "task": in.Task, "migratedFrom": in.MigratedFrom} {
+	for name, ref := range map[string]core.Ref{"context": in.Context, "of": in.Of, "pane": in.Pane, "migratedFrom": in.MigratedFrom} {
 		if v := refField(ref); v != nil {
 			f[name] = v
 		}
@@ -117,8 +117,7 @@ func recordOccurrence(tx querier, in OccurrenceInput) error {
 			return err
 		}
 	}
-	// seenIn goes to the pane only: a task's records would load every
-	// context item ever seen under it (the occurrence's task ref says it).
+	// seenIn goes to the pane (its task follows from the pane).
 	for _, to := range []core.Ref{in.Pane} {
 		if to.Kind == "" || to.ID == "" {
 			continue

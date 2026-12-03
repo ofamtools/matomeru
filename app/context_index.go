@@ -298,7 +298,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 		}
 	}
 	idx.mu.RUnlock()
-	a.recordOccurrences(idx, sighted, pane, taskRef, sc)
+	a.recordOccurrences(idx, sighted, pane, sc)
 }
 
 func stripInjectedPromptSections(text string) string {

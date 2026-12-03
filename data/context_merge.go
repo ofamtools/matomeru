@@ -226,9 +226,6 @@ func carriedOccurrence(rec Record, survivor core.Ref) OccurrenceInput {
 	if p, ok := rec.RefField("pane"); ok {
 		o.Pane = p
 	}
-	if t, ok := rec.RefField("task"); ok {
-		o.Task = t
-	}
 	return o
 }
 

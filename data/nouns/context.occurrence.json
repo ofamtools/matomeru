@@ -50,14 +50,6 @@
       "description": "pane it was seen in"
     },
     {
-      "name": "task",
-      "type": "ref",
-      "refKinds": [
-        "task"
-      ],
-      "description": "task it was seen under"
-    },
-    {
       "name": "at",
       "type": "string",
       "description": "when it was seen (RFC 3339)"
