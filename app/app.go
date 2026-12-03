@@ -251,7 +251,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 		undoCtrl:        newUndoController(),
 		navUnreadCutoff: time.Now().UTC(),
 	}
-	a.actionLog = a.newActionLog()
+	a.actionLog = a.seededActionLog()
 	a.bind.specs = CommandSpecs()
 	a.bind.bindings = a.baseBindings()
 	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())

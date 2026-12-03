@@ -49,24 +49,29 @@ func (u FieldUsage) add(kind, name string, use FieldUse) {
 const nonEmptyValue = `j.type <> 'null' AND NOT (j.type = 'text' AND j.atom = '')
 	AND NOT (j.type = 'array' AND json_array_length(j.value) = 0) AND NOT (j.type = 'object' AND j.value = '{}')`
 
-// FieldUsage reads which props the stored records of kinds hold a value in
-// (every kind when kinds is empty): every key of their fields and local
-// overrides, declared or not, and every record column. Each part is one
-// grouped query over all of kinds, so a scan costs three reads however many
-// nouns there are. A kind with no records is absent.
-func (s *Store) FieldUsage(kinds []string) (FieldUsage, error) {
+// ScanFieldUsage counts which props the stored records of kinds hold a
+// value in (every kind when kinds is empty) by reading every record: every
+// key of their fields and local overrides, declared or not, every universal
+// property kept in a column and the workspace relations. It is the recount
+// the tallies are built from and checked against (FieldUsage reads the
+// tallies: prop_tallies.go).
+func (s *Store) ScanFieldUsage(kinds []string) (FieldUsage, error) {
+	return scanFieldUsage(s.db, kinds)
+}
+
+func scanFieldUsage(q querier, kinds []string) (FieldUsage, error) {
 	out := FieldUsage{}
 	where, args := kindFilter("r.kind", kinds)
-	if err := s.fieldKeyUsage(out, where, args); err != nil {
+	if err := fieldKeyUsage(q, out, where, args); err != nil {
 		return nil, err
 	}
-	if err := s.localKeyUsage(out, where, args); err != nil {
+	if err := localKeyUsage(q, out, where, args); err != nil {
 		return nil, err
 	}
-	if err := s.columnUsage(out, where, args); err != nil {
+	if err := columnUsage(q, out, where, args); err != nil {
 		return nil, err
 	}
-	return out, s.relationColumnUsage(out, kinds)
+	return out, relationColumnUsage(q, out, kinds)
 }
 
 // kindFilter is "AND col IN (...)" for kinds, or nothing for every kind.
@@ -81,8 +86,8 @@ func kindFilter(col string, kinds []string) (string, []any) {
 	return " AND " + col + " IN (" + placeholders(len(kinds)) + ")", args
 }
 
-func (s *Store) fieldKeyUsage(out FieldUsage, where string, args []any) error {
-	rows, err := s.db.Query(`SELECT r.kind, j.key, COUNT(*), MIN(r.created_at), MAX(r.updated_at), group_concat(DISTINCT j.type)
+func fieldKeyUsage(q querier, out FieldUsage, where string, args []any) error {
+	rows, err := q.Query(`SELECT r.kind, j.key, COUNT(*), MIN(r.created_at), MAX(r.updated_at), group_concat(DISTINCT j.type)
 		FROM records r, json_each(r.fields) j WHERE `+nonEmptyValue+where+` GROUP BY r.kind, j.key`, args...)
 	if err != nil {
 		return err
@@ -102,8 +107,8 @@ func (s *Store) fieldKeyUsage(out FieldUsage, where string, args []any) error {
 
 // localKeyUsage counts the local overrides that hold a value in a key the
 // record's own fields leave empty, so a record is counted once per key.
-func (s *Store) localKeyUsage(out FieldUsage, where string, args []any) error {
-	rows, err := s.db.Query(`SELECT o.kind, o.field, COUNT(*), MIN(r.created_at), MAX(r.updated_at), group_concat(DISTINCT json_type(o.value))
+func localKeyUsage(q querier, out FieldUsage, where string, args []any) error {
+	rows, err := q.Query(`SELECT o.kind, o.field, COUNT(*), MIN(r.created_at), MAX(r.updated_at), group_concat(DISTINCT json_type(o.value))
 		FROM local_overrides o JOIN records r ON r.kind = o.kind AND r.id = o.id
 		WHERE json_valid(o.value) AND json_type(o.value) <> 'null'
 		AND NOT EXISTS (SELECT 1 FROM json_each(r.fields) j WHERE j.key = o.field AND `+nonEmptyValue+`)`+where+`
@@ -126,12 +131,12 @@ func (s *Store) localKeyUsage(out FieldUsage, where string, args []any) error {
 
 // columnUsage counts the record columns that live in the records table,
 // one aggregate triple per column in one grouped query.
-func (s *Store) columnUsage(out FieldUsage, where string, args []any) error {
+func columnUsage(q querier, out FieldUsage, where string, args []any) error {
 	cols, parts, condArgs := columnAggregates()
 	if len(cols) == 0 {
 		return nil
 	}
-	rows, err := s.db.Query("SELECT r.kind, "+strings.Join(parts, ", ")+" FROM records r WHERE 1 = 1"+where+" GROUP BY r.kind",
+	rows, err := q.Query("SELECT r.kind, "+strings.Join(parts, ", ")+" FROM records r WHERE 1 = 1"+where+" GROUP BY r.kind",
 		append(condArgs, args...)...)
 	if err != nil {
 		return err
@@ -178,17 +183,9 @@ func columnAggregates() ([]universalField, []string, []any) {
 	return cols, parts, args
 }
 
-// WorkspaceRelationUsage reads only the record columns kept as relations
-// from the workspace (pinned, marked), for every kind: what a relation write
-// can change without touching a record.
-func (s *Store) WorkspaceRelationUsage() (FieldUsage, error) {
-	out := FieldUsage{}
-	return out, s.relationColumnUsage(out, nil)
-}
-
 // relationColumnUsage counts the record columns kept as relations from the
 // workspace (pinned, marked).
-func (s *Store) relationColumnUsage(out FieldUsage, kinds []string) error {
+func relationColumnUsage(q querier, out FieldUsage, kinds []string) error {
 	byRel := map[string]string{}
 	var rels []any
 	for _, c := range universalFields() {
@@ -201,7 +198,7 @@ func (s *Store) relationColumnUsage(out FieldUsage, kinds []string) error {
 		return nil
 	}
 	where, args := kindFilter("to_kind", kinds)
-	rows, err := s.db.Query(`SELECT to_kind, kind, COUNT(*), MIN(created_at), MAX(created_at) FROM relations
+	rows, err := q.Query(`SELECT to_kind, kind, COUNT(*), MIN(created_at), MAX(created_at) FROM relations
 		WHERE from_kind = ? AND from_id = ? AND kind IN (`+placeholders(len(rels))+`)`+where+` GROUP BY to_kind, kind`,
 		append(append([]any{WorkspaceRef.Kind, WorkspaceRef.ID}, rels...), args...)...)
 	if err != nil {

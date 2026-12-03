@@ -37,8 +37,8 @@ type NavController struct {
 	recCacheKeys  map[string]string
 	tableDeps     map[string]tableDeps // table ID -> what its rows read (table_deps.go)
 	commandWrites uint64               // commands the user ran that wrote to the store
-	customColumns map[string][]string // noun kind -> the user's ordered column keys
-	baseColumns   map[string][]string // table ID -> its column keys before the user's choice
+	customColumns map[string][]string  // noun kind -> the user's ordered column keys
+	baseColumns   map[string][]string  // table ID -> its column keys before the user's choice
 	presets       *table.PresetStore
 	activePreset  map[string]string
 	showEmptyMode string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting

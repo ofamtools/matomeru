@@ -157,8 +157,9 @@ func TestBindingRunsVerb(t *testing.T) {
 	t.Error("no unbound verb to check")
 }
 
-// Verb records count their runs in the action log and the change sets that
-// name them, and follow a later run; verbs.usageScan off leaves them out.
+// Verb records count their runs (tallied as the dispatch logs them) and the
+// change sets that name them, and follow a later run; verbs.usageScan off
+// leaves them out.
 func TestVerbUsage(t *testing.T) {
 	runs := func(a *App) data.Record {
 		for _, rec := range listDefinitions(t, a, kindVerb) {
@@ -170,7 +171,7 @@ func TestVerbUsage(t *testing.T) {
 		return data.Record{}
 	}
 	run := func(a *App) {
-		a.actionLog.Record(data.ActionLogEntry{Command: "app.about", At: time.Now()})
+		a.recordActionLog(&data.ActionLogEntry{Command: "app.about", At: time.Now()}, 0)
 		rec, _, err := a.Store.Create(data.CreateInput{Kind: "task", Fields: map[string]any{"title": "one"}}, usageActor)
 		if err != nil {
 			t.Fatal(err)

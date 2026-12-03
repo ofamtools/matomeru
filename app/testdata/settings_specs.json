@@ -918,13 +918,7 @@
     "name": "fields.usageScan",
     "type": "bool",
     "default": true,
-    "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; false skips the scan of the store (field records still list declared fields and record columns)"
-  },
-  {
-    "name": "fields.usageScanSeconds",
-    "type": "int",
-    "default": 30,
-    "description": "least seconds between two usage scans of the field noun (fields.usageScan): a store change within that time keeps the last usage until the time is up. 0 scans again on every store change"
+    "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; the usage is a tally the store keeps as records are written, never a scan; false leaves it out (field records still list declared fields and record columns)"
   },
   {
     "name": "tables.slowRefreshSeconds",
@@ -936,7 +930,7 @@
     "name": "verbs.usageScan",
     "type": "bool",
     "default": true,
-    "description": "verb records carry their usage: how many times each ran in the retained action log (runCount, lastRunAt) and how many change sets name it as their action (changeSetCount, lastChangeAt); false skips both reads"
+    "description": "verb records carry their usage: how many times each ran (runCount, lastRunAt; counted as verbs run) and how many change sets name it as their action (changeSetCount, lastChangeAt; counted as change sets are written); a tally, never a scan; false leaves it out"
   },
   {
     "name": "ui.pagedNoteComposer",

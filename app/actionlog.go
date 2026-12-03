@@ -112,6 +112,9 @@ const paramSecret core.ParamType = "secret"
 // view shows it), adding the change sets the command wrote since beforeRev.
 // It returns the entry's ID, or "" when nothing was recorded.
 func (a *App) recordActionLog(entry *data.ActionLogEntry, beforeRev int64) string {
+	if entry != nil && a.Store != nil {
+		_ = a.Store.TallyActionRun(entry.Command, entry.At) // the verb's run tally (verb_usage.go)
+	}
 	if entry == nil || a.actionLog == nil {
 		return ""
 	}

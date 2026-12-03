@@ -171,7 +171,7 @@ func Open(dsn string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	if err := ensureQueryIndexes(db); err != nil {
+	if err := s.ensureIndexesAndTallies(); err != nil {
 		db.Close()
 		return nil, err
 	}

@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
@@ -153,51 +152,4 @@ func TestFieldUsageHeadless(t *testing.T) {
 		}
 	}
 	t.Error("the Show page of noun:task has no Uses section holding task.zzExtra")
-}
-
-// The live app scans field usage at most once per fields.usageScanSeconds:
-// a write within the gap keeps the usage there is, and the next ask after it
-// scans again.
-func TestFieldUsageScanGap(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, settingsFileName), []byte(`{"fields.usageScanSeconds": 60}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	store, err := data.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { store.Close() })
-	clock := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
-	a, err := New(store, Options{ConfigDir: dir, Live: true, Now: func() time.Time { return clock }})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := &a.ext.fieldUsage
-	settled := func() int64 {
-		t.Helper()
-		for range 500 {
-			c.mu.Lock()
-			running, rev := c.running, c.rev
-			c.mu.Unlock()
-			if !running {
-				return rev
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		t.Fatal("usage scan did not finish")
-		return 0
-	}
-	a.fieldUsageStamp()
-	first := settled()
-	createTask(t, store, map[string]any{"title": "one"})
-	a.fieldUsageStamp()
-	if got := settled(); got != first {
-		t.Fatalf("scanned again within the gap: rev %d -> %d", first, got)
-	}
-	clock = clock.Add(61 * time.Second)
-	a.fieldUsageStamp()
-	if got := settled(); got == first {
-		t.Fatal("no scan after the gap")
-	}
 }

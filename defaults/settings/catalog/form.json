@@ -132,7 +132,6 @@
     "project.worktreeRecords",
     "relations.autoLink",
     "fields.usageScan",
-    "fields.usageScanSeconds",
     "tables.slowRefreshSeconds",
     "verbs.usageScan",
     "ui.pagedNoteComposer",

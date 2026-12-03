@@ -1,21 +1,21 @@
 package app
 
 import (
-	"maps"
 	"sync"
 	"time"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/ochazuke/core"
 )
 
-// SetVerbsUsageScan turns the usage scan of the verb noun on or off: on,
-// every verb record says how often it ran (the action log) and how many
-// change sets it wrote (the store); off, verb records carry no usage.
+// SetVerbsUsageScan shows the usage of the verb noun: on, every verb record
+// says how often it ran (runs the dispatch counted) and how many change sets
+// it wrote; off, verb records carry no usage. The usage is the store's
+// action tallies (data/prop_tallies.go), kept as verbs run and change sets
+// are written: reading it is a lookup, never a scan.
 const SetVerbsUsageScan = "verbs.usageScan"
 
-// verbUse is how much one verb is used: its runs in the retained action log
-// and the change sets that name it as their action.
+// verbUse is how much one verb is used: its runs and the change sets that
+// name it as their action.
 type verbUse struct {
 	runs       int
 	lastRun    time.Time
@@ -24,53 +24,42 @@ type verbUse struct {
 }
 
 // verbUsageCache holds the verbs' usage, read again when the store's
-// revision or the action log's moves: the change sets written since the last
-// read are added to what it holds (one grouped query), and the retained
-// action log is counted again. In a live app the read runs off the UI
-// goroutine; elsewhere it runs where it is asked for.
+// revision or the action log's moves.
 type verbUsageCache struct {
 	mu       sync.Mutex
-	actions  map[string]data.ActionUse // change sets by action, through csAfter
-	csAfter  int64                     // the newest change set number read
 	usage    map[string]verbUse
 	storeRev int64
 	logRev   int64
 	gen      int64
-	running  bool
 }
 
-// verbUsageStamp starts a read of the verbs' usage when the store or the
-// action log moved since the last one, and returns the generation of the
-// usage there is: what the verb source stamps itself with. -1 when the scan
-// is off.
+// verbUsageStamp reads the action tallies when the store or the action log
+// moved since the last read, and returns the generation of the usage there
+// is: what the verb source stamps itself with. -1 when usage is off.
 func (a *App) verbUsageStamp() int64 {
 	c := &a.ext.verbUsage
 	if !a.settingBoolOr(SetVerbsUsageScan, true) {
 		c.mu.Lock()
-		c.actions, c.csAfter, c.usage, c.storeRev, c.logRev = nil, 0, nil, 0, 0
+		c.usage, c.storeRev, c.logRev = nil, 0, 0
 		c.mu.Unlock()
 		return -1
 	}
 	storeRev, logRev := a.storeRev(), a.actionLogRev()
 	c.mu.Lock()
-	if c.running || (c.usage != nil && storeRev == c.storeRev && logRev == c.logRev) {
-		gen := c.gen
-		c.mu.Unlock()
-		return gen
-	}
-	c.running = true
-	prior, after := c.actions, c.csAfter
-	c.mu.Unlock()
-	if a.opts.Live {
-		go func() {
-			a.readVerbUsage(storeRev, logRev, prior, after)
-			a.post(func(s core.State) core.State { a.viewMemo.gen++; return s })
-		}()
-	} else {
-		a.readVerbUsage(storeRev, logRev, prior, after)
-	}
-	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.usage != nil && storeRev == c.storeRev && logRev == c.logRev {
+		return c.gen
+	}
+	tallies, err := a.Store.ActionTallies()
+	if err != nil {
+		return c.gen
+	}
+	usage := make(map[string]verbUse, len(tallies))
+	for action, t := range tallies {
+		usage[action] = verbUse{runs: t.Runs, lastRun: t.LastRun, changeSets: t.ChangeSets, lastChange: t.LastChange}
+	}
+	c.usage, c.storeRev, c.logRev = usage, storeRev, logRev
+	c.gen++
 	return c.gen
 }
 
@@ -81,37 +70,30 @@ func (a *App) actionLogRev() int64 {
 	return a.actionLog.Revision()
 }
 
-// readVerbUsage adds the change sets after after to prior, counts the
-// action log, and keeps the result. A failed read keeps what there was.
-func (a *App) readVerbUsage(storeRev, logRev int64, prior map[string]data.ActionUse, after int64) {
-	fresh, newest, err := a.Store.ChangeSetActions(after)
-	c := &a.ext.verbUsage
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.running = false
-	if err != nil {
+// seededActionLog opens the action log and seeds the verb run tallies from
+// it (seedVerbRuns).
+func (a *App) seededActionLog() *data.ActionLogStore {
+	a.actionLog = a.newActionLog()
+	a.seedVerbRuns()
+	return a.actionLog
+}
+
+// seedVerbRuns gives the store's action tallies the runs of the retained
+// action log, once per store (the log was the count before the tallies).
+func (a *App) seedVerbRuns() {
+	if a.Store == nil || a.actionLog == nil {
 		return
 	}
-	merged := make(map[string]data.ActionUse, len(prior)+len(fresh))
-	maps.Copy(merged, prior)
-	for action, use := range fresh {
-		old := merged[action]
-		merged[action] = data.ActionUse{Count: old.Count + use.Count, Last: later(old.Last, use.Last)}
+	runs := map[string]data.ActionTally{}
+	for _, e := range a.actionLog.List(0) {
+		t := runs[e.Command]
+		t.Runs++
+		t.LastRun = later(t.LastRun, e.At)
+		runs[e.Command] = t
 	}
-	usage := map[string]verbUse{}
-	for action, use := range merged {
-		usage[action] = verbUse{changeSets: use.Count, lastChange: use.Last}
+	if _, err := a.Store.SeedActionRuns(runs); err != nil {
+		a.warn("seed verb runs: %v", err)
 	}
-	if a.actionLog != nil {
-		for _, e := range a.actionLog.List(0) {
-			u := usage[e.Command]
-			u.runs++
-			u.lastRun = later(u.lastRun, e.At)
-			usage[e.Command] = u
-		}
-	}
-	c.actions, c.csAfter, c.usage, c.storeRev, c.logRev = merged, newest, usage, storeRev, logRev
-	c.gen++
 }
 
 func later(x, y time.Time) time.Time {
