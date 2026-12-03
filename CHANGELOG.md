@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.87.0
 
 - **Verbs and nouns are linked both ways.** Served relations (derived from the verb specs and binding rows, never stored): verb `actsOn` noun, with the basis on the relation's meta `via` (`meta`: the spec's `noun`, `scope` or `kinds`; `namespace`: the longest dotted prefix of its ID that is a noun, by kind or plural, so `gh.pr.merge` acts on `gh.pr`; `scope`: a row that runs it is scoped to the noun), and verb `takes` noun for each param whose `refKinds` names one (meta `params`). Sections: verb Acts on, Takes; noun Acted on by, Taken by. Covers ochazuke's own commands, the app's, bundled and extension catalogs' and `actions.json` verbs.
 - **Bindings and verbs are linked both ways.** Binding `runs` verb (an unbind row `unbinds` it), binding `in` mode (a row with no mode is in `normal`), binding `scopedTo` the noun (by kind or plural) or route its scope names. Sections: verb Bound to, Unbound by; binding Runs, Unbinds, Mode, Scope; noun Scoped bindings; mode Bindings in it; route Scoped bindings. New binding fields `dangling` (it runs a command no registry knows) and `active` (false for a `bindings.json` row the keymap left out, now listed as a binding record too). All of it answers `data.related`, `Store.Related`, relation filters, the CLI (`mtm verb related ID --rel runs --direction in`) and MCP.
