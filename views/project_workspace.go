@@ -43,6 +43,7 @@ type ProjectNavNode struct {
 	Peeked      bool
 	HasUnread   bool // true if this node itself is unread or has an unread descendant
 	Active      bool
+	Current     bool // true: the content panel shows this row's record (see ProjectNavCurrentMarker)
 	Expandable  bool
 	Expanded    bool
 	Children    []ProjectNavNode
@@ -63,6 +64,8 @@ type ProjectNavSection struct {
 	UnreadCount int
 	Unread      bool
 	Active      bool
+	Current     bool      // true: the content panel shows this section's own record
+	Ref         *core.Ref // optional record the section row stands for (a by-pane pane section)
 	Expandable  bool
 	Expanded    bool
 	Children    []ProjectNavNode
@@ -70,6 +73,33 @@ type ProjectNavSection struct {
 	// theme token the row is drawn in.
 	Facts map[string]any
 	Flags RowFlags // the flags of the record the row stands for (a by-pane pane), drawn in the flag gutter
+}
+
+// ProjectNavCurrentMarker is drawn in the second gutter column of the one nav
+// row whose record the content panel shows; it is the same glyph the pane
+// Pages TOC uses for its open page. ProjectNavCurrentTone is its theme token.
+const (
+	ProjectNavCurrentMarker = "◆"
+	ProjectNavCurrentTone   = "accent"
+)
+
+// writeProjectNavGutter writes the fixed 2-column gutter of a nav row: the
+// unread dot (or a space) and the current-record marker (or a space), so the
+// tree never shifts when either state changes. It returns the plain text.
+func writeProjectNavGutter(b *navSpanBuilder, dot bool, dotTone string, current bool) string {
+	plain := " "
+	if dot {
+		b.write("●", dotTone)
+		plain = "●"
+	} else {
+		b.write(" ", "")
+	}
+	if current {
+		b.write(ProjectNavCurrentMarker, ProjectNavCurrentTone)
+		return plain + ProjectNavCurrentMarker
+	}
+	b.write(" ", "")
+	return plain + " "
 }
 
 // ProjectNavPriorityKeys is the default priority order for top-level Project
@@ -91,6 +121,7 @@ type ProjectNavOptions struct {
 	PriorityOrder   []string // optional section keys promoted to the top ("Core") group; nil keeps caller order
 	SectionMaxItems int      // > 0: a section with more child rows scrolls inside a viewport this many rows high; 0: unlimited
 	FlagGutter      []string // the flag columns every row draws after the unread and current columns (StyleOptions.FlagGutter); none: no flag gutter
+	RevealCurrent   bool     // true: a capped section scrolls its current row into view while the focus is elsewhere
 }
 
 // OrderProjectNavSections returns items ordered with any section matching
@@ -138,6 +169,7 @@ type ProjectWorkspaceSpec struct {
 	Zoomed        bool  // the active body is a zoomed pane: draw it alone, without the header and the nav
 	UnreadDotOnly *bool // nil or true: color only the leading ● ball on unread nav rows; false: legacy whole-row warning tint
 	NavOptions    ProjectNavOptions
+	NavFocusID    string // the focused node ID; a capped section follows it and reveals its current row only when it holds no focus
 	Ref           *core.Ref
 	Badges        []ui.Badge
 	NavItems      []ProjectNavSection
@@ -159,7 +191,11 @@ func projectNavRows(spec ProjectWorkspaceSpec, navItems []ProjectNavSection, unr
 		navRows = append(navRows, projectNavRow(item, spec.ActiveKey, unreadDotOnly, spec.NavOptions))
 		if len(item.Children) > 0 {
 			childRows := appendProjectNavChildren(nil, item.Children, 1, unreadDotOnly, spec.NavOptions.FlagGutter)
-			navRows = append(navRows, capProjectNavSectionRows(spec.ProjectID, item.Key, childRows, spec.NavOptions.SectionMaxItems)...)
+			capped := capProjectNavSectionRows(spec.ProjectID, item.Key, childRows, spec.NavOptions.SectionMaxItems)
+			if spec.NavOptions.RevealCurrent {
+				revealProjectNavCurrentRow(capped, childRows, spec.NavFocusID)
+			}
+			navRows = append(navRows, capped...)
 		}
 	}
 	if len(navRows) == 0 {
@@ -415,19 +451,11 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 	// Fixed 2-column left indicator gutter ("● " or "  ") keeps the tree
 	// anchored at column 2 with zero horizontal shift when unread state changes.
 	var b navSpanBuilder
-	var gutterPlain string
-	if isUnread {
-		gutterTone := ""
-		if unreadDotOnly {
-			gutterTone = "warning"
-		}
-		b.write("●", gutterTone)
-		b.write(" ", "")
-		gutterPlain = "● "
-	} else {
-		b.write("  ", "")
-		gutterPlain = "  "
+	gutterTone := ""
+	if unreadDotOnly {
+		gutterTone = "warning"
 	}
+	gutterPlain := writeProjectNavGutter(&b, isUnread, gutterTone, item.Current)
 	gutterPlain += writeProjectNavFlags(&b, item.Flags, opts.FlagGutter)
 
 	var focusedText string
@@ -478,27 +506,25 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 		focusedText += "  " + cnt
 	}
 
-	tone := item.Tone
-	if tone == "" {
-		switch {
-		case !unreadDotOnly && isUnread:
-			tone = "warning"
-		case isActive:
-			tone = "accent"
-		}
-	}
+	tone := projectNavSectionTone(item, isActive, isUnread, unreadDotOnly)
 
 	props := map[string]any{
 		"text":        b.sb.String(),
 		"focusedText": focusedText,
 	}
-	if len(b.spans) > 0 && navSpansShown(unreadDotOnly, item.Flags) {
+	if len(b.spans) > 0 && (navSpansShown(unreadDotOnly, item.Flags) || item.Current) {
 		props["spans"] = b.spans
+	}
+	var secRef *core.Ref
+	if item.Ref != nil {
+		r := *item.Ref
+		secRef = &r
 	}
 
 	facts := map[string]any{
 		"section":       item.Key,
 		"active":        isActive,
+		"navCurrent":    item.Current,
 		"count":         item.Count,
 		"unread":        isUnread,
 		"unreadCount":   item.UnreadCount,
@@ -510,6 +536,7 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 	addMissingFacts(facts, item.Facts)
 	row := ui.ViewNode{
 		ID:        ProjectNavPrefix + item.Key,
+		Ref:       secRef,
 		Kind:      ui.KindText,
 		Scope:     ScopeProjectNav,
 		Focusable: true,
@@ -521,6 +548,23 @@ func projectNavRow(item ProjectNavSection, activeKey string, unreadDotOnly bool,
 	}
 	applyNodeRowToken(&row)
 	return row
+}
+
+// projectNavSectionTone is a section row's tone: its own tone, the current
+// mark's, else warning for an unread row tinted whole, else accent when
+// active.
+func projectNavSectionTone(item ProjectNavSection, isActive, isUnread, unreadDotOnly bool) string {
+	switch {
+	case item.Current:
+		return ProjectNavCurrentTone
+	case item.Tone != "":
+		return item.Tone
+	case !unreadDotOnly && isUnread:
+		return "warning"
+	case isActive:
+		return "accent"
+	}
+	return ""
 }
 
 func navChildIconTone(child ProjectNavNode, unreadDotOnly bool) string {
@@ -540,6 +584,9 @@ func navChildLabelTone(child ProjectNavNode, unreadDotOnly bool) string {
 	if child.Dim {
 		return "muted"
 	}
+	if child.Current {
+		return ProjectNavCurrentTone
+	}
 	if child.Active {
 		return "accent"
 	}
@@ -555,6 +602,9 @@ func navChildRowTone(child ProjectNavNode, unreadDotOnly bool) string {
 	}
 	if child.Dim {
 		return "muted"
+	}
+	if child.Current {
+		return ProjectNavCurrentTone
 	}
 	if child.Active {
 		return "accent"
@@ -587,21 +637,14 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 	for _, child := range children {
 		var b navSpanBuilder
 		hasDot := child.Unread || (child.Expandable && child.HasUnread)
-		gutterPlain := "  "
-		if hasDot {
-			dotTone := ""
-			if unreadDotOnly {
-				dotTone = child.UnreadTone
-				if dotTone == "" {
-					dotTone = "warning"
-				}
+		dotTone := ""
+		if unreadDotOnly {
+			dotTone = child.UnreadTone
+			if dotTone == "" {
+				dotTone = "warning"
 			}
-			b.write("●", dotTone)
-			b.write(" ", "")
-			gutterPlain = "● "
-		} else {
-			b.write("  ", "")
 		}
+		gutterPlain := writeProjectNavGutter(&b, hasDot, dotTone, child.Current)
 		gutterPlain += writeProjectNavFlags(&b, child.Flags, flagCols)
 
 		b.write(indent, "")
@@ -668,6 +711,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 			"navExpandable": child.Expandable,
 			"navExpanded":   child.Expanded,
 			"active":        child.Active,
+			"navCurrent":    child.Current,
 			"unread":        child.Unread,
 			"peeked":        child.Peeked,
 		}
@@ -689,7 +733,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 			"text":        b.sb.String(),
 			"focusedText": focusedText,
 		}
-		if len(b.spans) > 0 && (navSpansShown(unreadDotOnly, child.Flags) || len(child.ProgressBar) > 0) {
+		if len(b.spans) > 0 && (navSpansShown(unreadDotOnly, child.Flags) || child.Current || len(child.ProgressBar) > 0) {
 			props["spans"] = b.spans
 		}
 

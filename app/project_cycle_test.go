@@ -315,6 +315,10 @@ func TestPaneCycleListOrderSkipsNavFollowsAndMembershipKeys(t *testing.T) {
 		if f.shown() != w || !f.navCursorOn(w) {
 			t.Fatalf("press %d: shown %q (want %q), nav cursor %q, status %q", i+1, f.shown(), w, f.a.nav.lastFocus["project.nav"], f.a.Status())
 		}
+		// The nav cursor and the current-record mark (◆) sit on one row.
+		if cur := navCurrentRows(f.a); len(cur) != 1 || cur[0] != f.a.nav.lastFocus["project.nav"] {
+			t.Fatalf("press %d: current rows %v, nav cursor %q: they must be the same row", i+1, cur, f.a.nav.lastFocus["project.nav"])
+		}
 		if i == 1 {
 			if _, _, err := f.store.ApplyProps(f.pane["beta"].Ref(), map[string]any{"promptedAt": time.Now().Add(time.Hour).UTC().Format(data.TimeFormat)}, User); err != nil {
 				t.Fatal(err)

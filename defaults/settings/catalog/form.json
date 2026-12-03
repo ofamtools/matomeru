@@ -124,6 +124,7 @@
     "projects.navUnreadDotOnly",
     "projects.navLaneProgressBar",
     "projects.navSectionMaxItems",
+    "projects.navRevealCurrent",
     "projects.paneCycle.navFollows",
     "ui.filterBarBottomLeft",
     "project.contextReview",

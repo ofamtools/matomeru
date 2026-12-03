@@ -63,3 +63,30 @@ func capProjectNavSectionRows(projectID, secKey string, rows []ui.ViewNode, maxI
 		},
 	}
 }
+
+// revealProjectNavCurrentRow scrolls a capped section so the row marked
+// navCurrent (the record the content panel shows) is inside the viewport,
+// through the viewport's "offset" prop. It does nothing when the section is
+// not capped, holds no current row, or holds the focused row: the viewport
+// then follows the focus as before.
+func revealProjectNavCurrentRow(placed, rows []ui.ViewNode, focusID string) {
+	if len(placed) == 0 || placed[0].Kind != ui.KindScroll || placed[0].Facts["navSectionCapped"] != true {
+		return
+	}
+	current := -1
+	for i, r := range rows {
+		if focusID != "" && r.ID == focusID {
+			return
+		}
+		if current < 0 && r.Facts["navCurrent"] == true {
+			current = i
+		}
+	}
+	if current < 0 {
+		return
+	}
+	view := placed[0].Box.FixedH
+	offset := min(max(current-view/2, 0), max(len(rows)-view, 0))
+	placed[0].Props["offset"] = offset
+	placed[0].Facts["navRevealedOffset"] = offset
+}

@@ -110,7 +110,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetActionLogDispatchFields: true, SetActionLogPage: false, SetPageExportLive: true, SetPageExportDebounceMs: 500,
 		agentcfg.SetAgentAutoHandoff: true, agentcfg.SetAgentHandoffHarness: "claude-fable", agentcfg.SetAgentHandoffEveryTurns: 10, agentcfg.SetAgentHandoffOnBudgetWarn: true,
 		SetRoutesArchivedFallback: true, SetRoutesRevealClearsFilter: true, SetRoutesJumpStatusLine: true,
-		SetQueryTreeGroupPlacement: tree.GroupPlaceParent}
+		SetQueryTreeGroupPlacement: tree.GroupPlaceParent, SetProjectsNavRevealCurrent: true}
 	defaults := DefaultSettings()
 	specs := SettingSpecs()
 	for name, def := range want {
