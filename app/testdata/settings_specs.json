@@ -873,6 +873,12 @@
     "description": "rows a Project left-nav section shows before it scrolls inside itself (0: unlimited)"
   },
   {
+    "name": "projects.navRevealCurrent",
+    "type": "bool",
+    "default": true,
+    "description": "reveal the Project left-nav row of the record the content panel shows: under its folded section, and scrolled into a capped section's shown rows"
+  },
+  {
     "name": "projects.paneCycle.navFollows",
     "type": "bool",
     "default": true,

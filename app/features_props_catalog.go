@@ -136,7 +136,7 @@ var featuresPagePropsCatalog = map[string]featuresPropsEntry{
 		Tokens: []views.FeaturesPropRow{propToken("icon.unread", "Unread dot on a project row")},
 	},
 	"project_pages": {
-		Settings: []string{SetProjectWorkspaceInPanes, SetProjectHomeDashboard, SetProjectOutlineAsPage, SetProjectNavSections, SetProjectNavMode, SetProjectsNavTree, SetProjectsNavSurfaceUnread, SetProjectsNavUnreadDotOnly, SetProjectsNavLaneProgressBar, SetProjectNavCompact},
+		Settings: []string{SetProjectWorkspaceInPanes, SetProjectHomeDashboard, SetProjectOutlineAsPage, SetProjectNavSections, SetProjectNavMode, SetProjectsNavTree, SetProjectsNavSurfaceUnread, SetProjectsNavUnreadDotOnly, SetProjectsNavLaneProgressBar, SetProjectNavCompact, SetProjectsNavRevealCurrent},
 		Facts: propFacts(scrollFacts, filterFacts, []views.FeaturesPropRow{
 			propFact("section", "string", "Project nav section the focus is in"),
 			propFact("navMode", "string", "Left nav mode: sections, tree or by pane"),

@@ -379,37 +379,8 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 		subParts = append(subParts, "Panes not assigned to any project task (L associates a pane)")
 	}
 
-	var activeBody ui.ViewNode
-	inChildPane := false
-	if a.projectChildPaneViewEnabled() {
-		if childPaneID := a.activeChildPaneID(s); childPaneID != "" {
-			if childPane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: childPaneID}); err == nil && childPane != nil {
-				activeBody = a.buildPaneSiteNode(s, *childPane, true)
-				inChildPane = true
-			} else if pc.childPaneByProject != nil {
-				delete(pc.childPaneByProject, projKey)
-			}
-		}
-	}
-	if !inChildPane {
-		if strings.HasPrefix(focusID, projectNavNodePrefix) {
-			if target, ok := pc.navTarget(projKey, focusID); ok && a.projectNavPreselectsTask(target) {
-				activeBody = a.projectNavTaskPreselectBody(s, ws, target)
-			} else if ok {
-				activeBody = a.buildProjectNavItemBody(s, ws, target, true)
-			} else {
-				activeBody = a.buildProjectSectionBody(s, ws, activeKey)
-			}
-		} else if locked := pc.activeNavItem(projKey); locked != nil {
-			resolved := *locked
-			if fresh, ok := pc.navTarget(projKey, locked.FocusID); ok {
-				resolved = fresh
-			}
-			activeBody = a.buildProjectNavItemBody(s, ws, resolved, false)
-		} else {
-			activeBody = a.resolveProjectSectionOrByPaneBody(s, ws, activeKey, focusID)
-		}
-	}
+	activeBody, inChildPane, current := a.resolveProjectContent(s, ws, activeKey, focusID)
+	a.markProjectNavCurrent(navItems, ws, current)
 
 	navFlagCols := a.flagProjectNav(navItems)
 	dotOnly := a.projectNavUnreadDotOnlyEnabled()
@@ -418,7 +389,8 @@ func (a *App) renderProjectWorkspace(s core.State, groupName string, projRef *co
 		ProjectID: ws.projectID, Title: groupName, Subtitle: strings.Join(subParts, " · "),
 		Ref: projRef, Badges: badges, NavRatio: navRatio, NavTitle: navTitle, NavMode: navMode, HideHeader: hideHeader,
 		UnreadDotOnly: &dotOnly,
-		NavOptions:    views.ProjectNavOptions{Compact: a.projectNavCompactEnabled(), SectionMaxItems: a.projectNavSectionMaxItems(), FlagGutter: navFlagCols},
+		NavOptions:    views.ProjectNavOptions{Compact: a.projectNavCompactEnabled(), SectionMaxItems: a.projectNavSectionMaxItems(), FlagGutter: navFlagCols, RevealCurrent: a.projectNavRevealCurrentEnabled()},
+		NavFocusID:    focusID,
 		ActiveKey:     activeKey,
 		NavItems:      navItems,
 		ActiveBody:    activeBody,

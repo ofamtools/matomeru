@@ -239,6 +239,7 @@ const (
 	SetProjectsNavUnreadDotOnly        = "projects.navUnreadDotOnly"
 	SetProjectsNavLaneProgressBar      = "projects.navLaneProgressBar"
 	SetProjectsNavSectionMaxItems      = "projects.navSectionMaxItems"
+	SetProjectsNavRevealCurrent        = "projects.navRevealCurrent"
 	SetFilterBarBottomLeft             = "ui.filterBarBottomLeft"
 	SetShowLayout                      = "show.layout"
 	SetShowHideEmptyRelations          = "show.hideEmptyRelations"

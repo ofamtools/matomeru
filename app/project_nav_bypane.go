@@ -11,7 +11,6 @@ import (
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
-	"ofam.dev/ochazuke/ui"
 )
 
 const byPaneSectionPrefix = "bypane_"
@@ -123,15 +122,6 @@ func (a *App) syncByPaneFocusState(pc *ProjectController, projKey, id string) {
 		delete(pc.childPaneByProject, projKey)
 	}
 	pc.setActiveNavItem(projKey, nil)
-}
-
-func (a *App) resolveProjectSectionOrByPaneBody(s core.State, ws projectWorkspaceData, activeKey, id string) ui.ViewNode {
-	if isByPaneSectionFocus(id) {
-		if target, ok := a.projectCtrl().navTarget(ws.projectKey, id); ok {
-			return a.buildProjectNavItemBody(s, ws, target, true)
-		}
-	}
-	return a.buildProjectSectionBody(s, ws, activeKey)
 }
 
 func (a *App) openProjectNavTarget(s core.State, id string) core.StepResult {
@@ -500,6 +490,7 @@ func (a *App) buildByPaneSection(ws projectWorkspaceData, bucket byPaneBucket, l
 		Children:    children,
 		Facts:       a.paneAlertFacts(bucket.pane),
 		Flags:       styleOpts.RowFlagsOf(bucket.pane, a.now()),
+		Ref:         &paneRef,
 	}
 }
 
