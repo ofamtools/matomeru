@@ -5,7 +5,5 @@
   {"mode": "normal", "scope": "sessions.desk", "keys": ["n"], "command": "sessions.new", "hint": "new session"},
   {"mode": "normal", "scope": "sessions.desk", "keys": ["o"], "command": "sessions.pane.open", "when": "facts.hasSelection", "hint": "open terminal"},
   {"mode": "normal", "scope": "sessions.desk", "keys": ["b"], "command": "sessions.group.cycle", "hint": "group sessions"},
-  {"mode": "normal", "scope": "sessions.desk", "keys": ["s"], "command": "sessions.sort.cycle", "hint": "sort sessions"},
-  {"mode": "normal", "scope": "sessions.desk", "keys": ["j"], "command": "sessions.rows.move", "args": {"direction":"down"}, "hint": "next session"},
-  {"mode": "normal", "scope": "sessions.desk", "keys": ["k"], "command": "sessions.rows.move", "args": {"direction":"up"}, "hint": "previous session"}
+  {"mode": "normal", "scope": "sessions.desk", "keys": ["s"], "command": "sessions.sort.cycle", "hint": "sort sessions"}
 ]

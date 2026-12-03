@@ -8,6 +8,7 @@ import (
 	mtmconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
@@ -233,4 +234,38 @@ func workNounLabel(schema data.Schema, kind string) string {
 		return label
 	}
 	return kind
+}
+
+// registerTreeTargets registers the trees the app keeps a model for: the
+// page's noun index while it shows as a tree, the project outline, the
+// Features trees and the project section trees. Each syncs its model from
+// the store, moves it and keeps its folds; column moves are left to the page.
+func (a *App) registerTreeTargets(s core.State, _ ui.ViewNode, reg *traits.TargetRegistry) {
+	register := func(id string, move func(s core.State, c core.Command) bool) {
+		reg.Register(id, a.stateTarget(func(s core.State, c core.Command) (core.StepResult, bool) {
+			if horizontal(c) || !move(s, c) {
+				return core.StepResult{}, false
+			}
+			a.syncVisualStatus(s)
+			return core.Next(s), true
+		}))
+	}
+	if id, kind, ok := a.indexTree(s); ok {
+		register(id, func(_ core.State, c core.Command) bool { a.indexTreeMove(id, kind, c); return true })
+	}
+	register(projectOutlineTree, func(s core.State, c core.Command) bool {
+		if !a.inProjectOutlineTree(&s) {
+			return false
+		}
+		a.projectOutlineTreeMove(s, c)
+		return true
+	})
+	for _, id := range []string{views.FeaturesNavTreeID, featuresOutlineTree, featuresCaptureTree} {
+		register(id, a.handleFeaturesTreeMotion)
+	}
+	if focus := s.ActiveFrame().FocusID; focus != "" {
+		if _, ok := a.projectSectionTree(focus); ok {
+			register(focus, a.handleProjectTreeMotion)
+		}
+	}
 }

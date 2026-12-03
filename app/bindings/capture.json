@@ -5,8 +5,6 @@
   {"mode": "composer", "scope": "capture.compose", "keys": ["alt+g"], "command": "capture.send.pinned", "hint": "send to pinned agent"},
   {"mode": "composer", "scope": "capture.compose", "keys": ["alt+a"], "command": "capture.send.pick", "hint": "pick agent & send"},
   {"mode": "normal", "keys": ["g","L"], "command": "captures.open", "hint": "captures log"},
-  {"mode": "normal", "scope": "captures.review", "keys": ["j"], "command": "captures.rows.move", "args": {"direction":"down"}, "hint": "next capture"},
-  {"mode": "normal", "scope": "captures.review", "keys": ["k"], "command": "captures.rows.move", "args": {"direction":"up"}, "hint": "previous capture"},
   {"mode": "normal", "scope": "captures.review", "keys": ["enter"], "command": "captures.edit", "when": "facts.hasSelection", "hint": "view/edit capture"},
   {"mode": "normal", "scope": "captures.review", "keys": ["o"], "command": "captures.edit", "when": "facts.hasSelection", "hint": "view/edit capture"},
   {"mode": "normal", "scope": "captures.review", "keys": ["s"], "command": "captures.send", "when": "facts.hasSelection", "hint": "send to pinned agent"},

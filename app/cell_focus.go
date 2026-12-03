@@ -5,6 +5,7 @@ import (
 
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -192,4 +193,19 @@ func (a *App) showMotion(s core.State, c core.Command) (core.StepResult, bool) {
 		return res, true
 	}
 	return a.showScrollMotion(s, c)
+}
+
+// registerShowTargets registers showMotion for a Show page drawn outside a
+// modal: on every node scoped show and on the two columns it scrolls, so a
+// table drawn inside the page (its own target) moves first.
+func (a *App) registerShowTargets(_ core.State, root ui.ViewNode, reg *traits.TargetRegistry) {
+	if a.topModal() != nil {
+		return
+	}
+	target := a.stateTarget(a.showMotion)
+	walkNodes(&root, func(n *ui.ViewNode) {
+		if n.ID != "" && (n.Scope == views.ScopeShow || n.ID == "show.props.scroll" || n.ID == "show.related") {
+			reg.Register(n.ID, target)
+		}
+	})
 }

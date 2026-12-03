@@ -9,8 +9,6 @@
   {"mode": "normal", "scope": "focus.center", "keys": ["W"], "command": "focus.window.toggle", "when": "facts.hasWindow"},
   {"mode": "normal", "scope": "focus.center", "keys": ["c"], "command": "focus.capture"},
   {"mode": "normal", "scope": "focus.center", "keys": ["enter"], "command": "focus.project.open", "when": "facts.hasSelection"},
-  {"mode": "normal", "scope": "focus.center", "keys": ["j"], "command": "focus.rows.move", "args": {"direction":"down"}},
-  {"mode": "normal", "scope": "focus.center", "keys": ["k"], "command": "focus.rows.move", "args": {"direction":"up"}},
   {"mode": "form-edit", "scope": "focus.capture.form", "keys": ["enter"], "command": "form.submit", "hint": "capture"},
   {"mode": "form", "scope": "focus.capture.form", "keys": ["enter"], "command": "form.submit", "hint": "capture"},
   {"mode": "form-edit", "scope": "focus.capture.form", "keys": ["esc"], "command": "modal.cancel", "hint": "cancel"}

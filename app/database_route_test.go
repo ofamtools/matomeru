@@ -59,11 +59,61 @@ func TestQueryResultShowPageFilter(t *testing.T) {
 	}
 }
 
-// Known gap, needs the trait contract (U2) and the motion dispatch registry
-// (U4): a table drawn in a Show page body has no row cursor, so j, ctrl+d, G
-// and g g move the focus between the page's rows instead of the table's rows.
+// queryResultShowPage runs the fixture query, follows its result page the
+// way a person does (route.open lands on the page record's Show page) and
+// walks the focus to the result table.
+func queryResultShowPage(t *testing.T) (*App, *Driver) {
+	t.Helper()
+	a, d, dbRec, _ := explorerFixture(t, 130)
+	page := runFixtureQuery(t, a, dbRec)
+	sendRouteOpen(d, map[string]any{"ref": data.RefText(page.Ref())})
+	for i := 0; i < 80 && !strings.HasSuffix(a.Focus(), "/result"); i++ {
+		d.Keys("j")
+	}
+	if !strings.HasSuffix(a.Focus(), "/result") {
+		t.Fatalf("the result table was not reached; focus %q", a.Focus())
+	}
+	return a, d
+}
+
+// resultCursor is the result table's row cursor as drawn.
+func resultCursor(a *App) int {
+	root := a.View(a.State())
+	n := root.Find(a.Focus())
+	if n == nil {
+		return -1
+	}
+	c, _ := n.Props["selected"].(int)
+	return c
+}
+
+// A table drawn in a Show page body (the db.query result) has a row cursor
+// of its own (ui.NodeTargets): j, ctrl+d, ctrl+f, G and g g move its row and
+// the focus stays on the table.
 func TestQueryResultShowPageRowMotions(t *testing.T) {
-	t.Skip("known gap: row motions for a table in a Show body need U2 (kind default traits, Navigable) and U4 (App.motion dispatch by registry); see the lane report")
+	a, d := queryResultShowPage(t)
+	focus := a.Focus()
+	steps := []struct {
+		keys []string
+		want func(prev int) bool
+	}{
+		{[]string{"j"}, func(p int) bool { return resultCursor(a) == p+1 }},
+		{[]string{"ctrl+d"}, func(p int) bool { return resultCursor(a) > p+1 }},
+		{[]string{"ctrl+f"}, func(p int) bool { return resultCursor(a) > p+1 }},
+		{[]string{"ctrl+u"}, func(p int) bool { return resultCursor(a) < p }},
+		{[]string{"G"}, func(int) bool { return resultCursor(a) == 129 }},
+		{[]string{"ctrl+b"}, func(p int) bool { return resultCursor(a) < p }},
+		{[]string{"g", "g"}, func(int) bool { return resultCursor(a) == 0 }},
+	}
+	for _, st := range steps {
+		prev := resultCursor(a)
+		d.Keys(st.keys...)
+		if a.Focus() != focus || !st.want(prev) {
+			t.Fatalf("%v: cursor %d -> %d, focus %q", st.keys, prev, resultCursor(a), a.Focus())
+		}
+	}
+	d.Keys("ctrl+d")
+	t.Logf("query result page after ctrl+d:\n%s", d.Frame())
 }
 
 // show.sectionFilter on lets / filter the relation section the focus is in on
