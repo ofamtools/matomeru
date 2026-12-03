@@ -290,13 +290,13 @@ const recordCols = "kind, id, fields, read_only, archive_status, star_status, ch
 
 func scanRecord(sc interface{ Scan(...any) error }, extraColumns ...any) (Record, error) {
 	var (
-		rec              Record
-		fields, readOnly string
-		created, updated int64
-		archived         sql.NullInt64
-		snoozed          sql.NullInt64
+		rec                 Record
+		fields, sourceOwned string
+		created, updated    int64
+		archived            sql.NullInt64
+		snoozed             sql.NullInt64
 	)
-	columns := []any{&rec.Kind, &rec.ID, &fields, &readOnly, &rec.ArchiveStatus, &rec.StarStatus, &rec.ChangeSetNumber, &created, &updated, &archived, &snoozed}
+	columns := []any{&rec.Kind, &rec.ID, &fields, &sourceOwned, &rec.ArchiveStatus, &rec.StarStatus, &rec.ChangeSetNumber, &created, &updated, &archived, &snoozed}
 	err := sc.Scan(append(columns, extraColumns...)...)
 	if err != nil {
 		return rec, err
@@ -307,9 +307,9 @@ func scanRecord(sc interface{ Scan(...any) error }, extraColumns ...any) (Record
 	if rec.Fields == nil {
 		rec.Fields = map[string]any{}
 	}
-	if readOnly != "" && readOnly != "{}" {
-		if err := json.Unmarshal([]byte(readOnly), &rec.ReadOnly); err != nil {
-			return rec, fmt.Errorf("data: read-only set of %s:%s: %w", rec.Kind, rec.ID, err)
+	if sourceOwned != "" && sourceOwned != "{}" {
+		if err := json.Unmarshal([]byte(sourceOwned), &rec.SourceOwned); err != nil {
+			return rec, fmt.Errorf("data: source-owned set of %s:%s: %w", rec.Kind, rec.ID, err)
 		}
 	}
 	rec.CreatedAt, rec.UpdatedAt = fromNano(created), fromNano(updated)
@@ -447,11 +447,12 @@ type txn struct {
 	check          bool // undo and redo: a change's Old is what we expect to find
 	changes        []FieldChange
 	conflicts      []Conflict
-	touched        map[core.Ref]bool // true when the record's content changed
-	explicitReadAt map[core.Ref]bool // true when caller explicitly wrote readAt
-	actor          core.Actor        // who writes; link rules create targets as them
-	linkDepth      int               // created link targets deep (link_rules.go)
-	forceLinks     bool              // DeriveLinks: run link rules though autoLink is off
+	touched        map[core.Ref]bool            // true when the record's content changed
+	explicitReadAt map[core.Ref]bool            // true when caller explicitly wrote readAt
+	keptColumns    map[core.Ref]map[string]bool // the revision or update time the caller wrote itself
+	actor          core.Actor                   // who writes; link rules create targets as them
+	linkDepth      int                          // created link targets deep (link_rules.go)
+	forceLinks     bool                         // DeriveLinks: run link rules though autoLink is off
 }
 
 func (t *txn) touch(ref core.Ref, content bool) { t.touched[ref] = t.touched[ref] || content }
@@ -519,15 +520,15 @@ func (t *txn) applyCreate(ch FieldChange) error {
 	if rec.SnoozedUntil != nil {
 		snoozed = rec.SnoozedUntil.UnixNano()
 	}
-	readOnly := rec.ReadOnly
-	if readOnly == nil {
-		readOnly = map[string]bool{}
+	sourceOwned := rec.SourceOwned
+	if sourceOwned == nil {
+		sourceOwned = map[string]bool{}
 	}
 	if err := t.checkUnique(rec.Ref(), rec.Kind, rec.Fields, nil); err != nil {
 		return err
 	}
 	_, err = t.tx.Exec("INSERT INTO records ("+recordCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		rec.Kind, rec.ID, toJSON(rec.Fields), toJSON(readOnly), rec.ArchiveStatus, rec.StarStatus, t.num, unixNano(rec.CreatedAt), unixNano(t.now), archived, snoozed)
+		rec.Kind, rec.ID, toJSON(rec.Fields), toJSON(sourceOwned), rec.ArchiveStatus, rec.StarStatus, t.num, unixNano(rec.CreatedAt), unixNano(t.now), archived, snoozed)
 	if err != nil {
 		return err
 	}
@@ -581,27 +582,8 @@ func (t *txn) applyValue(ch FieldChange) error {
 	case OpLocal:
 		cur, had = rec.Local[ch.Field]
 	case OpStatus:
-		had, ch.HasNew = true, true
-		switch ch.Field {
-		case ColArchiveStatus:
-			cur = rec.ArchiveStatus
-		case ColStarStatus:
-			cur = rec.StarStatus
-		case ColSnoozedUntil:
-			// Unlike the two statuses, a snooze may be absent.
-			had, ch.HasNew = rec.SnoozedUntil != nil, ch.New != nil && Text(ch.New) != ""
-			if had {
-				cur = rec.SnoozedUntil.Format(TimeFormat)
-			}
-			if ch.HasNew {
-				until, err := time.Parse(TimeFormat, Text(ch.New))
-				if err != nil {
-					return fmt.Errorf("data: %s must be a time like %s: %w", ColSnoozedUntil, TimeFormat, err)
-				}
-				ch.New = until.UTC().Format(TimeFormat)
-			}
-		default:
-			return fmt.Errorf("data: %q is not a universal status column", ch.Field)
+		if cur, had, err = t.readColumn(rec, &ch); err != nil {
+			return err
 		}
 	}
 	if !ch.HasNew {
@@ -634,26 +616,7 @@ func (t *txn) applyValue(ch FieldChange) error {
 			_, err = t.tx.Exec("DELETE FROM local_overrides WHERE kind = ? AND id = ? AND field = ?", ch.Ref.Kind, ch.Ref.ID, ch.Field)
 		}
 	case OpStatus:
-		value := Text(ch.New)
-		if ch.Field == ColStarStatus {
-			_, err = t.tx.Exec("UPDATE records SET star_status = ? WHERE kind = ? AND id = ?", value, ch.Ref.Kind, ch.Ref.ID)
-			break
-		}
-		if ch.Field == ColSnoozedUntil {
-			var until any
-			if ch.HasNew {
-				parsed, _ := time.Parse(TimeFormat, value) // checked above
-				until = parsed.UnixNano()
-			}
-			_, err = t.tx.Exec("UPDATE records SET snoozed_until = ? WHERE kind = ? AND id = ?", until, ch.Ref.Kind, ch.Ref.ID)
-			break
-		}
-		// The archive status and its time are written together, so they never drift.
-		var at any
-		if value == ArchiveArchived {
-			at = t.now.UnixNano()
-		}
-		_, err = t.tx.Exec("UPDATE records SET archive_status = ?, archived_at = ? WHERE kind = ? AND id = ?", value, at, ch.Ref.Kind, ch.Ref.ID)
+		err = t.writeColumn(ch)
 	}
 	if err != nil {
 		return err
@@ -784,10 +747,10 @@ func (s *Store) write(actor core.Actor, action, summary string, undoOf int64, ch
 
 // CreateInput describes a record to create. ID is generated when empty.
 type CreateInput struct {
-	Kind     string
-	ID       string
-	Fields   map[string]any
-	ReadOnly map[string]bool
+	Kind        string
+	ID          string
+	Fields      map[string]any
+	SourceOwned map[string]bool
 }
 
 // PatchInput describes a patch. A key set to nil is deleted. A WriteTime
@@ -806,6 +769,8 @@ func (s *Store) Get(ref core.Ref) (*Record, error) { return s.loadRecord(s.db, r
 
 // Create stores a new record. Schema defaults fill the fields left out.
 func (s *Store) Create(in CreateInput, actor core.Actor) (*Record, *ChangeSet, error) {
+	ident, _ := splitUniversal(in) // an id or recordKind among the fields
+	in.Kind, in.ID = ident.Kind, ident.ID
 	if in.Kind == "" {
 		return nil, nil, errors.New("data: create needs a kind")
 	}
@@ -845,19 +810,26 @@ func (t *txn) value(v any) (any, error) {
 // Patch changes fields of a record and never refuses over a stale revision:
 // when IfRevision is positive and is not the record's current
 // ChangeSetNumber, the write is applied and a Conflict is recorded on the
-// returned change set. A read-only field is written as a local override, and
-// archiveStatus, starStatus and snoozedUntil are written as the status
-// columns they are. The change set is nil when the patch changed nothing.
+// returned change set. It is the one write boundary of a record's
+// properties (ApplyProps, apply_props.go): a noun's field, a universal
+// property the store keeps in a column or a workspace relation, the
+// record's ID and its kind are all keys of Fields. The returned record is
+// the record under the identity the patch gave it. The change set is nil
+// when the patch changed nothing.
 func (s *Store) Patch(in PatchInput, actor core.Actor) (*Record, *ChangeSet, error) {
 	summary := in.Summary
 	if summary == "" {
 		summary = "patch " + RefText(in.Ref) + ": " + strings.Join(in.keys(), ", ")
 	}
-	cs, err := s.write(actor, "patch", summary, 0, false, func(t *txn) error { return t.patch(in) })
+	ref := in.Ref
+	cs, err := s.write(actor, "patch", summary, 0, false, func(t *txn) (err error) {
+		ref, err = t.applyProps(in)
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
 	}
-	rec, err := s.Get(in.Ref)
+	rec, err := s.Get(ref)
 	return rec, cs, err
 }
 
@@ -889,42 +861,6 @@ func (in PatchInput) keys() []string {
 	keys := slices.Collect(maps.Keys(in.Fields))
 	slices.Sort(keys)
 	return keys
-}
-
-// patch applies one PatchInput inside the transaction: the IfRevision
-// check, then each field as a field, local override or status change.
-func (t *txn) patch(in PatchInput) error {
-	rec, err := t.s.loadRecord(t.tx, in.Ref)
-	if err != nil {
-		return err
-	}
-	keys := in.keys()
-	if in.IfRevision > 0 && in.IfRevision != rec.ChangeSetNumber {
-		t.conflict(Conflict{Kind: ConflictRevision, Ref: in.Ref, Fields: keys, IfRevision: in.IfRevision, Revision: rec.ChangeSetNumber,
-			Message: fmt.Sprintf("written over revision %d; the writer had seen revision %d", rec.ChangeSetNumber, in.IfRevision)})
-	}
-	for _, k := range keys {
-		nv, err := t.value(in.Fields[k])
-		if err != nil {
-			return fmt.Errorf("field %q: %w", k, err)
-		}
-		ch := FieldChange{Ref: in.Ref, Op: OpField, Field: k, New: nv, HasNew: nv != nil}
-		switch {
-		case k == ColSnoozedUntil:
-			ch.Op = OpStatus
-		case k == ColArchiveStatus || k == ColStarStatus:
-			if nv == nil {
-				nv = map[string]any{ColArchiveStatus: ArchiveActive, ColStarStatus: StarUnstarred}[k]
-			}
-			ch.Op, ch.New = OpStatus, Text(nv)
-		case rec.ReadOnly[k]:
-			ch.Op = OpLocal
-		}
-		if err := t.applyRouted(ch); err != nil {
-			return err
-		}
-	}
-	return t.deriveLinks(in.Ref, keys)
 }
 
 // Delete removes a record, its local overrides and its relations in one

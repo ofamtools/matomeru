@@ -9,7 +9,7 @@ import (
 )
 
 // ShowPropRows: with empty fields shown, every field (set or not) and every
-// record column is a row, in the noun's field order, and an object field is
+// universal property is a row, in the noun's field order, and an object field is
 // one row per key; without, only what holds a value.
 func TestShowPropRowsEmptyColumnsOrderAndObjects(t *testing.T) {
 	schema := data.Schema{Kind: "runbook", SummaryField: "title", FieldOrder: []string{"id", "host"},
@@ -24,17 +24,17 @@ func TestShowPropRowsEmptyColumnsOrderAndObjects(t *testing.T) {
 		return out
 	}
 
-	full := names(ShowPropRows(snap, ShowOptions{ShowEmptyFields: true}, nil))
+	full := names(ShowPropRows(snap, ShowOptions{ShowEmptyFields: true, ShowMetadata: true}, nil))
 	if full[0] != "id" || full[1] != "host" || full[2] != "title" {
 		t.Fatalf("rows do not follow fieldOrder: %v", full)
 	}
-	for _, want := range append([]string{"notes", "env.BAR.X", "env.FOO"}, RecordColumns...) {
+	for _, want := range append([]string{"notes", "env.BAR.X", "env.FOO"}, data.UniversalFieldNames()...) {
 		if !slices.Contains(full, want) {
 			t.Fatalf("show-empty rows miss %q: %v", want, full)
 		}
 	}
 	compact := names(ShowPropRows(snap, ShowOptions{}, nil))
-	if slices.Contains(compact, "notes") || slices.Contains(compact, "id") || !slices.Contains(compact, "env.FOO") {
-		t.Fatalf("compact rows = %v, want only set fields", compact)
+	if slices.Contains(compact, "notes") || slices.Contains(compact, data.ColSnoozedUntil) || !slices.Contains(compact, "id") || !slices.Contains(compact, "env.FOO") {
+		t.Fatalf("compact rows = %v, want only the properties that hold a value", compact)
 	}
 }

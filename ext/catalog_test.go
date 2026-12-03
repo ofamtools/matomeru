@@ -110,7 +110,7 @@ func TestQueryExternalMergesLocalOverrides(t *testing.T) {
 	}
 
 	shadow, err := Shadow(store, res.Items[0], owner)
-	if err != nil || shadow.ID != "ochazuke" || !shadow.ReadOnly["title"] {
+	if err != nil || shadow.ID != "ochazuke" || !shadow.SourceOwned["title"] {
 		t.Fatalf("shadow = %+v, %v", shadow, err)
 	}
 	if again, err := Shadow(store, res.Items[0], owner); err != nil || again.ChangeSetNumber != shadow.ChangeSetNumber {

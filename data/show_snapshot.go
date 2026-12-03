@@ -54,6 +54,26 @@ type ShowSnapshot struct {
 	Timeline []TimelineEntry
 	Pinned   bool
 	Marked   bool
+	// Universal are the properties every record has, recordKind's choices
+	// filled in (Registry.UniversalFields).
+	Universal []FieldSpec
+	// Statuses are the record's workspace statuses by property name
+	// (Store.WorkspaceStatusValues).
+	Statuses map[string]any
+}
+
+// UniversalValues are the snapshot record's universal property values.
+func (s ShowSnapshot) UniversalValues() map[string]any {
+	return UniversalValues(s.Record, s.Statuses)
+}
+
+// UniversalSpecs are the specs of the universal properties: the snapshot's
+// (choices filled in), or the bare list for a snapshot made by hand.
+func (s ShowSnapshot) UniversalSpecs() []FieldSpec {
+	if len(s.Universal) > 0 {
+		return s.Universal
+	}
+	return UniversalFields()
 }
 
 // schemaOrBare returns the registered schema for kind, or a bare one, so a
@@ -238,7 +258,10 @@ func (s *Store) LoadShowSnapshot(ref core.Ref) (ShowSnapshot, error) {
 	}
 	schema := s.reg.schemaOrBare(ref.Kind)
 	rec := WithDerivedFields(schema, *cur)
-	snap := ShowSnapshot{Record: rec, Schema: schema, FieldLinks: s.showFieldLinks(rec)}
+	snap := ShowSnapshot{Record: rec, Schema: schema, FieldLinks: s.showFieldLinks(rec), Universal: s.reg.UniversalFields()}
+	if snap.Statuses, err = s.WorkspaceStatusValues(ref); err != nil {
+		return ShowSnapshot{}, err
+	}
 	snap.Presentation = s.Presentations().Resolve(rec, snap.Schema, FormDetail)
 
 	sections := showSections{store: s, seen: map[core.Ref]bool{ref: true}}

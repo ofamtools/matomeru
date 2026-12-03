@@ -104,7 +104,7 @@ func TestRecordPageEnumPick(t *testing.T) {
 	}
 }
 
-// Bool fields and two-state columns are badges: space toggles them.
+// Bool fields and two-state properties are badges: space toggles them.
 func TestRecordPageToggleBadges(t *testing.T) {
 	a, d, ref, _ := fieldEditFixture(t, "forAgent")
 	root := a.View(a.State())
@@ -119,15 +119,15 @@ func TestRecordPageToggleBadges(t *testing.T) {
 	if v := fieldOf(t, a, ref, "forAgent"); v == true {
 		t.Fatalf("enter did not turn forAgent off: %v", v)
 	}
-	focusRecordPageRow(t, a, d, "show.col."+data.ColStarStatus)
+	focusRecordPageRow(t, a, d, "show.prop."+data.ColStarStatus)
 	d.Keys("space")
 	if rec, _ := a.Store.Get(ref); !rec.IsStarred() {
-		t.Fatal("space on the Star column did not star the record")
+		t.Fatal("space on the Star row did not star the record")
 	}
-	focusRecordPageRow(t, a, d, "show.col."+data.ColPinStatus)
+	focusRecordPageRow(t, a, d, "show.prop."+data.ColPinStatus)
 	d.Keys("space")
 	if st, _ := a.Store.WorkspaceStatusValues(ref); st[data.ColPinStatus] != data.PinPinned {
-		t.Fatalf("space on the Pin column: %v", st)
+		t.Fatalf("space on the Pin row: %v", st)
 	}
 }
 

@@ -113,7 +113,7 @@
   {"mode": "normal", "keys": ["ctrl+o"], "command": "history.back", "hint": "jump back"},
   {"mode": "normal", "keys": ["ctrl+i"], "command": "history.forward", "hint": "jump forward"},
   {"mode": "normal", "keys": ["e"], "command": "record.edit", "when": "!facts.workHeader && !facts.workExtra", "hint": "edit"},
-  {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.edit", "args": {"surface": "form", "start": true}, "when": "!facts.column && settings.show.enterEditsField", "hint": "edit field"},
+  {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.edit", "args": {"surface": "form", "start": true}, "when": "settings.show.enterEditsField", "hint": "edit field"},
   {"mode": "normal", "scope": "show", "keys": ["z","f"], "command": "record.edit", "args": {"surface": "form"}, "hint": "edit in form"},
   {"mode": "normal", "scope": "task", "keys": ["g","W"], "command": "task.rewrite", "when": "!facts.workHeader && !facts.workExtra"},
   {"mode": "normal", "scope": "index", "keys": ["n"], "command": "motion.down", "when": "facts.hasFilter"},

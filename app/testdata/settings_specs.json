@@ -42,7 +42,7 @@
     "name": "show.metadata",
     "type": "bool",
     "default": true,
-    "description": "Show pages list created, updated and revision"
+    "description": "Show pages list the bookkeeping properties (created, updated, revision: the ones universal_fields.json marks bookkeeping) among the Props rows; off leaves them off the page, still editable in the form"
   },
   {
     "name": "show.emptyRelations",

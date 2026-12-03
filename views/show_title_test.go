@@ -57,26 +57,14 @@ func TestShowHeaderLongTitleWithAttachmentPath(t *testing.T) {
 		t.Fatalf("ledger header at %d columns:\n%s", width, out)
 	}
 
-	// Classic layout: the bordered header card keeps every row inside its border.
+	// Classic layout is a container choice: the same header, chip line included.
 	opts.Layout = ShowLayoutClassic
 	classic, err := loadShowWith(w.store, rec.Ref(), "show.header", opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h := classic.Find("show.header"); h == nil || h.Title != prose || classic.Find("show.header.attachments") == nil {
-		t.Fatalf("classic header: title %q, want the prose and a chip line", h.Title)
-	}
-	lines := strings.Split(frame(t, classic, "show.header", width, 30), "\n")
-	inCard := false
-	for _, line := range lines {
-		switch {
-		case strings.HasPrefix(line, "┏"):
-			inCard = true
-		case strings.HasPrefix(line, "┗"):
-			inCard = false
-		case inCard && (!strings.HasPrefix(line, "┃") || !strings.HasSuffix(strings.TrimRight(line, " "), "┃") || len([]rune(strings.TrimRight(line, " "))) > width):
-			t.Fatalf("classic header row breaks its border: %q", line)
-		}
+	if classic.Find("show.body") == nil || classic.Find("show.header.attachments") == nil {
+		t.Fatal("classic layout: want the two-column body under the shared header with its chip line")
 	}
 
 	// Opt-out (show.titleAttachmentChips off): the path stays in the title.

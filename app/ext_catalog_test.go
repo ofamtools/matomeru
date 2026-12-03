@@ -124,8 +124,8 @@ esac
 	if err != nil || !shadow.IsStarred() {
 		t.Fatalf("shadow after star: rec=%+v err=%v", shadow, err)
 	}
-	if !shadow.ReadOnly["title"] || !shadow.ReadOnly["url"] {
-		t.Fatalf("expected tool-owned fields to be ReadOnly on shadow: %+v", shadow.ReadOnly)
+	if !shadow.SourceOwned["title"] || !shadow.SourceOwned["url"] {
+		t.Fatalf("expected tool-owned fields to be SourceOwned on shadow: %+v", shadow.SourceOwned)
 	}
 
 	// Opening the external record's Show page works like any native record.

@@ -33,12 +33,13 @@ type Record struct {
 	ID   string `json:"id"`
 
 	// Fields holds the source values. Local holds local overrides, which win
-	// when read through MergedFields and never change Fields. ReadOnly names
-	// the source fields the owner of the record does not let us write; a
-	// patch of such a field becomes a local override.
-	Fields   map[string]any  `json:"fields"`
-	Local    map[string]any  `json:"local,omitempty"`
-	ReadOnly map[string]bool `json:"readOnly,omitempty"`
+	// when read through MergedFields and never change Fields. SourceOwned names
+	// the fields the record's source (an extension's catalog) writes on each
+	// refresh; an edit of one is kept as a local override, so the refresh
+	// does not undo it. Every one of them is editable.
+	Fields      map[string]any  `json:"fields"`
+	Local       map[string]any  `json:"local,omitempty"`
+	SourceOwned map[string]bool `json:"sourceOwned,omitempty"`
 
 	// Common features on every record.
 	ArchiveStatus   string     `json:"archiveStatus"`

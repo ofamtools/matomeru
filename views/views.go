@@ -101,6 +101,9 @@ func fieldTitle(schema data.Schema, name string) string {
 	if col, ok := schema.StatusColumn(name); ok && col.Title != "" {
 		return col.Title
 	}
+	if title := data.UniversalFieldTitle(name); title != "" {
+		return title
+	}
 	return Label(name)
 }
 
@@ -380,7 +383,7 @@ func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []str
 	for i, rec := range recs {
 		rec = data.WithDerivedFields(schema, rec)
 		ref := rec.Ref()
-		cells := recordCells(rec)
+		cells := recordCells(schema, rec)
 		st := ResolveRecordStyle(schema, rec, opts)
 		flagText := flagMarks(st, rec, now)
 		cells[FlagsField] = flagText
@@ -401,26 +404,37 @@ func TableFromRecordsColumns(schema data.Schema, recs []data.Record, names []str
 	return table.New(cols, rows)
 }
 
-// recordCells are the cells of a record's row: every field, the universal
-// columns and timestamps, id and kind, and the AnyField text of all of them.
-func recordCells(rec data.Record) map[string]any {
-	cells := map[string]any{
-		"id": rec.ID, "kind": rec.Kind,
-		"createdAt": rec.CreatedAt.Format(timeLayout), "updatedAt": rec.UpdatedAt.Format(timeLayout),
-		data.ColArchiveStatus: rec.ArchiveStatus, data.ColStarStatus: rec.StarStatus,
-		data.ColSnoozedUntil: "",
-	}
-	if rec.SnoozedUntil != nil {
-		cells[data.ColSnoozedUntil] = rec.SnoozedUntil.Local().Format(timeLayout)
-	}
+// recordCells are the cells of a record's row: every field, every
+// universal property the record itself holds (data.UniversalFields; "kind"
+// is the table's own key for recordKind), and the AnyField text of all of
+// them. A two-state property (a bool, a badge-styled enum) is its toggle
+// badge, as on the record page and in forms.
+func recordCells(schema data.Schema, rec data.Record) map[string]any {
+	cells := map[string]any{"kind": rec.Kind}
 	all := []string{rec.ID}
 	merged := rec.MergedFields()
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
-		cells[name] = cell(merged[name])
+		cells[name] = propertyCell(schema, name, merged[name])
 		all = append(all, data.Text(merged[name]))
+	}
+	for name, v := range data.UniversalValues(rec, nil) {
+		cells[name] = propertyCell(schema, name, v)
 	}
 	cells[AnyField] = strings.Join(all, "\n")
 	return cells
+}
+
+// propertyCell is the table cell of one property value: the toggle badge of
+// a two-state property, a time in local time, else the value.
+func propertyCell(schema data.Schema, name string, v any) any {
+	spec, _ := schema.Field(name)
+	if on, ok := ToggleState(spec, v); ok {
+		return ToggleText(spec, on, data.Text(v))
+	}
+	if spec.ShowFormat == data.ShowFormatTime {
+		return shownValue(spec, v)
+	}
+	return cell(v)
 }
 
 // flagMarks is the text of a record's flags cell: unread, star, snooze, archive.
@@ -466,9 +480,13 @@ func leftFlagIcons(st RecordStyle, firstKey, flagText string) (map[string]string
 
 // EditOptions choose which fields an Edit form offers beyond the schema's own.
 type EditOptions struct {
-	// ShowUniversalFields adds the fields every record has: starStatus,
-	// archiveStatus, snoozedUntil, pinStatus and markStatus.
+	// ShowUniversalFields adds the properties every record has
+	// (data.UniversalFields): the ID, the kind, star, archive, snooze, pin,
+	// mark, the timestamps and the revision.
 	ShowUniversalFields bool
+	// Universal are those properties' specs with recordKind's choices
+	// filled in (data.Registry.UniversalFields); nil uses the bare list.
+	Universal []data.FieldSpec
 	// ShowExtraFields adds the fields the record holds that its schema does
 	// not declare, in alphabetical order.
 	ShowExtraFields bool
@@ -485,22 +503,17 @@ func DefaultEditOptions() EditOptions {
 	return EditOptions{ShowUniversalFields: true, ShowExtraFields: true}
 }
 
-// UniversalFields are the Edit form's specs of the fields every record has.
-// A host writes them through the store's own verbs (Star, Archive, Snooze),
-// not as a patch.
-func UniversalFields() []core.ParamSpec {
-	return []core.ParamSpec{
-		{Name: data.ColStarStatus, Type: core.ParamString, Enum: []string{data.StarUnstarred, data.StarStarred}, Default: data.StarUnstarred, Description: "starred or not"},
-		{Name: data.ColArchiveStatus, Type: core.ParamString, Enum: []string{data.ArchiveActive, data.ArchiveArchived}, Default: data.ArchiveActive, Description: "active or archived"},
-		{Name: data.ColSnoozedUntil, Type: core.ParamString, Description: "hidden until this time (RFC 3339); empty is not snoozed"},
-		{Name: data.ColPinStatus, Type: core.ParamString, Enum: []string{data.PinUnpinned, data.PinPinned}, Default: data.PinUnpinned, Description: "pinned or not"},
-		{Name: data.ColMarkStatus, Type: core.ParamString, Enum: []string{data.MarkUnmarked, data.MarkMarked}, Default: data.MarkUnmarked, Description: "marked or not"},
+// universalSpecs are the form specs of the properties every record has.
+func (o EditOptions) universalSpecs() []core.ParamSpec {
+	fields := o.Universal
+	if len(fields) == 0 {
+		fields = data.UniversalFields()
 	}
-}
-
-// IsUniversalField reports whether name is one of UniversalFields.
-func IsUniversalField(name string) bool {
-	return name == data.ColStarStatus || name == data.ColArchiveStatus || name == data.ColSnoozedUntil || data.IsWorkspaceStatusField(name)
+	out := make([]core.ParamSpec, len(fields))
+	for i, f := range fields {
+		out[i] = f.ParamSpec()
+	}
+	return out
 }
 
 // inferType is the ParamType of a field no schema declares, from its value.
@@ -577,7 +590,7 @@ func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.P
 	}
 	specs = append(specs, formRelationSpecs(schema, has)...)
 	if opts.ShowUniversalFields {
-		for _, f := range UniversalFields() {
+		for _, f := range opts.universalSpecs() {
 			if !has(f.Name) {
 				specs = append(specs, f)
 			}
@@ -586,7 +599,7 @@ func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.P
 	if opts.ShowExtraFields && rec != nil {
 		merged := rec.MergedFields()
 		for _, name := range slices.Sorted(maps.Keys(merged)) {
-			if _, declared := schema.Field(name); declared || has(name) || IsUniversalField(name) {
+			if _, declared := schema.Field(name); declared || has(name) {
 				continue
 			}
 			spec := inferType(merged[name])
@@ -632,17 +645,14 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 			}
 			initial[name] = v
 		}
-		initial[data.ColStarStatus], initial[data.ColArchiveStatus] = rec.StarStatus, rec.ArchiveStatus
-		initial[data.ColSnoozedUntil] = ""
-		if rec.SnoozedUntil != nil {
-			initial[data.ColSnoozedUntil] = rec.SnoozedUntil.UTC().Format(time.RFC3339)
-		}
-		for _, st := range data.WorkspaceStatuses {
-			initial[st.Field] = st.Off
-			if v := data.Text(opts.InitialStatuses[st.Field]); v != "" {
-				initial[st.Field] = v
+		for name, v := range data.UniversalValues(*rec, opts.InitialStatuses) {
+			if n, isInt := v.(int64); isInt {
+				v = int(n)
 			}
+			initial[name] = v
 		}
+	} else {
+		initial[data.ColRecordKind] = schema.Kind
 	}
 	seedInitialRelations(initial, schema, opts.InitialRelations)
 	fm := form.New(title, EditFields(schema, rec, opts), initial)
@@ -673,8 +683,6 @@ func EditViewWith(schema data.Schema, rec *data.Record, fm *form.Model, id strin
 		}
 		if sourceWrites && schema.RecordSource != "" {
 			badges = append(badges, ui.Badge{Text: "edits write " + schema.RecordSource})
-		} else if n := len(rec.ReadOnly); n > 0 {
-			badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d kept locally", n)})
 		}
 	} else {
 		badges = []ui.Badge{{Text: "new", Tone: "accent"}}

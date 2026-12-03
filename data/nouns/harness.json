@@ -5,12 +5,6 @@
   "recordSource": "harness",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "description": "harness id: the key in harnesses.json and the value of a pane's harness",
-      "required": true
-    },
-    {
       "name": "label",
       "type": "string",
       "description": "display name"

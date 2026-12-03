@@ -110,6 +110,9 @@ func TestPagePickerRendersMCPPage(t *testing.T) {
 			} else if shown, ok := a.Showing(); !ok || shown != want.Ref || findNode(a, "show.content.root") == nil {
 				t.Fatalf("picker did not open rendered canvas for %s", want.ID)
 			}
+			if name != "attached" {
+				d.Keys("]", "]") // past Props (every property is a row) to the page's canvas
+			}
 			requirePageMarkers(t, d, "PICKER-CONTENT")
 		})
 	}

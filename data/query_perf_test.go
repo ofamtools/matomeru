@@ -320,7 +320,7 @@ func TestQueryPerfMaxChangeSetAndEdgeCases(t *testing.T) {
 		t.Fatalf("unsafe ParentField returned total=%d err=%v, want 0/nil", unsafeRes.Total, err)
 	}
 
-	// Verify ReadOnly + local_overrides on parent field preserves exact merged semantics.
+	// Verify SourceOwned + local_overrides on parent field preserves exact merged semantics.
 	t1, _, err := s.Create(CreateInput{Kind: KindTask, Fields: map[string]any{"title": "T1"}}, owner)
 	if err != nil {
 		t.Fatal(err)
@@ -330,9 +330,9 @@ func TestQueryPerfMaxChangeSetAndEdgeCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	roCtx, _, err := s.Create(CreateInput{
-		Kind:     KindContext,
-		Fields:   map[string]any{"title": "RO", "value": "https://example.com/ro", "task": t1.Ref()},
-		ReadOnly: map[string]bool{"task": true},
+		Kind:        KindContext,
+		Fields:      map[string]any{"title": "RO", "value": "https://example.com/ro", "task": t1.Ref()},
+		SourceOwned: map[string]bool{"task": true},
 	}, owner)
 	if err != nil {
 		t.Fatal(err)

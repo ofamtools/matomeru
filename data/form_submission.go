@@ -26,7 +26,8 @@ type RelationChange struct {
 // form submitted, nil when it submitted none.
 //
 // Its methods only read it: PatchInput is the one write an edit becomes,
-// CreateInput plus CreateOverlay are the writes a new record becomes, and
+// CreateInput is the one write a new record becomes (both carry every
+// property the form showed, a noun's field or a universal one alike), and
 // RelationDiff holds any outgoing InForm relation additions or removals.
 type FormSubmission struct {
 	Before          *Record
@@ -42,12 +43,6 @@ type FormSubmission struct {
 	// ResolveRef optionally resolves a plain text entry (such as a repo name or
 	// bare record ID) typed into a repeatable relation form row to a core.Ref.
 	ResolveRef func(kind, raw string) (core.Ref, bool)
-}
-
-// isStatusField reports whether name is a universal status column rather
-// than a schema field.
-func isStatusField(name string) bool {
-	return name == ColStarStatus || name == ColArchiveStatus || name == ColSnoozedUntil || IsWorkspaceStatusField(name)
 }
 
 // IsRelationFormField reports whether name is the form field for a declarative
@@ -81,67 +76,83 @@ func (f FormSubmission) visible(name string) bool {
 	return false
 }
 
-func (f FormSubmission) isNonRecordField(name string) bool {
-	return isStatusField(name) || IsRelationFormField(f.Schema, name)
-}
-
-// FieldDiff returns the schema fields the submit changes: a changed value,
-// or nil for a visible field the form cleared. A new record has no diff.
+// FieldDiff returns the properties the submit changes: a changed value, or
+// nil for a visible one the form cleared. A noun's field and a universal
+// property (star, pin, the ID, the kind, a timestamp) are diffed alike. A
+// new record has no diff.
 func (f FormSubmission) FieldDiff() map[string]any {
 	diff := map[string]any{}
 	if f.Before == nil {
 		return diff
 	}
 	vals := f.values()
+	universal := UniversalValues(*f.Before, f.BeforeStatuses)
 	for _, sp := range f.VisibleFields {
-		if f.isNonRecordField(sp.Name) {
+		if IsRelationFormField(f.Schema, sp.Name) {
 			continue
 		}
 		newVal, hasNew := vals[sp.Name]
-		oldVal, hasOld := f.Before.Value(sp.Name)
-		switch {
-		case !hasNew:
-			if hasOld && oldVal != nil && oldVal != "" {
-				diff[sp.Name] = nil
+		if uv, ok := universal[sp.Name]; ok {
+			if sp.Name == ColSnoozedUntil {
+				newVal, hasNew = f.snoozeText(), true // the form's parsed time is its value
 			}
-		case !hasOld || oldVal == nil:
-			if b, ok := newVal.(bool); ok && sp.Type == core.ParamBool && !b && sp.Default == nil {
-				continue
+			if nv, changed := universalChange(sp.Name, uv, newVal); hasNew && changed {
+				diff[sp.Name] = nv
 			}
-			diff[sp.Name] = newVal
-		case !FormValuesEqual(oldVal, newVal):
-			diff[sp.Name] = newVal
+			continue
+		}
+		if nv, changed := f.fieldChange(sp, newVal, hasNew); changed {
+			diff[sp.Name] = nv
 		}
 	}
 	return diff
 }
 
-// StatusDiff returns the status columns the submit changes, keyed by column.
-// An edit changes only the statuses the form showed; a new record carries
-// every non-default status it was given.
-func (f FormSubmission) StatusDiff() map[string]any {
-	before := Record{StarStatus: StarUnstarred, ArchiveStatus: ArchiveActive}
-	if f.Before != nil {
-		before = *f.Before
+// fieldChange is the value the submit gives the noun's field sp (nil clears
+// it) and whether that differs from the record's.
+func (f FormSubmission) fieldChange(sp core.ParamSpec, newVal any, hasNew bool) (any, bool) {
+	oldVal, hasOld := f.Before.Value(sp.Name)
+	switch {
+	case !hasNew:
+		return nil, hasOld && oldVal != nil && oldVal != ""
+	case !hasOld || oldVal == nil:
+		if b, ok := newVal.(bool); ok && sp.Type == core.ParamBool && !b && sp.Default == nil {
+			return nil, false
+		}
+		return newVal, true
 	}
-	shown := func(name string) bool { return f.Before == nil || f.visible(name) }
-	vals := f.values()
-	diff := map[string]any{}
-	if v := Text(vals[ColStarStatus]); shown(ColStarStatus) && v != "" && v != before.StarStatus {
-		diff[ColStarStatus] = v
+	return newVal, !FormValuesEqual(oldVal, newVal)
+}
+
+// snoozeText is the snooze time the form submitted, "" for none.
+func (f FormSubmission) snoozeText() string {
+	if f.SnoozeUntil == nil {
+		return ""
 	}
-	if v := Text(vals[ColArchiveStatus]); shown(ColArchiveStatus) && v != "" && v != before.ArchiveStatus {
-		diff[ColArchiveStatus] = v
+	return f.SnoozeUntil.UTC().Format(TimeFormat)
+}
+
+// universalChange is the value a submit gives the universal property name
+// (nil clears it) and whether that differs from old, the record's value. A
+// blank is the property's default, and two spellings of one time are the
+// same value.
+func universalChange(name string, old, submitted any) (any, bool) {
+	nv, ov := strings.TrimSpace(Text(submitted)), Text(old)
+	if f, _ := universalFieldNamed(name); nv == "" && f.Default != nil {
+		nv = Text(f.Default)
 	}
-	if shown(ColSnoozedUntil) {
-		switch {
-		case f.SnoozeUntil == nil && before.SnoozedUntil != nil:
-			diff[ColSnoozedUntil] = nil
-		case f.SnoozeUntil != nil && (before.SnoozedUntil == nil || !before.SnoozedUntil.Equal(*f.SnoozeUntil)):
-			diff[ColSnoozedUntil] = f.SnoozeUntil.UTC().Format(TimeFormat)
+	if nv == ov {
+		return nil, false
+	}
+	if a, err := ParseTime(nv); err == nil {
+		if b, err := ParseTime(ov); err == nil && a.Equal(b) {
+			return nil, false
 		}
 	}
-	return diff
+	if nv == "" {
+		return nil, true
+	}
+	return nv, true
 }
 
 // RelationDiff returns the outgoing InForm relation additions and removals for
@@ -292,36 +303,30 @@ func parseSubmittedRefs(raw any, targetKinds []string, resolve func(kind, raw st
 // HasChanges reports whether the submit writes anything. A new record is
 // always a change.
 func (f FormSubmission) HasChanges() bool {
-	return f.Before == nil || len(f.FieldDiff()) > 0 || len(f.StatusDiff()) > 0 || len(f.RelationDiff()) > 0 || len(f.WorkspaceStatusDiff()) > 0
+	return f.Before == nil || len(f.FieldDiff()) > 0 || len(f.RelationDiff()) > 0
 }
 
-// PatchInput returns the one patch an edit submit becomes: the field diff and
-// the status changes together, guarded by the revision the form saw, so the
-// whole submit is one change set and one undo.
+// PatchInput returns the one patch an edit submit becomes: every changed
+// property, guarded by the revision the form saw, so the whole submit is
+// one change set and one undo.
 func (f FormSubmission) PatchInput() PatchInput {
 	if f.Before == nil {
 		return PatchInput{}
 	}
-	fields := f.FieldDiff()
-	maps.Copy(fields, f.StatusDiff())
-	return PatchInput{Ref: f.Before.Ref(), Fields: fields, IfRevision: f.Before.ChangeSetNumber}
+	return PatchInput{Ref: f.Before.Ref(), Fields: f.FieldDiff(), IfRevision: f.Before.ChangeSetNumber}
 }
 
-// CreateInput returns the create a new-record submit becomes: every submitted
-// and default value except the status columns (which CreateOverlay carries)
-// and declarative relation form fields (which RelationDiff carries).
+// CreateInput returns the create a new-record submit becomes: every
+// submitted and default value (the store writes each property where it
+// keeps it) except declarative relation form fields, which RelationDiff
+// carries.
 func (f FormSubmission) CreateInput() CreateInput {
 	fields := f.values()
-	maps.DeleteFunc(fields, func(k string, _ any) bool {
-		return isStatusField(k) || IsRelationFormField(f.Schema, k)
-	})
+	maps.DeleteFunc(fields, func(k string, _ any) bool { return IsRelationFormField(f.Schema, k) })
+	if f.SnoozeUntil != nil {
+		fields[ColSnoozedUntil] = f.SnoozeUntil.UTC().Format(TimeFormat)
+	}
 	return CreateInput{Kind: f.Schema.Kind, Fields: fields}
-}
-
-// CreateOverlay returns the status patch for the record created as ref, or a
-// patch with no fields when the new record keeps the default statuses.
-func (f FormSubmission) CreateOverlay(ref core.Ref) PatchInput {
-	return PatchInput{Ref: ref, Fields: f.StatusDiff()}
 }
 
 // FormValuesEqual reports whether a record's stored field value equals a

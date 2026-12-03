@@ -84,7 +84,7 @@ func (a *App) tableKeys(id string, tbl *table.Model) []string {
 			add(f.Name)
 		}
 	}
-	for _, k := range []string{"id", "kind", tagsCell, "createdAt", "updatedAt", data.ColStarStatus, data.ColArchiveStatus, data.ColSnoozedUntil, views.FlagsField} {
+	for _, k := range append([]string{"kind", tagsCell, views.FlagsField}, data.UniversalFieldNames()...) {
 		add(k)
 	}
 	extra := map[string]bool{}

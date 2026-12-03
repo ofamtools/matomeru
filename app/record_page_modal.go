@@ -69,9 +69,6 @@ func (a *App) focusedField(s core.State) (field, row string) {
 	if n == nil {
 		return "", ""
 	}
-	if col, _ := n.Facts["column"].(bool); col {
-		return "", ""
-	}
 	field, _ = n.Facts["field"].(string)
 	row, _ = n.Facts["subField"].(string)
 	if row == "" {
@@ -86,10 +83,12 @@ func (a *App) focusedField(s core.State) (field, row string) {
 // modal. The container owns the overlay, the ID prefix, the focus trap, the
 // focus moves and close; every other verb runs on the focused row through
 // the app's handlers, as on the Show tab.
-func (a *App) openRecordPage(s core.State, ref core.Ref, field string) core.State {
+func (a *App) openRecordPage(s core.State, target core.Ref, field string) core.State {
+	ref := &target // the modal follows the record when its ID or kind changes (followRecord)
+	a.nav.recordPageRef = ref
 	focus := showHeader
 	if field != "" {
-		page := a.recordPage(ref, showHeader, 0)
+		page := a.recordPage(*ref, showHeader, 0)
 		for _, id := range []string{"show.prop." + field, "show.field." + field} {
 			if n := page.Find(id); n != nil && n.Focusable {
 				focus = id
@@ -97,12 +96,12 @@ func (a *App) openRecordPage(s core.State, ref core.Ref, field string) core.Stat
 			}
 		}
 	}
-	a.say("%s", a.title(ref))
+	a.say("%s", a.title(*ref))
 	return a.pushModal(s, modal.NewContent(modal.ContentSpec{
 		ID:    recordPageModalID,
 		Scope: ScopeRecordPage,
 		ModeFunc: func() string {
-			if a.fieldEditing(ref) {
+			if a.fieldEditing(*ref) {
 				return ModeFieldEdit // the page's inline editor has the keys
 			}
 			return ModeRecordPage
@@ -115,10 +114,10 @@ func (a *App) openRecordPage(s core.State, ref core.Ref, field string) core.Stat
 		},
 		WidthPct:     recordPageWidthPct,
 		HeightPct:    recordPageHeightPct,
-		Ref:          &ref,
+		Ref:          ref,
 		InitialFocus: focus,
 		Render: func(w, _ int, focusID string) []ui.ViewNode {
-			return []ui.ViewNode{a.recordPage(ref, focusID, w)}
+			return []ui.ViewNode{a.recordPage(*ref, focusID, w)}
 		},
 	}))
 }

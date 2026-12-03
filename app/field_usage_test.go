@@ -79,8 +79,8 @@ func TestFieldRecordsFollowProps(t *testing.T) {
 	if unused.Text("declared") != "true" || unused.Text("used") != "false" {
 		t.Fatalf("task.defaultContextMd = %+v, want declared and unused", unused.Fields)
 	}
-	if col := fields["task.starStatus"]; col.Text("recordColumn") != "true" || col.Text("declared") != "true" {
-		t.Fatalf("task.starStatus = %+v, want a declared record column", col.Fields)
+	if col := fields["task.starStatus"]; col.Text("universal") != "true" || col.Text("declared") != "true" || col.Text("key") != "*.starStatus" {
+		t.Fatalf("task.starStatus = %+v, want a declared universal property with key *.starStatus", col.Fields)
 	}
 
 	task := core.Ref{Kind: kindNoun, ID: "task"}

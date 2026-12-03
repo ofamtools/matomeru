@@ -160,6 +160,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 	// Show and Edit follow their settings (compact: the metadata line and
 	// the empty relations fold are what the older knobs turn off).
 	a.nav.showEmptyMode = ShowEmptyCompact
+	d.Send(resize(120, 60)) // room for every property row and the relations
 	d.Keys("E")
 	if !strings.Contains(d.Frame(), "Revision") || !strings.Contains(d.Frame(), "Lanes") {
 		t.Fatalf("show page before:\n%s", d.Frame())
@@ -171,7 +172,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 	}
 	set(SetEditUniversal, "space")
 	d.Keys("z", "f") // the whole edit form
-	if a.Modal() != "form" || slices.ContainsFunc(a.activeRecordForm().Model().Specs, func(p core.ParamSpec) bool { return views.IsUniversalField(p.Name) }) {
+	if a.Modal() != "form" || slices.ContainsFunc(a.activeRecordForm().Model().Specs, func(p core.ParamSpec) bool { return slices.Contains(data.UniversalFieldNames(), p.Name) }) {
 		t.Fatal("edit.showUniversalFields off still offers them")
 	}
 	d.Keys("esc", "esc")
@@ -389,7 +390,7 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 		}
 		return out
 	}
-	if got := strings.Join(names(), " "); got != "title body filePath task authorKind authorLabel pane readAt attachments starStatus archiveStatus snoozedUntil pinStatus markStatus logKind loggedAt" {
+	if got := strings.Join(names(), " "); got != "title body filePath task authorKind authorLabel pane readAt attachments "+strings.Join(data.UniversalFieldNames(), " ")+" logKind loggedAt" {
 		t.Fatalf("a logged note's form fields = %q", got)
 	}
 	note := *a.activeRecordForm().ref

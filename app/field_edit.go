@@ -14,10 +14,12 @@ import (
 )
 
 // In-place editing on the record page (the Show tab, the index pane and the
-// record page modal draw the same rows): enter on a field row edits it by
+// record page modal draw the same rows): enter on a property row edits it by
 // its type, one editor per field kind (fieldEditors), each writing one
-// data.patch (or relate/unrelate) per change, undoable with u. Setting
-// show.inlineEdit off sends enter back to the edit form.
+// data.Store.ApplyProps (or relate/unrelate) per change, undoable with u.
+// Every property is edited the same way: a noun's field, a star, a pin, the
+// record's ID or its kind. Setting show.inlineEdit off sends enter back to
+// the edit form.
 const (
 	ModeFieldEdit = "field-edit"
 
@@ -91,14 +93,26 @@ func (a *App) focusedFieldTarget(s core.State) (fieldTarget, bool) {
 	if t.field == "" {
 		return t, false
 	}
-	t.spec, _ = a.schema(ref.Kind).Field(t.field)
-	if t.spec.Name == "" {
-		t.spec.Name = t.field
-	}
+	t.spec = a.Store.Registry().PropertySpec(ref.Kind, t.field)
 	if rec, err := a.Store.Get(ref); err == nil {
-		t.value = objectPart(rec.MergedFields()[t.field], t.field, t.row)
+		t.value = objectPart(a.propertyValues(*rec)[t.field], t.field, t.row)
 	}
 	return t, true
+}
+
+// propertyValues is every property of rec by name: its fields with the
+// universal properties (data.UniversalValues) laid over them.
+func (a *App) propertyValues(rec data.Record) map[string]any {
+	out := rec.MergedFields()
+	statuses, _ := a.Store.WorkspaceStatusValues(rec.Ref())
+	for name, v := range data.UniversalValues(rec, statuses) {
+		key := data.PropertyKey(rec.Kind, name) // "*.name": always the universal one
+		if _, own := out[name]; !own {
+			out[name] = v
+		}
+		out[key] = v
+	}
+	return out
 }
 
 // fieldEditors is the editor for each field kind (form.KindFor of the
@@ -119,10 +133,6 @@ func (a *App) recordFieldEdit(s core.State, _ core.Command) core.StepResult {
 	if toggle, _ := t.facts["toggle"].(bool); toggle {
 		return a.toggleField(s, t)
 	}
-	if col, _ := t.facts["column"].(bool); col {
-		a.say("%s is kept by the store", t.field)
-		return core.Next(s)
-	}
 	kind := form.KindFor(t.spec.ParamSpec())
 	if _, isRef := data.AsRef(t.value); isRef || len(t.spec.RefKinds) > 0 || t.facts["refField"] == true {
 		kind = form.KindRef
@@ -136,8 +146,8 @@ func (a *App) recordFieldEdit(s core.State, _ core.Command) core.StepResult {
 	return a.startInlineEdit(s, t)
 }
 
-// recordFieldToggle toggles the focused two-state row (a bool field, a
-// badge-styled enum, a two-state record column).
+// recordFieldToggle toggles the focused two-state row (a bool property or a
+// badge-styled enum).
 func (a *App) recordFieldToggle(s core.State, _ core.Command) core.StepResult {
 	t, ok := a.focusedFieldTarget(s)
 	if !ok {
@@ -148,10 +158,6 @@ func (a *App) recordFieldToggle(s core.State, _ core.Command) core.StepResult {
 
 func (a *App) toggleField(s core.State, t fieldTarget) core.StepResult {
 	on, _ := t.facts["on"].(bool)
-	if col, ok := data.TwoStateColumnNamed(t.field); ok {
-		a.setTwoStateColumn(t.ref, col, !on)
-		return core.Next(s)
-	}
 	var next any = !on
 	if st := t.spec.Style; st != nil && st.Display == data.FieldDisplayBadge && st.On != "" {
 		next = st.On
@@ -161,28 +167,6 @@ func (a *App) toggleField(s core.State, t fieldTarget) core.StepResult {
 	}
 	a.patchFieldRow(t.ref, t.field, t.row, next)
 	return core.Next(s)
-}
-
-// setTwoStateColumn sets a two-state record column: star and archive are store
-// columns, pin and mark workspace relations.
-func (a *App) setTwoStateColumn(ref core.Ref, col data.TwoStateColumn, on bool) {
-	for _, ws := range data.WorkspaceStatuses {
-		if ws.Field == col.Field {
-			if _, err := a.Store.ApplyWorkspaceStatus(ref, data.WorkspaceStatusChange{Status: ws, On: on}, User); err != nil {
-				a.fail(col.Field, err)
-			}
-			a.viewMemo.gen++
-			return
-		}
-	}
-	value := col.Off
-	if on {
-		value = col.On
-	}
-	if _, _, err := a.Store.Patch(data.PatchInput{Ref: ref, Fields: map[string]any{col.Field: value}}, User); err != nil {
-		a.fail(col.Field, err)
-	}
-	a.viewMemo.gen++
 }
 
 // pickEnumField opens the enum autocomplete picker over the page; a pick
@@ -405,7 +389,7 @@ func (a *App) decorateFieldEdit(page *ui.ViewNode, ref core.Ref) {
 	if fe == nil || fe.ref != ref {
 		return
 	}
-	for _, id := range []string{"show.prop." + fe.row, "show.field." + fe.row, "show.col." + fe.row} {
+	for _, id := range []string{"show.prop." + fe.row, "show.field." + fe.row} {
 		n := page.Find(id)
 		if n == nil {
 			continue
@@ -462,12 +446,43 @@ func (a *App) patchFieldRow(ref core.Ref, field, row string, value any) {
 		}
 		value = setObjectPart(rec.MergedFields()[field], strings.Split(strings.TrimPrefix(row, field+"."), "."), value)
 	}
-	if _, _, err := a.Store.Patch(data.PatchInput{Ref: ref, Fields: map[string]any{field: value}}, User); err != nil {
+	rec, _, err := a.Store.ApplyProps(ref, map[string]any{field: value}, User)
+	if err != nil {
 		a.fail("edit "+row, err)
 		return
 	}
+	a.followRecord(ref, rec.Ref())
 	a.viewMemo.gen++
 	a.say("%s saved · u undoes", row)
+}
+
+// followRecord keeps every page showing the record at from on it after a
+// write gave it the identity to (its ID or its kind changed): the Show
+// history, the Show tabs, the record page modal and the open inline editor.
+func (a *App) followRecord(from, to core.Ref) {
+	if from == to {
+		return
+	}
+	follow := func(ref *core.Ref) {
+		if *ref == from {
+			*ref = to
+		}
+	}
+	for i := range a.nav.history {
+		follow(&a.nav.history[i].ref)
+	}
+	for _, vt := range a.nav.viewTabs {
+		follow(&vt.ref)
+		for i := range vt.history {
+			follow(&vt.history[i].ref)
+		}
+	}
+	if a.nav.recordPageRef != nil {
+		follow(a.nav.recordPageRef)
+	}
+	if a.fieldEdit != nil {
+		follow(&a.fieldEdit.ref)
+	}
 }
 
 // objectPart is the value of row inside an object field ("env.FOO").
@@ -512,11 +527,13 @@ func nilIfEmpty(s string) any {
 	return s
 }
 
-// formFieldStyles is the form presentation of schema's styled fields (a
-// two-state enum declared "style": {"display": "badge", ...}).
+// formFieldStyles is the form presentation of schema's styled properties,
+// its own and the universal ones (a two-state enum declared
+// "style": {"display": "badge", ...}), so a form draws the same toggle badge
+// the record page does.
 func formFieldStyles(schema data.Schema) map[string]form.FieldStyle {
 	var out map[string]form.FieldStyle
-	for _, f := range schema.Fields {
+	for _, f := range schema.AllFields() {
 		if f.Style == nil {
 			continue
 		}

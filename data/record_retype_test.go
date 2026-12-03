@@ -31,8 +31,12 @@ func TestRetypeKeepsValuesAndAddsDefaults(t *testing.T) {
 	if _, err := s.Get(note.Ref()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("old identity still there: %v", err)
 	}
-	if _, _, err := s.Retype(rec.Ref(), "harness", owner); !errors.Is(err, ErrRetypeSource) {
-		t.Fatalf("retype into a served kind: %v, want ErrRetypeSource", err)
+	// A kind another source serves is no exception: the record moves.
+	if _, _, err := s.Retype(rec.Ref(), "harness", owner); err != nil {
+		t.Fatalf("retype into a served kind: %v", err)
+	}
+	if moved, err := s.Get(core.Ref{Kind: "harness", ID: note.ID}); err != nil || moved.Text("title") != "idea" {
+		t.Fatalf("record not moved into the served kind: %+v, %v", moved, err)
 	}
 }
 

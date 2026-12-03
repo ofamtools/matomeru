@@ -354,8 +354,8 @@ func TestRelations(t *testing.T) {
 func TestLocalOverride(t *testing.T) {
 	s := openTest(t)
 	rec, _, err := s.Create(CreateInput{Kind: "gh.pr", ID: "42",
-		Fields:   map[string]any{"title": "Fix the flake", "state": "open"},
-		ReadOnly: map[string]bool{"title": true}}, owner)
+		Fields:      map[string]any{"title": "Fix the flake", "state": "open"},
+		SourceOwned: map[string]bool{"title": true}}, owner)
 	if err != nil {
 		t.Fatal(err)
 	}

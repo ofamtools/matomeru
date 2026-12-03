@@ -74,11 +74,7 @@ func (t *txn) prepareCreateReadState(ref core.Ref, actor core.Actor, explicit, f
 // written in the same transaction.
 func (t *txn) flushTouched(actor core.Actor) error {
 	for ref, content := range t.touched {
-		query, args := "UPDATE records SET change_set = ? WHERE kind = ? AND id = ?", []any{t.num, ref.Kind, ref.ID}
-		if content {
-			query, args = "UPDATE records SET change_set = ?, updated_at = ? WHERE kind = ? AND id = ?", []any{t.num, t.now.UnixNano(), ref.Kind, ref.ID}
-		}
-		if _, err := t.tx.Exec(query, args...); err != nil {
+		if err := t.stamp(ref, content); err != nil {
 			return err
 		}
 		if content && actor.Kind == "user" && ref.Kind == KindTask && !t.explicitReadAt[ref] {
@@ -89,6 +85,23 @@ func (t *txn) flushTouched(actor core.Actor) error {
 	}
 	if err := t.bubbleAncestorUpdatedAt(actor); err != nil {
 		return err
+	}
+	return nil
+}
+
+// stamp writes the revision of ref, and its update time when its content
+// changed, unless this change set wrote that property itself (keptColumns).
+func (t *txn) stamp(ref core.Ref, content bool) error {
+	kept := t.keptColumns[ref]
+	if !kept[ColChangeSetNumber] {
+		if _, err := t.tx.Exec("UPDATE records SET change_set = ? WHERE kind = ? AND id = ?", t.num, ref.Kind, ref.ID); err != nil {
+			return err
+		}
+	}
+	if content && !kept[ColUpdatedAt] {
+		if _, err := t.tx.Exec("UPDATE records SET updated_at = ? WHERE kind = ? AND id = ?", t.now.UnixNano(), ref.Kind, ref.ID); err != nil {
+			return err
+		}
 	}
 	return nil
 }

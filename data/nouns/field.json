@@ -107,9 +107,14 @@
       "description": "the noun declares it (a field of its noun file or a record column); false for a prop set on records that no schema declares"
     },
     {
-      "name": "recordColumn",
+      "name": "universal",
       "type": "bool",
-      "description": "a prop every record has (record_columns.json): ID, star, archive, timestamps, pin, mark"
+      "description": "a property every record has (universal_fields.json, key *.name): ID, kind, star, archive, snooze, pin, mark, timestamps, revision"
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "description": "the property's full key: *.name for a property every record has, noun.name for a field of one noun"
     },
     {
       "name": "used",

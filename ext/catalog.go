@@ -349,11 +349,11 @@ func Shadow(store *data.Store, rec data.Record, actor core.Actor) (*data.Record,
 	} else if !errors.Is(err, data.ErrNotFound) {
 		return nil, err
 	}
-	readOnly := make(map[string]bool, len(rec.Fields))
+	sourceOwned := make(map[string]bool, len(rec.Fields))
 	for name := range rec.Fields {
-		readOnly[name] = true
+		sourceOwned[name] = true
 	}
-	shadow, _, err := store.Create(data.CreateInput{Kind: rec.Kind, ID: rec.ID, Fields: rec.Fields, ReadOnly: readOnly}, actor)
+	shadow, _, err := store.Create(data.CreateInput{Kind: rec.Kind, ID: rec.ID, Fields: rec.Fields, SourceOwned: sourceOwned}, actor)
 	return shadow, err
 }
 

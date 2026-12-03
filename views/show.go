@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/pageview"
@@ -19,7 +18,6 @@ type section struct {
 	targetKind string // schema kind of records in this section, when known
 	field      string // reference field linking those records to the Show page's record
 	relKind    string // relation kind for relation-backed sections
-	cards      []ui.ViewNode
 	entries    []sectionEntry
 	always     bool // shown even when empty
 	creatable  bool // targetKind is a registered schema
@@ -37,29 +35,12 @@ func sectionTitle(sec data.ShowSection) string {
 	return Label(sec.RelKind)
 }
 
-// linkCard is the focusable card of one linked record.
-func linkCard(link data.ShowLink, id string, opts ShowOptions) ui.ViewNode {
-	if link.Record != nil {
-		return RecordCard(link.Schema, *link.Record, id)
-	}
-	// Not a stored record (a tag, a directory): still a focusable thing of its kind.
-	target := link.Ref
-	if opts.DeclarativePresentations {
-		card := PresentCardNode(id, link.Presentation)
-		card.Badges = append([]ui.Badge{{Text: target.Kind, Tone: "info"}}, card.Badges...)
-		return card
-	}
-	return ui.ViewNode{ID: id, Kind: ui.KindCard, Scope: target.Kind, Ref: &target, Focusable: true, Border: true,
-		Title: target.ID, Badges: []ui.Badge{{Text: target.Kind, Tone: "info"}}}
-}
-
-// sectionOf lays out one snapshot section: a card and an entry per link.
-func sectionOf(src data.ShowSection, opts ShowOptions) section {
+// sectionOf lays out one snapshot section: an entry per link.
+func sectionOf(src data.ShowSection) section {
 	sec := section{key: src.Key, title: sectionTitle(src), targetKind: src.TargetKind, field: src.Field, relKind: src.RelKind,
 		always: src.Always, creatable: src.Creatable}
 	for _, link := range src.Links {
 		id := "show.sec." + src.Key + "." + data.RefText(link.Ref)
-		sec.cards = append(sec.cards, linkCard(link, id, opts))
 		sec.entries = append(sec.entries, sectionEntry{id: id, ref: link.Ref, schema: link.Schema, rec: link.Record, pres: link.Presentation})
 	}
 	return sec
@@ -71,84 +52,25 @@ func sectionOf(src data.ShowSection, opts ShowOptions) section {
 func relatedSections(snap data.ShowSnapshot, opts ShowOptions) []section {
 	var out []section
 	for _, src := range snap.Sections {
-		sec := sectionOf(src, opts)
+		sec := sectionOf(src)
 		named := slices.IndexFunc(out, func(s section) bool { return s.title == sec.title })
 		if src.RelKind == "" || named < 0 {
 			out = append(out, sec)
 			continue
 		}
-		out[named].cards = append(out[named].cards, sec.cards...)
 		out[named].entries = append(out[named].entries, sec.entries...)
 	}
 	return out
 }
 
-// propsPanel is the left side of a Show page: every schema field as a row
-// (omitting fields already rendered in full show.content.* panels), then one
-// focusable link card per reference field that points somewhere.
-func propsPanel(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool) ui.ViewNode {
-	rec := snap.Record
-	var rows []any
-	var links []ui.ViewNode
-	for _, row := range ShowPropRows(snap, opts, omitted) {
-		name, v := row.Name, row.Value
-		shown := "—"
-		if target, ok := data.AsRef(v); ok && !row.Column {
-			link := ui.ViewNode{ID: "show.field." + name, Kind: ui.KindCard, Scope: target.Kind, Ref: &target, Focusable: true, Border: true,
-				Title: target.ID, Badges: []ui.Badge{{Text: row.Label, Tone: "accent"}},
-				Facts: map[string]any{"field": name, "link": true}}
-			if other := snap.FieldLinks[name]; other.Record != nil {
-				link.Title = Title(other.Schema, *other.Record)
-				link.Badges = append(link.Badges, StatusBadges(other.Schema, *other.Record)...)
-				link.Facts["missing"] = false
-			} else if opts.DeclarativePresentations {
-				link.Title = refPresentation(other, target).Label
-				link.Badges = append(link.Badges, ui.Badge{Text: "not stored here"})
-				link.Facts["missing"] = true
-			} else {
-				link.Badges = append(link.Badges, ui.Badge{Text: "not stored here"})
-				link.Facts["missing"] = true
-			}
-			links = append(links, link)
-			shown = "→ " + link.Title
-		} else if row.Has {
-			if s := oneLine(data.Text(v), 80); s != "" {
-				shown = s
-			}
-		}
-		if _, local := rec.Local[row.Field]; local && !row.Column {
-			shown += "  (local)"
-		}
-		rows = append(rows, []any{row.Label, shown})
-	}
-	if opts.ShowMetadata && !opts.ShowEmptyFields {
-		rows = append(rows,
-			[]any{"Created", rec.CreatedAt.Format(timeLayout)},
-			[]any{"Updated", rec.UpdatedAt.Format(timeLayout)},
-			[]any{"Revision", fmt.Sprintf("%d", rec.ChangeSetNumber)},
-		)
-	}
-	tbl := fixed(ui.ViewNode{ID: "show.props.table", Kind: ui.KindTable, Props: map[string]any{
-		"columns": []any{map[string]any{"key": "field", "title": "Field", "width": 16}, map[string]any{"key": "value", "title": "Value"}},
-		"rows":    rows,
-	}}, 2+len(rows))
-	scroll := ui.ViewNode{
-		ID:       "show.props.scroll",
-		Kind:     ui.KindScroll,
-		Props:    showScrollProps(rec.Ref(), opts.PropsScrollOffset),
-		Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: append([]ui.ViewNode{tbl}, links...)}},
-	}
-	return ui.ViewNode{ID: "show.props", Kind: ui.KindPanel, Title: "Props", Border: true,
-		Children: []ui.ViewNode{scroll}}
-}
-
 // ShowView renders the Show page of any record: a header with its title,
-// Ref, status, star and archive badges and action hints, then a split with
-// its props on the left (reference fields as focusable link cards) and its
-// related records on the right, one section per association. Every card
-// carries the Scope and Ref of the record it shows, so with focusID on a
-// card the context chain runs from that record, through the page's record,
-// to the app, and "enter" opens the focused record's own Show page.
+// Ref, status, star and archive badges and action hints, then its regions:
+// Props (one focusable row per property), its content, its timeline and its
+// connections. Every related row carries the Scope and Ref of the record it
+// shows, so with focusID on one the context chain runs from that record,
+// through the page's record, to the app, and "enter" opens the focused
+// record's own Show page. show.layout only chooses the container the same
+// regions sit in.
 // focusID names the focused node; it is used to say what "enter" opens.
 //
 // The page is drawn from snap alone (the store's LoadShowSnapshot): nothing
@@ -159,9 +81,9 @@ func ShowView(snap data.ShowSnapshot, focusID string) ui.ViewNode {
 
 // ShowOptions choose what a Show page includes and which layout it uses.
 type ShowOptions struct {
-	// Layout selects the Show page presentation: "ledger" (default, single-column
-	// borderless ledger outline), "stacked" (narrow single-column), or "classic"
-	// (opt-out legacy 2-column split).
+	// Layout selects the container the Show page's regions sit in: "ledger"
+	// (default, one column with a label margin), "stacked" (one narrow
+	// column), "column", or "classic" (two columns: Props beside the rest).
 	Layout string
 	// Width is the available terminal width; when Layout is "ledger" and Width
 	// is positive and below StackedBelowCols, the presenter switches to "stacked".
@@ -181,12 +103,13 @@ type ShowOptions struct {
 	GroupLabelsOnce bool
 	// SectionTallies shows compact per-section status tallies (e.g. "1 doing · 2 todo").
 	SectionTallies bool
-	// ShowMetadata adds the Created, Updated and Revision rows to the props.
+	// ShowMetadata lists the bookkeeping properties (FieldSpec.Bookkeeping:
+	// created, updated, revision) among the Props rows; false is the one
+	// opt-out that leaves them off the page (setting show.metadata).
 	ShowMetadata bool
-	// ShowEmptyFields lists every field, set or not ("—" when unset), and
-	// every record column (id, kind, statuses, timestamps, revision) as a
-	// Props row; false lists only the fields that hold a value (the record
-	// page's show-empty toggle, setting show.empty).
+	// ShowEmptyFields lists every property, set or not ("—" when unset);
+	// false lists only the properties that hold a value (the record page's
+	// show-empty toggle, setting show.empty).
 	ShowEmptyFields bool
 	// ShowEmptyRelations keeps the declared relation sections that hold
 	// nothing, so every association has its place; false leaves them out.
@@ -247,8 +170,8 @@ func DefaultShowOptions() ShowOptions {
 		StackedBelowCols:   defaultStackedBelowCols,
 		MarginWidth:        defaultLedgerMarginWidth,
 		GroupLabelsOnce:    true,
-		SectionTallies:     true,
 		ShowMetadata:       true,
+		SectionTallies:     true,
 		ShowEmptyRelations: true,
 		ShowContent:        true,
 
@@ -630,16 +553,13 @@ func contentPanels(schema data.Schema, rec data.Record, opts ShowOptions) ([]ui.
 	return out, rendered
 }
 
-// ShowViewWith is ShowView with options. It dispatches to the borderless
-// single-column Ledger Outline presenter by default, the one-column layout
-// for ShowLayoutColumn, or the classic 2-column split for ShowLayoutClassic.
+// ShowViewWith is ShowView with options: the ledger presenter draws every
+// layout but the one-column ShowLayoutColumn, which draws the same Props
+// region and relation rows with its own section headings.
 func ShowViewWith(snap data.ShowSnapshot, focusID string, opts ShowOptions) ui.ViewNode {
 	sections := relatedSections(snap, opts)
-	switch opts.effectiveLayout() {
-	case ShowLayoutColumn:
+	if opts.effectiveLayout() == ShowLayoutColumn {
 		return showViewColumn(snap, sections, focusID, opts)
-	case ShowLayoutClassic:
-		return showViewClassic(snap, sections, focusID, opts)
 	}
 	return showViewLedger(snap, sections, focusID, opts)
 }
@@ -654,117 +574,4 @@ func markBadges(snap data.ShowSnapshot) []ui.Badge {
 		badges = append(badges, ui.Badge{Text: "marked", Tone: "warning"})
 	}
 	return badges
-}
-
-func showViewClassic(snap data.ShowSnapshot, sections []section, focusID string, opts ShowOptions) ui.ViewNode {
-	schema, rec := snap.Schema, &snap.Record
-	ref := rec.Ref()
-
-	var panels []ui.ViewNode
-	var renderedFields map[string]bool
-	if opts.ShowContent {
-		var contentNodes []ui.ViewNode
-		contentNodes, renderedFields = contentPanels(schema, *rec, opts)
-		panels = append(panels, contentNodes...)
-	}
-	if schema.ShowTimeline {
-		panels = append(panels, timelinePanel(snap.Timeline))
-	}
-	for _, sec := range sections {
-		if len(sec.cards) == 0 && !opts.ShowEmptyRelations {
-			continue
-		}
-		secFacts := map[string]any{"sectionTitle": sec.title}
-		if sec.targetKind != "" {
-			secFacts["sectionKind"] = sec.targetKind
-		}
-		if sec.field != "" {
-			secFacts["sectionField"] = sec.field
-		}
-		if sec.relKind != "" {
-			secFacts["relationKind"] = sec.relKind
-		}
-		secFacts["sectionKey"] = sec.key
-		body := sec.cards
-		panel := ui.ViewNode{
-			ID:     "show.sec." + sec.key,
-			Kind:   ui.KindPanel,
-			Title:  sec.title,
-			Border: true,
-			Badges: []ui.Badge{{Text: fmt.Sprintf("%d", len(sec.cards))}},
-			Facts:  secFacts,
-		}
-		if len(body) == 0 {
-			secFacts["empty"] = true
-			panel.Focusable = true
-			if sec.targetKind != "" {
-				panel.Scope = sec.targetKind
-				t := core.Ref{Kind: sec.targetKind}
-				panel.Ref = &t
-			} else if sec.relKind != "" {
-				panel.Scope = sec.relKind
-			}
-			hint := "none"
-			if sec.creatable || sec.relKind == data.RelDirectory {
-				hint = "none · n adds"
-			}
-			body = []ui.ViewNode{text("", hint, "muted")}
-		}
-		panel.Children = []ui.ViewNode{{Kind: ui.KindVStack, Children: body}}
-		panels = append(panels, panel)
-	}
-	related := ui.ViewNode{ID: "show.related", Kind: ui.KindScroll, Props: showScrollProps(ref, opts.RelatedScrollOffset),
-		Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: panels}}}
-	summary := headerSummary(schema, *rec, renderedFields, opts, classicPropsLists)
-	body := ui.ViewNode{ID: "show.body", Kind: ui.KindSplit, Ratio: 0.42, Gap: 1, Children: []ui.ViewNode{
-		propsPanel(snap, opts, propsOmitted(renderedFields, headerFields(schema, opts))),
-		related,
-	}}
-
-	badges := append([]ui.Badge{
-		{Text: data.RefText(ref), Tone: "accent"},
-		{Text: strings.ToLower(KindLabel(schema, *rec)), Tone: "info"},
-	}, StatusBadges(schema, *rec)...)
-	badges = append(badges, markBadges(snap)...)
-	if len(opts.ExtraBadges) > 0 {
-		badges = append(badges, opts.ExtraBadges...)
-	}
-	star := ui.ActionHint{Key: "m", Label: "star", Command: CmdStar}
-	if rec.IsStarred() {
-		star = ui.ActionHint{Key: "m", Label: "unstar", Command: CmdUnstar}
-	}
-	archive := ui.ActionHint{Key: "a", Label: "archive", Command: CmdArchive}
-	if rec.IsArchived() {
-		archive = ui.ActionHint{Key: "a", Label: "restore", Command: CmdRestore}
-	}
-	snooze := ui.ActionHint{Key: "Z", Label: "snooze", Command: CmdSnooze}
-	if rec.IsSnoozed(time.Now()) {
-		snooze = ui.ActionHint{Key: "Z", Label: "unsnooze", Command: CmdUnsnooze}
-	}
-	open := ui.ActionHint{Key: "enter", Label: "open focused relation", Command: CmdOpen}
-	if focused := body.Find(focusID); focused != nil && focused.Ref != nil && focused.Ref.ID != "" && *focused.Ref != ref {
-		open.Label = "open " + firstLine(focused.Title, 32)
-		open.Args = map[string]any{"ref": map[string]any{"kind": focused.Ref.Kind, "id": focused.Ref.ID}}
-	}
-	// The header takes focus: with it focused, the subject is the page's own record.
-	fullTitle := Title(schema, *rec)
-	ht := HeaderTitle{Prose: fullTitle}
-	if opts.TitleAttachmentChips {
-		ht = SplitHeaderTitle(fullTitle)
-	}
-	header := ui.ViewNode{ID: "show.header", Kind: ui.KindCard, Border: true, Focusable: true, Title: ht.Prose, Badges: badges,
-		Actions: []ui.ActionHint{{Key: "e", Label: "edit", Command: CmdEdit}, star, archive, snooze, open}}
-	if chips := showAttachmentChipLine(ht.Attachments, opts.Width); chips != nil {
-		header.Children = []ui.ViewNode{*chips}
-		header.Facts = map[string]any{"copy": fullTitle}
-	}
-	if summary != "" {
-		header.Props = map[string]any{"summary": summary}
-	}
-
-	facts := statusFacts(schema, *rec)
-	facts["kind"] = ref.Kind
-	return ui.ViewNode{ID: "show", Kind: ui.KindVStack, Scope: ScopeShow, Facts: map[string]any{"kind": ref.Kind}, Children: []ui.ViewNode{
-		{ID: "show.record", Kind: ui.KindVStack, Scope: ref.Kind, Ref: &ref, Facts: facts, Children: []ui.ViewNode{header, body}},
-	}}
 }

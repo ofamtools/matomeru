@@ -2,7 +2,6 @@ package views
 
 import (
 	"fmt"
-	"maps"
 	"strings"
 	"time"
 
@@ -233,11 +232,9 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 	var copyLines []string
 	for _, row := range ShowPropRows(snap, opts, omitted) {
 		name, v, label, fspec := row.Name, row.Value, row.Label, row.Spec
-		if row.Column || !row.Has {
-			rows = append(rows, ledgerPlainRow(row, prefixFor(), stacked, opts))
-			if row.Has {
-				copyLines = append(copyLines, label+": "+data.Text(v))
-			}
+		key := data.PropertyKey(rec.Kind, row.Field)
+		if !row.Has {
+			rows = append(rows, ledgerEmptyRow(row, key, prefixFor(), stacked))
 			continue
 		}
 
@@ -288,18 +285,20 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 					"crumb":     label + ": " + firstLine(title, 28),
 					"fieldType": string(fspec.Type),
 					"refField":  true,
+					"key":       key,
 				},
 			})
 			continue
 		}
 
 		raw := strings.TrimSpace(data.Text(v))
+		text := strings.TrimSpace(shownValue(fspec, v))
 		pref := prefixFor()
 		local := ""
 		if _, isLocal := rec.Local[row.Field]; isLocal {
 			local = "  (local)"
 		}
-		shown := oneLine(raw, rowBudget(opts.Width, runeLen(pref)+15+runeLen(local)+2, 88, 12)) + local
+		shown := oneLine(text, rowBudget(opts.Width, runeLen(pref)+15+runeLen(local)+2, 88, 12)) + local
 		tokenType := "text"
 		tone := ""
 		facts := map[string]any{
@@ -307,7 +306,8 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 			"field": row.Field,
 			"label": label,
 			"copy":  raw,
-			"crumb": label + ": " + firstLine(raw, 28),
+			"crumb": label + ": " + firstLine(text, 28),
+			"key":   key,
 		}
 		if row.Name != row.Field {
 			facts["subField"] = row.Name
@@ -317,7 +317,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 			tokenType = "path"
 			tone = "info"
 			facts["path"] = raw
-		} else if icon, _, iconTone, _ := StatusIndicator(schema, name, raw); icon != "" {
+		} else if icon, _, iconTone, _ := StatusIndicator(schema, name, raw); icon != "" && facts["toggle"] != true {
 			tokenType = "status"
 			tone = badgeTone(iconTone)
 			shown = icon + " " + shown
@@ -346,15 +346,6 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		})
 	}
 
-	if opts.ShowMetadata && !opts.ShowEmptyFields { // with empty fields shown, the columns are rows
-		metaLine := ledgerMetaLine(prefixFor(), rec, now, opts.Width)
-		rows = append(rows, ui.ViewNode{
-			ID:    "show.prop.meta",
-			Kind:  ui.KindText,
-			Props: map[string]any{"text": metaLine, "spans": []ui.ToneSpan{{From: 0, Tone: "muted"}}},
-		})
-	}
-
 	if len(rows) == 0 {
 		rows = append(rows, text("show.props.empty", prefixFor()+"—", "muted"))
 	}
@@ -372,51 +363,31 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 	}
 }
 
-// ledgerPlainRow is a Props row with no token of its own: a record column
-// (ID "show.col.<name>") or a field that holds no value ("—").
-func ledgerPlainRow(row ShowPropRow, pref string, stacked bool, opts ShowOptions) ui.ViewNode {
-	shown := "—"
-	tone := "muted"
-	if row.Has {
-		shown, tone = oneLine(data.Text(row.Value), rowBudget(opts.Width, runeLen(pref)+17, 88, 12)), ""
+// ledgerEmptyRow is the Props row of a property that holds no value ("—"):
+// the same focusable, editable row as one that holds a value.
+func ledgerEmptyRow(row ShowPropRow, key, pref string, stacked bool) ui.ViewNode {
+	facts := map[string]any{
+		"kind":      "token",
+		"tokenType": "empty",
+		"field":     row.Field,
+		"label":     row.Label,
+		"empty":     true,
+		"crumb":     row.Label,
+		"key":       key,
 	}
-	editFacts := map[string]any{}
-	shown, tone = plainRowEditFacts(editFacts, row, shown, tone)
+	if row.Name != row.Field {
+		facts["subField"] = row.Name
+	}
+	shown, tone := fieldEditFacts(facts, row.Spec, row.Value, "—", "muted")
 	line := fmt.Sprintf("%s%-14s %s", pref, row.Label, shown)
 	valStart := len([]rune(pref)) + 15
 	var spans []ui.ToneSpan
 	if !stacked && strings.HasPrefix(pref, "1 PROPS") {
 		spans = append(spans, ui.ToneSpan{From: 0, To: 7, Tone: "accent"})
 	}
-	spans = append(spans, ui.ToneSpan{From: len([]rune(pref)), To: valStart, Tone: "muted"})
-	if tone != "" {
-		spans = append(spans, ui.ToneSpan{From: valStart, Tone: tone})
-	}
-	id := "show.prop." + row.Name
-	tokenType := "empty"
-	if row.Column {
-		id, tokenType = "show.col."+row.Name, "column"
-	}
-	facts := map[string]any{
-		"kind":      "token",
-		"tokenType": tokenType,
-		"field":     row.Field,
-		"label":     row.Label,
-		"empty":     !row.Has,
-		"crumb":     row.Label,
-	}
-	if row.Column {
-		facts["column"] = true
-	}
-	maps.Copy(facts, editFacts)
-	if row.Has {
-		facts["copy"] = data.Text(row.Value)
-	}
-	if row.Name != row.Field {
-		facts["subField"] = row.Name
-	}
+	spans = append(spans, ui.ToneSpan{From: len([]rune(pref)), To: valStart, Tone: "muted"}, ui.ToneSpan{From: valStart, Tone: tone})
 	return ui.ViewNode{
-		ID:        id,
+		ID:        "show.prop." + row.Name,
 		Kind:      ui.KindText,
 		Scope:     ScopeShowField,
 		Focusable: true,
@@ -660,6 +631,28 @@ func ledgerConnectionsRegion(sections []section, regionNum int, opts ShowOptions
 	}
 }
 
+// showBody is the container the Show page's regions sit in: one scroll
+// column, or for the classic layout two columns, the Props region on the
+// left and the other regions on the right. The regions are the same nodes
+// either way.
+func showBody(ref core.Ref, regions []ui.ViewNode, classic bool, opts ShowOptions) ui.ViewNode {
+	column := func(id string, offset *int, nodes []ui.ViewNode) ui.ViewNode {
+		return ui.ViewNode{ID: id, Kind: ui.KindScroll, Props: showScrollProps(ref, offset),
+			Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: nodes}}}
+	}
+	if !classic || len(regions) == 0 {
+		return column("show.related", opts.RelatedScrollOffset, regions)
+	}
+	rest := regions[1:]
+	if len(rest) > 0 && rest[0].ID == "" {
+		rest = rest[1:] // the blank line between Props and the next region
+	}
+	return ui.ViewNode{ID: "show.body", Kind: ui.KindSplit, Ratio: 0.42, Gap: 1, Children: []ui.ViewNode{
+		column("show.props.scroll", opts.PropsScrollOffset, regions[:1]),
+		column("show.related", opts.RelatedScrollOffset, rest),
+	}}
+}
+
 func ledgerTimelineRegion(entries []data.TimelineEntry, regionNum int, opts ShowOptions, stacked bool) ui.ViewNode {
 	mw := opts.marginWidth()
 	heading := regionHeading(regionNum, "Timeline")
@@ -717,6 +710,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 	ref := rec.Ref()
 	now := time.Now()
 	layoutMode := opts.effectiveLayout()
+	classic := layoutMode == ShowLayoutClassic
 	stacked := layoutMode == ShowLayoutStacked
 
 	var contentNodes []ui.ViewNode
@@ -732,7 +726,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 	// 1. Props (without the fields the header already shows)
 	summary := headerSummary(schema, rec, renderedFields, opts, ledgerPropsLists(schema))
 	omitted := propsOmitted(renderedFields, headerFields(schema, opts))
-	regions = append(regions, ledgerPropsRegion(snap, opts, omitted, stacked, "1 PROPS", now))
+	regions = append(regions, ledgerPropsRegion(snap, opts, omitted, stacked || classic, "1 PROPS", now))
 	regionIndex = append(regionIndex, fmt.Sprintf("%d Props", regionNum))
 	regionNum++
 
@@ -762,12 +756,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 	regions = append(regions, text("", "", ""))
 	regions = append(regions, text("show.end", fmt.Sprintf("~ end of %s %s", strings.ToLower(KindLabel(schema, rec)), shortRefID(rec.ID)), "muted"))
 
-	related := ui.ViewNode{
-		ID:       "show.related",
-		Kind:     ui.KindScroll,
-		Props:    showScrollProps(ref, opts.RelatedScrollOffset),
-		Children: []ui.ViewNode{{Kind: ui.KindVStack, Children: regions}},
-	}
+	related := showBody(ref, regions, classic, opts)
 
 	badges, actions := showHeaderBadgesActions(snap, related, focusID, now, opts)
 

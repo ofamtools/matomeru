@@ -6,12 +6,6 @@
   "recordSource": "theme",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "required": true,
-      "description": "theme name: the value ui.theme picks and the key in themes.json themes"
-    },
-    {
       "name": "base",
       "type": "ref",
       "refKinds": [

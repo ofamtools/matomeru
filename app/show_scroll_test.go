@@ -327,13 +327,13 @@ func TestShowLedgerFoldYankRegionsAndClassicOptOut(t *testing.T) {
 		t.Fatalf("y on show.header copied %q, want title", a.rt.live.clipboard)
 	}
 
-	// Opt-out show.layout=classic restores the legacy 2-column split.
+	// show.layout=classic is a container choice: the same rows in a 2-column split.
 	a.cfg.userSettings[SetShowLayout] = views.ShowLayoutClassic
 	a.reloadSettings()
 	a.applySettings()
 	classicRoot := a.View(a.State())
-	if classicRoot.Find("show.body") == nil || classicRoot.Find("show.props.table") == nil {
-		t.Fatal("show.layout=classic opt-out did not restore legacy 2-column Show layout")
+	if classicRoot.Find("show.body") == nil || classicRoot.Find("show.props.scroll") == nil {
+		t.Fatal("show.layout=classic did not draw the 2-column Show layout")
 	}
 }
 
@@ -354,10 +354,11 @@ func TestShowLongRelationTitleDrawsOnOneRow(t *testing.T) {
 		}
 		d.Send(core.CommandEvent{Command: core.Command{ID: "record.open", Source: "test", Actor: User,
 			Args: map[string]any{"ref": map[string]any{"kind": parent.Kind, "id": parent.ID}}}})
+		d.Keys("]", "]") // past Props (every property is a row) to Connections
 		frame := d.Frame()
 		found := false
 		for _, line := range strings.Split(frame, "\n") {
-			if strings.Contains(line, "dictated owner voice") {
+			if strings.Contains(line, "dictated owner voice") && !strings.Contains(line, "enter open") { // not the header's key hint
 				found = true
 				if !strings.Contains(line, "…") || !strings.Contains(line, "voice-") {
 					t.Errorf("%dx%d: long relation row is not cut to one row with its id:\n%s", size[0], size[1], frame)

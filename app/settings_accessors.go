@@ -31,7 +31,7 @@ func (a *App) showOptions() views.ShowOptions {
 		ShowContent:     showContent,
 	}
 	if a.showEmptyMode() == ShowEmptyShow {
-		// Every field, record column and relation section, set or not.
+		// Every property and relation section, set or not.
 		opts.ShowEmptyFields, opts.ShowEmptyRelations = true, true
 		return opts
 	}
@@ -44,7 +44,11 @@ func (a *App) showOptions() views.ShowOptions {
 }
 
 func (a *App) editOptions() views.EditOptions {
-	return views.EditOptions{ShowUniversalFields: a.cfg.Settings.Bool(SetEditUniversal, true), ShowExtraFields: a.cfg.Settings.Bool(SetEditExtra, true)}
+	opts := views.EditOptions{ShowUniversalFields: a.cfg.Settings.Bool(SetEditUniversal, true), ShowExtraFields: a.cfg.Settings.Bool(SetEditExtra, true)}
+	if a.Store != nil {
+		opts.Universal = a.Store.Registry().UniversalFields() // recordKind lists the registered nouns
+	}
+	return opts
 }
 
 func (a *App) styleOptions() views.StyleOptions {

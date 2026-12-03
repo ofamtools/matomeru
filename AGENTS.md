@@ -32,6 +32,8 @@ Matomeru (`mtm`) is a thin terminal app built on ochazuke. These four laws and t
 The root hygiene tests fail the build when a law is broken. Their ceilings in `hygiene_ceilings_test.go` only shrink: lower one when you remove debt, never raise one.
 
 - `TestNoHidingOrExclusionProps`: no struct field named `FormHidden`, `Hidden`, `OmitFrom*`, `HideIn*`, `SkipIn*` or `InternalOnly` in `data/`, `views/`, `app/`, `internal/` (law 1). Ceiling: zero.
+- `TestNoCategoryExclusionGuards`: no binding `when` guard tests a property category (`!facts.column`, `!facts.readOnly`, `!facts.immutable`, `!facts.system`, `!facts.builtin`, `!facts.internal`), and nothing in `views/` or `app/` reads a record's storage (`Facts["column"]`, `row.Column`, `IsUniversalField`, `TwoStateColumns`, `RecordColumns`); where a property is stored is private to `data/` (law 4). Ceiling: zero.
+- `TestUniversalPropertyParity`: every property in `data/universal_fields.json` is on the Edit form and takes a real edit through the store, is a focusable row on Show in every `show.layout` (`classic`, `ledger`, `stacked`) that `enter` edits or toggles, and every two-state one is a toggle badge on and off (law 4).
 - `TestNoHandRolledListsOrTrees`: no page builds a list or tree out of focusable text rows; use the list, table or tree widget (law 3).
 - `TestUniversalTraitCompliance`: every rendered list, tree and table declares the `filter` trait (law 3).
 - `TestNoCodeDefinedInstances`: no new noun schema, page, page spec or binding row defined in Go; instances are data (law 3).
@@ -40,4 +42,4 @@ The root hygiene tests fail the build when a law is broken. Their ceilings in `h
 - `TestNoCustomModals`: no new `modal.Modal` implementation in `app/`; a modal is `modal.NewContent` with content (law 4). `customModalCeiling` only shrinks.
 - `TestModalIsolationInvariant` (`app/modal_isolation_test.go`): every modal, opened over an index page, keeps the focus and the context chain inside its overlay and leaves the page behind it alone (law 4).
 
-Run them with `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test . -run 'Test(NoHiding|NoHandRolled|UniversalTrait|NoCodeDefined|ActionCatalog|NoNormalBase|NoCustomModals)'` and `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test ./app -run TestModalIsolationInvariant`.
+Run them with `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test . -run 'Test(NoHiding|NoCategoryExclusion|UniversalProperty|NoHandRolled|UniversalTrait|NoCodeDefined|ActionCatalog|NoNormalBase|NoCustomModals)'` and `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test ./app -run TestModalIsolationInvariant`.

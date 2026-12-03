@@ -5,12 +5,6 @@
   "recordSource": "prompt.segment",
   "fields": [
     {
-      "name": "id",
-      "type": "string",
-      "description": "segment id: the key in prompt_segments.json",
-      "required": true
-    },
-    {
       "name": "name",
       "type": "string",
       "description": "display name"
