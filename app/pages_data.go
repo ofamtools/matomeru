@@ -307,11 +307,7 @@ func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
 		node.Actions = append(slices.Clone(node.Actions), index.Actions...)
 	}
 	if tbl := tables[props.SelectionOf]; tbl != nil && a.Store != nil {
-		if row, ok := tbl.FocusedRow(); ok && row.Ref != nil {
-			if rec, err := a.Store.Get(*row.Ref); err == nil {
-				a.bindSelection(&node, props, *rec, b.focus, b.inner[node.ID].W)
-			}
-		}
+		a.bindSelectionOf(&node, props, tbl, b)
 	}
 	return node
 }

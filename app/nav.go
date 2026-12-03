@@ -50,7 +50,10 @@ type NavController struct {
 	viewTabs      []*viewTab
 	// recordPageRef is the record the open record page modal draws; a
 	// re-key or retype moves it (followRecord).
-	recordPageRef    *core.Ref
+	recordPageRef *core.Ref
+	// paneLocks holds, per selectionOf panel, the record it stays on while
+	// index.paneFollowsCursor is off (selection_show.go).
+	paneLocks        map[string]paneLock
 	showScrollRef    core.Ref
 	showRelatedOff   *int // explicit offset while the user scrolls show.related; nil: the renderer follows focus
 	showPropsOff     *int // explicit offset while the user scrolls show.props.scroll; nil: the renderer follows focus
