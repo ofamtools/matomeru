@@ -30,11 +30,23 @@
   },
   {
     "id": "query.zerofield.key",
-    "description": "Process a Zero-Field hint key",
+    "description": "Process a Zero-Field hint key, or (with input) drive the value search of a field with more values than chips",
     "params": [
       {
         "name": "text",
-        "type": "string"
+        "type": "string",
+        "description": "typed key: a hint key in the chips, or text inserted into the value search while it is focused"
+      },
+      {
+        "name": "input",
+        "type": "string",
+        "enum": [
+          "focus",
+          "toggle",
+          "complete",
+          "close"
+        ],
+        "description": "value search action: focus (start typing), toggle (add or remove the highlighted value in the filter clause), complete (fill the query with the highlighted value) or close (back to the chips)"
       }
     ],
     "meta": {

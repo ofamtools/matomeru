@@ -100,6 +100,7 @@
     "panes.compactTopArea",
     "filter.inPlaceTree",
     "query.treeGroupPlacement",
+    "query.zeroFieldValueChipLimit",
     "input.clipboardAttachments",
     "attachments.dir",
     "projects.navSurfaceContextUnread",

@@ -6,6 +6,16 @@
   {"mode": "zero-field", "keys": [")"], "command": "query.zerofield.cycle", "hint": "classic picker view"},
   {"mode": "zero-field", "keys": ["("], "command": "query.zerofield.cycle"},
   {"mode": "zero-field", "keys": ["ctrl+s"], "command": "preset.save", "hint": "save preset"},
+  {"mode": "zero-field", "keys": ["/"], "command": "query.zerofield.key", "args": {"input":"focus"}, "hint": "search values"},
+  {"mode": "zero-field-input", "class": "printable", "command": "query.zerofield.key", "args": {"text":"$text"}},
+  {"mode": "zero-field-input", "class": "paste", "command": "query.zerofield.key", "args": {"text":"$text"}},
+  {"mode": "zero-field-input", "keys": ["enter"], "command": "query.zerofield.key", "args": {"input":"toggle"}, "hint": "toggle value"},
+  {"mode": "zero-field-input", "keys": ["tab"], "command": "query.zerofield.key", "args": {"input":"complete"}, "hint": "complete"},
+  {"mode": "zero-field-input", "keys": ["down"], "command": "motion.down", "hint": "next value"},
+  {"mode": "zero-field-input", "keys": ["ctrl+n"], "command": "motion.down"},
+  {"mode": "zero-field-input", "keys": ["up"], "command": "motion.up", "hint": "previous value"},
+  {"mode": "zero-field-input", "keys": ["ctrl+p"], "command": "motion.up"},
+  {"mode": "zero-field-input", "keys": ["esc"], "command": "query.zerofield.key", "args": {"input":"close"}, "hint": "back to chips"},
   {"mode": "picker", "scope": "field", "keys": [")"], "command": "query.zerofield.cycle", "hint": "zero-field view"},
   {"mode": "picker", "scope": "field", "keys": ["("], "command": "query.zerofield.cycle"}
 ]

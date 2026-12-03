@@ -1,6 +1,7 @@
 package data
 
 import (
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -164,10 +165,12 @@ func EnvelopeFieldDefs() []QueryFieldDef {
 }
 
 // FieldOptions returns candidate values for a field: declared enum/bool options
-// first, supplemented by sorted distinct live values from records.
+// first, supplemented by sorted distinct live values from records. A limit of
+// zero or less returns every distinct value; a positive limit keeps the first
+// limit of them.
 func FieldOptions(s Schema, field string, records []Record, limit int) []string {
 	if limit <= 0 {
-		limit = 12
+		limit = math.MaxInt
 	}
 	var out []string
 	seen := map[string]bool{}

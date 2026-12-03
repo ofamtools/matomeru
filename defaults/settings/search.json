@@ -63,6 +63,12 @@
     "description": "where a grouped tree draws its group nodes: parent (each parent's children grouped under it) or root (groups at the top, items with their path); query.treeGroupPlacement.<tree id> overrides it for one tree"
   },
   {
+    "name": "query.zeroFieldValueChipLimit",
+    "type": "int",
+    "default": 8,
+    "description": "most distinct values a Zero-Field filter field shows as one-key chips; a field with more gets a search input with live suggestions over every value (0: always the search input; at most 18, the number of value hint keys)"
+  },
+  {
     "name": "files.scanDepth",
     "type": "int",
     "default": 3,

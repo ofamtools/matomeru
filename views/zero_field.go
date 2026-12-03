@@ -11,13 +11,22 @@ import (
 
 // Scope and node IDs of the unified Zero-Field Filter/Group/Sort overlay.
 const (
-	ScopeZeroField   = "zero.field"
-	ZeroFieldID      = "zero.field.stage"
-	ZeroFieldModalID = "modal.zero.field"
+	ScopeZeroField = "zero.field"
+	ZeroFieldID    = "zero.field.stage"
+	// ZeroFieldValuesID is the value search (input and suggestions) of a
+	// field with more values than chips; ZeroFieldFooterID the rows under it.
+	ZeroFieldValuesID = "zero.field.values"
+	ZeroFieldFooterID = "zero.field.footer"
+	ZeroFieldModalID  = "modal.zero.field"
 
 	zeroFieldMaxWidth = 112
 	zeroFieldChrome   = 4 // border and padding, left and right
 	zeroFieldLabelW   = 8 // the row label column ("FIELDS  ")
+
+	// ZeroFieldSearchRows is how many suggestions the value search draws
+	// at once; the highlight scrolls through the rest.
+	ZeroFieldSearchRows    = 8
+	zeroFieldSearchMinRows = 2
 )
 
 // ZeroFieldChip is one hint-labeled, color-coded chip.
@@ -72,6 +81,15 @@ type ZeroFieldViewSpec struct {
 	TotalCount      int
 	StatusHint      string
 	ScreenWidth     int
+	ScreenHeight    int
+	// ValueSearch replaces the value chips of a field with more values than
+	// chips: the caller's input and suggestion list, drawn under the field's
+	// row with ValueSearchInfo (its count line) beside the field name.
+	ValueSearch     *ui.ViewNode
+	ValueSearchInfo string
+	// Typing says the value search has the keys: no hint key runs, so every
+	// hint but the action row's is drawn dim.
+	Typing bool
 }
 
 // ZeroFieldOverlayWidth is the overlay's fixed width on a screen w wide.
@@ -85,7 +103,7 @@ func ZeroFieldOverlayWidth(w int) int {
 // row wrapped to the overlay's inner width.
 func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 	overlayW := ZeroFieldOverlayWidth(spec.ScreenWidth)
-	w := &zfChipWriter{width: overlayW - zeroFieldChrome, pending: spec.PendingHint}
+	w := &zfChipWriter{width: overlayW - zeroFieldChrome, pending: spec.PendingHint, dim: spec.Typing}
 
 	w.settings(spec.ActiveSettings)
 	w.expr(spec.ExprPills)
@@ -94,9 +112,17 @@ func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 	w.row("COMBINE", spec.CombinatorChips)
 	w.row("TARGET", spec.TargetChips)
 	w.row("FIELDS", spec.FieldChips)
-	w.row(clipText(nonEmptyStr(spec.SelectedField, "VALUES"), zeroFieldLabelW-1), spec.ValueChips)
+	valueLabel := clipText(nonEmptyStr(spec.SelectedField, "VALUES"), zeroFieldLabelW-1)
+	w.row(valueLabel, spec.ValueChips)
+	var head []ui.InlineRun
+	if spec.ValueSearch != nil {
+		w.text(fmt.Sprintf("%-*s", zeroFieldLabelW, valueLabel), "muted")
+		w.text(spec.ValueSearchInfo, "info")
+		head, w.runs, w.col = w.runs, nil, 0
+	}
 	w.row("PRESETS", spec.PresetChips)
 	w.rule()
+	w.dim = false
 	w.row("", spec.ActionChips)
 	if spec.StatusHint != "" {
 		w.text(spec.StatusHint, "muted")
@@ -111,6 +137,23 @@ func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 		Facts:     zeroFieldFacts(spec),
 		Props:     map[string]any{"runs": w.trimmed()},
 	}
+	if spec.ValueSearch == nil {
+		return zeroFieldOverlay(spec, stage, overlayW)
+	}
+	// The suggestion list gives up rows when the overlay would pass the
+	// screen; the highlight still scrolls through every value.
+	ov := zeroFieldOverlay(spec, zeroFieldSearchBody(spec, stage, head, ZeroFieldSearchRows), overlayW)
+	if room := spec.ScreenHeight - 2; spec.ScreenHeight > 0 {
+		solved := ui.Measure(ov, ui.Theme{}, "", max(spec.ScreenWidth, overlayW), spec.ScreenHeight+len(w.runs)+len(head))
+		if r, ok := solved.Rects[ov.ID]; ok && r.H > room {
+			rows := max(zeroFieldSearchMinRows, ZeroFieldSearchRows-(r.H-room))
+			ov = zeroFieldOverlay(spec, zeroFieldSearchBody(spec, stage, head, rows), overlayW)
+		}
+	}
+	return ov
+}
+
+func zeroFieldOverlay(spec ZeroFieldViewSpec, body ui.ViewNode, width int) ui.ViewNode {
 	ov := modal.FitHeightOverlay(modal.Frame{
 		ID:     strings.TrimPrefix(ZeroFieldModalID, "modal."),
 		Scope:  ScopeZeroField,
@@ -118,13 +161,28 @@ func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 		Tone:   spec.ModeTone,
 		Badges: zeroFieldBadges(spec),
 		Facts:  zeroFieldFacts(spec),
-	}, stage, 0, 0)
-	ov.Box.FixedW = overlayW
+	}, body, 0, 0)
+	ov.Box.FixedW = width
 	return ov
+}
+
+// zeroFieldSearchBody stacks the overlay around the value search: the rows
+// down to the field's count line (head, the stage), the search drawing at
+// most maxRows suggestions, and the rows under it (footer's runs).
+func zeroFieldSearchBody(spec ZeroFieldViewSpec, footer ui.ViewNode, head []ui.InlineRun, maxRows int) ui.ViewNode {
+	search := *spec.ValueSearch
+	rows, _ := search.Props["items"].([]any)
+	search.Box.FixedH = 1 + min(max(len(rows), 1), maxRows)
+	stage := footer
+	stage.Props = map[string]any{"runs": head}
+	footer.ID, footer.Focusable = ZeroFieldFooterID, false
+	return ui.ViewNode{ID: ZeroFieldID + ".body", Kind: ui.KindVStack, Children: []ui.ViewNode{stage, search, footer}}
 }
 
 func zeroFieldFacts(spec ZeroFieldViewSpec) map[string]any {
 	return map[string]any{
+		"valueSearch":   spec.ValueSearch != nil,
+		"typing":        spec.Typing,
 		"zeroField":     true,
 		"queryMode":     spec.Mode,
 		"pendingHint":   spec.PendingHint != "",
@@ -150,6 +208,7 @@ type zfChipWriter struct {
 	width   int
 	col     int
 	pending string
+	dim     bool // every hint is drawn dim: the keys are typed text now
 }
 
 func (w *zfChipWriter) text(s, tone string) {
@@ -200,6 +259,10 @@ func (w *zfChipWriter) fit(n int) {
 func (w *zfChipWriter) hintCap(hint string) bool {
 	if hint == "" {
 		return false
+	}
+	if w.dim {
+		w.badge(" "+hint+" ", "dim", "surface")
+		return true
 	}
 	if w.pending == "" {
 		w.badge(" "+hint+" ", "match", "selection")
