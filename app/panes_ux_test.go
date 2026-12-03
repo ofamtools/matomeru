@@ -365,13 +365,7 @@ func TestPanesUXCardBorderStyleSubtleAndOptOut(t *testing.T) {
 	if a.Modal() != "settings" {
 		t.Fatalf("S did not open Settings: modal=%q mode=%q", a.Modal(), a.Mode())
 	}
-	specs := SettingSpecs()
-	for i := range specs {
-		if specs[i].Name == SetCardBorderStyle {
-			break
-		}
-		d.Keys("j")
-	}
+	walkToSetting(t, a, d, SetCardBorderStyle)
 	d.Keys("l", "esc", "esc") // subtle -> rounded, close settings
 	d.Keys("enter", "tab")    // re-enter Architecture page and focus card
 

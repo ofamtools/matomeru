@@ -56,16 +56,10 @@ func TestOutlineStartCollapsedDefaultOptOutAndLiveToggle(t *testing.T) {
 	}
 
 	// Live toggle in Settings: outline.startCollapsed false -> unfolds all immediately; true -> folds all immediately.
-	specs := SettingSpecs()
 	toggleStartCollapsed := func() {
 		t.Helper()
 		d.Keys("S")
-		for i := range specs {
-			if specs[i].Name == SetOutlineStartCollapsed {
-				break
-			}
-			d.Keys("j")
-		}
+		walkToSetting(t, a, d, SetOutlineStartCollapsed)
 		d.Keys("space", "esc", "esc")
 	}
 	toggleStartCollapsed()

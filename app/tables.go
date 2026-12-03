@@ -326,13 +326,8 @@ func (a *App) readlineCommand(s core.State, c core.Command) core.StepResult {
 	if a.Engine.Mode(s) == ModeSearch {
 		return a.screenSearchReadline(s, c)
 	}
-	if a.modals != nil {
-		if top := a.modals.Top(); top != nil {
-			res := top.Handle(c)
-			if res.Handled {
-				return a.applyModalResult(s, res)
-			}
-		}
+	if res, ok := a.modalHandled(s, c); ok {
+		return res
 	}
 	if a.Engine.Mode(s) == ModeOutlineEdit {
 		if tm, _, ok := a.activeEditTree(); ok {

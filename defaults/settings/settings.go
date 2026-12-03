@@ -2,17 +2,43 @@ package settings
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 
 	"ofam.dev/matomeru/defaults"
 	"ofam.dev/ochazuke/core"
 )
 
-// Catalog holds the setting specs and the Settings form's field order.
+// Catalog holds the setting specs and the Settings form's field order and
+// view.
 type Catalog struct {
 	byName  map[string]core.ParamSpec
 	order   []string
 	sources map[string]string
+	view    FormView
+}
+
+// FormView is how a form modal takes its layout from the settings
+// (catalog/form.json "view"): the modal it applies to, the setting whose
+// value picks the form's GroupBy through Layouts, the setting that turns on
+// short labels, the filter it declares while form.filter is on, and the
+// setting that starts that filter when the modal opens. An empty setting
+// name leaves that part alone.
+type FormView struct {
+	Modal        string            `json:"modal"`
+	Layout       string            `json:"layout"`
+	Layouts      map[string]string `json:"layouts"`
+	ShortLabels  string            `json:"shortLabels"`
+	Filter       *FormFilter       `json:"filter"`
+	FilterOnOpen string            `json:"filterOnOpen"`
+}
+
+// FormFilter is the filter a form view declares: the filter bar's prefix and
+// the item fields a query matches (the host turns it into a ui.FilterSpec).
+type FormFilter struct {
+	Prefix string   `json:"prefix"`
+	Fields []string `json:"fields"`
 }
 
 var bundled = sync.OnceValues(load)
@@ -31,11 +57,12 @@ func load() (Catalog, error) {
 	layout, err := defaults.ReadJSON[struct {
 		Order       []string          `json:"order"`
 		EnumSources map[string]string `json:"enumSources"`
+		View        FormView          `json:"view"`
 	}](Files, "catalog/form.json")
 	if err != nil {
 		return Catalog{}, fmt.Errorf("defaults/settings: %w", err)
 	}
-	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources}
+	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources, view: layout.View}
 	for _, row := range rows {
 		if _, duplicate := c.byName[row.Name]; duplicate || row.Name == "" {
 			return Catalog{}, fmt.Errorf("defaults/settings: empty or duplicate key %q", row.Name)
@@ -54,7 +81,29 @@ func load() (Catalog, error) {
 			return Catalog{}, fmt.Errorf("defaults/settings: enum source for unknown form field %q", name)
 		}
 	}
+	for _, name := range []string{c.view.Layout, c.view.ShortLabels, c.view.FilterOnOpen} {
+		if _, ok := c.byName[name]; name != "" && !ok {
+			return Catalog{}, fmt.Errorf("defaults/settings: form view names unknown setting %q", name)
+		}
+	}
+	for _, v := range c.byName[c.view.Layout].Enum {
+		if _, ok := c.view.Layouts[v]; !ok {
+			return Catalog{}, fmt.Errorf("defaults/settings: form view has no layout for %s value %q", c.view.Layout, v)
+		}
+	}
 	return c, nil
+}
+
+// View returns the Settings form's view row, copied for the caller.
+func (c Catalog) View() FormView {
+	v := c.view
+	v.Layouts = maps.Clone(v.Layouts)
+	if v.Filter != nil {
+		f := *v.Filter
+		f.Fields = slices.Clone(f.Fields)
+		v.Filter = &f
+	}
+	return v
 }
 
 // MustLoad returns the bundled catalog or panics on invalid embedded data.

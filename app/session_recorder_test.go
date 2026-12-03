@@ -89,19 +89,13 @@ func TestSessionRecorderSettingsAndLiveToggle(t *testing.T) {
 	}
 
 	// Live toggle via Settings modal immediately disables and re-enables recorder.
-	specs := SettingSpecs()
 	toggleInSettings := func() {
 		t.Helper()
 		d.Keys("S")
 		if a.Modal() != "settings" {
 			t.Fatalf("expected settings modal, got %q", a.Modal())
 		}
-		for i := range specs {
-			if specs[i].Name == SetSessionRecord {
-				break
-			}
-			d.Keys("j")
-		}
+		walkToSetting(t, a, d, SetSessionRecord)
 		d.Keys("space", "esc", "esc")
 	}
 

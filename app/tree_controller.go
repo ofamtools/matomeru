@@ -712,9 +712,9 @@ func (a *App) runTreeFold(tm *tree.Model, kind, treeID string, isWork bool, cmdI
 
 func (a *App) treeFoldCommand(cmdID string) func(core.State, core.Command) core.StepResult {
 	return func(s core.State, c core.Command) core.StepResult {
-		if a.Modal() == "outline" {
-			c.ID = cmdID
-			return a.handleModal(s, c)
+		c.ID = cmdID
+		if res, ok := a.modalHandled(s, c); ok {
+			return res
 		}
 		// The focused tree, else the page's; with none, nothing (the keys
 		// are hidden by facts.isTree / facts.treeTarget).

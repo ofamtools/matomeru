@@ -61,7 +61,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetPanesGroup: PanesGroupProjectPane, SetToast: true, SetTreeGuides: true, SetRowSemanticStyling: true, SetStatusIcons: true, SetTreeTopLevelGap: true,
 		SetConfirmQuit: true, SetConfirmDaemonReset: true, SetWorkTasksLayout: WorkTasksLayoutTree, SetWorkHierarchyLayout: WorkHierarchyLayoutAuto,
 		SetAutoArchiveExited: true, SetScrollOff: 5, SetPickerDefaultMode: PickerDefaultModeNormal,
-		SetViewCycle: true, SetFormReactiveFields: true,
+		SetViewCycle: true, SetFormReactiveFields: true, SetFormFilter: true, SetSettingsLayout: "outline", SetSettingsShortLabels: false, SetSettingsFilterOnOpen: false,
 		SetSessionRecord: true, SetSessionPromptSaveOnExit: false,
 		SetToolsFDBinary: "", SetSearchFDMaxResults: 200,
 		SetSearchPanesIncludeTranscripts: true, SetSearchPanesIncludeArchived: false, SetSearchPanesMaxLogKB: 2048,
@@ -130,12 +130,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		if a.Modal() != "settings" {
 			t.Fatalf("S did not open the settings (modal %q)", a.Modal())
 		}
-		for i := range specs {
-			if specs[i].Name == name {
-				break
-			}
-			d.Keys("j")
-		}
+		walkToSetting(t, a, d, name)
 		d.Keys(keys...)
 		d.Keys("esc", "esc")
 	}

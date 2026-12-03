@@ -33,6 +33,10 @@
     "ui.pickerDefaultMode",
     "ui.viewCycle",
     "edit.reactiveFields",
+    "form.filter",
+    "settings.layout",
+    "settings.shortLabels",
+    "settings.filterOnOpen",
     "session.record",
     "session.promptSaveOnExit",
     "tools.fdBinary",
@@ -249,5 +253,24 @@
   ],
   "enumSources": {
     "ui.theme": "themePresets"
+  },
+  "view": {
+    "modal": "settings",
+    "layout": "settings.layout",
+    "layouts": {
+      "outline": "prefix-full",
+      "outline-top": "prefix",
+      "flat": ""
+    },
+    "shortLabels": "settings.shortLabels",
+    "filter": {
+      "prefix": "settings ",
+      "fields": [
+        "name",
+        "description",
+        "value"
+      ]
+    },
+    "filterOnOpen": "settings.filterOnOpen"
   }
 }

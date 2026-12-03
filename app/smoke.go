@@ -481,23 +481,22 @@ func RunSmoke(out io.Writer, dump bool) error {
 	_, hasParent := moved.RefField("parent")
 	k.check("u moves it back to the root", !hasParent)
 	k.Keys("S")
-	k.check("S opens the settings as a form", a.Modal() == "settings" && a.Mode() == ModeForm && k.has("Settings", "ui.theme", "ui.density", "ui.borderStyle", "show.metadata", "panes.laneProgressBar"))
+	k.check("S opens the settings as a form grouped by key prefix", a.Modal() == settingsModalID && a.Mode() == ModeForm && k.has("Settings", "ui.", "ui.theme", "ui.density", "ui.borderStyle"))
 	k.keep("Settings")
 	k.Keys("l")
 	k.check("l picks the next theme: applied at once", a.Shell.Theme.Name != defaultThemeName && a.cfg.Settings.String(SetTheme, "") == a.Shell.Theme.Name)
 	k.Keys("h", "j", "l")
 	k.check("the density changes the theme too", a.Shell.Theme.Name == defaultThemeName && a.Shell.Theme.Density == "spacious")
-	k.Keys("h", "esc", "esc", "1", "S")
-	for range 14 { // panes.laneProgressBar's row in the settings form
-		k.Keys("j")
-	}
+	k.Keys("h", "esc", "esc", "1", "S", "/")
+	k.Type("laneProgressBar")
+	k.Keys("enter")
+	k.check("/ narrows the settings across groups", a.Mode() == ModeForm && k.has("panes.laneProgressBar") && !k.has("ui.theme"))
+	k.walkToSetting(a, SetLaneBar)
 	k.Keys("space", "esc", "esc")
 	k.check("panes.laneProgressBar on reveals the opt-in top bar",
 		a.cfg.Settings.Bool(SetLaneBar, false) && k.has("Matomeru v2 Step 2", "3/6", "50%") && !k.has2("Lane: Matomeru v2 Step 2"))
 	k.Keys("S")
-	for range 14 { // panes.laneProgressBar's row in the settings form
-		k.Keys("j")
-	}
+	k.walkToSetting(a, SetLaneBar)
 	k.Keys("space", "esc", "esc", "2", "g", "g")
 	k.Keys("B")
 	k.check("B opens the binding editor", a.Modal() == "bindings" && a.Mode() == ModeBindings && k.has("Bindings", "Key", "Scope", "Mode", "Command", "Filter"))
@@ -706,6 +705,19 @@ func containsAll(text string, parts ...string) bool {
 		}
 	}
 	return true
+}
+
+// walkToSetting goes to the first row of the open Settings form and presses
+// j until the named field is active, whatever the layout or filter (group
+// headers are rows too).
+func (k *smoke) walkToSetting(a *App, name string) {
+	k.Keys("g", "g")
+	for range 2 * len(SettingSpecs()) {
+		if sf := a.activeSettingsForm(); sf == nil || sf.Model().ActiveFieldName() == name {
+			return
+		}
+		k.Keys("j")
+	}
 }
 
 // focusRecordFormField moves the open record form's focus to the field name.

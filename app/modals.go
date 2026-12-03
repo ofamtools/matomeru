@@ -31,7 +31,9 @@ func (a *App) pushModal(s core.State, m modal.Modal) core.State {
 		origin := s
 		a.modalOrigin = &origin
 	}
-	return a.modals.Push(s, m)
+	s = a.modals.Push(s, m)
+	a.formOpened(m)
+	return s
 }
 
 func (a *App) popModal(s core.State, reason modal.CloseReason) core.State {
@@ -49,18 +51,23 @@ func (a *App) afterModal(fn func(core.State) core.State) {
 }
 
 func (a *App) handleModal(s core.State, c core.Command) core.StepResult {
-	if a.modals == nil {
-		return core.Next(s)
+	if res, ok := a.modalHandled(s, c); ok {
+		return res
 	}
-	top := a.modals.Top()
-	if top == nil {
-		return core.Next(s)
+	return core.Next(s)
+}
+
+// modalHandled offers c to the top modal and applies its result when the
+// modal handles it.
+func (a *App) modalHandled(s core.State, c core.Command) (core.StepResult, bool) {
+	if a.modals == nil || a.modals.Top() == nil {
+		return core.StepResult{}, false
 	}
-	res := top.Handle(c)
+	res := a.modals.Top().Handle(c)
 	if !res.Handled {
-		return core.Next(s)
+		return core.StepResult{}, false
 	}
-	return a.applyModalResult(s, res)
+	return a.applyModalResult(s, res), true
 }
 
 func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
@@ -70,6 +77,7 @@ func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
 	if a.modals != nil {
 		s = a.modals.ApplyResult(s, res)
 	}
+	a.formOpened(res.Push) // a no-op unless it pushed a form modal
 	if res.SetStatus {
 		a.say("%s", res.Status)
 	}

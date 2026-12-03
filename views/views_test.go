@@ -340,7 +340,7 @@ func TestEditView(t *testing.T) {
 	root := EditView(schema, &w.sub1, fm, "edit")
 	wantText(t, frame(t, root, "edit.form", 100, 16),
 		"Edit Data layer", "task:sub1", "title", "Data layer", "workStatus", "(•) done", "priority", "(•) P1", "parent", "task:proj", "defaultDir", "save")
-	chain := wantChain(t, root, "edit.form", w.sub1.Ref(), "form", "edit", "trait.ref", "app")
+	chain := wantChain(t, root, "edit.form", w.sub1.Ref(), "form", "trait.nav", "trait.scroll", "edit", "trait.ref", "app")
 	if chain[0].Facts["field"] != "title" || chain[0].Facts["fieldKind"] != "text" {
 		t.Fatalf("form facts = %v", chain[0].Facts)
 	}
@@ -373,7 +373,7 @@ func TestEditView(t *testing.T) {
 	blank := FormForRecord(paneSchema, nil)
 	newRoot := EditView(paneSchema, nil, blank, "new")
 	wantText(t, frame(t, newRoot, "new.form", 130, 14), "New pane", "runStatus", "(•) unknown", "cwd", "pid")
-	wantChain(t, newRoot, "new.form", core.Ref{Kind: data.KindPane}, "form", "edit", "trait.ref", "app")
+	wantChain(t, newRoot, "new.form", core.Ref{Kind: data.KindPane}, "form", "trait.nav", "trait.scroll", "edit", "trait.ref", "app")
 }
 
 func tocIDs(root ui.ViewNode) []string {
