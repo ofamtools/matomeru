@@ -550,7 +550,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 			} else if a.trees.folded[kind] != nil {
 				tm.Folded = a.trees.folded[kind]
 			}
-			tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
+			tm.ScrollOff, tm.PageSize = a.viewportConfigFor(treeID), a.treeViewportHeight(treeID)
 			return schema, entry.nodes
 		}
 	}
@@ -571,7 +571,7 @@ func (a *App) syncTreeModel(tm *tree.Model, kind, treeID string) (data.Schema, [
 	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
 	tm.LabelFormat, tm.LabelFormatCursor = a.outlineLabelFormat()
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(treeID), a.treeViewportHeight(treeID)
 	tm.SetNodes(builtNodes)
 	a.saveTreeFolded(kind, treeID, tm)
 	if syncKey != "" && a.trees != nil {

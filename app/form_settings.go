@@ -39,9 +39,16 @@ func (a *App) settingString(name string) string {
 }
 
 // viewportConfigFor is the one place that answers which scroll margin
-// component id gets. Today every component gets ui.scrolloff; a per-modal
-// setting or a per-component override extends it here.
-func (a *App) viewportConfigFor(_ string) int { return a.scrollOff() }
+// component id gets: a component of an open modal (the modal, the node it
+// focuses or the filterable it registers) gets the popup margin
+// (ui.modalScrolloff, else ui.scrolloff), every other component ui.scrolloff.
+// A per-component override extends it here.
+func (a *App) viewportConfigFor(id string) int {
+	if a.ownedByModal(id) {
+		return a.modalScrollOff()
+	}
+	return a.scrollOff()
+}
 
 // applyFormSettings applies the settings to form fm of modal id.
 func (a *App) applyFormSettings(id string, fm *form.Model) {

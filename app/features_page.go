@@ -665,7 +665,7 @@ func (a *App) resolveFeaturesNavSelection(snap featuresSnapshot) (string, []view
 		navGroups, _ = a.buildFeaturesNav(snap, activeKey)
 	}
 	fc.activeKey = activeKey
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(views.FeaturesNavTreeID)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(views.FeaturesNavTreeID), a.treeViewportHeight(views.FeaturesNavTreeID)
 	tm.SetNodes(views.FeaturesNavTreeNodes(navGroups, activeKey))
 	if adopt {
 		tm.Reveal(views.FeaturesNavPrefix + activeKey)

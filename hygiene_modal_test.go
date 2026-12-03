@@ -154,3 +154,38 @@ func TestNoCustomModals(t *testing.T) {
 		t.Errorf("%d types in app/ implement modal.Modal, under the ceiling of %d: lower customModalCeiling to %d", count, customModalCeiling, count)
 	}
 }
+
+// TestPickerFunnel enforces that every picker modal is built by
+// App.newPickerModal, the one place that applies the picker settings (mode,
+// filter mode, start in filter): a modal.NewPickerModal call anywhere else in
+// non-test code fails.
+func TestPickerFunnel(t *testing.T) {
+	fset := token.NewFileSet()
+	walkRepoGoFiles(t, false, func(path string) {
+		for _, decl := range parseGoFile(t, fset, path).Decls {
+			if isAppMethod(decl, "newPickerModal") {
+				continue
+			}
+			ast.Inspect(decl, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "NewPickerModal" && isIdentNamed(sel.X, "modal") {
+					t.Errorf("%s:%d: modal.NewPickerModal outside App.newPickerModal; build picker modals with a.newPickerModal", path, fset.Position(call.Pos()).Line)
+				}
+				return true
+			})
+		}
+	})
+}
+
+// isAppMethod reports whether decl is the method name on *App.
+func isAppMethod(decl ast.Decl, name string) bool {
+	fd, ok := decl.(*ast.FuncDecl)
+	if !ok || fd.Name.Name != name || fd.Recv == nil || len(fd.Recv.List) != 1 {
+		return false
+	}
+	star, ok := fd.Recv.List[0].Type.(*ast.StarExpr)
+	return ok && isIdentNamed(star.X, "App")
+}

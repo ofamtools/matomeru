@@ -98,7 +98,7 @@ func (a *App) cachedProjectTree(treeID, key string) (*tree.Model, bool) {
 	if tm == nil {
 		return nil, false
 	}
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(treeID), a.treeViewportHeight(treeID)
 	return tm, true
 }
 

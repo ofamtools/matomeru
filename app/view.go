@@ -39,6 +39,7 @@ func clip(s string, w int) string {
 // state or the app's data changed since the last call.
 func (a *App) View(s core.State) ui.ViewNode {
 	a.syncLiveView(s)
+	a.configureViewports() // heights from the last frame's layout
 	defer a.syncShownPanes(s)
 	defer a.checkSourceReads()
 	if a.focusHintsActive() {

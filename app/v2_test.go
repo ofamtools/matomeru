@@ -60,7 +60,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetFlagsColumn: true, SetMatchMode: "substring", SetEditUniversal: true, SetEditExtra: true, SetLaneBar: false, SetRailAutoWiden: false, SetRailStateColumn: false, SetShowTOC: true,
 		SetPanesGroup: PanesGroupProjectPane, SetToast: true, SetTreeGuides: true, SetRowSemanticStyling: true, SetStatusIcons: true, SetTreeTopLevelGap: true,
 		SetConfirmQuit: true, SetConfirmDaemonReset: true, SetWorkTasksLayout: WorkTasksLayoutTree, SetWorkHierarchyLayout: WorkHierarchyLayoutAuto,
-		SetAutoArchiveExited: true, SetScrollOff: 5, SetPickerDefaultMode: PickerDefaultModeNormal,
+		SetAutoArchiveExited: true, SetScrollOff: 5, SetModalScrollOff: -1, SetSideScrollOff: 3, SetPickerDefaultMode: PickerDefaultModeNormal,
 		SetViewCycle: true, SetFormReactiveFields: true, SetFormFilter: true, SetSettingsLayout: "outline", SetSettingsShortLabels: false, SetSettingsFilterOnOpen: false,
 		SetSessionRecord: true, SetSessionPromptSaveOnExit: false,
 		SetToolsFDBinary: "", SetSearchFDMaxResults: 200,
