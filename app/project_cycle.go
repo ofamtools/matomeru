@@ -173,8 +173,8 @@ func (a *App) openCycledPane(s core.State, c core.Command, projKey string, inPor
 }
 
 // projectSectionCycle cycles through the active Project Portal's left-nav
-// sections from anywhere in the portal (including live terminals via ctrl+a g ]
-// or ctrl+a g [).
+// sections from anywhere in the portal (including live terminals via ctrl+a g }
+// or ctrl+a g {).
 func (a *App) projectSectionCycle(s core.State, c core.Command) core.StepResult {
 	projKey := a.activeProjectWorkspaceKey(s)
 	if projKey == "" {

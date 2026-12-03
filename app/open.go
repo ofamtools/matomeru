@@ -418,7 +418,7 @@ func (a *App) openReader(s core.State, t openTarget) core.State {
 			return modal.Result{}, false
 		},
 	})
-	a.say("j/k scroll · ]/[ headings · t contents · tab links · enter opens · y yanks code · q closes")
+	a.say("j/k scroll · )/( headings · t contents · tab links · enter opens · y yanks code · q closes")
 	s, _ = a.modals.Close(s, "openwith", modal.CloseSubmit)
 	return a.pushModal(s, rm)
 }

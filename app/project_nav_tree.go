@@ -906,7 +906,7 @@ func (a *App) projectNavNodeOpen(s core.State, focusID string) core.StepResult {
 					if first := a.firstCanvasWidgetID(s); first != "" {
 						focus = first
 					}
-					a.say("%s · j/k scroll · [ / ] headings · esc back", views.Title(a.schema(rec.Kind), *rec))
+					a.say("%s · j/k scroll · ( / ) headings · esc back", views.Title(a.schema(rec.Kind), *rec))
 					return core.Next(withMode(withFocus(s, focus), ModePage))
 				}
 				return core.Next(withFocus(s, views.PageScrollID))

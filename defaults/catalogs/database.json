@@ -192,8 +192,7 @@
       "mode": "normal",
       "scope": "db.table",
       "keys": [
-        "g",
-        "]"
+        "}"
       ],
       "command": "db.table.page_next",
       "hint": "next rows"
@@ -202,8 +201,7 @@
       "mode": "normal",
       "scope": "db.table",
       "keys": [
-        "g",
-        "["
+        "{"
       ],
       "command": "db.table.page_prev",
       "hint": "previous rows"

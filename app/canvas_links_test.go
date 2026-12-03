@@ -260,7 +260,7 @@ func TestCanvasHeadingTraversalPickerAndGFMTables(t *testing.T) {
 	}
 
 	// ] jumps to next heading (Architecture) and updates scroll offset.
-	d.Keys("]")
+	d.Keys("}")
 	if !strings.Contains(a.Status(), "Architecture") {
 		t.Fatalf("] did not jump to Architecture heading, status=%q", a.Status())
 	}
@@ -270,11 +270,11 @@ func TestCanvasHeadingTraversalPickerAndGFMTables(t *testing.T) {
 	}
 
 	// ] again jumps to Rollout Plan; [ jumps back to Architecture.
-	d.Keys("]")
+	d.Keys("}")
 	if !strings.Contains(a.Status(), "Rollout Plan") {
 		t.Fatalf("second ] did not jump to Rollout Plan, status=%q", a.Status())
 	}
-	d.Keys("[")
+	d.Keys("{")
 	if !strings.Contains(a.Status(), "Architecture") {
 		t.Fatalf("[ did not jump back to Architecture, status=%q", a.Status())
 	}

@@ -221,9 +221,9 @@ func (m *zeroFieldModal) combineActions() []zeroFieldAction {
 			row("|", "OR", d.PendingOp == data.ExprOpOr, zeroFieldCommand{Verb: zfVerbOp, Arg: data.ExprOpOr}))
 	}
 	rows = append(rows, row("!", "NOT", d.InvertNext, zeroFieldCommand{Verb: zfVerbInvert}),
-		row("[", "(", false, zeroFieldCommand{Verb: zfVerbOpen}))
+		row("{", "(", false, zeroFieldCommand{Verb: zfVerbOpen}))
 	if d.CanCloseParen() {
-		rows = append(rows, row("]", ")", false, zeroFieldCommand{Verb: zfVerbClose}))
+		rows = append(rows, row("}", ")", false, zeroFieldCommand{Verb: zfVerbClose}))
 	}
 	return rows
 }

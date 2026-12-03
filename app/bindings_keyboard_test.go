@@ -30,15 +30,15 @@ func TestBindingsKeyboardView(t *testing.T) {
 	if facts()["shifted"] != true {
 		t.Fatalf("s should shift the keyboard: %v", facts())
 	}
-	d.Keys("]")
+	d.Keys("}")
 	if p, _ := facts()["activePrefix"].(string); p == "" {
 		t.Fatalf("] should step to a prefix layer: %v", facts())
 	}
-	d.Keys("[")
+	d.Keys("{")
 	if facts()["activePrefix"] != "" {
 		t.Fatalf("[ should step back to the root layer: %v", facts())
 	}
-	d.Keys("]", "0")
+	d.Keys("}", "0")
 	if facts()["activePrefix"] != "" {
 		t.Fatalf("0 should clear the prefix: %v", facts())
 	}
@@ -58,7 +58,7 @@ func TestBindingsKeyboardView(t *testing.T) {
 // Outside the keyboard view the layer keys are not live.
 func TestBindingsKeyboardKeysGuarded(t *testing.T) {
 	a, d := demo(t)
-	d.Keys("B", "s", "]", "v")
+	d.Keys("B", "s", "}", "v")
 	if facts := a.bind.bindEd.ViewNode("bindings").Facts; facts["shifted"] != false || facts["activePrefix"] != "" {
 		t.Fatalf("s and ] should do nothing in the table view: %v", facts)
 	}

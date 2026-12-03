@@ -111,7 +111,7 @@ func TestPagePickerRendersMCPPage(t *testing.T) {
 				t.Fatalf("picker did not open rendered canvas for %s", want.ID)
 			}
 			if name != "attached" {
-				d.Keys("]", "]") // past Props (every property is a row) to the page's canvas
+				d.Keys("}", "}") // past Props (every property is a row) to the page's canvas
 			}
 			requirePageMarkers(t, d, "PICKER-CONTENT")
 		})

@@ -121,9 +121,22 @@ func (a *App) openRecordPage(s core.State, target core.Ref, field string) core.S
 			return []ui.ViewNode{a.recordPage(*ref, focusID, w)}
 		},
 		OnCommand: func(cmd core.Command, focusID string) modal.Result {
+			if delta, ok := showRegionDelta[cmd.ID]; ok {
+				return a.recordPageRegionJump(*ref, focusID, delta)
+			}
 			return a.recordPageCellMove(*ref, cmd, focusID)
 		},
 	}))
+}
+
+// recordPageRegionJump moves the record page modal's focus to the next or
+// previous Show region (show.region.next / .prev, } and {).
+func (a *App) recordPageRegionJump(ref core.Ref, focusID string, delta int) modal.Result {
+	target := nextShowRegion(a.recordPage(ref, focusID, 0), focusID, delta)
+	if target == "" {
+		return modal.Result{Handled: true}
+	}
+	return modal.Result{Handled: true, FocusID: target}
 }
 
 // recordPageCellMove moves the record page modal's focus between cells

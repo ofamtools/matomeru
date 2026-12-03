@@ -159,7 +159,7 @@ func TestQueuePageOpensOnGQAndNavigatesNamedQueues(t *testing.T) {
 		t.Fatalf("/printer: hasFilter %v count %v selected %v", f.pageFact("hasFilter"), f.pageFact("count"), f.pageFact("selectedTask"))
 	}
 	d.Keys("esc")
-	d.Keys("[")
+	d.Keys("shift+tab")
 	if f.pageFact("queueName") != data.DefaultQueueName {
 		t.Fatalf("[ did not go back to the default queue: %v", f.pageFact("queueName"))
 	}
@@ -470,7 +470,7 @@ func TestQueueNeedsYouJumpToQuestionAndPane(t *testing.T) {
 	a.rt.live.telemetryMu.Unlock()
 	a.rt.live.telemetrySeq.Add(1)
 
-	d.Keys("g", "q", "[")
+	d.Keys("g", "q", "shift+tab")
 	if f.pageFact("queueName") != data.DefaultQueueName || f.pageFact("selectedNeedsYou") != true {
 		t.Fatalf("default queue telemetry needs_you facts = name=%v selectedNeedsYou=%v", f.pageFact("queueName"), f.pageFact("selectedNeedsYou"))
 	}
@@ -597,7 +597,7 @@ func TestQueueFullLifecycle(t *testing.T) {
 	d.Keys("b", "b")
 
 	// 5. Tab cycle forward & back.
-	d.Keys("tab", "[")
+	d.Keys("tab", "shift+tab")
 	if f.pageFact("queueName") != "review" {
 		t.Fatalf("tab cycle left queueName=%v", f.pageFact("queueName"))
 	}

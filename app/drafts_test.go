@@ -140,7 +140,7 @@ func TestFormDraftsLifecycle(t *testing.T) {
 	d.Keys("enter")
 
 	// First [ loads newest draft (Second draft title).
-	d.Keys("[")
+	d.Keys("ctrl+p")
 	if fm := a.activeRecordForm().Model(); fm.ActiveDraftIndex() != 0 || fm.Values["title"] != "Second draft title" {
 		t.Fatalf("after [: idx=%d title=%v", fm.ActiveDraftIndex(), fm.Values["title"])
 	}
@@ -149,23 +149,23 @@ func TestFormDraftsLifecycle(t *testing.T) {
 	}
 
 	// Second [ loads older draft (First draft title).
-	d.Keys("[")
+	d.Keys("ctrl+p")
 	if fm := a.activeRecordForm().Model(); fm.ActiveDraftIndex() != 1 || fm.Values["title"] != "First draft title" {
 		t.Fatalf("after second [: idx=%d title=%v", fm.ActiveDraftIndex(), fm.Values["title"])
 	}
 
 	// ] steps back toward newer draft, then live edits.
-	d.Keys("]")
+	d.Keys("ctrl+n")
 	if fm := a.activeRecordForm().Model(); fm.ActiveDraftIndex() != 0 || fm.Values["title"] != "Second draft title" {
 		t.Fatalf("after ]: idx=%d title=%v", fm.ActiveDraftIndex(), fm.Values["title"])
 	}
-	d.Keys("]")
+	d.Keys("ctrl+n")
 	if fm := a.activeRecordForm().Model(); fm.ActiveDraftIndex() != -1 || fm.Values["title"] != "Live working title" {
 		t.Fatalf("after second ]: idx=%d title=%v", fm.ActiveDraftIndex(), fm.Values["title"])
 	}
 
 	// Discard the newest draft with [ then D.
-	d.Keys("[", "D")
+	d.Keys("ctrl+p", "D")
 	if !strings.Contains(a.Status(), "discarded draft") {
 		t.Fatalf("status after D = %q, want discarded draft", a.Status())
 	}
@@ -226,7 +226,7 @@ func TestFormDraftsPersistAcrossRestart(t *testing.T) {
 	if a2.activeRecordForm().Model().DraftCount() != 1 {
 		t.Fatalf("restarted app loaded %d drafts, want 1", a2.activeRecordForm().Model().DraftCount())
 	}
-	d2.Keys("[")
+	d2.Keys("ctrl+p")
 	if got := a2.activeRecordForm().Model().Values["title"]; got != "Persisted draft" {
 		t.Fatalf("restored title after restart = %v, want %q", got, "Persisted draft")
 	}
@@ -240,7 +240,7 @@ func TestDraftKeysDoNotSwitchSpaces(t *testing.T) {
 	if a.Space() != SpaceWork || a.Modal() != "form" {
 		t.Fatalf("setup: space=%q modal=%q", a.Space(), a.Modal())
 	}
-	d.Keys("[", "]", "[", "]")
+	d.Keys("ctrl+p", "ctrl+n", "ctrl+p", "ctrl+n")
 	if a.Space() != SpaceWork || a.Modal() != "form" {
 		t.Fatalf("after [ / ] in ModeForm: space=%q modal=%q, want %q/%q", a.Space(), a.Modal(), SpaceWork, "form")
 	}

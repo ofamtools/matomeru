@@ -1,7 +1,7 @@
 [
   {"mode": "bindings", "keys": ["v"], "command": "bindings.view.toggle", "hint": "table / keyboard"},
-  {"mode": "bindings", "keys": ["]"], "command": "bindings.prefix.next", "when": "facts.viewMode == \"keyboard\"", "hint": "next layer"},
-  {"mode": "bindings", "keys": ["["], "command": "bindings.prefix.prev", "when": "facts.viewMode == \"keyboard\"", "hint": "previous layer"},
+  {"mode": "bindings", "keys": ["}"], "command": "bindings.prefix.next", "when": "facts.viewMode == \"keyboard\"", "hint": "next layer"},
+  {"mode": "bindings", "keys": ["{"], "command": "bindings.prefix.prev", "when": "facts.viewMode == \"keyboard\"", "hint": "previous layer"},
   {"mode": "bindings", "keys": ["0"], "command": "bindings.prefix.clear", "when": "facts.viewMode == \"keyboard\"", "hint": "root layer"},
   {"mode": "bindings", "keys": ["s"], "command": "bindings.shift.toggle", "when": "facts.viewMode == \"keyboard\"", "hint": "shift"}
 ]

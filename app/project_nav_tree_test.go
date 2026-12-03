@@ -325,7 +325,7 @@ func TestProjectNavTreePagesLivePreviewAndFullModePageInteraction(t *testing.T) 
 		t.Fatalf("l did not step to markdown link: status=%q", a.Status())
 	}
 	// 3. Jump headings with ].
-	d.Keys("]")
+	d.Keys("}")
 	if !strings.Contains(a.Status(), "heading ") {
 		t.Fatalf("] did not jump markdown heading: status=%q", a.Status())
 	}
