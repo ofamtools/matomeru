@@ -130,6 +130,7 @@ type ProjectController struct {
 	homeCache             map[string]cachedProjectHome
 	homeBuilds            uint64
 	showSnapCache         map[core.Ref]cachedShowSnap
+	paneOwner             paneOwnerCache // the last pane's project (pane_cycle_list.go)
 	dirCache              []projectDirEntry
 	dirCacheRev           int64
 	dirCacheArch          bool

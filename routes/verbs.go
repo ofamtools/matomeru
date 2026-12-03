@@ -25,6 +25,23 @@ type VerbStep = verbdefaults.Step
 
 // Aliases returns the bundled composed verbs that run one route.open step.
 func Aliases() ([]Verb, error) {
+	all, err := SingleStep()
+	if err != nil {
+		return nil, err
+	}
+	var out []Verb
+	for _, v := range all {
+		if v.ComposedOf[0].Verb == OpenVerb {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+// SingleStep returns every bundled composed verb that runs one step, of any
+// verb: a name for that verb with some of its args fixed (route.open's
+// aliases among them).
+func SingleStep() ([]Verb, error) {
 	rows, err := verbdefaults.Load()
 	if err != nil {
 		return nil, err
@@ -35,7 +52,7 @@ func Aliases() ([]Verb, error) {
 		return nil, err
 	}
 	for _, v := range rows {
-		if len(v.ComposedOf) == 1 && v.ComposedOf[0].Verb == OpenVerb && strings.TrimSpace(v.ID) != "" {
+		if len(v.ComposedOf) == 1 && strings.TrimSpace(v.ComposedOf[0].Verb) != "" && strings.TrimSpace(v.ID) != "" {
 			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: v.ComposedOf, DefinedIn: "defaults/verbs/" + files[v.ID]})
 		}
 	}

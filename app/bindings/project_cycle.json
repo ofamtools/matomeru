@@ -6,5 +6,15 @@
   {"mode": "page", "scope": "project.overview", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1}, "hint": "next project pane"},
   {"mode": "page", "scope": "project.overview", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1}, "hint": "prev project pane"},
   {"mode": "page", "scope": "project.overview", "keys": ["g","]"], "command": "project.section.cycle", "args": {"dir":1}, "hint": "next project section"},
-  {"mode": "page", "scope": "project.overview", "keys": ["g","["], "command": "project.section.cycle", "args": {"dir":-1}, "hint": "prev project section"}
+  {"mode": "page", "scope": "project.overview", "keys": ["g","["], "command": "project.section.cycle", "args": {"dir":-1}, "hint": "prev project section"},
+  {"mode": "normal", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1}, "hint": "next pane in cycle"},
+  {"mode": "normal", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1}, "hint": "prev pane in cycle"},
+  {"mode": "normal", "scope": "panes", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1, "openAt":"screen"}, "hint": "next pane in cycle"},
+  {"mode": "normal", "scope": "panes", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1, "openAt":"screen"}, "hint": "prev pane in cycle"},
+  {"mode": "page", "keys": ["`"], "command": "project.pane.cycle", "args": {"dir":1}, "hint": "next pane in cycle"},
+  {"mode": "page", "keys": ["~"], "command": "project.pane.cycle", "args": {"dir":-1}, "hint": "prev pane in cycle"},
+  {"mode": "normal", "keys": ["g","+"], "command": "pane.cycle.toggle", "hint": "add/remove pane in cycle list"},
+  {"mode": "normal", "keys": ["g","`"], "command": "project.cycle.show", "hint": "show the cycle list"},
+  {"mode": "normal", "keys": ["g","("], "command": "pane.cycle.move", "args": {"where":"up"}, "hint": "move pane up the cycle list"},
+  {"mode": "normal", "keys": ["g",")"], "command": "pane.cycle.move", "args": {"where":"down"}, "hint": "move pane down the cycle list"}
 ]

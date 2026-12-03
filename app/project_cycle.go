@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -90,38 +89,81 @@ func (a *App) portalPaneReturnFocus(s core.State, projKey string) string {
 	return projectPanesTree
 }
 
-// projectPaneCycle cycles through the active Project Portal's panes from
-// anywhere in the portal (Home, Tasks, Notes, TOC, Screen, or live terminal
-// via ctrl+a ` / ctrl+a ~). Invoking from a live terminal stays live in
-// ModeTerminal on the next pane; invoking from normal mode opens the pane
-// inline in ModeNormal so repeated presses keep cycling cleanly.
+// projectPaneCycle walks a project's panes (pane_cycle_list.go): its cycle
+// list in the owner's order, else its panes in the order the nav draws them
+// (panes.cycle.source), skipping the states panes.cycle.skip names, wrapping
+// at the ends (panes.cycle.wrap). The project is the project argument, the
+// open Project Portal's, or the current pane's (panes.cycle.anywhere off
+// keeps it to the portal). From a live terminal (ctrl+a ` / ctrl+a ~) it
+// stays live on the next pane.
 func (a *App) projectPaneCycle(s core.State, c core.Command) core.StepResult {
-	projKey, ws, ok := a.resolveActiveProjectWorkspace(s)
+	projKey := a.activeProjectWorkspaceKey(s)
+	if projKey == "" && !a.settingBool(SetPanesCycleAnywhere) {
+		a.say("open a project portal first (%s is off)", SetPanesCycleAnywhere)
+		return core.Next(s)
+	}
+	owner, ok := a.cycleOwner(s, c)
 	if !ok {
-		a.say("open a project portal first")
+		a.say("no project here · open a project portal or focus a pane of a project")
 		return core.Next(s)
 	}
-	if len(ws.panes) == 0 {
-		a.say("no panes in project")
+	inPortal := projKey != "" && projKey == owner.ID
+	ws := a.cycleWorkspace(s, owner, inPortal)
+	source := strings.TrimSpace(c.Arg("list"))
+	if source == "" {
+		source = a.cfg.Settings.String(SetPanesCycleSource, cycleSourceList)
+	}
+	set := a.cycleMembers(owner, ws, source)
+	if len(set.members) == 0 {
+		a.say("no panes in %s's cycle list or nav", a.title(owner))
 		return core.Next(s)
 	}
-	dir := parseCycleDir(c.Args)
-	curID := a.currentPortalPaneID(s, projKey)
-	curIdx := slices.IndexFunc(ws.panes, func(p data.Record) bool { return p.ID == curID })
-	nextIdx := cycleWrapIndex(curIdx, len(ws.panes), dir)
-	nextPane := ws.panes[nextIdx]
+	curID := a.currentPaneID(s)
+	if inPortal {
+		curID = a.currentPortalPaneID(s, projKey)
+	}
+	cur := slices.IndexFunc(set.members, func(p data.Record) bool { return p.ID == curID })
+	idx, ok := cycleTarget(cur, len(set.members), parseCycleDir(c.Args), c.Arg("to"), a.settingBool(SetPanesCycleWrap))
+	if !ok {
+		a.say("%s: at an end of %d (%s is off)", cycleSourceLabels[set.source], len(set.members), SetPanesCycleWrap)
+		return core.Next(s)
+	}
+	next := set.members[idx]
+	s = a.openCycledPane(s, c, projKey, inPortal, ws, next)
+	a.say("%s", a.cycleStatus(set, idx, next))
+	return core.Next(s)
+}
 
+// cycleWorkspace is the project's workspace data: the open portal's, or the
+// owner's collected fresh.
+func (a *App) cycleWorkspace(s core.State, owner core.Ref, inPortal bool) projectWorkspaceData {
+	if inPortal {
+		if _, ws, ok := a.resolveActiveProjectWorkspace(s); ok {
+			return ws
+		}
+	}
+	return a.collectProjectWorkspaceData(a.title(owner), &owner)
+}
+
+// openCycledPane opens the pane a cycle went to: in the open portal, in
+// place (the nav following it); from a live terminal, live where panes show
+// their screen (the route mode live); else at the route the openAt argument
+// names (the Panes page's rows pass screen), else at its default route.
+func (a *App) openCycledPane(s core.State, c core.Command, projKey string, inPortal bool, ws projectWorkspaceData, pane data.Record) core.State {
 	wasLive := a.Engine.Mode(s) == ModeTerminal
-	retFocus := a.portalPaneReturnFocus(s, projKey)
-	pc := a.projectCtrl()
-	pc.setSection(projKey, "panes")
-	pc.setOpenPageID(projKey, "")
-	a.syncProjectNavPointer("panes")
-
-	nextState := a.openProjectChildPaneInPlace(s, projKey, nextPane.ID, retFocus, wasLive)
-	title := views.Title(a.schema(data.KindPane), nextPane)
-	a.say("pane %d/%d: %s", nextIdx+1, len(ws.panes), title)
-	return core.Next(nextState)
+	switch {
+	case inPortal:
+		retFocus := a.portalPaneReturnFocus(s, projKey)
+		pc := a.projectCtrl()
+		pc.setSection(projKey, "panes")
+		pc.setOpenPageID(projKey, "")
+		next := a.openProjectChildPaneInPlace(s, projKey, pane.ID, retFocus, wasLive)
+		a.followCycleInNav(projKey, ws, pane.ID)
+		return next
+	case wasLive:
+		return a.openRouteScreen(s, pane.Ref(), true)
+	}
+	return a.jumpRoute(a.dropModals(s), pane.Ref(), c.Arg("openAt"))
 }
 
 // projectSectionCycle cycles through the active Project Portal's left-nav

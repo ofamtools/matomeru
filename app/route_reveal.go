@@ -23,7 +23,7 @@ type routeFocus struct {
 
 // revealRoute selects the route's focus on the page s shows, reading the
 // rendered view (data) for where it is: a node whose id is the focus text is
-// focused; otherwise the table or tree row whose Ref is the focus ref is
+// focused (or its first focusable descendant: a section's first row); otherwise the table or tree row whose Ref is the focus ref is
 // selected (the route's component first, then every table and tree in drawing
 // order) and its container focused. A filter that hides the row is cleared
 // (routes.revealClearsFilter) and the search retried; then any other
@@ -35,8 +35,10 @@ func (a *App) revealRoute(s core.State, f routeFocus, r routes.Route) core.State
 	}
 	a.viewMemo.gen++
 	root := a.View(s)
-	if n := root.Find(f.text); n != nil && n.Focusable {
-		return withFocus(s, n.ID)
+	if n := root.Find(f.text); n != nil {
+		if id, ok := firstFocusable(*n); ok {
+			return withFocus(s, id)
+		}
 	}
 	if !f.isRef {
 		a.say("%s is not on this page", f.title)
@@ -59,6 +61,20 @@ func (a *App) revealRoute(s core.State, f routeFocus, r routes.Route) core.State
 		return withFocus(s, containers[0])
 	}
 	return s
+}
+
+// firstFocusable is n's ID when n takes the focus, else its first focusable
+// descendant's in drawing order (a section whose rows take the focus).
+func firstFocusable(n ui.ViewNode) (string, bool) {
+	if n.Focusable && n.ID != "" {
+		return n.ID, true
+	}
+	for _, ch := range n.Children {
+		if id, ok := firstFocusable(ch); ok {
+			return id, true
+		}
+	}
+	return "", false
 }
 
 // revealContainers lists the focusable tables and trees drawn on the page, in

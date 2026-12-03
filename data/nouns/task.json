@@ -396,6 +396,14 @@
       "direction": "outgoing"
     },
     {
+      "kind": "cycle",
+      "title": "Cycle list",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "outgoing"
+    },
+    {
       "kind": "pr",
       "title": "Pull requests",
       "targetKinds": [

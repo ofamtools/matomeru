@@ -156,6 +156,38 @@
     "description": "how panes are grouped in the rail"
   },
   {
+    "name": "panes.cycle.source",
+    "type": "string",
+    "default": "list",
+    "enum": [
+      "list",
+      "nav",
+      "pinned"
+    ],
+    "description": "what ` and ~ walk: list (the project's cycle list in its order, else its panes in nav order), nav (the project's panes in the order the nav draws them) or pinned (the project's pinned panes, else every pinned pane)"
+  },
+  {
+    "name": "panes.cycle.skip",
+    "type": "list",
+    "default": [
+      "archived",
+      "snoozed"
+    ],
+    "description": "states the pane cycle steps over (they stay in the list): archived, snoozed, or any value of a pane's enum fields such as dead, exited or deprecated"
+  },
+  {
+    "name": "panes.cycle.wrap",
+    "type": "bool",
+    "default": true,
+    "description": "the pane cycle wraps from the last pane to the first (off: it stops at the ends)"
+  },
+  {
+    "name": "panes.cycle.anywhere",
+    "type": "bool",
+    "default": true,
+    "description": "` and ~ cycle the current project's panes on every page and from a live pane (off: only inside a Project Portal)"
+  },
+  {
     "name": "ui.toast",
     "type": "bool",
     "default": true,
@@ -822,6 +854,12 @@
     "type": "int",
     "default": 7,
     "description": "rows a Project left-nav section shows before it scrolls inside itself (0: unlimited)"
+  },
+  {
+    "name": "projects.paneCycle.navFollows",
+    "type": "bool",
+    "default": true,
+    "description": "after ` or ~ the Project Portal nav's cursor sits on the cycled pane's row (off: on the Panes section header)"
   },
   {
     "name": "ui.filterBarBottomLeft",

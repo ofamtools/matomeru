@@ -78,13 +78,42 @@
   },
   {
     "id": "project.pane.cycle",
-    "description": "Cycle to the next or previous pane anywhere inside the active Project Portal (ctrl+a mirror in live terminals)",
+    "description": "Cycle to the next or previous pane of a project: its cycle list in the owner's order, else its panes in nav order (panes.cycle.source); from the portal, the Panes page, any page and a live pane (ctrl+a ` / ctrl+a ~)",
     "params": [
       {
         "name": "dir",
         "type": "int",
         "default": 1,
         "description": "cycle direction: 1 for next, -1 for previous"
+      },
+      {
+        "name": "to",
+        "type": "string",
+        "enum": [
+          "first",
+          "last"
+        ],
+        "description": "jump to the first or last pane of the list"
+      },
+      {
+        "name": "project",
+        "type": "ref",
+        "description": "Project (task) whose panes it walks (default: the open portal's, else the current pane's)"
+      },
+      {
+        "name": "list",
+        "type": "string",
+        "enum": [
+          "list",
+          "nav",
+          "pinned"
+        ],
+        "description": "what it walks (default: the setting panes.cycle.source)"
+      },
+      {
+        "name": "openAt",
+        "type": "string",
+        "description": "name of the route the pane opens at (default: in place in the portal, selected on the Panes page, else its default route)"
       }
     ]
   },
@@ -268,6 +297,165 @@
     "description": "Start a new agent pane in this project portal with its default context injected",
     "tags": [
       "editing"
+    ]
+  },
+  {
+    "id": "project.cycle.add",
+    "description": "Add the current pane to its project's pane cycle list (record.relation.toggle over the cycle relation)",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Project (task) whose cycle list it changes (default: the current project)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Pane to add or remove (default: the current pane)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "record.relation.toggle",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject",
+          "to": "$facts.currentPane",
+          "state": "on"
+        }
+      }
+    ]
+  },
+  {
+    "id": "project.cycle.remove",
+    "description": "Remove the current pane from its project's pane cycle list (record.relation.toggle over the cycle relation)",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Project (task) whose cycle list it changes (default: the current project)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Pane to add or remove (default: the current pane)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "record.relation.toggle",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject",
+          "to": "$facts.currentPane",
+          "state": "off"
+        }
+      }
+    ]
+  },
+  {
+    "id": "project.cycle.toggle",
+    "description": "Add or remove the current pane in its project's pane cycle list (record.relation.toggle over the cycle relation)",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Project (task) whose cycle list it changes (default: the current project)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Pane to add or remove (default: the current pane)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "record.relation.toggle",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject",
+          "to": "$facts.currentPane",
+          "state": "toggle"
+        }
+      }
+    ]
+  },
+  {
+    "id": "project.cycle.move",
+    "description": "Move the current pane up, down, to the top or to the bottom of its project's pane cycle list (record.relation.move over the cycle relation)",
+    "params": [
+      {
+        "name": "where",
+        "type": "string",
+        "enum": [
+          "up",
+          "down",
+          "top",
+          "bottom"
+        ],
+        "description": "Where the pane goes in the list"
+      },
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Project (task) whose cycle list it reorders (default: the current project)"
+      },
+      {
+        "name": "to",
+        "type": "ref",
+        "description": "Pane to move (default: the current pane)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "record.relation.move",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject",
+          "to": "$facts.currentPane"
+        }
+      }
+    ]
+  },
+  {
+    "id": "project.cycle.clear",
+    "description": "Remove every pane from the current project's pane cycle list in one change (record.relation.clear over the cycle relation; u undoes)",
+    "params": [
+      {
+        "name": "from",
+        "type": "ref",
+        "description": "Project (task) whose cycle list it clears (default: the current project)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "record.relation.clear",
+        "args": {
+          "relation": "cycle",
+          "from": "$facts.currentProject"
+        }
+      }
+    ]
+  },
+  {
+    "id": "project.cycle.show",
+    "description": "Open the current project's Show page on its Cycle list section (route task.cycle)",
+    "params": [
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Project (task) to show (default: the current project)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "ref": "$facts.currentProject",
+          "route": "cycle",
+          "noRecord": "no project here · open a project portal or focus a pane of a project"
+        }
+      }
     ]
   }
 ]

@@ -50,11 +50,13 @@ type routeState struct {
 // ref pane.jumpPinned (defaults/verbs) opens.
 const factPinnedPane = "pinnedPane"
 
-var bundledRouteAliases = sync.OnceValues(routes.Aliases)
+var bundledRouteAliases = sync.OnceValues(routes.SingleStep)
 
-// routeOpenIDs lists route.open and every alias of it (a composed verb in
-// defaults/verbs that runs one route.open step, e.g. nouns.pick and
-// pane.jumpPinned): each is registered as route.open under its own name.
+// routeOpenIDs lists route.open and every one-step composed verb in
+// defaults/verbs: the aliases of route.open (nouns.pick, pane.jumpPinned)
+// and the aliases of any other verb (pane.cycle.toggle runs
+// record.relation.toggle). Each is registered under its own name with
+// routeOpen, which runs a non-route.open step through runComposedVerb.
 func (a *App) routeOpenIDs() []string {
 	verbs, err := bundledRouteAliases()
 	if err != nil {
@@ -138,14 +140,14 @@ func (a *App) settingsMap() map[string]any {
 	return a.cfg.Settings.Merged()
 }
 
-// routeOpen handles route.open (and nouns.pick, its pick=kinds form).
+// routeOpen handles route.open (and nouns.pick, its pick=kinds form), and
+// every other one-step composed verb (runComposedVerb).
 func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	if alias, ok := a.nav.routing.aliases[c.ID]; ok {
-		var facts map[string]any
-		if a.Shell != nil && a.Shell.AppFacts != nil {
-			facts = a.Shell.AppFacts(s)
+		if alias.ComposedOf[0].Verb != routes.OpenVerb {
+			return a.runComposedVerb(s, c, alias)
 		}
-		c.Args = routes.AliasArgs(alias, facts, c.Args)
+		c.Args = routes.AliasArgs(alias, a.appFacts(s), c.Args)
 	}
 	pick := c.Arg("pick")
 	if pick == routePickKinds || namesKindOnly(c) {
@@ -294,8 +296,8 @@ func routeStatusLine(title string, res routes.Resolution) string {
 type routePageOpener func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State
 
 var routePageOpeners = map[string]routePageOpener{
-	"show": func(a *App, s core.State, rest string, _ routeFocus, _ routes.Route) core.State {
-		return a.openRouteShow(s, rest)
+	"show": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
+		return a.revealRoute(a.openRouteShow(s, rest), focus, r)
 	},
 	"page": func(a *App, s core.State, rest string, focus routeFocus, r routes.Route) core.State {
 		return a.revealRoute(a.jumpToPage(s, rest), focus, r)

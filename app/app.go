@@ -317,7 +317,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.Shell.DisableMouse = !a.cfg.Settings.Bool("mouse", true)
 	a.Shell.AppFacts = func(s core.State) map[string]any {
 		_, recording := a.nav.Macros.Recording()
-		return map[string]any{
+		return a.withCurrentPaneFacts(s, map[string]any{
 			"space":                    s.ActivePage,
 			"recording":                recording,
 			"enterOpensShow":           a.enterOpensShow(),
@@ -341,7 +341,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 			factSelectTarget:           a.selectTargetFact(s),
 			factHasRef:                 a.hasRefFact(s),
 			factPinnedPane:             a.pinnedPaneFact(),
-		}
+		})
 	}
 	a.Shell.Decorate = a.decorateFocusHints
 	a.Shell.OnPassThrough = func(e core.PassToWidgetEffect) tea.Cmd {

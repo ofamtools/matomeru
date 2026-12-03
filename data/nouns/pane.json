@@ -330,6 +330,14 @@
         "tag"
       ],
       "direction": "outgoing"
+    },
+    {
+      "kind": "cycle",
+      "title": "In cycle list of",
+      "targetKinds": [
+        "task"
+      ],
+      "direction": "incoming"
     }
   ],
   "summaryField": "title",
