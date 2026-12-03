@@ -42,11 +42,24 @@ func (a *App) pinnedPanes() []data.Record {
 	if a == nil || a.Store == nil {
 		return nil
 	}
+	// The chrome asks on every frame: read the panes again only when the
+	// store moved.
+	rev := a.storeRev()
+	if a.panes != nil && a.panes.pinnedPanesCache != nil && a.panes.pinnedPanesRev == rev {
+		return a.panes.pinnedPanesCache
+	}
 	res, err := a.Store.Query(data.Query{Kind: data.KindPane, IncludeArchived: false})
 	if err != nil {
 		return nil
 	}
-	return data.SortPinnedPanes(res.Items)
+	pinned := data.SortPinnedPanes(res.Items)
+	if a.panes != nil {
+		if pinned == nil {
+			pinned = []data.Record{}
+		}
+		a.panes.pinnedPanesCache, a.panes.pinnedPanesRev = pinned, rev
+	}
+	return pinned
 }
 
 func (a *App) activePinnedPane() (*data.Record, int, int) {

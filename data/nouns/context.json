@@ -152,8 +152,7 @@
       "kind": "seenIn",
       "title": "Seen in",
       "targetKinds": [
-        "pane",
-        "task"
+        "pane"
       ],
       "direction": "outgoing"
     },

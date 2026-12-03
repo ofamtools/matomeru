@@ -12,8 +12,8 @@ import (
 // task it was seen in, and the prompt or response record it was scraped
 // from when there is one. The context record keeps a cached tally
 // (occurrences, firstSeenAt, lastSeenAt) updated in the same transaction
-// that inserts the occurrences, and a seenIn relation to each pane and task
-// it was seen in, so a project's context lists follow where it was seen.
+// that inserts the occurrences, and a seenIn relation to each pane it was
+// seen in, so a project's context lists follow where it was seen.
 // Readers never count occurrence rows.
 //
 // Recording occurrences is bookkeeping: it writes no change set and moves
@@ -25,7 +25,7 @@ import (
 // ("occurrence" alone names schedule.occurrence in the CLI).
 const KindContextOccurrence = "context.occurrence"
 
-// RelSeenIn relates a context item to each pane and task it was seen in.
+// RelSeenIn relates a context item to each pane it was seen in.
 const RelSeenIn = "seenIn"
 
 // OccurrenceInput is one sighting of a context item.
@@ -73,7 +73,7 @@ func (in OccurrenceInput) fields() map[string]any {
 
 // RecordOccurrences inserts one occurrence record per input, adds each to
 // its context record's cached tally and relates the context record to the
-// pane and task it was seen in, in one transaction, without a change set.
+// pane it was seen in, in one transaction, without a change set.
 func (s *Store) RecordOccurrences(ins []OccurrenceInput) error {
 	if s == nil || len(ins) == 0 {
 		return nil
@@ -117,7 +117,9 @@ func recordOccurrence(tx querier, in OccurrenceInput) error {
 			return err
 		}
 	}
-	for _, to := range []core.Ref{in.Pane, in.Task} {
+	// seenIn goes to the pane only: a task's records would load every
+	// context item ever seen under it (the occurrence's task ref says it).
+	for _, to := range []core.Ref{in.Pane} {
 		if to.Kind == "" || to.ID == "" {
 			continue
 		}

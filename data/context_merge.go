@@ -27,7 +27,7 @@ import (
 //
 // Survivors, archives and moved relations are change sets (batches of
 // contextMergeBatch); the occurrence rows are bookkeeping (RecordOccurrences),
-// which also relates each survivor to every pane and task its records were
+// which also relates each survivor to every pane its records were
 // seen in (seenIn).
 
 // ContextMergeReport is what MergeContextByValue found and did (or, on a

@@ -6,7 +6,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
+
+	"ofam.dev/ochazuke/core"
 )
 
 // Usage tallies: how many records hold a value in each prop of each noun
@@ -203,13 +206,46 @@ func tallyVersion() string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// ensureIndexesAndTallies creates the query indexes and the tallies
-// (ensureTallies) of a store being opened.
+// ensureIndexesAndTallies creates the query indexes, one index per
+// reference field name (ensureRefIndexes) and the tallies (ensureTallies)
+// of a store being opened.
 func (s *Store) ensureIndexesAndTallies() error {
 	if err := ensureQueryIndexes(s.db); err != nil {
 		return err
 	}
+	if err := s.ensureRefIndexes(); err != nil {
+		return err
+	}
 	return s.ensureTallies()
+}
+
+// refIndexedFields are the reference field names with an index of their own
+// (ensureRefIndexes): a Query by such a parent field prefers it.
+var refIndexedFields sync.Map
+
+func refFieldIndexed(field string) bool {
+	_, ok := refIndexedFields.Load(field)
+	return ok
+}
+
+// ensureRefIndexes creates one (kind, <field>.id) index per reference field
+// name the registry's nouns declare, so the records pointing at a record
+// (a Show page's reference sections, a parent query) are a seek, not a scan
+// of the kind: a context item's occurrences, a schedule's occurrences.
+func (s *Store) ensureRefIndexes() error {
+	for _, schema := range s.reg.List() {
+		for _, f := range schema.Fields {
+			if f.Type != core.ParamRef || !plainField(f.Name) || indexedParentFields[f.Name] {
+				continue
+			}
+			stmt := fmt.Sprintf("CREATE INDEX IF NOT EXISTS idx_records_kind_ref_%[1]s ON records (kind, json_extract(fields, '$.%[1]s.id'))", f.Name)
+			if _, err := s.db.Exec(stmt); err != nil {
+				return fmt.Errorf("data: index ref %s: %w", f.Name, err)
+			}
+			refIndexedFields.Store(f.Name, true)
+		}
+	}
+	return nil
 }
 
 // ensureTallies creates the tally tables and, when the store's triggers

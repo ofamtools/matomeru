@@ -63,6 +63,8 @@ type PaneController struct {
 	searchCache         *panesearch.Cache
 	searchGen           uint64
 	activePinnedPaneID  string
+	pinnedPanesRev      int64         // the store revision pinnedPanesCache was read at
+	pinnedPanesCache    []data.Record // pinned panes in order (pinned_agents.go)
 	// lifecycle serves pane.deprecate, pane.handoff.refresh and pane.rotate;
 	// built on first use.
 	lifecycle *mcpui.PaneTools

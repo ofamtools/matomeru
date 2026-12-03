@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strconv"
+	"sync"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -51,15 +53,37 @@ func (a *App) changeRecords(kind string) ([]data.Record, error) {
 	return out, nil
 }
 
-// changeSetStates reads every change set, newest first, with its undo state.
+// changeSetCache holds every change set read so far, newest first: a
+// change set never changes once written, so a later read adds only the ones
+// written since (undo states are worked out again from the whole list).
+type changeSetCache struct {
+	mu     sync.Mutex
+	sets   []data.ChangeSet
+	newest int64
+}
+
+// changeSetStates returns every change set, newest first, with its undo
+// state.
 func (a *App) changeSetStates() ([]data.ChangeSet, []string, error) {
 	if a.Store == nil {
 		return nil, nil, nil
 	}
-	sets, err := a.Store.History(nil, 0)
+	c := &a.ext.changes
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	fresh, err := a.Store.ChangeSetsSince(c.newest) // oldest first
 	if err != nil {
 		return nil, nil, err
 	}
+	if len(fresh) > 0 {
+		next := make([]data.ChangeSet, 0, len(c.sets)+len(fresh))
+		for i := len(fresh) - 1; i >= 0; i-- {
+			next = append(next, fresh[i])
+		}
+		c.sets = append(next, c.sets...)
+		c.newest = fresh[len(fresh)-1].Number
+	}
+	sets := slices.Clone(c.sets)
 	undone, redone := data.UndoStateOf(sets)
 	partial := map[int64]bool{} // change set -> its live undo kept something
 	for _, cs := range sets {

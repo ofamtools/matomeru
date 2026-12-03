@@ -286,10 +286,17 @@ func (s *Store) relatedSet(fixed core.Ref, relKind string, dir RelationDir) (map
 	return out, nil
 }
 
+// preferParentIndex reports whether a query by parent should seek the
+// parent field's index rather than the kind's archive or star index.
+func preferParentIndex(q Query, parentField string, pushParent bool) bool {
+	indexed := indexedParentFields[parentField] || refFieldIndexed(parentField)
+	return pushParent && q.Parent != nil && q.Kind != "" && indexed && safeJSONField(parentField)
+}
+
 func buildQuerySQL(q Query, parentField string, pushParent bool) (string, []any) {
 	var conds []string
 	var args []any
-	preferParentIdx := pushParent && q.Parent != nil && q.Kind != "" && indexedParentFields[parentField] && safeJSONField(parentField)
+	preferParentIdx := preferParentIndex(q, parentField, pushParent)
 	if q.Kind != "" {
 		conds, args = append(conds, "kind = ?"), append(args, q.Kind)
 	}

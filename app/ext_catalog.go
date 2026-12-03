@@ -43,6 +43,9 @@ type ExtensionController struct {
 	// verbUsage is the run and change set counts the verb records carry
 	// (verb_usage.go).
 	verbUsage verbUsageCache
+	// changes is the change sets the change records are made from, read
+	// once and then only the ones written since (change_source.go).
+	changes changeSetCache
 }
 
 func newExtensionController() *ExtensionController {

@@ -1,6 +1,7 @@
 package data
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -110,5 +111,34 @@ func TestMergeContextByValue(t *testing.T) {
 	}
 	if got, _ := s.Get(oldest.Ref()); func() float64 { n, _ := number(got.Fields[ContextOccurrencesField]); return n }() != 6 {
 		t.Fatalf("second run changed the survivor's count: %+v", got.Fields)
+	}
+}
+
+// A record's referrers through any reference field are an index seek: a
+// context item's occurrences do not scan every occurrence.
+func TestReferrersUseRefIndex(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ref := core.Ref{Kind: KindContext, ID: "c1"}
+	query, args := buildQuerySQL(Query{Kind: KindContextOccurrence, Parent: &ref, ParentField: "context"}, "context", true)
+	rows, err := s.db.Query("EXPLAIN QUERY PLAN "+query, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan []string
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		plan = append(plan, detail)
+	}
+	if !strings.Contains(strings.Join(plan, "\n"), "idx_records_kind_ref_context") {
+		t.Fatalf("plan = %v, want idx_records_kind_ref_context", plan)
 	}
 }
