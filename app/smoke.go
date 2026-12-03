@@ -245,7 +245,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("the index is focused on the first project", a.Focus() == workTable)
 	k.Keys("E")
 	shown, _ := a.Showing()
-	k.check("E opens the project's Show page", shown == project.Ref() && a.Focus() == showHeader && k.has("Tasks › ochazuke-v2", "Props", "Parent"))
+	k.check("E opens the project's Show page", shown == project.Ref() && a.Focus() == showHeader && k.has("Tasks › ochazuke-v2", "Props", "Title"))
 	k.keep("Project Show page")
 	for i := 0; i < 80 && !strings.HasPrefix(a.Focus(), "show.sec.task.parent.task:"); i++ {
 		k.Keys("j")
@@ -287,7 +287,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("enter")
 	title := func() string { rec, _ := store.Get(project.Ref()); return rec.Text("title") }
 	k.check("leaving the field stages it without writing yet", a.Mode() == ModeForm && title() == "ochazuke-v2")
-	k.Keys("j", "l") // task's fieldOrder: title, workStatus, priority, parent, then the rest
+	a.focusRecordFormField("workStatus") // fields follow show.fieldGroups: title, toggles, choices, ...
+	k.Keys("l")
 	status := func() string { rec, _ := store.Get(project.Ref()); return rec.Text("workStatus") }
 	k.check("l picks the next status without writing yet", status() == "active")
 	k.keep("Edit form")
@@ -487,14 +488,14 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("h", "j", "l")
 	k.check("the density changes the theme too", a.Shell.Theme.Name == defaultThemeName && a.Shell.Theme.Density == "spacious")
 	k.Keys("h", "esc", "esc", "1", "S")
-	for range 12 { // panes.laneProgressBar's row in the settings form
+	for range 13 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc")
 	k.check("panes.laneProgressBar on reveals the opt-in top bar",
 		a.cfg.Settings.Bool(SetLaneBar, false) && k.has("Matomeru v2 Step 2", "3/6", "50%") && !k.has2("Lane: Matomeru v2 Step 2"))
 	k.Keys("S")
-	for range 12 { // panes.laneProgressBar's row in the settings form
+	for range 13 { // panes.laneProgressBar's row in the settings form
 		k.Keys("j")
 	}
 	k.Keys("space", "esc", "esc", "2", "g", "g")
@@ -705,4 +706,11 @@ func containsAll(text string, parts ...string) bool {
 		}
 	}
 	return true
+}
+
+// focusRecordFormField moves the open record form's focus to the field name.
+func (a *App) focusRecordFormField(name string) {
+	if rf := a.activeRecordForm(); rf != nil {
+		rf.Model().FocusField(name)
+	}
 }

@@ -523,6 +523,18 @@
     "description": "layout of the record drawn in an index page's right pane and the record page modal (e): column (one column: header, fields, then relations as one line each with a rule between), show (whatever show.layout picks for the Show tab), or a Show layout by name"
   },
   {
+    "name": "index.paneTitleLines",
+    "type": "int",
+    "default": 1,
+    "description": "most lines the record title takes in the header of an index page's right pane and the record page modal (e); at 1 it is cut with … and the badges share its line, and the title field row holds the whole text"
+  },
+  {
+    "name": "index.paneWrapFields",
+    "type": "bool",
+    "default": true,
+    "description": "in an index page's right pane and the record page modal (e), a long text field's value wraps under its label instead of being cut with … (off: one line each)"
+  },
+  {
     "name": "ui.builtinCustomActions",
     "type": "bool",
     "default": true,

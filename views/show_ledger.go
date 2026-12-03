@@ -312,12 +312,13 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		if row.Name != row.Field {
 			facts["subField"] = row.Name
 		}
+		cut := shown
 		shown, tone = fieldEditFacts(facts, fspec, v, shown, tone)
 		if fspec.Type == core.ParamPath {
 			tokenType = "path"
 			tone = "info"
 			facts["path"] = raw
-		} else if icon, _, iconTone, _ := StatusIndicator(schema, name, raw); icon != "" && facts["toggle"] != true {
+		} else if icon, iconTone, ok := statusGlyph(schema, name, raw, facts); ok {
 			tokenType = "status"
 			tone = badgeTone(iconTone)
 			shown = icon + " " + shown
@@ -327,6 +328,9 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 
 		line := fmt.Sprintf("%s%-14s %s", pref, label, shown)
 		valStart := len([]rune(pref)) + 15
+		if wrapsValue(opts, shown, cut, tokenType, local) {
+			line = wrapFieldValue(line[:len(line)-len(shown)], raw, valStart, opts.Width)
+		}
 		var spans []ui.ToneSpan
 		if !stacked && strings.HasPrefix(pref, "1 PROPS") {
 			spans = append(spans, ui.ToneSpan{From: 0, To: 7, Tone: "accent"})
@@ -810,4 +814,37 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 			{ID: "show.record", Kind: ui.KindVStack, Scope: ref.Kind, Ref: &ref, Facts: facts, Children: []ui.ViewNode{header, related}},
 		},
 	}
+}
+
+// wrapFieldValue is a field row whose value wraps under its label: lead (the
+// margin and the label) then the value's words wrapped at width, each
+// further line indented to the value's column. width <= 0 keeps one line.
+func wrapFieldValue(lead, raw string, valStart, width int) string {
+	avail := width - showRowGutter - valStart
+	if width <= 0 || avail < 12 {
+		return lead + oneLine(raw, 0)
+	}
+	lines := wrapTitle(raw, avail, 0)
+	if len(lines) == 0 {
+		return lead
+	}
+	return lead + strings.Join(lines, "\n"+strings.Repeat(" ", valStart))
+}
+
+// statusGlyph is a status column's glyph and tone for a Props row: only a
+// field that is one of schema's status columns and not a toggle takes one
+// (StatusIndicator's "·" is a status column's unknown value, not a mark for
+// every field).
+func statusGlyph(schema data.Schema, name, raw string, facts map[string]any) (icon, tone string, ok bool) {
+	if _, isStatus := schema.StatusColumn(name); !isStatus || facts["toggle"] == true {
+		return "", "", false
+	}
+	icon, _, tone, _ = StatusIndicator(schema, name, raw)
+	return icon, tone, icon != ""
+}
+
+// wrapsValue reports whether a Props row's value wraps under its label:
+// opts.WrapFieldRows and a plain text value (shown as cut, no local mark).
+func wrapsValue(opts ShowOptions, shown, cut, tokenType, local string) bool {
+	return opts.WrapFieldRows && shown == cut && tokenType == "text" && local == ""
 }

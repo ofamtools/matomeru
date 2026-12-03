@@ -109,6 +109,20 @@
     "default": true
   },
   {
+    "name": "show.fieldGroups",
+    "type": "list",
+    "default": [
+      "summary",
+      "toggle",
+      "choice",
+      "value",
+      "text",
+      "long",
+      "ref"
+    ],
+    "description": "field groups in the order record pages and the edit form show them (show.fieldOrder=type): summary (the noun's title field), toggle (bools, two-state badges, pin/star/archive/mark), choice (enums: status, priority), value (numbers, durations, timestamps, id, kind, created, updated, revision), text (short text, paths), long (body, markdown, objects, lists), ref (references; relation sections follow)"
+  },
+  {
     "name": "showArchived",
     "type": "bool",
     "default": false

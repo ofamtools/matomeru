@@ -52,6 +52,12 @@ func ShowPropRows(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]b
 		merged[key] = values[key]
 	}
 	var out []ShowPropRow
+	names = data.GroupFieldNames(names, opts.FieldGroups, func(name string) string {
+		if spec, ok := universal[name]; ok {
+			return data.FieldGroupOf(name, spec, merged[name])
+		}
+		return schema.FieldGroup(name, merged[name])
+	})
 	for _, name := range names {
 		spec, declared := universal[name]
 		if !declared {

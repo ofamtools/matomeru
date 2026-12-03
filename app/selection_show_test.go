@@ -52,7 +52,12 @@ func TestIndexSelectionPaneIsShowPage(t *testing.T) {
 		t.Fatalf("e did not open the record page modal on the focused row (modal %q, status %q)", a.Modal(), a.Status())
 	}
 	view = a.View(a.State())
-	if paneIDs, modalIDs := showNodeIDs(view.ByID(pane+"show"), pane), showNodeIDs(view.ByID(recordPagePrefix+"show"), recordPagePrefix); !slices.Equal(paneIDs, modalIDs) {
+	// The header's badges share the title line when the width leaves room,
+	// so only the badge line may differ between the two widths.
+	noMeta := func(ids []string) []string {
+		return slices.DeleteFunc(ids, func(id string) bool { return id == "show.header.meta" })
+	}
+	if paneIDs, modalIDs := noMeta(showNodeIDs(view.ByID(pane+"show"), pane)), noMeta(showNodeIDs(view.ByID(recordPagePrefix+"show"), recordPagePrefix)); !slices.Equal(paneIDs, modalIDs) {
 		t.Fatalf("the modal does not draw the pane's page:\npane  %v\nmodal %v", paneIDs, modalIDs)
 	}
 	d.Keys("j")
@@ -237,5 +242,68 @@ func TestIndexPaneColumnLayout(t *testing.T) {
 	view = a.View(a.State())
 	if view.ByID(pane+"/show.body") == nil || view.ByID(pane+"/show.body").Kind != ui.KindSplit {
 		t.Fatalf("index.paneLayout=show did not give the Show tab's classic layout:\n%s", d.Frame())
+	}
+}
+
+// The owner's legacy Show settings (show.emptyRelations=false,
+// show.hideEmptyRelations=true, show.layout=classic) no longer make record
+// pages compact: with no show.empty, the index pane shows every field row,
+// the record columns (pin, star as toggles) and every empty relation
+// section, the Show tab's options show everything too, the header title is
+// one line and the title field row holds it whole. show.empty=compact
+// compacts every host, and z e toggles it and saves it to show.empty.
+func TestRecordPageFullWithLegacyShowSettings(t *testing.T) {
+	a, d := newRouteApp(t, map[string]any{SetShowEmpty: false, SetShowHideEmptyRelations: true, SetShowLayout: "classic", SetShowMetadata: true, SetEditExtra: false})
+	long := strings.Repeat("a long task title that keeps going ", 8)
+	parent := mkRec(t, a, data.KindTask, map[string]any{"title": "really important"})
+	child := mkRec(t, a, data.KindTask, map[string]any{"title": long, "parent": parent.Ref(), "workStatus": "done"})
+	opts := a.showOptions()
+	if !opts.ShowEmptyFields || !opts.ShowEmptyRelations {
+		t.Fatalf("legacy keys still compact the Show tab: %+v", opts)
+	}
+	a.Shell.W, a.Shell.H = 120, 36
+	view := a.recordPage(child.Ref(), "", 120)
+	for _, row := range []string{"show.prop.pinStatus", "show.prop.starStatus", "show.prop.id", "show.prop.title", "show.prop.description", "show.prop.priority"} {
+		if view.ByID(row) == nil {
+			t.Fatalf("record page has no row %s:\n%s", row, ui.ExportMarkdown(view))
+		}
+	}
+	if n := view.ByID("show.prop.pinStatus"); n.Facts["toggle"] != true {
+		t.Fatalf("pin is not a toggle row: %v", n.Facts)
+	}
+	if !slices.ContainsFunc(showNodeIDs(&view, ""), func(id string) bool {
+		n := view.ByID(id)
+		e, _ := n.Facts["empty"].(bool)
+		return e && strings.HasPrefix(id, "show.sec.")
+	}) {
+		t.Fatalf("no zero-count relation lines:\n%s", ui.ExportMarkdown(view))
+	}
+	title := view.ByID("show.header.title")
+	if title == nil || view.ByID("show.header.title.1") != nil || !strings.Contains(title.Props["text"].(string), "…") {
+		t.Fatalf("header title is not one cut line: %v", title)
+	}
+	if row := view.ByID("show.prop.title"); !strings.Contains(row.Props["text"].(string), "\n") {
+		t.Fatalf("the title field row does not wrap the whole title: %q", row.Props["text"])
+	}
+
+	setAppSetting(a, SetIndexPaneTitleLines, 4)
+	setAppSetting(a, SetIndexPaneWrapFields, false)
+	view = a.recordPage(child.Ref(), "", 120)
+	if view.ByID("show.header.title.1") == nil || strings.Contains(view.ByID("show.prop.title").Props["text"].(string), "\n") {
+		t.Fatalf("index.paneTitleLines=4 / index.paneWrapFields=false did not restore the wrapped header and one-line rows")
+	}
+
+	setAppSetting(a, SetShowEmptyMode, ShowEmptyCompact)
+	if view = a.recordPage(child.Ref(), "", 120); view.ByID("show.prop.description") != nil {
+		t.Fatalf("show.empty=compact did not compact the record page")
+	}
+	openIndexPage(t, a, d, data.KindTask)
+	d.Keys("enter")
+	if !strings.HasPrefix(a.Focus(), "index:task/noun.detail/") {
+		t.Fatalf("enter did not focus the record pane: %q", a.Focus())
+	}
+	d.Keys("z", "e")
+	if got := a.cfg.userSettings[SetShowEmptyMode]; got != ShowEmptyShow || a.showEmptyMode() != ShowEmptyShow {
+		t.Fatalf("z e did not save show.empty=show (saved %v, mode %q, status %q)", got, a.showEmptyMode(), a.Status())
 	}
 }

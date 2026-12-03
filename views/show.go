@@ -114,6 +114,19 @@ type ShowOptions struct {
 	// ShowEmptyRelations keeps the declared relation sections that hold
 	// nothing, so every association has its place; false leaves them out.
 	ShowEmptyRelations bool
+	// TitleLines caps the Show header's title rows (0: showTitleMaxLines).
+	// At 1 the header title is one line cut with "…", the column layout puts
+	// the header badges on that line when they fit, and the title field
+	// stays a Props row so its whole text is on the page.
+	TitleLines int
+	// WrapFieldRows wraps a text field row's value that does not fit the
+	// width under its label (hanging indent) instead of cutting it with "…".
+	WrapFieldRows bool
+	// FieldGroups orders the Props rows by field group (data.FieldGroupOf),
+	// in this order, the noun's field order kept inside a group (setting
+	// show.fieldGroups); nil keeps the noun's field order alone
+	// (show.fieldOrder=schema).
+	FieldGroups []string
 	// ExtraBadges appends caller-supplied badges (e.g. preview hints) directly
 	// to the Show header during presentation.
 	ExtraBadges []ui.Badge

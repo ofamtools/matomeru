@@ -155,7 +155,9 @@ func TestEditPathFieldUsesThePathPicker(t *testing.T) {
 	a, d := demoLegacy(t)
 	setSettingForTest(t, a, SetEditSurface, EditSurfaceForm) // e opens the edit form
 	task := titled(t, a, data.KindTask, "ochazuke-v2")
-	d.Keys("2", "e", "j", "j", "j", "j", "j", "enter")
+	d.Keys("2", "e")
+	a.activeRecordForm().Model().FocusField("defaultDir") // fields follow show.fieldGroups
+	d.Keys("enter")
 	if a.Modal() != "path" || a.activePathPicker() == nil {
 		t.Fatalf("enter on defaultDir: modal %q, pathPicker %v", a.Modal(), a.activePathPicker())
 	}
@@ -188,7 +190,9 @@ func TestEditPathFieldUsesThePathPicker(t *testing.T) {
 	}
 	// A field that does not parse is rejected on submit and not written.
 	run := titled(t, a, data.KindRun, "gate: views")
-	d.Keys("3", "j", "e", "j", "j", "j", "j", "i")
+	d.Keys("3", "j", "e")
+	a.activeRecordForm().Model().FocusField("exitCode")
+	d.Keys("i")
 	d.Type("x")
 	d.Keys("ctrl+s")
 	if now, _ := a.Store.Get(run.Ref()); now.Text("exitCode") != "1" || a.Modal() != "form" || !strings.Contains(a.Status(), "still needed: exitCode") {

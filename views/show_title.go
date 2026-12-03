@@ -114,7 +114,7 @@ func showTitleLines(title string, opts ShowOptions) []ui.ViewNode {
 	}
 	prose := []string{ht.Prose}
 	if opts.Width > 0 {
-		prose = wrapTitle(ht.Prose, opts.Width-3, showTitleMaxLines)
+		prose = wrapTitle(ht.Prose, opts.Width-3, opts.titleLines())
 	}
 	out := make([]ui.ViewNode, 0, len(prose)+1)
 	for i, line := range prose {
@@ -184,4 +184,12 @@ func showHeaderBadgesActions(snap data.ShowSnapshot, body ui.ViewNode, focusID s
 		open.Args = map[string]any{"ref": map[string]any{"kind": focused.Ref.Kind, "id": focused.Ref.ID}}
 	}
 	return badges, []ui.ActionHint{{Key: "e", Label: "edit", Command: CmdEdit}, star, archive, snooze, open}
+}
+
+// titleLines is the most rows the Show header's title takes.
+func (o ShowOptions) titleLines() int {
+	if o.TitleLines > 0 {
+		return o.TitleLines
+	}
+	return showTitleMaxLines
 }

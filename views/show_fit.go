@@ -57,7 +57,7 @@ func headerFields(schema data.Schema, opts ShowOptions) map[string]bool {
 		return nil
 	}
 	out := map[string]bool{}
-	if schema.SummaryField != "" {
+	if schema.SummaryField != "" && opts.titleLines() > 1 {
 		out[schema.SummaryField] = true
 	}
 	for _, col := range schema.StatusColumns {

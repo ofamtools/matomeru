@@ -58,7 +58,7 @@ func showViewColumn(snap data.ShowSnapshot, sections []section, focusID string, 
 	badges, actions := showHeaderBadgesActions(snap, related, focusID, now, opts)
 
 	title := Title(schema, rec)
-	headerLines := append(showTitleLines(title, opts), columnBadgeLine(badges, width))
+	headerLines := columnTitleLines(title, badges, opts, width)
 	if summary != "" {
 		line := text("show.header.summary", " "+oneLine(summary, rowBudget(opts.Width, 1, 120, 12)), "muted")
 		line.Props["wrap"] = false
@@ -98,18 +98,75 @@ func showViewColumn(snap data.ShowSnapshot, sections []section, focusID string, 
 	}
 }
 
+// columnTitleMin is the fewest title cells the one-line header keeps before
+// its badges drop to a line of their own.
+const columnTitleMin = 24
+
+// columnTitleLines are the column header's title and badge rows. With one
+// title line (opts.TitleLines 1) and a known width, the title is cut with
+// "…" and the badges sit right-aligned on the same line while the title
+// keeps columnTitleMin cells; otherwise the title wraps (showTitleLines) and
+// the badges take the next line.
+func columnTitleLines(title string, badges []ui.Badge, opts ShowOptions, width int) []ui.ViewNode {
+	if opts.titleLines() != 1 || width <= 0 {
+		return append(showTitleLines(title, opts), columnBadgeLine(badges, width))
+	}
+	ht := HeaderTitle{Prose: title}
+	if opts.TitleAttachmentChips {
+		ht = SplitHeaderTitle(title)
+	}
+	meta, metaSpans := badgeText(badges)
+	avail := width - 2 // the lead cell and one cell of air on the right
+	budget := avail - runeLen(meta) - 3
+	var out []ui.ViewNode
+	if meta == "" || budget < columnTitleMin {
+		shown := oneLine(ht.Prose, avail)
+		out = append(out, ui.ViewNode{ID: "show.header.title", Kind: ui.KindText, Props: map[string]any{
+			"text": " " + shown, "wrap": false, "spans": []ui.ToneSpan{{From: 0, Tone: "accent"}},
+		}})
+		if meta != "" {
+			out = append(out, columnBadgeLine(badges, width))
+		}
+	} else {
+		shown := oneLine(ht.Prose, budget)
+		gap := max(avail-runeLen(shown)-runeLen(meta), 3)
+		line := " " + shown + strings.Repeat(" ", gap) + meta
+		metaStart := runeLen(line) - runeLen(meta)
+		spans := []ui.ToneSpan{{From: 0, To: metaStart, Tone: "accent"}}
+		for _, sp := range metaSpans {
+			spans = append(spans, ui.ToneSpan{From: sp.From + metaStart, To: sp.To + metaStart, Tone: sp.Tone})
+		}
+		out = append(out, ui.ViewNode{ID: "show.header.title", Kind: ui.KindText, Props: map[string]any{"text": line, "wrap": false, "spans": spans}})
+	}
+	if chips := showAttachmentChipLine(ht.Attachments, opts.Width); chips != nil {
+		out = append(out, *chips)
+	}
+	return out
+}
+
 // columnBadgeLine is the header's badges on one line, each in its own tone,
 // cut with "…" at the column width.
 func columnBadgeLine(badges []ui.Badge, width int) ui.ViewNode {
+	meta, metaSpans := badgeText(badges)
+	spans := make([]ui.ToneSpan, 0, len(metaSpans))
+	for _, sp := range metaSpans {
+		spans = append(spans, ui.ToneSpan{From: sp.From + 1, To: sp.To + 1, Tone: sp.Tone})
+	}
+	line := cutLine(" "+meta, width)
+	return ui.ViewNode{ID: "show.header.meta", Kind: ui.KindText, Props: map[string]any{"text": line, "wrap": false, "spans": spans}}
+}
+
+// badgeText is badges joined with " · ", each in its own tone (spans from
+// the text's first cell).
+func badgeText(badges []ui.Badge) (string, []ui.ToneSpan) {
 	var sb strings.Builder
 	var spans []ui.ToneSpan
-	sb.WriteString(" ")
-	pos := 1
+	pos := 0
 	for _, b := range badges {
 		if b.Text == "" {
 			continue
 		}
-		if pos > 1 {
+		if pos > 0 {
 			sb.WriteString(" · ")
 			spans = append(spans, ui.ToneSpan{From: pos, To: pos + 3, Tone: "muted"})
 			pos += 3
@@ -121,8 +178,7 @@ func columnBadgeLine(badges []ui.Badge, width int) ui.ViewNode {
 		}
 		pos += n
 	}
-	line := cutLine(sb.String(), width)
-	return ui.ViewNode{ID: "show.header.meta", Kind: ui.KindText, Props: map[string]any{"text": line, "wrap": false, "spans": spans}}
+	return sb.String(), spans
 }
 
 // columnRule is one horizontal rule line across the column: a Markdown

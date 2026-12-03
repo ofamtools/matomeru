@@ -29,6 +29,7 @@ func (a *App) showOptions() views.ShowOptions {
 		SectionTallies:  true,
 		ShowMetadata:    metadata,
 		ShowContent:     showContent,
+		FieldGroups:     a.fieldGroups(),
 	}
 	if a.showEmptyMode() == ShowEmptyShow {
 		// Every property and relation section, set or not.
@@ -37,16 +38,51 @@ func (a *App) showOptions() views.ShowOptions {
 	}
 	// Compact: only what holds a value; empty relation sections fold behind
 	// one row (show.hideEmptyRelations) or are left out.
-	// show.emptyRelations=false (the older knob) leaves them out too.
+	// show.emptyRelations=false (the older knob) leaves them out too; it no
+	// longer makes the page compact (only show.empty does).
 	keepEmpty := a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetShowEmpty, true)
 	opts.HideEmptyRelations, opts.ShowEmptyRelations = hideEmpty, hideEmpty && keepEmpty
 	return opts
 }
 
 func (a *App) editOptions() views.EditOptions {
-	opts := views.EditOptions{ShowUniversalFields: a.cfg.Settings.Bool(SetEditUniversal, true), ShowExtraFields: a.cfg.Settings.Bool(SetEditExtra, true)}
+	opts := views.EditOptions{ShowUniversalFields: a.cfg.Settings.Bool(SetEditUniversal, true), ShowExtraFields: a.cfg.Settings.Bool(SetEditExtra, true), FieldGroups: a.fieldGroups()}
 	if a.Store != nil {
 		opts.Universal = a.Store.Registry().UniversalFields() // recordKind lists the registered nouns
+	}
+	return opts
+}
+
+// Field order modes (setting show.fieldOrder).
+const (
+	// FieldOrderType groups the fields by type, in show.fieldGroups' order.
+	FieldOrderType = "type"
+	// FieldOrderSchema keeps the noun's field order alone.
+	FieldOrderSchema = "schema"
+)
+
+// fieldGroups is the field group order the record page and the edit form
+// follow: show.fieldGroups when show.fieldOrder is type (the default), nil
+// (the noun's field order alone) when it is schema.
+func (a *App) fieldGroups() []string {
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return data.DefaultFieldGroups
+	}
+	if a.cfg.Settings.String(SetShowFieldOrder, FieldOrderType) == FieldOrderSchema {
+		return nil
+	}
+	return a.cfg.Settings.Strings(SetShowFieldGroups, data.DefaultFieldGroups)
+}
+
+// hostShowOptions fits opts to a host that draws a record page beside or
+// over another page (an index pane, the record page modal): the title on
+// one line (index.paneTitleLines) and long field values wrapped under their
+// labels (index.paneWrapFields).
+func (a *App) hostShowOptions(opts views.ShowOptions) views.ShowOptions {
+	opts.TitleLines, opts.WrapFieldRows = 1, true
+	if a != nil && a.cfg != nil && a.cfg.Settings != nil {
+		opts.TitleLines = a.cfg.Settings.Int(SetIndexPaneTitleLines, 1)
+		opts.WrapFieldRows = a.cfg.Settings.Bool(SetIndexPaneWrapFields, true)
 	}
 	return opts
 }

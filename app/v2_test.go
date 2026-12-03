@@ -390,7 +390,7 @@ func TestBrowseAnyNounAndAllProps(t *testing.T) {
 		}
 		return out
 	}
-	if got := strings.Join(names(), " "); got != "title body filePath task authorKind authorLabel pane readAt attachments "+strings.Join(data.UniversalFieldNames(), " ")+" logKind loggedAt" {
+	if got := strings.Join(names(), " "); got != "title starStatus archiveStatus pinStatus markStatus authorKind recordKind archivedAt snoozedUntil createdAt updatedAt changeSetNumber filePath authorLabel readAt id logKind loggedAt body attachments task pane" { // show.fieldGroups
 		t.Fatalf("a logged note's form fields = %q", got)
 	}
 	note := *a.activeRecordForm().ref

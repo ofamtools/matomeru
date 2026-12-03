@@ -54,7 +54,9 @@ func TestExplicitSubmitNoPrematureWrites(t *testing.T) {
 	}
 	d.Keys("i")
 	d.Type(" updated")
-	d.Keys("enter", "j", "l") // task's fieldOrder puts workStatus second
+	d.Keys("enter")
+	a.activeRecordForm().Model().FocusField("workStatus") // fields follow show.fieldGroups
+	d.Keys("l")
 	cur, _ := a.Store.Get(task.Ref())
 	if cur.Text("title") != "ochazuke-v2" || cur.Text("workStatus") != "active" {
 		t.Fatalf("edit prematurely wrote to SQLite: title=%q status=%q", cur.Text("title"), cur.Text("workStatus"))

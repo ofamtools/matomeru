@@ -42,6 +42,7 @@ func (a *App) bindSelection(node *ui.ViewNode, props mtmconfig.PagePanelProps, r
 		opts.Width = width // the layout fits the panel, not the screen
 	}
 	opts.Layout = a.hostShowLayout(props.ShowLayout, props.ShowLayoutSetting, opts.Layout)
+	opts = a.hostShowOptions(opts)
 	page := a.showPageWith(rec.Ref(), inner, opts)
 	ui.PrefixNodeIDs(&page, prefix)
 	node.Title = views.Title(schema, rec)

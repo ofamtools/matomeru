@@ -496,6 +496,10 @@ type EditOptions struct {
 	// InitialStatuses are the record's workspace statuses (pinStatus,
 	// markStatus) keyed by field; a missing one starts off.
 	InitialStatuses map[string]any
+	// FieldGroups orders the fields by field group (data.FieldGroupOf), the
+	// noun's field order kept inside a group (setting show.fieldGroups); nil
+	// keeps the noun's field order alone (show.fieldOrder=schema).
+	FieldGroups []string
 }
 
 // DefaultEditOptions offers every field.
@@ -607,18 +611,33 @@ func EditFields(schema data.Schema, rec *data.Record, opts EditOptions) []core.P
 			specs = append(specs, spec)
 		}
 	}
-	return orderSpecs(schema, specs)
+	return orderSpecs(schema, specs, opts.FieldGroups)
 }
 
-// orderSpecs puts specs in the noun's field order (Schema.OrderFieldNames).
-func orderSpecs(schema data.Schema, specs []core.ParamSpec) []core.ParamSpec {
+// orderSpecs puts specs in the noun's field order (Schema.OrderFieldNames),
+// grouped by field group in the order groups lists (none: no grouping).
+func orderSpecs(schema data.Schema, specs []core.ParamSpec, groups []string) []core.ParamSpec {
 	names := make([]string, len(specs))
 	byName := make(map[string]core.ParamSpec, len(specs))
 	for i, sp := range specs {
 		names[i], byName[sp.Name] = sp.Name, sp
 	}
 	out := make([]core.ParamSpec, 0, len(specs))
-	for _, name := range schema.OrderFieldNames(names) {
+	groupOf := func(name string) string {
+		if name == schema.SummaryField {
+			return schema.FieldGroup(name, nil)
+		}
+		p := byName[name]
+		spec, declared := schema.Field(name)
+		if !declared {
+			spec = data.FieldSpec{Name: p.Name, Type: p.Type, RefKinds: p.RefKinds}
+		}
+		if len(spec.Enum) == 0 {
+			spec.Enum = p.Enum // the form's own choices (recordKind's registered nouns)
+		}
+		return data.FieldGroupOf(name, spec, nil)
+	}
+	for _, name := range data.GroupFieldNames(schema.OrderFieldNames(names), groups, groupOf) {
 		out = append(out, byName[name])
 	}
 	return out

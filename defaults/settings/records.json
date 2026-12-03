@@ -13,13 +13,37 @@
       "show",
       "compact"
     ],
-    "description": "record pages (Show tab, index right pane, edit modal) list every field, record column and relation section set or not (show), or only what holds a value (compact); z e toggles it for the session"
+    "description": "record pages (Show tab, index right pane, record page modal e) list every field, record column and relation section set or not (show), or only what holds a value (compact); z e toggles it and saves it here. The older show.emptyRelations no longer makes a page compact"
+  },
+  {
+    "name": "show.fieldOrder",
+    "type": "string",
+    "default": "type",
+    "enum": [
+      "type",
+      "schema"
+    ],
+    "description": "order of the fields on record pages (Show tab, index right pane, record page modal) and the edit form: type groups them by type in show.fieldGroups' order, the noun's fieldOrder inside a group; schema keeps the noun's fieldOrder alone"
+  },
+  {
+    "name": "show.fieldGroups",
+    "type": "list",
+    "default": [
+      "summary",
+      "toggle",
+      "choice",
+      "value",
+      "text",
+      "long",
+      "ref"
+    ],
+    "description": "field groups in the order record pages and the edit form show them (show.fieldOrder=type): summary (the noun's title field), toggle (bools, two-state badges, pin/star/archive/mark), choice (enums: status, priority), value (numbers, durations, timestamps, id, kind, created, updated, revision), text (short text, paths), long (body, markdown, objects, lists), ref (references; relation sections follow)"
   },
   {
     "name": "show.emptyRelations",
     "type": "bool",
     "default": true,
-    "description": "alias for one release: false means show.empty=compact"
+    "description": "in compact record pages (show.empty=compact) only: false leaves empty relation sections out (no fold row). It no longer makes a page compact: show.empty does"
   },
   {
     "name": "edit.surface",

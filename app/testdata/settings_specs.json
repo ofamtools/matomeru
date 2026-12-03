@@ -48,7 +48,7 @@
     "name": "show.emptyRelations",
     "type": "bool",
     "default": true,
-    "description": "alias for one release: false means show.empty=compact"
+    "description": "in compact record pages (show.empty=compact) only: false leaves empty relation sections out (no fold row). It no longer makes a page compact: show.empty does"
   },
   {
     "name": "show.empty",
@@ -58,7 +58,17 @@
       "show",
       "compact"
     ],
-    "description": "record pages (Show tab, index right pane, edit modal) list every field, record column and relation section set or not (show), or only what holds a value (compact); z e toggles it for the session"
+    "description": "record pages (Show tab, index right pane, record page modal e) list every field, record column and relation section set or not (show), or only what holds a value (compact); z e toggles it and saves it here. The older show.emptyRelations no longer makes a page compact"
+  },
+  {
+    "name": "show.fieldOrder",
+    "type": "string",
+    "default": "type",
+    "enum": [
+      "type",
+      "schema"
+    ],
+    "description": "order of the fields on record pages (Show tab, index right pane, record page modal) and the edit form: type groups them by type in show.fieldGroups' order, the noun's fieldOrder inside a group; schema keeps the noun's fieldOrder alone"
   },
   {
     "name": "index.flagsColumn",
@@ -1287,6 +1297,18 @@
       "classic"
     ],
     "description": "layout of the record drawn in an index page's right pane and the record page modal (e): column (one column: header, fields, then relations as one line each with a rule between), show (whatever show.layout picks for the Show tab), or a Show layout by name"
+  },
+  {
+    "name": "index.paneTitleLines",
+    "type": "int",
+    "default": 1,
+    "description": "most lines the record title takes in the header of an index page's right pane and the record page modal (e); at 1 it is cut with … and the badges share its line, and the title field row holds the whole text"
+  },
+  {
+    "name": "index.paneWrapFields",
+    "type": "bool",
+    "default": true,
+    "description": "in an index page's right pane and the record page modal (e), a long text field's value wraps under its label instead of being cut with … (off: one line each)"
   },
   {
     "name": "ui.builtinCustomActions",

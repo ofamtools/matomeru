@@ -45,6 +45,7 @@ func (a *App) recordPage(ref core.Ref, focus string, w int) ui.ViewNode {
 		opts.Width = max(20, w*recordPageWidthPct/100-4)
 	}
 	opts.Layout = a.hostShowLayout("", SetIndexPaneLayout, opts.Layout)
+	opts = a.hostShowOptions(opts)
 	return a.showPageWith(ref, focus, opts)
 }
 
