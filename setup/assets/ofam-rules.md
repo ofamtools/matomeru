@@ -49,6 +49,7 @@ This repository holds personal navigation links, selected machine settings, and 
 - `mtm mcp serve` (and daemon HTTP `$MTM_MCP_URL`) is the family's single MCP gateway; prefer it over per-tool MCP servers.
 - Full CLI parity covers every noun and verb: `mtm <noun> list|show|create|edit|set|relate|unrelate|related` plus `mtm mcp call <tool> '<json>'`.
 - Daemon-backed pane orchestration works on both MCP and CLI: `pane.spawn`, `pane.snapshot`, `pane.send`, `pane.status`, and `pane.close` — use them to launch agents in any project/lane and connect them to tasks/lanes via `data.relate` / `data.unrelate`.
+- Exact verified CLI flags and MCP payloads live in the embedded `mtm-*` skills: `mtm-orchestrate` (panes, mailbox, callbacks), `mtm-lanes` (lanes and dossiers), `mtm-ui` (pages, Q&A, decisions, context), `mtm-data` (store queries, history, config) and `mtm-triage` (refiner, signals, agent queue).
 
 ### 4. Separate Data from Behavior (Value Objects, Facts, Bindings & Atomic Verbs)
 - Follow a strict unidirectional pipeline: well-defined atomic mutation API updates domain data -> pure Presenter projects pure value objects (`ViewNode` + truthful read-only `Facts` like `atTop`, `atBottom`, `empty`, `filtering`, `focused`) -> dumb UI renderer draws them with zero store access, zero behavioral policy, and zero per-noun/modal switches.
@@ -61,6 +62,7 @@ This repository holds personal navigation links, selected machine settings, and 
 - Checks scale with the change: configuration-only edits run only targeted binding/config/verb tests; shared code changes run full checks once per repo. Run local Go builds, `vet`, and tests serially through `~/bin/heavy` with `GOWORK=off GOFLAGS=-trimpath`.
 - **Releases & Upgrades:** Use `o-release` (`ofam-wave-release` runbook; pass `--skip-tests` when free public GitHub Actions CI is green on the commit) to tag, Developer ID sign, and atomically install into `~/bin/`. After installing a new `mtm` binary, run `mtm daemon upgrade --json` to re-exec the daemon in place without killing live panes (never quit the user's TUI yourself).
 - **Auto-Synced Setup:** `mtm` hash-gates and auto-syncs embedded rules, skills, hooks, and MCP configs on TUI startup, `g U` self-reload, and `mtm daemon upgrade` (manual controls: `mtm setup sync`, `mtm setup purge`).
+- **Orchestrators merge and release without asking (owner, 2026-12-03):** Once Neon review approves a diff and CI/checks pass, merge the PR, remove the merged worktree/branch, tag/sign/install via o-release, and run mtm daemon upgrade --json (for mtm) without pausing to ask.
 
 ### 6. Questions, Q&A Logging & Owner Commands
 - **Owner Q&As (`data.log_qa`):** Whenever the owner asks an informational question (wants to know something rather than have work executed), log the Q&A pair through Matomeru via `mtm mcp call data.log_qa '{"prompt":"<owner words>","answer":"<structured Markdown>","pane":"$MTM_PANE_ID","page":"qa"}'` — format `answer` as structured Markdown (headings, bullet lists, bold labels, fenced code blocks; never a flat prose wall). Creates an answered `questionKind="qa"` record + read Q&A card with zero unread nagging; never include secrets.

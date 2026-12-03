@@ -16,7 +16,7 @@ import (
 //go:embed assets/ofam-rules.md
 var embeddedOFAMRules string
 
-//go:embed assets/skills/ofam-wave-release/SKILL.md assets/skills/neon-handoff/SKILL.md
+//go:embed assets/skills/*/SKILL.md
 var embeddedSkillsFS embed.FS
 
 //go:embed assets/extensions/mtm-omp-agent-state.ts
