@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"strings"
+	"time"
 
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
@@ -199,13 +200,37 @@ func (a *App) refreshProjectDurableDelta(prev cachedProjectDurable, projRef *cor
 	}
 	a.refreshDurableScopeSlices(&snap, prev.scope, scope, projRef, delta, anchorsChanged)
 	paneTitlesChanged := delta.Kinds[data.KindPane] && !maps.Equal(a.durablePaneTitles(prev.snap.panes), a.durablePaneTitles(snap.panes))
-	needCtx := shouldRefreshDurableContext(prev.scope, scope, delta, anchorsChanged || paneTitlesChanged, reqKey.ctxGen != prev.key.ctxGen)
-	if needCtx {
-		a.populateDurableContext(&snap, scope)
-	}
+	ctxGenChanged := reqKey.ctxGen != prev.key.ctxGen
+	needCtx := shouldRefreshDurableContext(prev.scope, scope, delta, anchorsChanged || paneTitlesChanged, ctxGenChanged)
+	// Only context changed (sightings, harvests, another process; a command
+	// the user ran counts as theirs): a slow context list waits out the
+	// refresh gap (tables.slowRefreshSeconds).
+	ctxOnly := needCtx && !anchorsChanged && !paneTitlesChanged && !delta.HasRelation
+	needCtx = a.refreshDurableContextTimed(&snap, scope, reqKey.projID, needCtx, ctxOnly)
 	a.populateProjectDurableActivity(&snap)
 	finalKey := a.finalizeDurableSnapshot(&snap, reqKey, needCtx)
 	return snap, finalKey, scope, true
+}
+
+// refreshDurableContextTimed rebuilds the project's context list when need
+// says so, unless only context changed and its last build was slow and is
+// within the refresh gap (holdSlowRefresh). It reports whether it rebuilt.
+func (a *App) refreshDurableContextTimed(snap *projectDurableSnapshot, scope data.ProjectScope, projID string, need, ctxOnly bool) bool {
+	pc := a.projectCtrl()
+	if pc.contextRefresh == nil {
+		pc.contextRefresh = map[string]slowRefresh{}
+	}
+	timing := pc.contextRefresh[projID]
+	if !need || ctxOnly && a.holdSlowRefresh(&timing, a.bumpContextIndexGen) {
+		pc.contextRefresh[projID] = timing
+		return false
+	}
+	timing = a.startSlowRefresh()
+	start := time.Now()
+	a.populateDurableContext(snap, scope)
+	timing.cost = time.Since(start)
+	pc.contextRefresh[projID] = timing
+	return true
 }
 
 // shouldRefreshDurableContext reports whether the project's context list must

@@ -86,6 +86,18 @@
     "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; false skips the scan of the store (field records still list declared fields and record columns)"
   },
   {
+    "name": "fields.usageScanSeconds",
+    "type": "int",
+    "default": 30,
+    "description": "least seconds between two usage scans of the field noun (fields.usageScan): a store change within that time keeps the last usage until the time is up. 0 scans again on every store change"
+  },
+  {
+    "name": "tables.slowRefreshSeconds",
+    "type": "int",
+    "default": 10,
+    "description": "least seconds between two rebuilds of a slow record table (one that took more than 100 ms to build, such as a Context index of many thousand records) for changes written outside the commands you ran: other processes, background context harvests, pane telemetry. A command you run that writes shows at once. 0 rebuilds on every change"
+  },
+  {
     "name": "verbs.usageScan",
     "type": "bool",
     "default": true,

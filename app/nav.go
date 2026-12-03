@@ -35,6 +35,8 @@ type NavController struct {
 	tables        map[string]*table.Model
 	tableRecs     map[string][]data.Record
 	recCacheKeys  map[string]string
+	tableDeps     map[string]tableDeps // table ID -> what its rows read (table_deps.go)
+	commandWrites uint64               // commands the user ran that wrote to the store
 	customColumns map[string][]string // noun kind -> the user's ordered column keys
 	baseColumns   map[string][]string // table ID -> its column keys before the user's choice
 	presets       *table.PresetStore
@@ -82,6 +84,7 @@ func newNavController() *NavController {
 		tables:           map[string]*table.Model{},
 		tableRecs:        map[string][]data.Record{},
 		recCacheKeys:     map[string]string{},
+		tableDeps:        map[string]tableDeps{},
 		customColumns:    map[string][]string{},
 		baseColumns:      map[string][]string{},
 		activePreset:     map[string]string{},

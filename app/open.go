@@ -61,46 +61,71 @@ func (a *App) loadHandlers(dir string) {
 // targetFields are the fields a record names something to open with.
 var targetFields = []string{"filePath", "path", "url", "cwd"}
 
+// openSource is where a record's open target comes from: one of
+// targetFields, a context item's value, or a document's or note's own body.
+type openSource int
+
+const (
+	openNone openSource = iota
+	openField
+	openContextValue
+	openBody
+)
+
+// openSourceOf finds the source of a record's open target from its fields
+// alone (no store read, no handler match), so a list can mark every row
+// openable without resolving each target.
+func openSourceOf(rec data.Record) (openSource, string) {
+	for _, field := range targetFields {
+		if v := strings.TrimSpace(rec.Text(field)); v != "" {
+			return openField, v
+		}
+	}
+	if rec.Kind == data.KindContext {
+		if raw := rec.Text("value"); strings.TrimSpace(raw) != "" {
+			return openContextValue, raw
+		}
+	}
+	if body := rec.Text("body"); body != "" && (rec.Kind == data.KindDocument || rec.Kind == data.KindNote) {
+		return openBody, body
+	}
+	return openNone, ""
+}
+
 // targetOf is what "open" opens for a record: the first of its file, URL
 // and directory, or, for a document or a note kept inline, its own text.
 func (a *App) targetOf(rec data.Record) (openTarget, bool) {
 	ref := rec.Ref()
 	t := openTarget{title: views.Title(a.schema(rec.Kind), rec), from: &ref}
-	for _, field := range targetFields {
-		if v := strings.TrimSpace(rec.Text(field)); v != "" {
-			t.path = v
-			if !handlers.IsURL(v) {
-				t.path = cleanLocalTargetPath(v)
-			}
-			t.rules = a.cfg.Handlers.Match(t.path)
+	src, v := openSourceOf(rec)
+	switch src {
+	case openField:
+		t.path = v
+		if !handlers.IsURL(v) {
+			t.path = cleanLocalTargetPath(v)
+		}
+		t.rules = a.cfg.Handlers.Match(t.path)
+	case openContextValue:
+		if data.ClassifyContextKind(v, rec.Text("contextKind")) == "code" {
+			t.body = data.FormatCodeMarkdownBlock(v, rec.Text("language"))
+			t.rules = a.inlineMarkdownRules()
 			return t, true
 		}
-	}
-	if rec.Kind == data.KindContext {
-		if raw := rec.Text("value"); strings.TrimSpace(raw) != "" {
-			if data.ClassifyContextKind(raw, rec.Text("contextKind")) == "code" {
-				t.body = data.FormatCodeMarkdownBlock(raw, rec.Text("language"))
-				t.rules = a.inlineMarkdownRules()
-				return t, true
+		var pane *data.Record
+		if pRef, hasPane := rec.RefField("pane"); hasPane {
+			if p, err := a.Store.Get(pRef); err == nil {
+				pane = p
 			}
-			v := strings.TrimSpace(raw)
-			var pane *data.Record
-			if pRef, hasPane := rec.RefField("pane"); hasPane {
-				if p, err := a.Store.Get(pRef); err == nil {
-					pane = p
-				}
-			}
-			t.path = contextTargetPath(rec.Text("contextKind"), v, pane)
-			t.rules = a.cfg.Handlers.Match(t.path)
-			return t, true
 		}
-	}
-	if body := rec.Text("body"); body != "" && (rec.Kind == data.KindDocument || rec.Kind == data.KindNote) {
-		t.body = body
+		t.path = contextTargetPath(rec.Text("contextKind"), strings.TrimSpace(v), pane)
+		t.rules = a.cfg.Handlers.Match(t.path)
+	case openBody:
+		t.body = v
 		t.rules = a.inlineMarkdownRules()
-		return t, true
+	default:
+		return t, false
 	}
-	return t, false
+	return t, true
 }
 
 // inlineMarkdownRules returns the built-in MarkdownReader rule for inline text
@@ -120,8 +145,8 @@ func (a *App) inlineMarkdownRules() []handlers.Rule {
 
 // openable reports whether "o" has something to open on a record.
 func (a *App) openable(rec data.Record) bool {
-	_, ok := a.targetOf(rec)
-	return ok
+	src, _ := openSourceOf(rec)
+	return src != openNone
 }
 
 func (a *App) focusedTarget(s core.State, c core.Command) (openTarget, bool) {

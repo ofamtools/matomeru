@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/mcpui"
@@ -58,11 +59,12 @@ func (a *App) pageSize(tbl *table.Model, id string) {
 // SQLite queries when the store has not changed.
 func (a *App) records(id, kind string) *table.Model {
 	styleOpts := a.styleOptions()
+	var rev int64 // the store revision the rows are read at
 	if !a.isExternalKind(kind) && a.Store != nil {
-		rev := a.storeRev()
-		key := fmt.Sprintf("%s|%d|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, rev, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
+		rev = a.storeRev()
+		key := fmt.Sprintf("%s|%s|%t|%t|%t|%t|%s|%t|%s%s", kind, a.tableArchiveKey(id), a.cfg.Settings.Bool(SetFlagsColumn, true), styleOpts.RowSemanticStyling, styleOpts.StatusIcons, a.showExtensionCatalog(), a.archiveAnimCacheKey(), styleOpts.FlagsOnLeft, styleOpts.ColorByRecency, a.scopeTableCacheKey(kind))
 		key += a.pageColumnsCacheKey(id) + a.customColumnsCacheKey(kind) + "|" + a.Store.OrderingName(kind)
-		if a.nav.recCacheKeys != nil && a.nav.recCacheKeys[id] == key && a.nav.tables[id] != nil {
+		if a.tableCached(id, key, rev) {
 			a.pageSize(a.nav.tables[id], id)
 			a.registerTableFilterable(id, a.nav.tables[id])
 			return a.nav.tables[id]
@@ -74,8 +76,14 @@ func (a *App) records(id, kind string) *table.Model {
 			a.nav.recCacheKeys[id] = key
 		}()
 	}
+	timing := a.startSlowRefresh()
+	start := time.Now()
 	schema := a.schema(kind)
 	items := a.scopeTableRecords(schema, a.filterByTableQuery(id, schema, a.tableCandidatesFor(kind, a.tableArchiveStatus(id))))
+	if !a.isExternalKind(kind) && a.Store != nil {
+		deps := tableDepsOf(kind, rev, items, schema)
+		defer func() { a.noteTableBuild(id, deps, timing, time.Since(start)) }()
+	}
 	// A noun that declares orderings lists its records in the one its
 	// "<kind>.sort" setting picks; a table sort or group goes on top.
 	a.orderTableRecords(kind, items)

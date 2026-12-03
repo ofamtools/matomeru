@@ -83,7 +83,11 @@ type ContextController struct {
 	// sightings is what each capture scope held at its last capture
 	// (context_occurrences.go): scope -> canonKey set.
 	sightings map[core.Ref]map[string]bool
-	perf      *projectPerfCache
+	// pending holds sighting patches not written yet, by record, merged
+	// until the next flush (context.sightingFlushSeconds).
+	pending      map[core.Ref]data.PatchInput
+	pendingTimer *time.Timer
+	perf         *projectPerfCache
 	// paneTitles and tasks are what the stored-record merge needs of the other
 	// kinds, kept from the last full load so a delta merge reads only what changed.
 	paneTitles map[string]string
@@ -148,6 +152,17 @@ func (a *App) contextIndexGen() uint64 {
 	g := a.ctx.gen
 	a.ctx.mu.RUnlock()
 	return g
+}
+
+// bumpContextIndexGen marks the context index changed without reloading it,
+// so views keyed on its generation build again.
+func (a *App) bumpContextIndexGen() {
+	if a == nil || a.ctx == nil {
+		return
+	}
+	a.ctx.mu.Lock()
+	a.ctx.gen++
+	a.ctx.mu.Unlock()
 }
 
 func (a *App) invalidateContextIndex() {

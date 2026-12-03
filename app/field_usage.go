@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -14,6 +15,15 @@ import (
 // uses each field set on one of its records; off, field records carry no
 // usage and nouns no uses.
 const SetFieldsUsageScan = "fields.usageScan"
+
+// SetFieldsUsageScanSeconds is the least time between two usage scans of
+// the live app: a store change within it keeps the usage there is until the
+// time is up, so
+// a stream of writes (context sightings, pane telemetry) does not rescan on
+// every change. 0 scans again on every change.
+const SetFieldsUsageScanSeconds = "fields.usageScanSeconds"
+
+const defaultFieldsUsageScanSeconds = 30
 
 // fieldUsageCache is the store's prop usage (data.FieldUsage), read again
 // when the store's revision moves: only the kinds the change sets since the
@@ -26,6 +36,8 @@ type fieldUsageCache struct {
 	rev     int64 // the store revision usage was read at
 	gen     int64 // moves each time usage changes
 	running bool
+	at      time.Time // when the last scan started
+	due     bool      // a re-ask is scheduled for when the scan gap ends
 }
 
 // fieldUsageStamp starts a read of the usage when the store moved since the
@@ -41,13 +53,35 @@ func (a *App) fieldUsageStamp() int64 {
 		return -1
 	}
 	rev := a.storeRev()
+	minGap := time.Duration(a.cfg.Settings.Int(SetFieldsUsageScanSeconds, defaultFieldsUsageScanSeconds)) * time.Second
 	c.mu.Lock()
 	if c.running || (c.usage != nil && rev == c.rev) {
 		gen := c.gen
 		c.mu.Unlock()
 		return gen
 	}
+	if wait := minGap - a.now().Sub(c.at); a.opts.Live && c.usage != nil && wait > 0 {
+		// Too soon: ask again when the time is up, so the change is read
+		// even when nothing else draws. Outside the live app (CLI, MCP) a
+		// read is exact: it scans when it is asked.
+		if !c.due {
+			c.due = true
+			time.AfterFunc(wait, func() {
+				a.post(func(s core.State) core.State {
+					c.mu.Lock()
+					c.due = false
+					c.mu.Unlock()
+					a.viewMemo.gen++
+					return s
+				})
+			})
+		}
+		gen := c.gen
+		c.mu.Unlock()
+		return gen
+	}
 	c.running = true
+	c.at = a.now()
 	since, prior := c.rev, c.usage
 	c.mu.Unlock()
 	if a.opts.Live {

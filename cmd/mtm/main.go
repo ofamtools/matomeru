@@ -775,7 +775,11 @@ func runTutorial() error {
 
 func runApp(a *app.App) error {
 	defer a.Close() // cancels runs, closes every pane session
-	p := tea.NewProgram(a.Program())
+	stopProfile := startCPUProfile()
+	defer stopProfile()
+	model, stopFrames := withFrameLog(a.Program())
+	defer stopFrames()
+	p := tea.NewProgram(model)
 	stop := a.Start(p.Send)
 	_, err := p.Run()
 	stop()

@@ -53,7 +53,7 @@ func (idx *ContextController) countSightings(sc sightingScope, canons []string) 
 	if idx.sightings == nil {
 		idx.sightings = map[core.Ref]map[string]bool{}
 	}
-	prev := idx.sightings[sc.of]
+	prev, seen := idx.sightings[sc.of]
 	next := make(map[string]bool, len(canons)+len(prev))
 	if !sc.replace {
 		for c := range prev {
@@ -61,7 +61,11 @@ func (idx *ContextController) countSightings(sc sightingScope, canons []string) 
 		}
 	}
 	for _, c := range canons {
-		if !prev[c] {
+		// The first capture of a scope in a session (a page or document
+		// read again at start) is the baseline, not a sighting: what it
+		// holds was counted when it first appeared. Items with no record
+		// yet are still recorded (at one sighting) by the caller.
+		if seen && !prev[c] {
 			counted[c] = true
 		}
 		next[c] = true
@@ -97,10 +101,74 @@ func sightOccurrence(cur *CollectedContextItem, now time.Time) (data.PatchInput,
 	return data.PatchInput{Ref: core.Ref{Kind: data.KindContext, ID: cur.RecordID}, Fields: fields}, true
 }
 
-// writeSightings writes the sighting patches of one capture as one change set.
+// SetContextSightingFlushSeconds is how long sighting counts wait in memory
+// before they are written: all the sightings of that window go to the store
+// as one change set. 0 writes each capture's sightings at once.
+const SetContextSightingFlushSeconds = "context.sightingFlushSeconds"
+
+const defaultSightingFlushSeconds = 60
+
+// writeSightings queues the sighting patches of one capture and writes what
+// is queued as one change set when the flush window ends (at once when the
+// window is 0 or the app is not live). The index holds the new counts
+// already, so lists built from it show them before the write.
 func (a *App) writeSightings(idx *ContextController, patches []data.PatchInput) {
 	if a.Store == nil || len(patches) == 0 {
 		return
+	}
+	window := time.Duration(a.cfg.Settings.Int(SetContextSightingFlushSeconds, defaultSightingFlushSeconds)) * time.Second
+	idx.mu.Lock()
+	if idx.pending == nil {
+		idx.pending = map[core.Ref]data.PatchInput{}
+	}
+	for _, p := range patches {
+		queueSighting(idx.pending, p)
+	}
+	now := !a.opts.Live || window <= 0
+	if !now && idx.pendingTimer == nil {
+		idx.pendingTimer = time.AfterFunc(window, func() { a.flushSightings(idx) })
+	}
+	idx.mu.Unlock()
+	if now {
+		a.flushSightings(idx)
+	}
+}
+
+// queueSighting merges one sighting patch into pending. A reload of the
+// index from the store while counts wait there starts from the stored
+// (lower) count, so the higher count is kept.
+func queueSighting(pending map[core.Ref]data.PatchInput, p data.PatchInput) {
+	prev, ok := pending[p.Ref]
+	if !ok {
+		pending[p.Ref] = data.PatchInput{Ref: p.Ref, Fields: maps.Clone(p.Fields)}
+		return
+	}
+	kept, _ := prev.Fields[data.ContextOccurrencesField].(int)
+	maps.Copy(prev.Fields, p.Fields)
+	if n, _ := p.Fields[data.ContextOccurrencesField].(int); kept > n {
+		prev.Fields[data.ContextOccurrencesField] = kept
+	}
+}
+
+// flushSightings writes the queued sighting patches as one change set.
+func (a *App) flushSightings(idx *ContextController) {
+	if a.Store == nil || idx == nil {
+		return
+	}
+	idx.mu.Lock()
+	if idx.pendingTimer != nil {
+		idx.pendingTimer.Stop()
+		idx.pendingTimer = nil
+	}
+	pending := idx.pending
+	idx.pending = nil
+	idx.mu.Unlock()
+	if len(pending) == 0 {
+		return
+	}
+	patches := make([]data.PatchInput, 0, len(pending))
+	for _, ref := range slices.SortedFunc(maps.Keys(pending), func(x, y core.Ref) int { return strings.Compare(x.ID, y.ID) }) {
+		patches = append(patches, pending[ref])
 	}
 	beforeRev := a.storeRev()
 	if _, err := a.Store.PatchMany(patches, "context.sighting", fmt.Sprintf("count %d context sightings", len(patches)), contextHarvestActor); err != nil {

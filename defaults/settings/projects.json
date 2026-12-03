@@ -160,6 +160,12 @@
     "description": "show how many times each context item was seen (×12): the Seen column of the Project Portal context tables and a badge in the context picker"
   },
   {
+    "name": "context.sightingFlushSeconds",
+    "type": "int",
+    "default": 60,
+    "description": "seconds sighting counts (occurrences, lastSeenAt) wait in memory before they are written to the store as one change set; the context index and picker show them at once. 0 writes each capture's sightings at once (one change set per capture)"
+  },
+  {
     "name": "context.extractCodeBlocks",
     "type": "bool",
     "default": true,

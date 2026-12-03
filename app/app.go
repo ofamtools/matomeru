@@ -561,7 +561,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		out, intercepted := a.interceptMissingRequiredArgs(s, c)
 		var logEntry *data.ActionLogEntry
 		if !intercepted {
-			out, logEntry = a.executeAction(s, c, fn, actionDispatch{mode: prevMode, modal: prevModal})
+			out, logEntry = a.executeCounted(s, c, fn, actionDispatch{mode: prevMode, modal: prevModal})
 		}
 		focusChanged := a.focusTick(out.State, c)
 		acked := false

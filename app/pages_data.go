@@ -56,6 +56,10 @@ func (a *App) refreshPageData() {
 	if catalog.valid && catalog.revision == rev {
 		return
 	}
+	if a.pageCatalogKeeps(catalog, rev) {
+		catalog.revision = rev
+		return
+	}
 	var extensions []mtmconfig.PageDefinition
 	for _, binary := range slices.Sorted(maps.Keys(catalog.extensions)) {
 		extensions = append(extensions, catalog.extensions[binary]...)
@@ -83,6 +87,17 @@ func (a *App) refreshPageData() {
 	}
 	catalog.revision, catalog.valid = rev, true
 	catalog.generation++
+}
+
+// pageCatalogKeeps reports whether the catalog read at an earlier revision
+// still holds at rev: only page records feed it, so writes to other nouns
+// leave it (and every table keyed on its generation) as it is.
+func (a *App) pageCatalogKeeps(catalog *pageData, rev int64) bool {
+	if !catalog.valid || rev < catalog.revision || a.Store == nil {
+		return false
+	}
+	delta, err := a.Store.ChangedKindsSince(catalog.revision)
+	return err == nil && !delta.FullRebuild && !delta.Kinds[data.KindPage]
 }
 
 // addCatalogPage registers an app page (authored, or a template instance)

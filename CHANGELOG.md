@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **No more lag under a stream of writes.** Every store write (a context sighting, pane telemetry, another process) used to re-resolve the page catalog, which changed the cache key of every page-bound table, so the open index (the Context index: ~28k records, ~1.5 s to build) was rebuilt on every write and on every key after one; with about one sighting write a second the app came to a halt. The page catalog now re-reads only when page records change, and a record table is kept while later change sets touch none of the nouns it reads (its own, the nouns its reference cells name, tasks under project scope), no relation and no undo.
+- **Slow tables refresh at most every `tables.slowRefreshSeconds`** (new setting, default 10) for writes made outside the commands you run; a command you run that writes shows at once. 0 rebuilds on every change. A table counts as slow when its last build took over 100 ms.
+- **Context sightings are written in batches.** Sighting counts wait in memory and go to the store as one change set every `context.sightingFlushSeconds` (new setting, default 60; 0 writes each capture as before) and when the app closes; the context index and picker show the counts at once.
+- **Field usage scans at most every `fields.usageScanSeconds`** (new setting, default 30; 0 scans on every change) in the TUI; the CLI and MCP read it exactly.
+- Marking rows openable reads no store: a context row no longer loads its pane per row (the first draw of a large Context list went from ~11.7 s to ~2.4 s on a 33k-record database).
+- `MTM_CPUPROFILE=path` writes a Go CPU profile of a TUI run (stopped by exit or `SIGUSR1`); `MTM_FRAMELOG=path` logs the time of every Update and View.
+
 ## v1.90.0
 
 - **Record pages focus a cell, not the row.** On the Show tab, the index pane and the record page modal (`e`) each field row is a name cell and a value cell, and each one-column relation line a title cell and a summary cell; only the focused cell is highlighted. The focus starts on the value; `h`/`l` move between the cells of a row (from the name cell `h` does what it did before: back to the list), and `j`/`k` keep the column from row to row (clamped on rows with fewer cells). Keys follow the focused cell: on a value the field keys as before (`enter` edits in place, `space` toggles, `o` follows a reference); on a name `enter` opens the field's record (`field:<noun>.<name>`). The rule is generic: cells are nodes that share the facts `cellRow` and `cellCol`. The record page modal binds `h`/`l` to `motion.left`/`motion.right`. New setting `show.cellFocus` (default on; off gives back one focusable row each).

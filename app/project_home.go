@@ -123,6 +123,7 @@ type ProjectController struct {
 	durableBuilds         uint64
 	durableDeltaRefreshes uint64
 	contextBuilds         uint64
+	contextRefresh        map[string]slowRefresh // project ID -> its context list's last build (table_deps.go)
 	liveBuilds            uint64
 	navCache              map[string]cachedProjectNav
 	navBuilds             uint64

@@ -123,3 +123,57 @@ func TestContextShowOccurrencesSetting(t *testing.T) {
 		t.Fatalf("off: Seen column %v, badges %v", hasSeen(), a.occurrenceBadges(it))
 	}
 }
+
+// In the live app sightings wait in memory for the flush window and go to
+// the store as one change set, keeping the highest count; a window of 0
+// writes each capture at once.
+func TestContextSightingsFlushAsOneChangeSet(t *testing.T) {
+	a, _ := demo(t)
+	a.opts.Live = true
+	idx := a.ensureContextIndex()
+	rec := mkRec(t, a, data.KindContext, map[string]any{"title": "u", "value": "https://flush.example.com", data.ContextOccurrencesField: 1})
+	patch := func(n int) []data.PatchInput {
+		return []data.PatchInput{{Ref: rec.Ref(), Fields: map[string]any{data.ContextOccurrencesField: n}}}
+	}
+	stored := func() int {
+		got, err := a.Store.Get(rec.Ref())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return recordIntField(*got, data.ContextOccurrencesField)
+	}
+	before, _ := a.Store.LatestChangeSetNumber()
+	a.writeSightings(idx, patch(3))
+	a.writeSightings(idx, patch(2)) // a reload started from the stored count
+	if n, _ := a.Store.LatestChangeSetNumber(); n != before || stored() != 1 {
+		t.Fatalf("within the window: change sets %d -> %d, stored %d; want nothing written", before, n, stored())
+	}
+	a.flushSightings(idx)
+	if n, _ := a.Store.LatestChangeSetNumber(); n != before+1 || stored() != 3 {
+		t.Fatalf("flush: change sets %d -> %d, stored %d; want one change set holding 3", before, n, stored())
+	}
+
+	a.cfg.userSettings[SetContextSightingFlushSeconds] = 0
+	a.reloadSettings()
+	a.writeSightings(idx, patch(4))
+	if n, _ := a.Store.LatestChangeSetNumber(); n != before+2 || stored() != 4 {
+		t.Fatalf("window 0: change sets %d -> %d, stored %d; want written at once", before, n, stored())
+	}
+}
+
+// A scope's first capture in a session (a page or document read again at
+// start) is the baseline: items already recorded are not counted again.
+func TestContextFirstCaptureOfSessionIsBaseline(t *testing.T) {
+	a, _ := demo(t)
+	const url = "https://baseline.example.com/page"
+	shell := mkRec(t, a, data.KindPane, map[string]any{"title": "shell-base", "harness": ""})
+	a.harvestScreenLines(shell, []string{"see " + url}, 80, 1)
+	idx := a.ensureContextIndex()
+	idx.mu.Lock()
+	idx.sightings = nil // a new session: no scope captured yet
+	idx.mu.Unlock()
+	a.harvestScreenLines(shell, []string{"see " + url}, 80, 2)
+	if n, _ := contextRecordOccurrences(t, a, shell.ID, url); n != 1 {
+		t.Fatalf("restart re-read: occurrences = %d, want 1", n)
+	}
+}
