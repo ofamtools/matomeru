@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The index page's right pane and the record page modal (`e`) are one column again.** A new Show layout `column` draws, top to bottom: the title, one line of badges (ref, kind, statuses, marks, each in its tone) and a rule; the field rows (every field and record column per `show.empty`, inline edit, toggle badges and ref rows as before); the body and timeline regions; then each relation section as one heading line (title, count, status tally) and one line per related record (status glyph, title cut with `…`, its summary columns dimmed and right-aligned, dropped before the title gets too short), with one rule line between records and no boxes. The rules are Markdown thematic breaks, so they span the column at any width in the theme's `border` tone. Node IDs, scopes and facts are the ledger's, so every Show key works the same.
+- New setting `index.paneLayout` (default `column`): the layout of the index pane and the record page modal. `show` gives back whatever `show.layout` picks (the look before this change), or name any Show layout (`ledger`, `stacked`, `classic`). `show.layout` also accepts `column` for the Show tab.
+- Page JSON: a `selectionView: show` panel takes `showLayout` (a layout name) or `showLayoutSetting` (the setting whose value picks it); `noun.index` sets `showLayoutSetting: index.paneLayout`.
+
 ## v1.86.0
 
 - **Every prop is a field record.** The `field` noun now lists, per noun, every declared field, every record column every record has (`id`, `kind`, `starStatus`, `archiveStatus`, `archivedAt`, `snoozedUntil`, `changeSetNumber`, `createdAt`, `updatedAt`, `pinned`, `marked`; listed as data in `data/record_columns.json`, `recordColumn: true`), and every prop set on the noun's stored records that no schema declares (`declared: false`, source `store`, type from its values). New field-record fields: `declared`, `recordColumn`, `used`, `usedCount`, `firstUsedAt`, `lastUsedAt`, `valueTypes`; the Fields index shows `declared` and `usedCount`.

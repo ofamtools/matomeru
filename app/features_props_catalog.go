@@ -301,7 +301,7 @@ var featuresComponentPropsCatalog = map[string]featuresPropsEntry{
 		Tokens:   []views.FeaturesPropRow{propToken("table.header", "Column titles")},
 	},
 	"work.show": {
-		Settings: []string{SetShowLayout, SetShowMetadata, SetShowEmpty, SetShowHideEmptyRelations, SetShowTitleAttachmentChips},
+		Settings: []string{SetShowLayout, SetIndexPaneLayout, SetShowMetadata, SetShowEmpty, SetShowHideEmptyRelations, SetShowTitleAttachmentChips},
 		Facts:    propFacts(scrollFacts, []views.FeaturesPropRow{propFact("showLayout", "string", "Layout of the record detail"), propFact("relationKind", "string", "Relation section the focus is in"), propFact("sectionKind", "string", "Kind of the focused section")}),
 		Surfaces: []views.FeaturesPropRow{propSurface(views.ScopeShow, "scope", "Fields, body and relations of one record")},
 		Tokens:   []views.FeaturesPropRow{propToken("title", "Record title")},

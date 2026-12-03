@@ -302,6 +302,7 @@ const (
 	SetShowLegacyPanesWorkPages        = "ui.showLegacyPanesWorkPages"
 	SetPageHydrateRefCards             = "pages.hydrateRefCards"
 	SetPageSelectionShow               = "pages.selectionShow"
+	SetIndexPaneLayout                 = "index.paneLayout"
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
 	SetContextualUndo                  = "ui.contextualUndo"

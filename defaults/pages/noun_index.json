@@ -38,7 +38,7 @@
         "title": "Nothing selected",
         "facts": {"nounKind": "{{kind}}", "focusRegion": true},
         "border": true,
-        "props": {"selectionOf": "{{route}}/noun.table", "selectionView": "show"},
+        "props": {"selectionOf": "{{route}}/noun.table", "selectionView": "show", "showLayoutSetting": "index.paneLayout"},
         "children": [
           {"kind": "text", "tone": "muted", "props": {"text": "Nothing is selected."}}
         ]

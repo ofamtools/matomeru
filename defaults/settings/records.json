@@ -92,9 +92,10 @@
     "enum": [
       "ledger",
       "stacked",
-      "classic"
+      "classic",
+      "column"
     ],
-    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, or classic 2-column opt-out"
+    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, classic 2-column opt-out, or column (one column, relations one line each with a rule between)"
   },
   {
     "name": "show.hideEmptyRelations",

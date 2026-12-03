@@ -56,6 +56,8 @@ func (m *recordPageModal) page(w int) ui.ViewNode {
 	if w > 0 {
 		opts.Width = max(20, w*recordPageWidthPct/100-4)
 	}
+	// The modal draws what the index pane draws (setting index.paneLayout).
+	opts.Layout = m.a.hostShowLayout("", SetIndexPaneLayout, opts.Layout)
 	page := m.a.showPageWith(m.ref, m.focus, opts)
 	prefixNodeIDs(&page, recordPagePrefix)
 	return page

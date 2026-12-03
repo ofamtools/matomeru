@@ -745,9 +745,10 @@
     "enum": [
       "ledger",
       "stacked",
-      "classic"
+      "classic",
+      "column"
     ],
-    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, or classic 2-column opt-out"
+    "description": "Show page layout: borderless single-column ledger outline, narrow stacked, classic 2-column opt-out, or column (one column, relations one line each with a rule between)"
   },
   {
     "name": "show.hideEmptyRelations",
@@ -1267,6 +1268,19 @@
     "type": "bool",
     "default": true,
     "description": "a page panel with selectionView show draws the selected record's full Show page (props, then relations), focusable and editable (off: the short summary)"
+  },
+  {
+    "name": "index.paneLayout",
+    "type": "string",
+    "default": "column",
+    "enum": [
+      "column",
+      "show",
+      "ledger",
+      "stacked",
+      "classic"
+    ],
+    "description": "layout of the record drawn in an index page's right pane and the record page modal (e): column (one column: header, fields, then relations as one line each with a rule between), show (whatever show.layout picks for the Show tab), or a Show layout by name"
   },
   {
     "name": "ui.builtinCustomActions",

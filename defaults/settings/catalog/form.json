@@ -187,6 +187,7 @@
     "ui.showLegacyPanesWorkPages",
     "pages.hydrateRefCards",
     "pages.selectionShow",
+    "index.paneLayout",
     "ui.builtinCustomActions",
     "ui.finalViewDimAncestors",
     "ui.openShowInTab",
