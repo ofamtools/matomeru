@@ -333,6 +333,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 	}
 	archived := func() bool { rec, _ := store.Get(project.Ref()); return rec.IsArchived() }
 	listed := func() bool { return smokeWorkListed(a, project) }
+	k.check("d/a asks first (confirm.archive) and archives nothing until y", a.Modal() == "confirm" && !archived() && k.has("Archive \""))
+	k.Keys("y")
 	k.check("d/a archives and starts dissolve animation", archived() && a.archiveAnimActive(project.Ref()))
 	a.opts.Now = func() time.Time { return time.Now().Add(5 * time.Second) }
 	k.Send(wakeMsg())
