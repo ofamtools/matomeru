@@ -623,7 +623,7 @@ func (a *App) syncFeaturesOutlineTree(snap featuresSnapshot, activeKey string, d
 	fo := a.trees.featuresOutlineState()
 	tm := fo.model
 	if tm.Editing() && fo.activeKey == activeKey {
-		tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(featuresOutlineTree)
+		tm.ScrollOff, tm.PageSize = a.viewportConfigFor(featuresOutlineTree), a.treeViewportHeight(featuresOutlineTree)
 		return tm
 	}
 	fo.activeKey = activeKey
@@ -665,7 +665,7 @@ func (a *App) syncFeaturesOutlineTree(snap featuresSnapshot, activeKey string, d
 	tm.ShowGutter = a.outlineGutterEnabled()
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
 	tm.LabelFormat, tm.LabelFormatCursor = a.outlineLabelFormat()
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(featuresOutlineTree)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(featuresOutlineTree), a.treeViewportHeight(featuresOutlineTree)
 	tm.SetNodes(roots)
 	fo.folded[activeKey] = tm.Folded
 	return tm

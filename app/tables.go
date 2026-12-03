@@ -40,15 +40,17 @@ func selectRow(tbl *table.Model, id string) bool {
 	return ok
 }
 
+// pageSize gives table id its margin and the rows it is drawn in, the values
+// configureViewports gives every registered list. It sets the fields without
+// the setters' re-clamp, because it runs on every build of a cached table and
+// the table's View clamps anyway.
 func (a *App) pageSize(tbl *table.Model, id string) {
-	if tbl != nil {
-		tbl.ScrollOff = a.scrollOff()
-	}
-	if a.Shell == nil {
+	if tbl == nil {
 		return
 	}
-	if r, ok := a.Shell.State.Layout.Rects[id]; ok && r.H > 3 {
-		tbl.PageSize = r.H - 2 // the header and its rule
+	tbl.ScrollOff = a.viewportConfigFor(id)
+	if h := a.viewportHeight(id); h > 3 {
+		tbl.PageSize = h - 2 // the header and its rule
 	}
 }
 

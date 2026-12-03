@@ -63,7 +63,15 @@ func scrollSpanOf(info layout.ScrollInfo, id string) (traits.ItemSpan, bool) {
 // the settings: ui.scrolloff padding for every KindScroll container that
 // follows focus, and nav.scrollFollowTrait=false restoring the stateless
 // flush-to-bottom follow. Called at startup and whenever settings change.
+//
+// It also sets ui.sidescrolloff as the renderer's text-field side margin,
+// the modal stack's margin (ui.modalScrolloff, for modals open now and pushed
+// later) and every list's margin through configureViewports.
 func (a *App) applyRendererSettings() {
+	if a.modals != nil {
+		a.modals.SetScrollOff(a.modalScrollOff())
+	}
+	a.configureViewports()
 	if a.Shell == nil {
 		return
 	}
@@ -71,5 +79,30 @@ func (a *App) applyRendererSettings() {
 		a.Shell.Renderer = ui.NewRenderer(ui.DefaultCacheEntries)
 	}
 	a.Shell.Renderer.ScrollOff = a.scrollOff()
+	a.Shell.Renderer.SideScrollOff = a.sideScrollOff()
 	a.Shell.Renderer.StatelessScrollFollow = a.cfg.Settings != nil && !a.cfg.Settings.Bool(SetScrollFollowTrait, true)
+}
+
+// modalScrollOff is the margin popups (every modal's list, reader or form)
+// keep: ui.modalScrolloff when it is 0 or more, else ui.scrolloff, or 0 (the
+// flush popups of the old follow) while nav.scrollFollowTrait is off.
+func (a *App) modalScrollOff() int {
+	if a.cfg != nil && a.cfg.Settings != nil {
+		if n := a.cfg.Settings.Int(SetModalScrollOff, -1); n >= 0 {
+			return n
+		}
+		if !a.cfg.Settings.Bool(SetScrollFollowTrait, true) {
+			return 0
+		}
+	}
+	return a.scrollOff()
+}
+
+// sideScrollOff is ui.sidescrolloff: the columns kept left and right of the
+// text cursor when a text field scrolls sideways.
+func (a *App) sideScrollOff() int {
+	if a.cfg == nil || a.cfg.Settings == nil {
+		return 3
+	}
+	return max(0, a.cfg.Settings.Int(SetSideScrollOff, 3))
 }

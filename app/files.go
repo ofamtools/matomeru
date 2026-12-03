@@ -367,7 +367,7 @@ func (a *App) frecencyPick(s core.State, _ core.Command) core.StepResult {
 	}
 	pm := picker.New("Path History", items())
 	pm.MatchMode = a.matchMode()
-	m := modal.NewPickerModal(pm, modal.PickerOptions{
+	m := a.newPickerModal(pm, modal.PickerOptions{
 		ID: frecencyPickerID, Mode: ModePicker, FilterMode: ModePickerFilter,
 		Badges: func(*picker.Model) []ui.Badge {
 			return []ui.Badge{{Text: "Sort: " + views.FilesSortLabel(mode), Tone: "accent"}}

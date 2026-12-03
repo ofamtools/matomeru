@@ -74,7 +74,7 @@ func (a *App) cachedEditingTree(tm *tree.Model, treeID string) ([]data.TreeNode,
 	if !ok {
 		return nil, false
 	}
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(treeID), a.treeViewportHeight(treeID)
 	return entry.nodes, true
 }
 
@@ -124,7 +124,7 @@ func (a *App) syncProjectTaskTree(tm *tree.Model, projectID, treeID string) (dat
 			if projectID != "" {
 				delete(tm.Folded, projectID)
 			}
-			tm.ScrollOff = a.scrollOff()
+			tm.ScrollOff = a.viewportConfigFor(treeID)
 			tm.PageSize = a.treeViewportHeight(treeID)
 			if len(tm.Nodes) > 0 && projectID != "" {
 				if len(tm.HoistStack) == 0 || tm.HoistStack[0] != projectID {
@@ -168,7 +168,7 @@ func (a *App) syncProjectTaskTree(tm *tree.Model, projectID, treeID string) (dat
 	tm.ShowGutter, tm.GutterCols = opts.ShowGutter && len(schema.GutterRules) > 0, opts.GutterCols
 	tm.Wrap = a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetWrapOutline, true)
 	tm.LabelFormat, tm.LabelFormatCursor = a.outlineLabelFormat()
-	tm.ScrollOff = a.scrollOff()
+	tm.ScrollOff = a.viewportConfigFor(treeID)
 	tm.PageSize = a.treeViewportHeight(treeID)
 
 	if len(builtNodes) > 0 && projectID != "" {

@@ -80,6 +80,18 @@
     "description": "context lines kept above and below the cursor when scrolling"
   },
   {
+    "name": "ui.modalScrolloff",
+    "type": "int",
+    "default": -1,
+    "description": "context lines kept above and below the cursor in popups (pickers, palette, help, readers, forms); -1 uses ui.scrolloff (0 while nav.scrollFollowTrait is off), 0 keeps the cursor flush"
+  },
+  {
+    "name": "ui.sidescrolloff",
+    "type": "int",
+    "default": 3,
+    "description": "columns kept left and right of the text cursor when a text field scrolls sideways (0: the cursor reaches the edge)"
+  },
+  {
     "name": "ui.pickerDefaultMode",
     "type": "string",
     "default": "normal",

@@ -144,6 +144,8 @@ const (
 	SetTreeTopLevelGap                 = "ui.treeTopLevelGap"
 	SetAutoArchiveExited               = "terminal.autoArchiveOnExit"
 	SetScrollOff                       = "ui.scrolloff"
+	SetModalScrollOff                  = "ui.modalScrolloff"
+	SetSideScrollOff                   = "ui.sidescrolloff"
 	SetPickerDefaultMode               = "ui.pickerDefaultMode"
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"

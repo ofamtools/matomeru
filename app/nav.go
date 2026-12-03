@@ -62,6 +62,7 @@ type NavController struct {
 	focusRegion      string
 	dynamicFilterIDs map[string]bool
 	filters          *traits.FilterRegistry
+	viewports        map[any]viewportApplied // last margin and height per viewport (viewports.go)
 	filterModes      traits.ModeStack
 	filterTarget     string
 	filterSpec       *ui.FilterSpec

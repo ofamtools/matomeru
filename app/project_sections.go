@@ -785,7 +785,7 @@ func (a *App) syncProjectSectionTree(treeID string, ws projectWorkspaceData, sch
 	}
 	built := a.buildProjectSectionFilteredTree(schema, treeID, nodes, opts)
 	tm.DefaultFolded, tm.GapTopLevel, tm.Guides, tm.ShowFoldCount = false, false, guides, true
-	tm.ScrollOff, tm.PageSize = a.scrollOff(), a.treeViewportHeight(treeID)
+	tm.ScrollOff, tm.PageSize = a.viewportConfigFor(treeID), a.treeViewportHeight(treeID)
 	tm.SetNodes(built.Nodes)
 	a.storeProjectTreeKey(treeID, cacheKey)
 	return tm

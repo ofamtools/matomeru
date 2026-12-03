@@ -28,6 +28,8 @@
     "confirm.daemonReset",
     "terminal.autoArchiveOnExit",
     "ui.scrolloff",
+    "ui.modalScrolloff",
+    "ui.sidescrolloff",
     "work.tasksLayout",
     "work.hierarchyLayout",
     "ui.pickerDefaultMode",
