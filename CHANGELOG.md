@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.86.0
 
 - **Every prop is a field record.** The `field` noun now lists, per noun, every declared field, every record column every record has (`id`, `kind`, `starStatus`, `archiveStatus`, `archivedAt`, `snoozedUntil`, `changeSetNumber`, `createdAt`, `updatedAt`, `pinned`, `marked`; listed as data in `data/record_columns.json`, `recordColumn: true`), and every prop set on the noun's stored records that no schema declares (`declared: false`, source `store`, type from its values). New field-record fields: `declared`, `recordColumn`, `used`, `usedCount`, `firstUsedAt`, `lastUsedAt`, `valueTypes`; the Fields index shows `declared` and `usedCount`.
 - **Nouns and fields are linked both ways.** Served relations (derived, never stored): noun `declares` field (each declared field and record column), noun `uses` field (each prop set on at least one of its records, declared or not), field `targets` noun (each registered noun a ref field's `refKinds` names). They show as record-page sections (noun: Declares, Uses, Pointed at by; field: Declared by, Used by, Points at), answer `data.related` / `Store.Related` / relation filters, and work from the CLI and MCP (`mtm field list --field used=true`, `--field declared=false`). Generic for built-in, `schemas.json` and extension nouns.
