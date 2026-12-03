@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.85.0
 
 - **Database explorer: open any SQLite file and inspect or edit it as records.** `mtm database open PATH [--read-only true|false]` (TUI: `database.open` from the palette with its `path` parameter, or `D` on a Files file row) makes or reuses a `database` record (path, name, driver, readOnly, openedAt; size and tables read from disk each time). Its tables, columns and rows are served live from the file as `db.table`, `db.column` and `db.row` records, so the noun index, the record page (with its Tables, Columns and Rows sections), `mtm <noun> list|get|edit|delete` and MCP `data.query`/`data.get` all read them. Each table serves only its rows window (`LIMIT/OFFSET`, `database.pageSize` rows from the table's `offset`); `g ]` / `g [` on a table (`db.table.page_next` / `page_prev`, CLI `mtm db.table page ID [--delta N | --offset N]`) move it. A `db.row` index shows the table's own columns (new noun property `columnsField`).
 - **Row edits write the file, undo writes it back.** Editing a `db.row` field (record page, `mtm db.row edit ID --field col=value`, MCP) runs `UPDATE` in a transaction through a record writer; creating one with a `dbTable` runs `INSERT`; `mtm db.row delete ID` (TUI `D` on a row, with a confirmation) runs `DELETE`, and `mtm undo` puts the row back at its key. `Store.Delete` of any served record whose source has a writer now removes the source's entry too, as one undoable change (whole-entry `OpSource`).
