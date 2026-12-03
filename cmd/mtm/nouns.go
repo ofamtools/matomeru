@@ -657,6 +657,10 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		children = append(children, mtmGitSyncCommand(kind, g))
 	}
 
+	if kind == data.KindBranch {
+		children = append(children, mtmBranchDedupeCommand(g))
+	}
+
 	if kind == data.KindMessage {
 		children = append(children, mtmMessageCommands(g)...)
 	}

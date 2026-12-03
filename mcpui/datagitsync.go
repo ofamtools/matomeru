@@ -9,8 +9,9 @@ import (
 
 // The git sync tools read repos' branches and pull requests into records.
 const (
-	ToolBranchSync = "branch.sync"
-	ToolPRSync     = "pr.sync"
+	ToolBranchSync   = "branch.sync"
+	ToolPRSync       = "pr.sync"
+	ToolBranchDedupe = "branch.dedupe"
 )
 
 // GitSyncArgs are the arguments of branch.sync and pr.sync.
@@ -40,12 +41,22 @@ func dataGitSyncToolSpecs(by map[string]any) []ToolSpec {
 			"related to the repo, in one undoable change set. Idempotent; dryRun writes nothing."},
 		{Name: ToolPRSync, InputSchema: in(true), Description: "Read each GitHub repo record's pull requests (gh pr list --state all) into pr records keyed by URL (state, draft, checks, head and base branch), " +
 			"related to the repo and head branch, in one undoable change set. Idempotent; dryRun writes nothing."},
+		{Name: ToolBranchDedupe, InputSchema: in(false), Description: "Fold the branch and pr records of worktree-folder repo records (same git common dir) into the main repo record: " +
+			"relate the folder to the main repo (worktreeOf), move a duplicate branch's relations to the main repo's branch and archive it (never delete), move other branches' and prs' repo relation. " +
+			"One undoable change set; idempotent; dryRun writes nothing."},
 	}
 }
 
 // GitSync runs branch.sync or pr.sync (data.Store.SyncBranches, SyncPRs).
 func (d *DataTools) GitSync(ctx context.Context, actor core.Actor, tool string, args GitSyncArgs) (map[string]any, error) {
 	opts := data.GitSyncOptions{Repos: args.Repos, DryRun: args.DryRun, Limit: args.Limit, Run: d.Run}
+	if tool == ToolBranchDedupe {
+		res, err := d.store.DedupeBranches(ctx, opts, actor)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"result": res}, nil
+	}
 	sync := d.store.SyncBranches
 	if tool == ToolPRSync {
 		sync = d.store.SyncPRs

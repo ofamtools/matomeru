@@ -43,6 +43,11 @@ type LinkRule struct {
 	// the same repo. A record with no such relation matches only targets
 	// with none. A created target is related to the record's scope records.
 	Scope string `json:"scope,omitempty"`
+	// ScopeVia names a relation kind a scope record may lead on through
+	// (outgoing) to the record that stands for it: a repo record of a
+	// worktree folder leads (worktreeOf) to the main repo, so a lane naming
+	// the folder shares the main repo's branches. Scopes compare after it.
+	ScopeVia string `json:"scopeVia,omitempty"`
 }
 
 // Link rule modes.
@@ -129,7 +134,7 @@ func (t *txn) deriveLinks(ref core.Ref, changed []string) error {
 // applyLinkRule relates rec to the targets its field names and unrelates the
 // targets this rule linked before that the field no longer names.
 func (t *txn) applyLinkRule(schema Schema, rec Record, spec RelationSpec, rule LinkRule) error {
-	scope, err := t.linkScope(rec.Ref(), rule.Scope)
+	scope, err := t.linkScope(rec.Ref(), rule)
 	if err != nil {
 		return err
 	}
@@ -219,7 +224,7 @@ func (t *txn) linkTarget(rec Record, spec RelationSpec, rule LinkRule, value str
 			}
 			n := linkMatchLen(rule, c, value)
 			if n >= 0 && rule.Scope != "" {
-				if ok, err := t.inLinkScope(c.Ref(), rule.Scope, scope); err != nil {
+				if ok, err := t.inLinkScope(c.Ref(), rule, scope); err != nil {
 					return core.Ref{}, false, err
 				} else if !ok {
 					continue

@@ -55,6 +55,9 @@ type GitSyncRepo struct {
 	Seen    int      `json:"seen"`
 	Skipped string   `json:"skipped,omitempty"` // why the repo was not read
 	Error   string   `json:"error,omitempty"`
+	// Worktrees are the other repo records of the same repository (same
+	// git common dir), related to this one through worktreeOf.
+	Worktrees []string `json:"worktrees,omitempty"`
 }
 
 // GitSyncResult is what a branch or pull request sync did (or, dry, would do).
@@ -103,13 +106,17 @@ func (s *Store) syncGit(ctx context.Context, spec gitSyncSpec, opts GitSyncOptio
 	if run == nil {
 		run = ExecRunner
 	}
-	repos, err := s.syncRepoRecords(opts.Repos)
+	groups, unresolved, err := s.syncRepoGroups(ctx, run, opts.Repos)
 	if err != nil {
 		return res, err
 	}
 	var items []gitSyncItem
-	for _, repo := range repos {
+	for _, g := range groups {
+		repo := g.main
 		entry := GitSyncRepo{Repo: repo.Ref(), Name: repo.Text("name"), Path: repo.Text("path")}
+		for _, other := range g.others {
+			entry.Worktrees = append(entry.Worktrees, other.Text("name"))
+		}
 		rows, skipped, err := spec.read(ctx, run, repo, opts)
 		entry.Skipped, entry.Seen = skipped, len(rows)
 		if err != nil {
@@ -120,15 +127,44 @@ func (s *Store) syncGit(ctx context.Context, spec gitSyncSpec, opts GitSyncOptio
 		}
 		res.Repos = append(res.Repos, entry)
 	}
-	build := func(t *txn) error { return t.upsertGitItems(spec, items, &res) }
+	res.Repos = append(res.Repos, unresolved...)
+	build := func(t *txn) error {
+		for _, g := range groups {
+			if _, err := t.linkWorktreeFolders(g); err != nil {
+				return err
+			}
+		}
+		return t.upsertGitItems(spec, items, &res)
+	}
 	if opts.DryRun {
 		return res, s.dryWrite(actor, build)
 	}
-	cs, err := s.write(actor, spec.kind+".sync", fmt.Sprintf("%s sync: %d repos", spec.kind, len(repos)), 0, false, build)
+	cs, err := s.write(actor, spec.kind+".sync", fmt.Sprintf("%s sync: %d repos", spec.kind, len(groups)), 0, false, build)
 	if cs != nil {
 		res.ChangeSet = cs.Number
 	}
 	return res, err
+}
+
+// syncRepoGroups resolves every unarchived repo record to its repository
+// and keeps the repositories one of want names (all when empty), so a sync
+// asked for a worktree folder reads its main repo once.
+func (s *Store) syncRepoGroups(ctx context.Context, run CommandRunner, want []string) ([]gitRepoGroup, []GitSyncRepo, error) {
+	all, err := s.syncRepoRecords(nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	picked, err := s.syncRepoRecords(want)
+	if err != nil {
+		return nil, nil, err
+	}
+	in := refSet(picked)
+	groups, unresolved := gitRepoGroups(ctx, run, all)
+	groups = slices.DeleteFunc(groups, func(g gitRepoGroup) bool {
+		return !in[g.main.Ref()] && !slices.ContainsFunc(g.others, func(r Record) bool { return in[r.Ref()] })
+	})
+	unresolved = slices.DeleteFunc(unresolved, func(u GitSyncRepo) bool { return !in[u.Repo] })
+	return groups, unresolved, nil
 }
 
 // syncRepoRecords are the unarchived repo records want names (all when empty).

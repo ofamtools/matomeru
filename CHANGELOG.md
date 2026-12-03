@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Branch and PR sync read each repository once.** `branch.sync` and `pr.sync` resolve every repo record to its git common dir (`git rev-parse --git-common-dir`); the records of one repository form a group whose main record (the one whose path is the repository's working tree, else the oldest) owns the branches and pull requests. The others (worktree folders) relate to it through the new repo relation `worktreeOf`. v1.84.0 copied the main repo's branches onto every worktree-folder repo record.
+- **Link rules gain `scopeVia`**: a scope record leads on through that relation to the record standing for it. The lane, worktree and pr branch rules use `scopeVia: worktreeOf`, so a lane naming a worktree folder links to the main repo's branch.
+- `mtm branch dedupe [--repo NAME] [--dry-run]` (MCP `branch.dedupe`) cleans up: it relates worktree folders to their main repo, moves a duplicate branch's relations (lanes, worktrees, pull requests, notes, tags) to the main repo's branch of the same name and archives it (nothing is deleted), and moves the repo relation of the folders' other branches and pull requests to the main repo. One undoable change set; idempotent.
+
 ## v1.84.0
 
 - **Branch and pull request nouns**: `branch` (name, repo, head, upstream, ahead/behind, lastCommitAt, merged; keyed by repo + name) and `pr` (url key, number, title, state open/merged/closed, draft, author, head/base branch, owner, repo, checks passing/failing/pending/none, lastActivityAt). Lanes (`branch`) and worktrees (`branch`) link to branch records, creating them; pull requests link to their repo and head branch; lanes (`summary`, `description`), tasks (`description`), notes (`body`) and context items (`value`) link to every GitHub PR URL they hold, creating the pr record (owner, repo and number read from the URL). Merged branches and merged or closed pull requests show dimmed; pr state and checks are badges and cell tones from the noun file.

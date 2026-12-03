@@ -44,3 +44,33 @@ func mtmGitSyncCommand(kind string, g globalOpts) oden.Command {
 		},
 	}
 }
+
+// mtmBranchDedupeCommand is `mtm branch dedupe`: it folds the branch and pr
+// records of worktree-folder repo records into the main repo record of the
+// same repository (data.Store.DedupeBranches), archiving duplicates.
+func mtmBranchDedupeCommand(g globalOpts) oden.Command {
+	params := []oden.Parameter{
+		{Name: "repo", Type: "string", Repeatable: true, Description: "Repo record whose repository to fold (name, path or ID); every repo when omitted"},
+		{Name: "dry-run", Type: "bool", Description: "Report what would be archived and moved; write nothing"},
+	}
+	return oden.Command{
+		Name: "dedupe", Summary: "fold worktree-folder repos' branches and pull requests into the main repo; archive duplicate branches (idempotent)",
+		Usage: "[--repo NAME]... [--dry-run]", Parameters: params,
+		Handle: func(c *oden.Ctx) error {
+			p, err := c.Parse(params)
+			if err != nil {
+				return err
+			}
+			store, err := openStoreWithSeed(g)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			res, err := store.DedupeBranches(c.Context, data.GitSyncOptions{Repos: p.Strings("repo"), DryRun: p.Bool("dry-run")}, cliActor)
+			if err != nil {
+				return err
+			}
+			return printJSON(c.Stdout, res)
+		},
+	}
+}

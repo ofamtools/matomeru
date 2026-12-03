@@ -59,6 +59,14 @@
       "direction": "incoming"
     },
     {
+      "kind": "worktreeOf",
+      "title": "Same repository (worktree folders and their main repo)",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "both"
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [
