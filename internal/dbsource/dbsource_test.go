@@ -113,6 +113,37 @@ func TestOpenServesTablesColumnsRowWindows(t *testing.T) {
 	}
 }
 
+// Sliding moves the window by rows or pages, clamped to the table, and
+// takes a row's id for its table's: the edges are the true first and last rows.
+func TestSlideTableClampsToTheTable(t *testing.T) {
+	src, path := explored(t, 25)
+	db, _, err := src.Open(path, nil, time.Now(), actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := TableID(db.ID, "items")
+	for _, c := range []struct {
+		id, spec string
+		want     int
+	}{
+		{ChildID(tid, "3"), "1", 1}, // a row id names its table
+		{tid, "1p", 11},
+		{tid, "end", 15}, // 25 rows, windows of 10: the last full window
+		{tid, "5", 15},   // never past it
+		{tid, "-1", 14},
+		{tid, "start", 0},
+		{tid, "-3", 0}, // never before the first row
+	} {
+		got, err := src.SlideTable(c.id, c.spec, actor)
+		if err != nil || got != c.want {
+			t.Fatalf("slide %s of %s = %d, %v; want %d", c.spec, c.id, got, err, c.want)
+		}
+	}
+	if _, err := src.SlideTable(tid, "sideways", actor); err == nil {
+		t.Fatal("a bad slide was accepted")
+	}
+}
+
 // A cell edit writes the column in the file and undo writes it back; delete
 // removes the row and undo puts it back at its key.
 func TestRowEditDeleteAndUndo(t *testing.T) {
