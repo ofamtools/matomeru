@@ -476,8 +476,9 @@ func (a *App) canvasMotion(s core.State, c core.Command) (core.StepResult, bool)
 	if !a.interactiveCanvasEnabled() {
 		return core.Next(s), false
 	}
-	switch c.ID {
-	case "motion.down", "motion.up", "motion.top", "motion.bottom":
+	switch {
+	case c.ID == "motion.down", c.ID == "motion.up", c.ID == "motion.top", c.ID == "motion.bottom":
+	case canvasViewportMotion(c.ID) && a.canvasRowMotionsEnabled():
 	default:
 		return core.Next(s), false
 	}
@@ -492,54 +493,13 @@ func (a *App) canvasMotion(s core.State, c core.Command) (core.StepResult, bool)
 		return core.Next(s), false
 	}
 	times := max(c.Times(), 1)
+	rowWidget := node.Facts["canvasTable"] == true || node.Facts["canvasTree"] == true
+	if canvasViewportMotion(c.ID) && !rowWidget {
+		return core.Next(s), false // other widgets: the page scrolls
+	}
 	switch {
-	case node.Facts["canvasTable"] == true || node.Facts["canvasTree"] == true:
-		count := canvasRowsLen(node)
-		if node.Facts["canvasTree"] == true {
-			count = canvasTreeItemsLen(node)
-		}
-		if count <= 0 {
-			return core.Next(s), false
-		}
-		ws := a.canvasWidgetStateFor(pageID, focusID)
-		cur := min(max(ws.row, 0), count-1)
-		switch c.ID {
-		case "motion.down":
-			if cur >= count-1 {
-				if nextID, ok := a.canvasAdjacentWidget(s, focusID, 1); ok {
-					if !a.scrollPageReveal(s, pageID, nextID) {
-						return core.Next(s), true
-					}
-					return core.Next(withFocus(s, nextID)), true
-				}
-				return core.Next(s), true
-			}
-			ws.row = min(count-1, cur+times)
-		case "motion.up":
-			if cur <= 0 {
-				if prevID, ok := a.canvasAdjacentWidget(s, focusID, -1); ok {
-					if !a.scrollPageReveal(s, pageID, prevID) {
-						return core.Next(s), true
-					}
-					return core.Next(withFocus(s, prevID)), true
-				}
-				return core.Next(s), true
-			}
-			ws.row = max(0, cur-times)
-		case "motion.top":
-			ws.row = 0
-		case "motion.bottom":
-			ws.row = count - 1
-		}
-		ws.activeLink = 0
-		a.canvasRevealNodeLine(s, pageID, focusID, ws.row+2)
-		if links := ui.NodeLinks(node, ws.row); len(links) > 0 {
-			a.canvasSayInlineLink(links, 0)
-		} else {
-			ws.activeLink = -1
-			a.say("row %d/%d · enter inspects · y yanks · tab next block", ws.row+1, count)
-		}
-		return core.Next(s), true
+	case rowWidget:
+		return a.canvasRowMotion(s, c, pageID, focusID, node)
 
 	case isStepCanvasBlock(node):
 		switch c.ID {

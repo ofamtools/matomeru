@@ -361,6 +361,12 @@
     "description": "make canvas tables, Markdown links, and checkboxes interactive in reading mode"
   },
   {
+    "name": "page.canvasRowMotions",
+    "type": "bool",
+    "default": true,
+    "description": "on a ui.page table or tree, ctrl+d/u/f/b move the highlighted row by half a view or a page and ctrl+e/y scroll by a line keeping the row in view (off: they scroll the page and leave the row where it was)"
+  },
+  {
     "name": "panes.tocLivePreview",
     "type": "bool",
     "default": true,

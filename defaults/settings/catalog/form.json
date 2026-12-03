@@ -50,6 +50,7 @@
     "session.uxNotes",
     "panes.pageLockScroll",
     "panes.interactiveCanvas",
+    "page.canvasRowMotions",
     "panes.tocLivePreview",
     "nav.edgeFocusSpill",
     "nav.longJumpPolicy",
