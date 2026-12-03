@@ -129,6 +129,28 @@ func (a *App) pageScrollMotion(s core.State, c core.Command) core.StepResult {
 	return core.Next(s)
 }
 
+// registerPageTargets registers the reading page (ModePage) on its scroll
+// region and every node drawn in it: the canvas moves the row of a table or
+// tree, the link of a markdown block, or scrolls the page (pageScrollMotion).
+// Outside page mode it leaves motions to the app's focus steps.
+func (a *App) registerPageTargets(_ core.State, root ui.ViewNode, reg *traits.TargetRegistry) {
+	page := root.Find(views.PageScrollID)
+	if page == nil {
+		return
+	}
+	target := a.stateTarget(func(s core.State, c core.Command) (core.StepResult, bool) {
+		if a.Engine.Mode(s) != ModePage {
+			return core.StepResult{}, false
+		}
+		return a.pageScrollMotion(s, c), true
+	})
+	walkNodes(page, func(n *ui.ViewNode) {
+		if n.ID != "" {
+			reg.Register(n.ID, target)
+		}
+	})
+}
+
 func (a *App) pageLeave(s core.State, _ core.Command) core.StepResult {
 	if a.Engine.Mode(s) != ModePage {
 		return core.Next(s)

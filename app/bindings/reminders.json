@@ -1,9 +1,5 @@
 [
   {"mode": "normal", "keys": ["g","M"], "command": "reminders.open", "hint": "reminders"},
-  {"mode": "normal", "scope": "reminders.page", "keys": ["j"], "command": "reminders.rows.move", "args": {"direction":"down"}, "hint": "next reminder"},
-  {"mode": "normal", "scope": "reminders.page", "keys": ["k"], "command": "reminders.rows.move", "args": {"direction":"up"}, "hint": "previous reminder"},
-  {"mode": "normal", "scope": "reminders.page", "keys": ["g","g"], "command": "reminders.rows.move", "args": {"direction":"top"}},
-  {"mode": "normal", "scope": "reminders.page", "keys": ["G"], "command": "reminders.rows.move", "args": {"direction":"bottom"}},
   {"mode": "normal", "scope": "reminders.page", "keys": ["space"], "command": "reminders.toggle", "when": "facts.canToggle", "hint": "check-off / ack"},
   {"mode": "normal", "scope": "reminders.page", "keys": ["x"], "command": "reminders.toggle", "when": "facts.canToggle", "hint": "check-off / ack"},
   {"mode": "normal", "scope": "reminders.page", "keys": ["a"], "command": "reminders.ack", "when": "facts.pendingCount > 0", "hint": "acknowledge alert"},

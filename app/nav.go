@@ -63,6 +63,8 @@ type NavController struct {
 	focusRegion      string
 	dynamicFilterIDs map[string]bool
 	filters          *traits.FilterRegistry
+	motionTargets    *traits.TargetRegistry  // the last view build's motion targets (motion_targets.go)
+	nodeTargets      *ui.NodeTargets         // cursors and viewports of nodes drawn without a model
 	viewports        map[any]viewportApplied // last margin and height per viewport (viewports.go)
 	filterModes      traits.ModeStack
 	filterTarget     string
@@ -544,46 +546,24 @@ func groupMotionAlias(id string) string {
 	return id
 }
 
+// motion runs a motion command: the focused target moves (dispatchMotion),
+// and what no target handles steps the focus. With nav.edgeFocusSpill, j/k
+// at a list's edge go to the next thing drawn instead.
 func (a *App) motion(s core.State, c core.Command) core.StepResult {
-	if a.Modal() != "" {
-		return a.handleModal(s, c)
-	}
 	c.ID = groupMotionAlias(c.ID)
-	if a.Engine.Mode(s) == ModePage {
-		return a.pageScrollMotion(s, c)
-	}
-	spill := a.edgeFocusSpillEnabled()
+	root := a.View(s)
 	focus := s.ActiveFrame().FocusID
-	if id, kind, ok := a.indexTree(s); ok && focus == id && c.ID != "motion.left" && c.ID != "motion.right" {
-		a.indexTreeMove(id, kind, c)
-		a.syncVisualStatus(s)
-		return core.Next(s)
-	}
-	if a.inProjectOutlineTree(&s) && c.ID != "motion.left" && c.ID != "motion.right" {
-		a.projectOutlineTreeMove(s, c)
-		a.syncVisualStatus(s)
-		return core.Next(s)
-	}
-	if c.ID != "motion.left" && c.ID != "motion.right" && a.handleFeaturesTreeMotion(s, c) {
-		a.syncVisualStatus(s)
-		return core.Next(s)
-	}
-	if c.ID != "motion.left" && c.ID != "motion.right" && a.handleProjectTreeMotion(s, c) {
-		a.syncVisualStatus(s)
-		return core.Next(s)
-	}
-	if tbl := a.nav.tables[focus]; tbl != nil && c.ID != "motion.left" && c.ID != "motion.right" {
-		before := tbl.SelectedIdx
-		tbl.HandleCommand(c)
-		if tbl.SelectedIdx != before || (c.ID != "motion.down" && c.ID != "motion.up") || !spill {
-			a.syncVisualStatus(s)
-			return core.Next(s)
+	inModal := a.topModal() != nil
+	spill := !inModal && a.edgeSpill(root, focus, c)
+	if !spill {
+		if res, ok := a.dispatchMotion(s, c, root); ok {
+			return res
 		}
-		// At the list's edge with nav.edgeFocusSpill=true, spill into the next thing drawn.
 	}
-	if res, handled := a.showMotion(s, c); handled {
-		return res
+	if inModal {
+		return core.Next(s) // the focus never steps out of a modal
 	}
+	spill = a.edgeFocusSpillEnabled()
 	switch c.ID {
 	case "motion.down":
 		s = a.stepBounded(s, c.Times(), spill)

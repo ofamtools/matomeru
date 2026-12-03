@@ -43,14 +43,14 @@ func (a *App) View(s core.State) ui.ViewNode {
 	defer a.syncShownPanes(s)
 	defer a.checkSourceReads()
 	if a.focusHintsActive() {
-		return a.build(s)
+		return a.bindMotionTargets(s, a.build(s))
 	}
 	key := a.viewKey(s)
 	if key == a.viewMemo.memoKey && key != "" {
 		return a.viewMemo.memo
 	}
 	prevStatus, prevGen, prevOverlayGen := a.status, a.viewMemo.gen, a.viewMemo.overlayGen
-	root := a.build(s)
+	root := a.bindMotionTargets(s, a.build(s))
 	a.scheduleLiveExports()
 	if a.status == prevStatus && a.viewMemo.gen == prevGen && a.viewMemo.overlayGen == prevOverlayGen {
 		// Save under the post-build key so harmless projection sync (such as

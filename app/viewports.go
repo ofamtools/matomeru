@@ -3,6 +3,7 @@ package app
 import (
 	"reflect"
 
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
 )
 
@@ -108,6 +109,18 @@ func (f tableFieldFilterable) SetViewportHeight(h int) {
 	if tbl := f.current(); tbl != nil {
 		tbl.SetViewportHeight(h)
 	}
+}
+
+// HandleMotion forwards a motion to the registered table (traits.Navigable).
+func (f tableFieldFilterable) HandleMotion(c core.Command) bool {
+	tbl := f.current()
+	return tbl != nil && tbl.HandleMotion(c)
+}
+
+// HandleMotion forwards a motion to the table once it is built.
+func (f lazyTableFilterable) HandleMotion(c core.Command) bool {
+	tbl := f.existing()
+	return tbl != nil && tbl.HandleMotion(c)
 }
 
 // SetScrollOff forwards the margin to the table once it is built.
