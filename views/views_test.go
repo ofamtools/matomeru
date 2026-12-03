@@ -9,6 +9,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/table"
 )
@@ -885,4 +886,23 @@ func TestEditViewBadgeFollowsWriter(t *testing.T) {
 	if root := EditViewWith(schema, &rec, fm, "edit", true); !has(root, "edits write harnesses") {
 		t.Fatalf("writer: badges = %v", root.Badges)
 	}
+}
+
+// The TOC filter follows the match mode it is given: a title matched only by
+// letters in order stays under fuzzy and drops under substring; a bad regex
+// does not panic.
+func TestTOCFilterHonorsMatchMode(t *testing.T) {
+	w := build(t)
+	pages := w.all(t, data.KindPage)
+	has := func(mode traits.MatchMode, q string) bool {
+		site := PaneSiteViewWith(w.pane, pages, ScreenPageID, q, SiteOptions{CompactTOC: true, MatchMode: mode})
+		return site.Find("site.toc.page1") != nil
+	}
+	if !has(traits.MatchFuzzy, "cmpar") {
+		t.Fatal("fuzzy cmpar should keep Compare architectures")
+	}
+	if has(traits.MatchSubstring, "cmpar") {
+		t.Fatal("substring cmpar should drop Compare architectures")
+	}
+	_ = has(traits.MatchRegex, "([")
 }

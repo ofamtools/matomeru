@@ -226,7 +226,7 @@ func TestCanvasHeadingTraversalPickerAndGFMTables(t *testing.T) {
 	sb.WriteString("| Metric | Value |\n")
 	sb.WriteString("| --- | --- |\n")
 	sb.WriteString("| Latency | 12ms |\n\n")
-	for i := 0; i < 18; i++ {
+	for i := 0; i < 40; i++ {
 		sb.WriteString("Filler overview paragraph line.\n")
 	}
 	sb.WriteString("\n## Architecture\n\n")
