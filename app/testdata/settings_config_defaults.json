@@ -157,5 +157,11 @@
         "when": "warnBudget"
       }
     ]
+  },
+  {
+    "name": "ui.pickerStart",
+    "type": "list",
+    "default": [],
+    "description": "where keyboard focus starts in particular pickers, each row {\"match\": modal ID glob such as \"palette\", \"tags*\" or \"*\", \"start\": \"filter\" or \"list\"}; the first matching row wins over ui.pickerDefaultMode for that picker, and a picker no row matches follows ui.pickerDefaultMode"
   }
 ]

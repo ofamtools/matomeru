@@ -106,13 +106,19 @@
       "all-normal",
       "filter"
     ],
-    "description": "initial mode when opening pickers (normal, all-normal, or filter)"
+    "description": "where keyboard focus starts when any picker opens (the palette, path, ref, enum, record and section pickers, help): normal keeps each picker's own start (the palette and the ref/enum pickers in their filter line, the others in their list), all-normal starts every picker in its list, filter every picker in its filter line; a ui.pickerStart row naming a picker wins over this"
   },
   {
     "name": "ui.pickerWrap",
     "type": "bool",
     "default": true,
     "description": "every picker's list wraps around: moving up from the first row goes to the last and down from the last to the first, for every key bound to those motions (j/k, arrows, ctrl+n/ctrl+p), so ctrl+p on a picker just opened focuses its last row (off: the motions stop at the ends)"
+  },
+  {
+    "name": "ui.pickerStart",
+    "type": "list",
+    "default": [],
+    "description": "where keyboard focus starts in particular pickers, each row {\"match\": modal ID glob such as \"palette\", \"tags*\" or \"*\", \"start\": \"filter\" or \"list\"}; the first matching row wins over ui.pickerDefaultMode for that picker, and a picker no row matches follows ui.pickerDefaultMode"
   },
   {
     "name": "ui.viewCycle",

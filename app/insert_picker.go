@@ -342,7 +342,7 @@ func (a *App) buildFileInsertPicker(sess *insertPickerSession) (modal.Modal, str
 	}
 	mod := modal.NewPathPickerModal(pp, modal.PathPickerOptions{
 		ID: insertPickerModalID, Scope: "path", Mode: ModePicker, FilterMode: ModePickerFilter,
-		StartInFilter: a.pickerStartInFilter(false), FocusID: insertPickerModalID, WidthPct: 72, HeightPct: 72,
+		FocusID: insertPickerModalID, WidthPct: 72, HeightPct: 72,
 		Badges: func(_ *pathpicker.Model) []ui.Badge { return insertPickerBadges("Files") },
 		Facts:  func(_ *pathpicker.Model) map[string]any { return insertPickerFacts("files") },
 		OnCommand: func(_ *pathpicker.Model, cmd core.Command) (modal.Result, bool) {

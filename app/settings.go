@@ -150,6 +150,7 @@ const (
 	SetSideScrollOff                   = "ui.sidescrolloff"
 	SetPickerDefaultMode               = "ui.pickerDefaultMode"
 	SetPickerWrap                      = "ui.pickerWrap"
+	SetPickerStart                     = "ui.pickerStart"
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"
 	SetFormFilter                      = "form.filter"
@@ -350,9 +351,9 @@ const (
 	FocusHintsScopeStops               = "stops"
 	RailEnterModeLive                  = "live"
 	RailEnterModeTOC                   = "toc"
-	PickerDefaultModeNormal            = "normal"
-	PickerDefaultModeAllNormal         = "all-normal"
-	PickerDefaultModeFilter            = "filter"
+	PickerDefaultModeNormal            = modal.PickerStartOwn
+	PickerDefaultModeAllNormal         = modal.PickerStartList
+	PickerDefaultModeFilter            = modal.PickerStartFilter
 	WorkTasksLayoutTree                = "tree"
 	WorkTasksLayoutTable               = "table"
 	WorkHierarchyLayoutAuto            = "auto"

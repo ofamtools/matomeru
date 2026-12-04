@@ -318,7 +318,7 @@
       "all-normal",
       "filter"
     ],
-    "description": "initial mode when opening pickers (normal, all-normal, or filter)"
+    "description": "where keyboard focus starts when any picker opens (the palette, path, ref, enum, record and section pickers, help): normal keeps each picker's own start (the palette and the ref/enum pickers in their filter line, the others in their list), all-normal starts every picker in its list, filter every picker in its filter line; a ui.pickerStart row naming a picker wins over this"
   },
   {
     "name": "ui.pickerWrap",

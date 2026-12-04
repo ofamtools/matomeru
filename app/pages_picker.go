@@ -213,7 +213,7 @@ func (a *App) pagesPick(s core.State, _ core.Command) core.StepResult {
 	pm.Placeholder = "search [app], [pane], and [noun] pages"
 	m := a.newPickerModal(pm, modal.PickerOptions{
 		ID:            "pages",
-		StartInFilter: a.pickerStartInFilter(true),
+		StartInFilter: true,
 		WidthPct:      76,
 		HeightPct:     80,
 		PageSize:      10,
