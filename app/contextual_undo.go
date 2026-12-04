@@ -33,6 +33,7 @@ type UndoOrigin struct {
 type UndoController struct {
 	origins     map[int64]UndoOrigin
 	redoOrigins map[int64]UndoOrigin
+	spans       undoSpans // the change sets one command wrote (undo_spans.go)
 }
 
 func newUndoController() *UndoController {
@@ -83,6 +84,7 @@ func (a *App) recordCommandUndoOrigins(beforeRev int64, afterState core.State) {
 	if err != nil || len(added) == 0 {
 		return
 	}
+	a.noteCommandSpan(added)
 	uc := a.undoCtrlOrInit()
 	var ctx *UndoOrigin
 	for _, cs := range added {
@@ -260,12 +262,11 @@ func (a *App) runContextualUndo(s core.State, st data.UndoState, cur UndoOrigin)
 		a.reportNoContextualUndo(other, hasUntracked, false)
 		return core.Next(s)
 	}
-	res, err := a.Store.UndoChangeSetWith(match.Number, User, a.undoOnLater())
-	cs := res.ChangeSet
-	if err == nil && cs != nil {
-		a.undoCtrlOrInit().redoOrigins[cs.Number] = cur
-	}
+	pending := func(n int64) bool { return st.Undone[n] == 0 }
+	undo := func(n int64) (data.UndoResult, error) { return a.Store.UndoChangeSetWith(n, User, a.undoOnLater()) }
+	cs, n, err := a.undoSpan(match.Number, pending, undo, cur)
 	a.finishUndo(cs, err, false)
+	a.sayUndoSpan(n)
 	return core.Next(s)
 }
 
@@ -275,8 +276,11 @@ func (a *App) runContextualRedo(s core.State, st data.UndoState, cur UndoOrigin)
 		a.reportNoContextualUndo(other, hasUntracked, true)
 		return core.Next(s)
 	}
-	res, err := a.Store.RedoChangeSetWith(match.Number, User, a.undoOnLater())
-	a.finishUndo(res.ChangeSet, err, true)
+	pending := func(n int64) bool { return !st.Redone[n] }
+	redo := func(n int64) (data.UndoResult, error) { return a.Store.RedoChangeSetWith(n, User, a.undoOnLater()) }
+	cs, n, err := a.undoSpan(match.Number, pending, redo, cur)
+	a.finishUndo(cs, err, true)
+	a.sayUndoSpan(n)
 	return core.Next(s)
 }
 

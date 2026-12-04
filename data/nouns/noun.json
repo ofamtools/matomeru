@@ -131,6 +131,11 @@
       "description": "the noun's own presentation forms (chip, inline, row, card, detail)"
     },
     {
+      "name": "collection",
+      "type": "object",
+      "description": "when set, each record is a collection: relation names the outgoing relation whose rows are its members, in position order; sourceField and sourceRelationField name a ref field and a text field that, when a record sets them, make its members another record's relation (a list that shows the pinned or marked records). Any verb takes a collection as its over argument and runs once per member"
+    },
+    {
       "name": "fieldCount",
       "type": "int",
       "description": "how many fields the noun declares"

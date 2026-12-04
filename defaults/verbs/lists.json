@@ -1,0 +1,116 @@
+[
+  {
+    "id": "record.list.add",
+    "description": "Add the focused record (or, with over, the selection or any records) to a list: record.relation.toggle over the list's member relation. Without list it asks with a picker of every list, whose create row makes a new one; adding to Pinned pins, to Marked marks",
+    "params": [
+      {"name": "list", "type": "ref", "required": true, "refKinds": ["list"], "description": "The list to add to"},
+      {"name": "to", "type": "ref", "description": "The record to add (default: the focused record)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"record": true},
+    "composedOf": [
+      {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$args.list", "to": "$subject", "state": "on"}}
+    ]
+  },
+  {
+    "id": "record.list.remove",
+    "description": "Remove the focused record (or, with over, the selection or any records) from a list; removing from Pinned unpins, from Marked unmarks",
+    "params": [
+      {"name": "list", "type": "ref", "required": true, "refKinds": ["list"], "description": "The list to remove from"},
+      {"name": "to", "type": "ref", "description": "The record to remove (default: the focused record)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"record": true},
+    "composedOf": [
+      {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$args.list", "to": "$subject", "state": "off"}}
+    ]
+  },
+  {
+    "id": "record.list.toggle",
+    "description": "Add the focused record to a list, or remove it when it is there already",
+    "params": [
+      {"name": "list", "type": "ref", "required": true, "refKinds": ["list"], "description": "The list"},
+      {"name": "to", "type": "ref", "description": "The record (default: the focused record)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"record": true},
+    "composedOf": [
+      {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$args.list", "to": "$subject", "state": "toggle"}}
+    ]
+  },
+  {
+    "id": "list.member.add",
+    "description": "Add a record to the focused list (the list side of record.list.add: one handler, record.relation.toggle)",
+    "params": [
+      {"name": "record", "type": "ref", "required": true, "description": "The record to add"},
+      {"name": "from", "type": "ref", "refKinds": ["list"], "description": "The list (default: the focused list)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$subject", "to": "$args.record", "state": "on"}}
+    ]
+  },
+  {
+    "id": "list.member.remove",
+    "description": "Remove a record from the focused list",
+    "params": [
+      {"name": "record", "type": "ref", "required": true, "description": "The record to remove"},
+      {"name": "from", "type": "ref", "refKinds": ["list"], "description": "The list (default: the focused list)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$subject", "to": "$args.record", "state": "off"}}
+    ]
+  },
+  {
+    "id": "list.member.move",
+    "description": "Move a member of the focused list up, down, to the top or to the bottom (record.relation.move; K, J, g { and g } on a member row do the same)",
+    "params": [
+      {"name": "record", "type": "ref", "required": true, "description": "The member to move"},
+      {"name": "where", "type": "string", "enum": ["up", "down", "top", "bottom"], "description": "Where it goes"},
+      {"name": "position", "type": "int", "description": "1-based place to move to when where is empty"},
+      {"name": "from", "type": "ref", "refKinds": ["list"], "description": "The list (default: the focused list)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "record.relation.move", "args": {"relation": "member", "from": "$subject", "to": "$args.record"}}
+    ]
+  },
+  {
+    "id": "list.clear",
+    "description": "Remove every member of the focused list in one undoable change (clearing Pinned unpins all, Marked unmarks all)",
+    "params": [
+      {"name": "from", "type": "ref", "refKinds": ["list"], "description": "The list (default: the focused list)"}
+    ],
+    "tags": ["editing"],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "record.relation.clear", "args": {"relation": "member", "from": "$subject"}}
+    ]
+  },
+  {
+    "id": "list.new",
+    "description": "Make a list: named, or unnamed when name is empty (it reads as Unnamed list <id> until named)",
+    "params": [
+      {"name": "name", "type": "string", "description": "The list's name; empty makes an unnamed list"}
+    ],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "record.new", "args": {"kind": "list", "submit": true, "defaults": {"name": "$args.name"}}}
+    ]
+  },
+  {
+    "id": "list.run",
+    "description": "Run any verb on each member of the focused list: pick the verb, fill its arguments, and it runs once per direct member (over; collections.over.depth opens nested lists); one u undoes the whole run",
+    "params": [
+      {"name": "start", "type": "string", "default": "verbs", "description": "Start at this noun kind's verbs (verbs: every verb)"}
+    ],
+    "meta": {"kinds": ["list"]},
+    "composedOf": [
+      {"verb": "picker.picker", "args": {"start": "verbs", "args": {"over": "$subject"}}}
+    ]
+  }
+]

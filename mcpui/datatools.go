@@ -445,6 +445,9 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if args, over, ok := overArgs(rawArgs); ok { // once per list member (collection_over.go)
+		return d.callOver(ctx, actor, toolName, args, over)
+	}
 	var (
 		out any
 		err error

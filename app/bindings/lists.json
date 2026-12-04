@@ -1,0 +1,6 @@
+[
+  {"mode": "normal", "keys": ["g", "+"], "command": "record.list.add", "args": {"over": "$selection"}, "hint": "add to list"},
+  {"mode": "record-page", "keys": ["g", "+"], "command": "record.list.add", "args": {"over": "$selection"}, "hint": "add to list"},
+  {"mode": "normal", "scope": "list", "keys": ["g", "|"], "command": "list.run", "hint": "run a verb on each member"},
+  {"mode": "record-page", "scope": "list", "keys": ["g", "|"], "command": "list.run", "hint": "run a verb on each member"}
+]

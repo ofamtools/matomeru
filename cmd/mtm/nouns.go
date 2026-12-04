@@ -308,6 +308,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		paramFormat,
 	}
 	formatOnly := []oden.Parameter{paramFormat}
+	overParams := []oden.Parameter{paramOver, paramOverDepth, paramFormat}
 	createParams := []oden.Parameter{
 		{Name: "title", Type: "string", Description: "Record title"},
 		{Name: "body", Type: "string", Description: "Body text (or - to read stdin)"},
@@ -320,12 +321,15 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		return oden.Command{
 			Name:       name,
 			Summary:    summary,
-			Usage:      "[<id>] [--format json|table]",
-			Parameters: formatOnly,
+			Usage:      "[<id>] [--over LIST|REFS] [--format json|table]",
+			Parameters: overParams,
 			Handle: func(c *oden.Ctx) error {
-				p, err := c.Parse(formatOnly)
+				p, err := c.Parse(overParams)
 				if err != nil {
 					return err
+				}
+				if p.Has("over") { // any verb over a list's members (collection_over.go)
+					return runCLIOver(c, g, p, name, done, fn)
 				}
 				pos := p.Positional()
 				use := fmt.Sprintf("usage: mtm %s %s <id>", noun, name)

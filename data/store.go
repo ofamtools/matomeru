@@ -1000,6 +1000,7 @@ func (s *Store) Relate(in RelateInput, actor core.Actor) (*Relation, *ChangeSet,
 	if in.Kind == "" || in.From.Kind == "" || in.To.Kind == "" {
 		return nil, nil, errors.New("data: relate needs from, kind and to")
 	}
+	in.From, in.Kind = s.storedEdge(in.From, in.Kind) // a sourced collection's member (collection.go)
 	meta, err := normalize(in.Meta)
 	if err != nil {
 		return nil, nil, err
@@ -1023,6 +1024,7 @@ func (s *Store) Relate(in RelateInput, actor core.Actor) (*Relation, *ChangeSet,
 // Unrelate removes a relation. Removing one that does not exist changes
 // nothing and returns a nil change set.
 func (s *Store) Unrelate(from core.Ref, kind string, to core.Ref, actor core.Actor) (*ChangeSet, error) {
+	from, kind = s.storedEdge(from, kind) // a sourced collection's member (collection.go)
 	summary := fmt.Sprintf("unrelate %s -%s-> %s", RefText(from), kind, RefText(to))
 	return s.write(actor, "unrelate", summary, 0, false, func(t *txn) error {
 		rel, err := findRelation(t.tx, from, kind, to)
@@ -1037,6 +1039,9 @@ func (s *Store) Unrelate(from core.Ref, kind string, to core.Ref, actor core.Act
 // Relations a record source serves (ExternalRelationReader) follow the
 // stored ones.
 func (s *Store) Related(ref core.Ref, relKind string, dir RelationDir) ([]Relation, error) {
+	if rels, sourced, err := s.sourcedRelated(ref, relKind, dir); sourced {
+		return rels, err
+	}
 	rels, err := relationsOf(s.db, ref, relKind, dir)
 	if err != nil {
 		return nil, err

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "collections.over.depth",
+    "type": "int",
+    "default": 1,
+    "description": "how deep a verb's over argument opens a list (or any collection) that holds other lists: 1 runs the verb on the direct members only, so a nested list is one member; 2 opens one more level; 0 opens every level. A call's overDepth argument wins. Each list is opened once, so a list that holds itself ends"
+  },
+  {
+    "name": "undo.perCommand",
+    "type": "bool",
+    "default": true,
+    "description": "one u takes back everything one command wrote (a verb run over a list's members, a composed verb's steps) and one ctrl+r puts it all back; off takes back one change set per u"
+  }
+]

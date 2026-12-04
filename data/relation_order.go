@@ -77,6 +77,7 @@ func (s *Store) MoveRelation(in MoveRelationInput, actor core.Actor) (RelationMo
 	if in.Kind == "" || in.From.Kind == "" || in.From.ID == "" || in.To.Kind == "" || in.To.ID == "" {
 		return res, errors.New("data: move relation needs from, kind and to")
 	}
+	in.From, in.Kind = s.storedEdge(in.From, in.Kind)
 	summary := fmt.Sprintf("move %s -%s-> %s %s", RefText(in.From), in.Kind, RefText(in.To), relationMoveLabel(in))
 	cs, err := s.write(actor, "relation.move", summary, 0, false, func(t *txn) error {
 		siblings, err := relationsOf(t.tx, in.From, in.Kind, Outgoing)
@@ -190,6 +191,7 @@ func (s *Store) ClearRelations(from core.Ref, kind string, actor core.Actor) (in
 	if kind == "" || from.Kind == "" || from.ID == "" {
 		return 0, nil, errors.New("data: clear relations needs from and kind")
 	}
+	from, kind = s.storedEdge(from, kind)
 	removed := 0
 	summary := fmt.Sprintf("clear %s -%s->", RefText(from), kind)
 	cs, err := s.write(actor, "relation.clear", summary, 0, false, func(t *txn) error {
