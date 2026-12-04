@@ -53,7 +53,11 @@ type ShowSnapshot struct {
 	// FieldLinks holds the target of each reference field that points
 	// somewhere, by field name.
 	FieldLinks map[string]ShowLink
-	Sections   []ShowSection
+	// FieldLabels is the text of each field whose value names records but
+	// is not one reference (a list of refs, a bare id in a refKinds field):
+	// its records' chip labels, joined (ValueRefs).
+	FieldLabels map[string]string
+	Sections    []ShowSection
 	// Timeline is loaded when the schema declares ShowTimeline.
 	Timeline []TimelineEntry
 	Pinned   bool
@@ -227,15 +231,23 @@ func (b *showSections) addRelationSections(schema Schema, rels []RelationMatch) 
 	}
 }
 
-// showFieldLinks resolves every reference field of rec that points
-// somewhere, reading their records in one batch.
-func (s *Store) showFieldLinks(rec Record) map[string]ShowLink {
+// showFieldLinks resolves every field of rec whose value names records,
+// reading them in one batch: a reference becomes a link, any other value
+// that names records (ValueRefs) the joined labels of its records.
+func (s *Store) showFieldLinks(schema Schema, rec Record) (map[string]ShowLink, map[string]string) {
 	targets := map[string]core.Ref{}
+	named := map[string][]core.Ref{}
 	refs := make([]core.Ref, 0, len(rec.Fields))
 	for name, v := range rec.MergedFields() {
 		if target, ok := AsRef(v); ok {
 			targets[name] = target
 			refs = append(refs, target)
+			continue
+		}
+		spec, _ := schema.Field(name)
+		if more := ValueRefs(spec, v); len(more) > 0 {
+			named[name] = more
+			refs = append(refs, more...)
 		}
 	}
 	resolved := s.ResolveRefsFor(refs)
@@ -243,7 +255,11 @@ func (s *Store) showFieldLinks(rec Record) map[string]ShowLink {
 	for name, target := range targets {
 		links[name] = resolved.link(target, FormChip)
 	}
-	return links
+	labels := make(map[string]string, len(named))
+	for name, more := range named {
+		labels[name] = JoinLabels(more, func(r core.Ref) string { return resolved.Presentation(r, FormChip).Label })
+	}
+	return links, labels
 }
 
 // LoadShowSnapshot reads what the Show page of ref presents, from data alone
@@ -265,7 +281,8 @@ func (s *Store) LoadShowSnapshot(ref core.Ref) (ShowSnapshot, error) {
 	}
 	schema := s.reg.schemaOrBare(ref.Kind)
 	rec := WithDerivedFields(schema, *cur)
-	snap := ShowSnapshot{Record: rec, Schema: schema, FieldLinks: s.showFieldLinks(rec), Universal: s.reg.UniversalFields()}
+	snap := ShowSnapshot{Record: rec, Schema: schema, Universal: s.reg.UniversalFields()}
+	snap.FieldLinks, snap.FieldLabels = s.showFieldLinks(schema, rec)
 	if snap.Statuses, err = s.WorkspaceStatusValues(ref); err != nil {
 		return ShowSnapshot{}, err
 	}

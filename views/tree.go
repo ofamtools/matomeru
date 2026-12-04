@@ -140,22 +140,15 @@ func TreeFromNodes(schema data.Schema, nodes []data.TreeNode, opts TreeOptions) 
 					meta = append(meta, ui.TreeMeta{Text: label, Tone: tone})
 					continue
 				}
-				if f, hasField := schema.Field(colName); hasField && f.Type == core.ParamRef {
-					if target, ok := rec.RefField(colName); ok {
-						txt := ""
-						if opts.ResolveRef != nil {
-							txt = opts.ResolveRef(target)
+				f, _ := schema.Field(colName)
+				v, _ := rec.Value(colName)
+				if txt, names := refMetaText(f, v, opts.ResolveRef); names {
+					if txt = firstLine(txt, 24); txt != "" {
+						tone := st.CellTones[colName]
+						if tone == "" {
+							tone = "muted"
 						}
-						if txt == "" {
-							txt = data.RefText(target)
-						}
-						if txt = firstLine(txt, 24); txt != "" {
-							tone := st.CellTones[colName]
-							if tone == "" {
-								tone = "muted"
-							}
-							meta = append(meta, ui.TreeMeta{Text: txt, Tone: tone})
-						}
+						meta = append(meta, ui.TreeMeta{Text: txt, Tone: tone})
 					}
 					continue
 				}

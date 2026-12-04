@@ -100,8 +100,8 @@ func TestPresentationDanglingRefs(t *testing.T) {
 		t.Fatal(err)
 	}
 	link := snap.FieldLinks["task"]
-	if !link.Presentation.Missing || link.Presentation.Label != "(missing task)" || link.Presentation.Tone != "muted" ||
-		link.Presentation.Ref != dead || strings.Contains(link.Presentation.Label, dead.ID) {
+	if !link.Presentation.Missing || link.Presentation.Label != "missing task "+dead.ID || link.Presentation.Tone != "muted" ||
+		link.Presentation.Ref != dead || strings.Contains(link.Presentation.Label, RefText(dead)) {
 		t.Fatalf("dead link = %+v", link.Presentation)
 	}
 	if snap.Presentation.Label != "worker" || snap.Presentation.Form != FormDetail {
@@ -134,7 +134,7 @@ func TestFieldOptionsResolvedKeepsMatchValues(t *testing.T) {
 	if live.Ref == nil || *live.Ref != task.Ref() || live.Presentation.Label != "Ship zero-field" {
 		t.Fatalf("live option = %+v", live)
 	}
-	if gone.Ref == nil || !gone.Presentation.Missing || gone.Presentation.Label != "(missing task)" {
+	if gone.Ref == nil || !gone.Presentation.Missing || gone.Presentation.Label != "missing task "+dead.ID {
 		t.Fatalf("dead option = %+v", gone)
 	}
 	for _, o := range opts {

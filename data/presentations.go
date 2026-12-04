@@ -43,6 +43,22 @@ type PresentationSpec struct {
 	DefaultTone    string            `json:"defaultTone,omitempty"`
 	MaxLen         int               `json:"maxLen,omitempty"`
 	Prefix         string            `json:"prefix,omitempty"`
+	// EmptyLabel names a record whose title fields are all empty, and
+	// MissingLabel a reference whose record does not exist. Both are
+	// templates over {noun} (the noun's title, lower case), {kind} and {id}.
+	EmptyLabel   string `json:"emptyLabel,omitempty"`
+	MissingLabel string `json:"missingLabel,omitempty"`
+}
+
+// The universal label rules every noun starts from (universalSpec).
+const (
+	defaultEmptyLabel   = "Untitled {noun}"
+	defaultMissingLabel = "missing {kind} {id}"
+)
+
+// fillLabel fills a label template for ref; noun is its noun's title.
+func fillLabel(tmpl string, ref core.Ref, noun string) string {
+	return strings.NewReplacer("{noun}", strings.ToLower(cmpOr(noun, ref.Kind)), "{kind}", ref.Kind, "{id}", ref.ID).Replace(tmpl)
 }
 
 // Over lays p over base: each field p sets wins, and maps merge key by key.
@@ -63,6 +79,8 @@ func (p PresentationSpec) Over(base PresentationSpec) PresentationSpec {
 	pick(&out.ToneField, p.ToneField)
 	pick(&out.DefaultTone, p.DefaultTone)
 	pick(&out.Prefix, p.Prefix)
+	pick(&out.EmptyLabel, p.EmptyLabel)
+	pick(&out.MissingLabel, p.MissingLabel)
 	pickList(&out.TitleFields, p.TitleFields)
 	pickList(&out.SubtitleFields, p.SubtitleFields)
 	pickList(&out.MetaFields, p.MetaFields)
@@ -239,7 +257,7 @@ func (s Schema) primaryStatus() (StatusColumn, bool) {
 // alone: its summary or a common title field, its primary status as icon
 // and tone, and per form a sensible length and detail.
 func universalSpec(s Schema, form string) PresentationSpec {
-	spec := PresentationSpec{TitleFields: universalTitleFields}
+	spec := PresentationSpec{TitleFields: universalTitleFields, EmptyLabel: defaultEmptyLabel, MissingLabel: defaultMissingLabel}
 	if s.SummaryField != "" && !slices.Contains(universalTitleFields, s.SummaryField) {
 		spec.TitleFields = append([]string{s.SummaryField}, universalTitleFields...)
 	}
@@ -292,10 +310,14 @@ func (p ResolvedPresentation) Display() string {
 	return p.Icon + " " + p.Label
 }
 
-// MissingPresentation is how a dangling reference presents: its kind, never
-// its ID.
+// MissingPresentation is how a dangling reference presents by the universal
+// rule: it says the record is missing and still names its kind and id.
 func MissingPresentation(ref core.Ref, form string) ResolvedPresentation {
-	return ResolvedPresentation{Ref: ref, Form: form, Missing: true, Label: "(missing " + ref.Kind + ")", Tone: "muted"}
+	return missingPresentation(ref, form, defaultMissingLabel, ref.Kind)
+}
+
+func missingPresentation(ref core.Ref, form, tmpl, noun string) ResolvedPresentation {
+	return ResolvedPresentation{Ref: ref, Form: form, Missing: true, Label: fillLabel(cmpOr(tmpl, defaultMissingLabel), ref, noun), Tone: "muted"}
 }
 
 // Resolve fills one form of rec's noun.
@@ -308,7 +330,7 @@ func (r *PresentationRegistry) Resolve(rec Record, schema Schema, form string) R
 	p := ResolvedPresentation{Ref: rec.Ref(), Form: form, Icon: spec.Icon, Tone: spec.DefaultTone}
 	title := clip(firstFieldText(rec, spec.TitleFields), spec.MaxLen)
 	if title == "" {
-		title = "Untitled " + strings.ToLower(cmpOr(schema.Title, rec.Kind))
+		title = fillLabel(cmpOr(spec.EmptyLabel, defaultEmptyLabel), rec.Ref(), schema.Title)
 	}
 	p.Label = spec.Prefix + title
 	p.Subtitle = firstFieldText(rec, spec.SubtitleFields)
@@ -336,17 +358,19 @@ func (r *PresentationRegistry) Resolve(rec Record, schema Schema, form string) R
 }
 
 // ResolveRef fills one form for a reference whose record may not be stored.
-// A noun that titles itself by its "id" (a directory by its path, a tag by
+// A noun a record source serves is missing when its source lacks the
+// record. Any other noun that titles itself by its "id" (a directory by its path, a tag by
 // its name) presents from the reference alone; any other reference with no
 // record is missing.
 func (r *PresentationRegistry) ResolveRef(ref core.Ref, rec *Record, schema Schema, form string) ResolvedPresentation {
 	if rec != nil {
 		return r.Resolve(*rec, schema, form)
 	}
-	if slices.Contains(r.Spec(schema, form).TitleFields, "id") && ref.ID != "" {
+	spec := r.Spec(schema, form)
+	if slices.Contains(spec.TitleFields, "id") && ref.ID != "" && schema.RecordSource == "" {
 		return r.Resolve(Record{Kind: ref.Kind, ID: ref.ID}, schema, form)
 	}
-	return MissingPresentation(ref, form)
+	return missingPresentation(ref, form, spec.MissingLabel, schema.Title)
 }
 
 func cmpOr(a, b string) string {

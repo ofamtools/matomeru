@@ -308,7 +308,7 @@ func (a *App) globalSearchItems(hits []data.SearchHit) []picker.Item {
 		}
 		title := h.Title
 		if title == "" {
-			title = data.RefText(ref)
+			title = a.chipLabel(schema, h.Record) // the noun's empty-title rule, never a bare id
 		}
 		items = append(items, picker.Item{
 			ID:       data.RefText(ref),

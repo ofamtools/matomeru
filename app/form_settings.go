@@ -57,6 +57,7 @@ func (a *App) applyFormSettings(id string, fm *form.Model) {
 	}
 	fm.Wrap = a.wrapInputs()
 	fm.ShowAllFields = !a.settingBoolOr(SetFormReactiveFields, true)
+	a.applyFormRefLabels(fm)
 	fm.SetScrollOff(a.viewportConfigFor(id))
 	v, ok := formViewFor(id)
 	a.applyFormFilter(fm, formFilterFor(v, ok))

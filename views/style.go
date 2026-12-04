@@ -34,6 +34,18 @@ type StyleOptions struct {
 	// Flags are the flags of the record a ref points at, for a row that
 	// holds only the ref (a nav row); nil is none.
 	Flags func(core.Ref) RowFlags
+	// Label names a record in a picker row; nil is Title. The app passes
+	// its presentation rule, so a record with no title reads as its noun's
+	// empty-title label, never a bare id.
+	Label func(data.Schema, data.Record) string
+}
+
+// label is rec's picker row title: opts.Label, else Title.
+func (opts StyleOptions) label(schema data.Schema, rec data.Record) string {
+	if opts.Label != nil {
+		return opts.Label(schema, rec)
+	}
+	return Title(schema, rec)
 }
 
 // DefaultStyleOptions enables semantic styling, status icons, left-edge flags,

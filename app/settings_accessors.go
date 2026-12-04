@@ -108,7 +108,7 @@ func (a *App) styleOptions() views.StyleOptions {
 			FlagGutter:         a.flagGutterColumns(),
 		}
 	}
-	opts.Pinned, opts.Flags = a.isPinnedRef, a.refRowFlags
+	opts.Pinned, opts.Flags, opts.Label = a.isPinnedRef, a.refRowFlags, a.recordLabel
 	return opts
 }
 

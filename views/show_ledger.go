@@ -241,17 +241,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		}
 
 		if target, ok := data.AsRef(v); ok {
-			title := target.ID
-			missing := true
-			var statusBadges []ui.Badge
-			other := snap.FieldLinks[name]
-			if other.Record != nil {
-				title = Title(other.Schema, *other.Record)
-				statusBadges = StatusBadges(other.Schema, *other.Record)
-				missing = false
-			} else if opts.DeclarativePresentations {
-				title = refPresentation(other, target).Label
-			}
+			title, statusBadges, missing := ledgerRefTitle(snap.FieldLinks[name], target, opts)
 			pref := prefixFor()
 			shownTitle := fitRefTitle(title, target, runeLen(pref), opts)
 			line := fmt.Sprintf("%s%-14s → %s (%s)", pref, label, shownTitle, data.RefText(target))
@@ -294,7 +284,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		}
 
 		raw := strings.TrimSpace(data.Text(v))
-		text := strings.TrimSpace(shownValue(fspec, v))
+		text, full := ledgerValueText(snap, name, fspec, v, raw, opts)
 		pref := prefixFor()
 		local := ""
 		if _, isLocal := rec.Local[row.Field]; isLocal {
@@ -331,7 +321,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		line := fmt.Sprintf("%s%-14s %s", pref, label, shown)
 		valStart := len([]rune(pref)) + 15
 		if wrapsValue(opts, shown, cut, tokenType, local) {
-			line = wrapFieldValue(line[:len(line)-len(shown)], raw, valStart, opts.Width)
+			line = wrapFieldValue(line[:len(line)-len(shown)], full, valStart, opts.Width)
 		}
 		var spans []ui.ToneSpan
 		if !stacked && strings.HasPrefix(pref, "1 PROPS") {

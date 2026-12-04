@@ -59,6 +59,27 @@ func QueryRefs(s Schema, records []Record) []core.Ref {
 			}
 		}
 	}
+	return append(out, refKindsValueRefs(s, records, seen)...)
+}
+
+// refKindsValueRefs lists the distinct records the text fields of s that
+// name records by refKinds point at (a bare id), beyond seen.
+func refKindsValueRefs(s Schema, records []Record, seen map[core.Ref]bool) []core.Ref {
+	var out []core.Ref
+	for _, f := range s.Fields {
+		if f.Type == core.ParamRef || len(f.RefKinds) == 0 {
+			continue
+		}
+		for _, rec := range records {
+			v, _ := rec.Value(f.Name)
+			for _, ref := range ValueRefs(f, v) {
+				if !seen[ref] {
+					seen[ref] = true
+					out = append(out, ref)
+				}
+			}
+		}
+	}
 	return out
 }
 
@@ -78,16 +99,22 @@ func (l ClauseLabels) isRefField(field string) bool {
 // Presentation is how value of field presents as a chip.
 func (l ClauseLabels) Presentation(field, value string) ResolvedPresentation {
 	plain := ResolvedPresentation{Form: FormChip, Label: value}
-	if l.refs.Presentations == nil || !l.isRefField(field) {
+	if l.refs.Presentations == nil {
 		return plain
 	}
-	ref, ok := l.byText[value]
-	if !ok {
-		kind, id, cut := strings.Cut(value, ":")
-		if !cut || kind == "" || id == "" {
-			return plain
+	spec, _ := l.schema.Field(field)
+	if l.isRefField(field) {
+		spec.Type = core.ParamRef
+		if ref, ok := l.byText[value]; ok {
+			return l.refs.Presentation(ref, FormChip)
 		}
-		ref = core.Ref{Kind: kind, ID: id}
+	}
+	if spec.Type != core.ParamRef && len(spec.RefKinds) == 0 {
+		return plain
+	}
+	ref, ok := itemRef(spec, value) // kind:id, or a bare id of a refKinds text field
+	if !ok {
+		return plain
 	}
 	return l.refs.Presentation(ref, FormChip)
 }

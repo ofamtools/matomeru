@@ -168,7 +168,7 @@ func TestPageRefCardsHydrateLiveUpdateAndDeepLink(t *testing.T) {
 		"Ref Card Hydrator", "Running", "1/3 ▶1", "Initial live summary", "feat/c1-noun-ref-card",
 		"Design Live Cards", "Active", "1/2 ▶1", "Render noun refs cleanly on pages",
 		"Worker Pane",
-		"(missing lane)", "missing", "record unavailable or deleted",
+		"missing lane", "missing", "record unavailable or deleted",
 	} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("rendered page missing %q:\n%s", want, plain)

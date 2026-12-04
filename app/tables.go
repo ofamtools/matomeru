@@ -97,17 +97,7 @@ func (a *App) records(id, kind string) *table.Model {
 	// The columns the table has without the user's choice: what a reset returns to.
 	fresh.Columns = views.ColumnsOfRecords(schema, items, styleOpts)
 	// A reference shows the record it points at, not its ID.
-	names := a.refCellLabels(schema, items)
-	for _, f := range schema.Fields {
-		if f.Type != core.ParamRef {
-			continue
-		}
-		for i, rec := range items {
-			if ref, ok := rec.RefField(f.Name); ok {
-				fresh.Rows[i].Cells[f.Name] = names[ref]
-			}
-		}
-	}
+	a.labelRefCells(schema, fresh.Rows, items)
 	titleCol := schema.SummaryField
 	if titleCol == "" {
 		titleCol = "title"

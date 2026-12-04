@@ -34,10 +34,8 @@ func TestPresentationsConfigAndRefCells(t *testing.T) {
 		mkRec(t, a, data.KindPane, map[string]any{"title": "a", "task": task.Ref()}),
 		mkRec(t, a, data.KindPane, map[string]any{"title": "b", "task": dead}),
 	}
-	schema := a.schema(data.KindPane)
-
-	on := a.refCellLabels(schema, panes)
-	if on[task.Ref()] != "→ Ship zero-field" || on[dead] != "(missing task)" {
+	on := a.recordRefLabels(panes)
+	if on[task.Ref()] != "→ Ship zero-field" || on[dead] != "missing task 2b161fe055c9" {
 		t.Fatalf("declarative labels = %v", on)
 	}
 	if !a.showOptions().DeclarativePresentations {
@@ -49,7 +47,7 @@ func TestPresentationsConfigAndRefCells(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.cfg.Settings = settings
-	off := a.refCellLabels(schema, panes)
+	off := a.recordRefLabels(panes)
 	if off[task.Ref()] != "Ship zero-field" || off[dead] != data.RefText(dead) || a.showOptions().DeclarativePresentations {
 		t.Fatalf("opt-out labels = %v", off)
 	}
