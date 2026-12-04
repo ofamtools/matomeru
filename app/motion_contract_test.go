@@ -51,6 +51,18 @@ func motionSurfaces() []motionSurface {
 			d.Keys("j", "j", "j")
 			return a, d
 		}},
+		{name: "outline modal", open: func(t *testing.T) (*App, *Driver) {
+			a, d := demo(t)
+			for i := range 30 {
+				root := mkRec(t, a, data.KindTask, map[string]any{"title": fmt.Sprintf("Motion Root %02d", i)})
+				mkRec(t, a, data.KindTask, map[string]any{"title": fmt.Sprintf("Motion Leaf %02d", i), "parent": root.Ref()})
+			}
+			d.Keys("T")
+			if a.Modal() != "outline" {
+				t.Fatalf("T opened %q", a.Modal())
+			}
+			return a, d
+		}},
 		{name: "help picker", open: func(t *testing.T) (*App, *Driver) {
 			a, d := demo(t)
 			d.Keys("?")
@@ -73,7 +85,7 @@ func motionSurfaces() []motionSurface {
 				t.Fatalf("o did not open the reader (mode %q)", a.Mode())
 			}
 			return a, d
-		}},
+		}, skip: map[string]string{"/": "known gap: the reader's text node declares no filter trait, so / has no row (umbrella filter-everywhere lane)"}},
 		{name: "record page", open: func(t *testing.T) (*App, *Driver) {
 			a, d, _, tid := explorerFixture(t, 40)
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
@@ -82,7 +94,7 @@ func motionSurfaces() []motionSurface {
 			}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")
 			return a, d
-		}, stepsFocus: true, top: "g g j"},
+		}, stepsFocus: true, top: "g g j", skip: map[string]string{"/": "the motions leave the focus on a property row; / filters a record page section's table or list (TestRecordPageSectionFilter), not the property rows"}},
 		{name: "ui.page table", open: func(t *testing.T) (*App, *Driver) {
 			a, d, dbRec, _ := explorerFixture(t, 130)
 			queryResultPage(t, a, d, dbRec)
@@ -154,7 +166,7 @@ func TestMotionKeysMoveEveryContentComponent(t *testing.T) {
 			for _, k := range upKeys {
 				check("G", k)
 			}
-			if a.Modal() == "" || a.Mode() == ModeForm || a.Mode() == ModePicker {
+			if _, skip := sf.skip["/"]; !skip {
 				pressSeq(d, "/")
 				if a.Mode() != ModeFilter && a.Mode() != ModePickerFilter && a.Mode() != ModeFormEdit {
 					t.Errorf("/ did not start a filter (mode %q)", a.Mode())

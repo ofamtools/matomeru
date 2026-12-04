@@ -147,8 +147,18 @@ func TestModalStackFilterRegistration(t *testing.T) {
 	if got := a.filterRegistry().Get(sf.FocusID()); got != sf.Model() {
 		t.Fatalf("%s registers %T, want the Settings form", sf.FocusID(), got)
 	}
-	if got := a.filterRegistry().Get(outlineTree); got == nil {
-		t.Fatalf("%s registers nothing under Settings", outlineTree)
+	if got := a.filterRegistry().Get(outlineTree); got != a.trees.outlineModel() {
+		t.Fatalf("%s registers %T under Settings, want the outline tree", outlineTree, got)
+	}
+	// A record form opened on top registers its own form too.
+	d.Send(core.CommandEvent{Command: core.Command{ID: "record.new", Args: map[string]any{"kind": "task"}, Actor: User}})
+	_ = a.View(a.State())
+	rf := a.topFormModal()
+	if rf == nil || rf == sf {
+		t.Fatalf("no record form above Settings (modal %q)", a.Modal())
+	}
+	if got := a.filterRegistry().Get(rf.FocusID()); got != rf.Model() {
+		t.Fatalf("%s registers %T, want the record form", rf.FocusID(), got)
 	}
 }
 
