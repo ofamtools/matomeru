@@ -17,6 +17,7 @@ type Catalog struct {
 	order   []string
 	sources map[string]string
 	view    FormView
+	filter  *FormFilter
 }
 
 // FormView is how a form modal takes its layout from the settings
@@ -57,12 +58,13 @@ func load() (Catalog, error) {
 	layout, err := defaults.ReadJSON[struct {
 		Order       []string          `json:"order"`
 		EnumSources map[string]string `json:"enumSources"`
+		Filter      *FormFilter       `json:"filter"`
 		View        FormView          `json:"view"`
 	}](Files, "catalog/form.json")
 	if err != nil {
 		return Catalog{}, fmt.Errorf("defaults/settings: %w", err)
 	}
-	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources, view: layout.View}
+	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources, view: layout.View, filter: layout.Filter}
 	for _, row := range rows {
 		if _, duplicate := c.byName[row.Name]; duplicate || row.Name == "" {
 			return Catalog{}, fmt.Errorf("defaults/settings: empty or duplicate key %q", row.Name)
@@ -104,6 +106,18 @@ func (c Catalog) View() FormView {
 		v.Filter = &f
 	}
 	return v
+}
+
+// FormFilter returns the filter every form modal declares while form.filter
+// is on (catalog/form.json "filter"), copied for the caller; a form view's
+// own filter replaces it for the view's modal. Nil when the catalog has none.
+func (c Catalog) FormFilter() *FormFilter {
+	if c.filter == nil {
+		return nil
+	}
+	f := *c.filter
+	f.Fields = slices.Clone(f.Fields)
+	return &f
 }
 
 // MustLoad returns the bundled catalog or panics on invalid embedded data.

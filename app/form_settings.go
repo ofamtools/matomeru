@@ -59,6 +59,7 @@ func (a *App) applyFormSettings(id string, fm *form.Model) {
 	fm.ShowAllFields = !a.settingBoolOr(SetFormReactiveFields, true)
 	fm.SetScrollOff(a.viewportConfigFor(id))
 	v, ok := formViewFor(id)
+	a.applyFormFilter(fm, formFilterFor(v, ok))
 	if !ok {
 		return
 	}
@@ -68,14 +69,29 @@ func (a *App) applyFormSettings(id string, fm *form.Model) {
 	if v.ShortLabels != "" {
 		fm.GroupShortLabels = a.settingBoolOr(v.ShortLabels, false)
 	}
-	if v.Filter != nil {
-		fm.FilterSpec = nil
-		if a.settingBoolOr(SetFormFilter, true) {
-			fm.FilterSpec = &ui.FilterSpec{Prefix: v.Filter.Prefix, Fields: v.Filter.Fields}
-		}
-		if fm.FilterSpec == nil && fm.IsFiltered() {
-			fm.Filter("", "")
-		}
+}
+
+// formFilterFor is the filter a form modal declares: its form view's filter
+// when the catalog's view names the modal (ok), else the filter every form
+// declares (catalog/form.json "filter"). One rule for every form modal.
+func formFilterFor(v settingsdefaults.FormView, ok bool) *settingsdefaults.FormFilter {
+	if ok && v.Filter != nil {
+		return v.Filter
+	}
+	return settingsdefaults.MustLoad().FormFilter()
+}
+
+// applyFormFilter declares filter f on form fm while form.filter is on, so
+// the form carries the filter trait and its modal registers the form as
+// its Filterable (modal.FormModal.Filterable); off, or without a filter, the
+// form declares none and drops a query it still holds.
+func (a *App) applyFormFilter(fm *form.Model, f *settingsdefaults.FormFilter) {
+	fm.FilterSpec = nil
+	if f != nil && a.settingBoolOr(SetFormFilter, true) {
+		fm.FilterSpec = &ui.FilterSpec{Prefix: f.Prefix, Fields: f.Fields}
+	}
+	if fm.FilterSpec == nil && fm.IsFiltered() {
+		fm.Filter("", "")
 	}
 }
 
