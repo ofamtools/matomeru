@@ -94,6 +94,14 @@ func (c *ReadCache) Revision() uint64 {
 	return c.puts
 }
 
+// Generation is how many times key was filled (0: never). A reader that
+// stamps itself with it moves exactly when that key's answer did.
+func (c *ReadCache) Generation(key string) uint64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.entries[key].Generation
+}
+
 // Drop forgets key.
 func (c *ReadCache) Drop(key string) {
 	c.mu.Lock()

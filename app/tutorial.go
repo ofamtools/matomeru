@@ -252,7 +252,7 @@ func RunTutorialSmoke(out io.Writer) error {
 	k.Keys("E")
 	k.check("the project's page has one subtask per step", strings.Contains(nodeText(a.View(a.State()), "show.sec.task.parent"), "1. Move between the four spaces") && len(TutorialSteps()) >= 10)
 	k.Keys("g", "n")
-	k.check("g n lists every noun", a.Modal() == "nouns" && k.has("Tasks", "Lanes", "Notes", "Runs"))
+	k.check("g n lists every noun", a.showsNouns() && k.has("Tasks", "Lanes", "Notes", "Runs"))
 	k.Keys("esc", "esc", "3")
 	k.check("Runs has runs to rerun", k.has("echo hello", "run me again (r)"))
 	if len(k.fails) > 0 {
@@ -271,3 +271,7 @@ func nodeText(root ui.ViewNode, id string) string {
 	}
 	return ""
 }
+
+// showsNouns is whether g n put the nouns in front: the picker or the
+// Explorer page, whichever explorer.gnOpens picks.
+func (a *App) showsNouns() bool { return a.Modal() == "nouns" || a.Space() == "index:noun" }

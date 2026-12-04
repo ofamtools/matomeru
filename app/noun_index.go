@@ -167,34 +167,6 @@ func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
 	return core.Next(a.pushModal(s, m))
 }
 
-// nounCount is how many records the kind's <scheme> page lists: archived
-// ones for archived, else the active ones (index:<kind> lists active records
-// only, whatever the global archived toggle says). A sourced noun counts the
-// records of its source.
-func (a *App) nounCount(kind, scheme string) int {
-	archived := scheme == routes.ArchivedName
-	if recs, ok := a.externalRecords(kind); ok {
-		n := 0
-		for _, rec := range recs {
-			if rec.IsArchived() == archived {
-				n++
-			}
-		}
-		return n
-	}
-	count := func(includeArchived bool) int {
-		res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: includeArchived, Limit: 1})
-		if err != nil {
-			a.fail("count "+kind, err)
-		}
-		return res.Total
-	}
-	if archived {
-		return count(true) - count(false)
-	}
-	return count(false)
-}
-
 func (a *App) nounsPicked(id, scheme string) modal.Result {
 	if what, ok := strings.CutPrefix(id, inspectPrefix); ok {
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit,

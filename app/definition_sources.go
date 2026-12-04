@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
@@ -80,6 +81,8 @@ type definitionSource struct {
 	list  func(*App) []definition
 	stamp func(*App) []any
 
+	listing atomic.Bool // list is running (Revision holds mu): a count of this source's own kind cannot read the snapshot
+
 	mu   sync.Mutex
 	seen []any
 	rev  int64
@@ -100,11 +103,26 @@ func (s *definitionSource) Revision(string) int64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.rev == 0 || !slices.Equal(stamp, s.seen) {
+		s.listing.Store(true)
 		s.snap, s.seen = plainDefinitions(s.list(s.app)), stamp
+		s.listing.Store(false)
 		s.rels = relationIndex(s.snap)
 		s.rev++
 	}
 	return s.rev
+}
+
+// count is how many definitions the source serves, after listing them again
+// when its stamp moved. ok is false while the source is being listed (the
+// list asking for its own count): the caller knows the list's length then.
+func (s *definitionSource) count(kind string) (n int, ok bool) {
+	if s.listing.Load() {
+		return 0, false
+	}
+	s.Revision(kind)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.snap), true
 }
 
 // Records returns the last snapshot as records of kind.

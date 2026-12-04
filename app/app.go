@@ -21,7 +21,6 @@ import (
 	"ofam.dev/matomeru/ptyhost"
 	"ofam.dev/matomeru/runs"
 	"ofam.dev/matomeru/views"
-	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
 	otea "ofam.dev/ochazuke/tea"
 	"ofam.dev/ochazuke/traits"
@@ -254,7 +253,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.actionLog = a.seededActionLog()
 	a.bind.specs = CommandSpecs()
 	a.bind.bindings = a.baseBindings()
-	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
+	a.initSettings()
 	a.registerRecordSources()
 	a.mountBuiltinCatalogs()
 

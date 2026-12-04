@@ -40,15 +40,9 @@ var coreNounOrder = []string{
 	data.KindPage,
 }
 
-func (a *App) schemaCount(kind string) int {
-	if recs, ok := a.externalRecords(kind); ok {
-		return len(recs)
-	}
-	if res, err := a.Store.Query(data.Query{Kind: kind, IncludeArchived: a.nav.showArchived, Limit: 1}); err == nil {
-		return res.Total
-	}
-	return 0
-}
+// schemaCount is how many records the kind's index page lists: the count
+// `g n` and the nouns page show (nounTally).
+func (a *App) schemaCount(kind string) int { return a.nounCount(kind, routeSchemeIndex) }
 
 type appPageEntry struct {
 	id, title, subtitle, key string
