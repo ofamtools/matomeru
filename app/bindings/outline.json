@@ -52,8 +52,6 @@
   {"mode": "outline", "keys": ["g","."], "command": "outline.open", "args": {"daily":true}, "hint": "daily outline"},
   {"mode": "outline-edit", "class": "printable", "command": "outline.edit.insert", "args": {"text":"$text"}},
   {"mode": "outline-edit", "class": "paste", "command": "outline.edit.insert", "args": {"text":"$text"}},
-  {"mode": "outline-edit", "keys": ["backspace"], "command": "outline.edit.backspace", "hint": "erase"},
-  {"mode": "outline-edit", "keys": ["shift+backspace"], "command": "outline.edit.backspace"},
   {"mode": "outline-edit", "keys": ["tab"], "command": "outline.edit.indent", "hint": "indent"},
   {"mode": "outline-edit", "keys": ["shift+tab"], "command": "outline.edit.outdent", "hint": "outdent"},
   {"mode": "outline-edit", "keys": ["enter"], "command": "outline.edit.newline", "hint": "commit & new item"},

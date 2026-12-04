@@ -199,14 +199,14 @@ func TestFloatingPagedNoteComposerMultiPageMarkAndDispatch(t *testing.T) {
 		t.Fatalf("expected Page 2/2 in note deck:\n%s", d.Frame())
 	}
 
-	// Flip back with ctrl+p and mark all with ctrl+a.
+	// Flip back with ctrl+p and mark all with alt+a (ctrl+a is line start).
 	d.Keys("ctrl+p")
 	if !strings.Contains(d.Frame(), "Page 1/2") {
 		t.Fatalf("ctrl+p did not flip to Page 1/2:\n%s", d.Frame())
 	}
-	d.Keys("ctrl+a")
+	d.Keys("alt+a")
 	if got := a.noteDeck.MarkedCount(); got != 2 {
-		t.Fatalf("ctrl+a marked count = %d, want 2", got)
+		t.Fatalf("alt+a marked count = %d, want 2", got)
 	}
 	compiled, _ := a.noteDeck.CompileMarkedMarkdown("")
 	if !strings.Contains(compiled, "Check boundary contract") || !strings.Contains(compiled, "Follow up on tests") {

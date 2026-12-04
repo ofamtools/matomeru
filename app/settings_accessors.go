@@ -137,7 +137,7 @@ func (a *App) inputReadlinePriorityEnabled() bool {
 }
 
 func (a *App) inputFilterScrollMotionsEnabled() bool {
-	return a == nil || a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetInputFilterScrollMotions, true)
+	return a != nil && a.cfg != nil && a.cfg.Settings != nil && a.cfg.Settings.Bool(SetInputFilterScrollMotions, false)
 }
 
 func (a *App) splitResizeEnabled() bool {

@@ -30,8 +30,6 @@
   {"mode": "normal", "scope": "features.page", "keys": ["z"], "command": "features.capture.expand", "when": "facts.featuresPageActive && !facts.isTree", "hint": "expand capture"},
   {"mode": "features-note", "class": "printable", "command": "features.note.insert", "args": {"text":"$text"}},
   {"mode": "features-note", "class": "paste", "command": "features.note.insert", "args": {"text":"$text"}},
-  {"mode": "features-note", "keys": ["backspace"], "command": "features.note.backspace", "hint": "erase"},
-  {"mode": "features-note", "keys": ["shift+backspace"], "command": "features.note.backspace"},
   {"mode": "features-note", "keys": ["enter"], "command": "features.note.newline", "hint": "newline"},
   {"mode": "features-note", "keys": ["up"], "command": "features.note.up", "hint": "up"},
   {"mode": "features-note", "keys": ["down"], "command": "features.note.down", "hint": "down"},

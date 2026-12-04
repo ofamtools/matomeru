@@ -77,6 +77,6 @@
   {"file": "scope_mode.json"},
   {"file": "terminal_hints.json"},
   {"file": "trait_keys.json"},
-  {"readline": ["form-edit", "filter", "search", "picker-filter", "bindings-filter", "commandline", "composer", "outline-edit", "features-note", "threads-compose", "note-deck", "field-edit", "zero-field-input"]},
+  {"readline": ["text-entry"]},
   {"file": "chips.json"}
 ]

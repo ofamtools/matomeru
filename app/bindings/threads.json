@@ -20,8 +20,6 @@
   {"mode": "normal", "scope": "threads.page", "keys": ["p"], "command": "threads.pick", "when": "facts.threadsIndexShow", "hint": "switch thread"},
   {"mode": "threads-compose", "class": "printable", "command": "threads.compose.insert", "args": {"text":"$text"}},
   {"mode": "threads-compose", "class": "paste", "command": "threads.compose.insert", "args": {"text":"$text"}},
-  {"mode": "threads-compose", "keys": ["backspace"], "command": "threads.compose.backspace", "hint": "erase"},
-  {"mode": "threads-compose", "keys": ["shift+backspace"], "command": "threads.compose.backspace"},
   {"mode": "threads-compose", "keys": ["enter"], "command": "threads.compose.newline", "hint": "newline"},
   {"mode": "threads-compose", "keys": ["up"], "command": "threads.compose.up", "hint": "up"},
   {"mode": "threads-compose", "keys": ["down"], "command": "threads.compose.down", "hint": "down"},

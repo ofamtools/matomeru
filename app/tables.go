@@ -324,12 +324,27 @@ func (a *App) filterStart(s core.State, _ core.Command) core.StepResult {
 	return core.Next(withMode(s, ModeFilter))
 }
 
+// readlineCommand gives an editing command (input.*, bound once on the
+// text-entry base mode) to the text input of the active typing mode. Inline
+// editors that the mode names run it first, so a modal behind them never takes
+// it; the rest (form, picker, palette, command line, composer, note deck,
+// bindings filter, code search, zero-field search) are modals that run it
+// through input.Line.
 func (a *App) readlineCommand(s core.State, c core.Command) core.StepResult {
-	if a.Engine.Mode(s) == ModeFilter {
+	switch a.Engine.Mode(s) {
+	case ModeFilter:
 		return a.filterEdit(s, c)
-	}
-	if a.Engine.Mode(s) == ModeSearch {
+	case ModeSearch:
 		return a.screenSearchReadline(s, c)
+	case ModeFieldEdit:
+		a.fieldEditReadline(c)
+		return core.Next(s)
+	case ModeFeaturesNote:
+		a.featuresNoteReadline(c)
+		return core.Next(s)
+	case ModeThreadsCompose:
+		a.threadsComposeReadline(c)
+		return core.Next(s)
 	}
 	if res, ok := a.modalHandled(s, c); ok {
 		return res
@@ -338,19 +353,6 @@ func (a *App) readlineCommand(s core.State, c core.Command) core.StepResult {
 		if tm, _, ok := a.activeEditTree(); ok {
 			tm.HandleEditCommand(c)
 		}
-		return core.Next(s)
-	}
-	if a.Engine.Mode(s) == ModeFieldEdit {
-		a.fieldEditReadline(c)
-		return core.Next(s)
-	}
-	if a.Engine.Mode(s) == ModeFeaturesNote {
-		a.featuresNoteReadline(c)
-		return core.Next(s)
-	}
-	if a.Engine.Mode(s) == ModeThreadsCompose {
-		a.threadsComposeReadline(c)
-		return core.Next(s)
 	}
 	return core.Next(s)
 }

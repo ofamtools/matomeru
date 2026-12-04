@@ -9,8 +9,6 @@
   {"mode": "reader", "keys": ["N"], "command": "search.prev", "when": "facts.hasSearch", "hint": "prev search match"},
   {"mode": "search", "class": "printable", "command": "search.insert", "args": {"text":"$text"}},
   {"mode": "search", "class": "paste", "command": "search.insert", "args": {"text":"$text"}},
-  {"mode": "search", "keys": ["backspace"], "command": "search.backspace", "hint": "erase"},
-  {"mode": "search", "keys": ["shift+backspace"], "command": "search.backspace"},
   {"mode": "search", "keys": ["enter"], "command": "search.accept", "hint": "keep search"},
   {"mode": "search", "keys": ["esc"], "command": "search.cancel", "hint": "cancel"},
   {"mode": "search", "keys": ["ctrl+x"], "command": "search.clear", "hint": "clear"},
