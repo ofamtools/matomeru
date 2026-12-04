@@ -17,7 +17,10 @@ func walkNodes(n *ui.ViewNode, fn func(*ui.ViewNode)) {
 
 // topModal is the open modal on top of the stack, or nil.
 func (a *App) topModal() modal.Modal {
-	if a.modals == nil {
+	if a.modals == nil || a.modals.Top() == nil {
+		if a.Shell != nil {
+			return a.pageModal(a.State())
+		}
 		return nil
 	}
 	return a.modals.Top()

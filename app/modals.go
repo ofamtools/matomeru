@@ -62,9 +62,12 @@ func (a *App) handleModal(s core.State, c core.Command) core.StepResult {
 // modal handles it.
 func (a *App) modalHandled(s core.State, c core.Command) (core.StepResult, bool) {
 	if a.modals == nil || a.modals.Top() == nil {
+		if m := a.pageModal(s); m != nil {
+			return a.pageModalHandled(s, m, c)
+		}
 		return core.StepResult{}, false
 	}
-	res := a.modals.Top().Handle(c)
+	res := a.modals.HandleTop(c)
 	if !res.Handled {
 		return core.StepResult{}, false
 	}
@@ -72,6 +75,9 @@ func (a *App) modalHandled(s core.State, c core.Command) (core.StepResult, bool)
 }
 
 func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
+	if res.Detach {
+		return core.Next(a.modalToTab(s))
+	}
 	if res.Close && res.CloseReason == modal.CloseCancel && !res.SetStatus {
 		a.say("")
 	}
