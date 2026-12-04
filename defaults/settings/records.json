@@ -209,5 +209,27 @@
     "type": "bool",
     "default": true,
     "description": "keep the undo picker (g -) open after an undo or redo so several changes can be taken back in a row (off: close it after one)"
+  },
+  {
+    "name": "properties.addScope",
+    "type": "string",
+    "default": "noun",
+    "enum": [
+      "noun",
+      "record"
+    ],
+    "description": "where + (record.prop.add) puts a property by default: noun declares it for every record of the noun in schemas.json and sets the value on the focused record; record sets it on that record alone (a property its noun does not declare). The form offers both"
+  },
+  {
+    "name": "properties.addShowsColumn",
+    "type": "bool",
+    "default": true,
+    "description": "a property added with + (record.prop.add) is shown at once as the last column of its noun's tables (table.columns); off leaves the columns as they are, the property offered in the columns picker (g ,)"
+  },
+  {
+    "name": "table.columns",
+    "type": "object",
+    "default": {},
+    "description": "the columns each noun's tables show, by noun kind, in order: {\"task\": [\"title\", \"workStatus\", \"about\"]}; any property of the noun can be a column (declared fields, every universal property, relations, root, properties its records hold that it does not declare). g , picks them (enter shows or hides, J K reorder, r resets); a noun not listed shows its schema's defaultColumns"
   }
 ]

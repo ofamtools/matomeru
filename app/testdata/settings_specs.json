@@ -1158,6 +1158,28 @@
     "description": "field records carry their usage (how many records hold a value, first and last use) and every prop set on a noun's records, declared or not, is a field record its noun uses; the usage is a tally the store keeps as records are written, never a scan; false leaves it out (field records still list declared fields and record columns)"
   },
   {
+    "name": "table.columns",
+    "type": "object",
+    "default": {},
+    "description": "the columns each noun's tables show, by noun kind, in order: {\"task\": [\"title\", \"workStatus\", \"about\"]}; any property of the noun can be a column (declared fields, every universal property, relations, root, properties its records hold that it does not declare). g , picks them (enter shows or hides, J K reorder, r resets); a noun not listed shows its schema's defaultColumns"
+  },
+  {
+    "name": "properties.addScope",
+    "type": "string",
+    "default": "noun",
+    "enum": [
+      "noun",
+      "record"
+    ],
+    "description": "where + (record.prop.add) puts a property by default: noun declares it for every record of the noun in schemas.json and sets the value on the focused record; record sets it on that record alone (a property its noun does not declare). The form offers both"
+  },
+  {
+    "name": "properties.addShowsColumn",
+    "type": "bool",
+    "default": true,
+    "description": "a property added with + (record.prop.add) is shown at once as the last column of its noun's tables (table.columns); off leaves the columns as they are, the property offered in the columns picker (g ,)"
+  },
+  {
     "name": "tables.slowRefreshSeconds",
     "type": "int",
     "default": 10,

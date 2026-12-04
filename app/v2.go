@@ -66,9 +66,9 @@ func (a *App) kindOfTable(id string) string {
 // --- every field filters, sorts and groups ------------------------------------------
 
 // tableKeys lists every key a table can filter, sort and group on: its
-// columns, every field of its noun, the universal columns and timestamps,
-// then every other cell its rows carry (fields no schema declares). Nothing
-// is left out.
+// columns, then for a table of a noun every property of the noun
+// (nounPropertyKeys: known without reading its records), else every cell its
+// rows carry. Nothing is left out.
 func (a *App) tableKeys(id string, tbl *table.Model) []string {
 	var out []string
 	add := func(k string) {
@@ -79,24 +79,33 @@ func (a *App) tableKeys(id string, tbl *table.Model) []string {
 	for _, c := range tbl.Columns {
 		add(c.Key)
 	}
-	if kind := a.kindOfTable(id); kind != "" {
-		for _, f := range a.schema(kind).Fields {
-			add(f.Name)
+	if kind := a.kindOfTable(id); kind != "" && a.Store != nil {
+		if _, known := a.Store.Registry().Get(kind); known {
+			for _, k := range a.nounPropertyKeys(kind) {
+				add(k)
+			}
+			return out
 		}
 	}
 	for _, k := range append([]string{"kind", tagsCell, views.FlagsField}, data.UniversalFieldNames()...) {
 		add(k)
 	}
+	for _, k := range rowCellKeys(tbl) {
+		add(k)
+	}
+	return out
+}
+
+// rowCellKeys are the cell keys the rows of a table that lists no noun
+// carry, sorted: such a table has no property list to read.
+func rowCellKeys(tbl *table.Model) []string {
 	extra := map[string]bool{}
 	for _, row := range tbl.Rows {
 		for k := range row.Cells {
 			extra[k] = true
 		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(extra)) {
-		add(k)
-	}
-	return out
+	return slices.Sorted(maps.Keys(extra))
 }
 
 // fieldPick opens a picker over every key of the focused table, for the

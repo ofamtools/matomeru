@@ -277,6 +277,7 @@
   "record.new",
   "record.star",
   "record.field.edit",
+  "record.prop.add",
   "record.field.toggle",
   "record.relation.edit",
   "record.relation.move",

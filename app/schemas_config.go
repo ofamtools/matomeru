@@ -26,9 +26,16 @@ func (a *App) loadSchemas(dir string) {
 	}
 }
 
+// registerSchemaCommands registers the verbs that change what properties a
+// noun or a record has: the schemas.json edits, and record.prop.add, which
+// composes schema.prop.add with the record page's field write.
 func (a *App) registerSchemaCommands() {
+	verbs := map[string]func(core.State, core.Command) core.StepResult{CmdRecordPropAdd: a.recordPropAdd}
 	for _, spec := range SchemaCommandSpecs() {
-		a.handle(spec.ID, a.editSchema)
+		verbs[spec.ID] = a.editSchema
+	}
+	for id, fn := range verbs {
+		a.handle(id, fn)
 	}
 }
 
@@ -61,6 +68,7 @@ func addSchemaProp(source *config.SchemaSource, c core.Command) (string, error) 
 	field := config.CustomFieldSpec{
 		Name: strings.TrimSpace(c.Arg("name")), Type: core.ParamType(c.Arg("type")),
 		Description: c.Arg("description"), Default: c.Args["default"],
+		ShowFormat: strings.TrimSpace(c.Arg("showFormat")),
 	}
 	if choices := c.Args["enum"]; choices != nil {
 		raw, err := json.Marshal(choices)

@@ -41,6 +41,7 @@ type NavController struct {
 	commandWrites uint64               // commands the user ran that wrote to the store
 	customColumns map[string][]string  // noun kind -> the user's ordered column keys
 	baseColumns   map[string][]string  // table ID -> its column keys before the user's choice
+	knownProps    knownPropsCache      // noun kind -> the props its stored records hold (column_candidates.go)
 	presets       *table.PresetStore
 	activePreset  map[string]string
 	showEmptyMode string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting

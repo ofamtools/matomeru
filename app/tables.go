@@ -94,6 +94,9 @@ func (a *App) records(id, kind string) *table.Model {
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
 	a.applyTagCells(fresh, items)
 	a.applyFilterValues(fresh, schema, items)
+	// A chosen column of any property (a relation, the root, pin or mark)
+	// shows the rows' values.
+	a.fillPropertyCells(fresh, schema, columnKeysOf(fresh.Columns))
 	// The columns the table has without the user's choice: what a reset returns to.
 	fresh.Columns = views.ColumnsOfRecords(schema, items, styleOpts)
 	// A reference shows the record it points at, not its ID.
