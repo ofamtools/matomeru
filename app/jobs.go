@@ -163,6 +163,9 @@ func (a *App) jobsSpec(now time.Time) views.JobsViewSpec {
 	spec := views.JobsViewSpec{
 		ActiveTab: jobsTabs[a.jobs.tab], Actions: a.actionLog.List(0),
 		FilterQuery: tabState.query, SelectedIdx: tabState.selected,
+		Match: func(line string, mode traits.MatchMode) func(traits.RowSubject) bool {
+			return jobsQuery(line, mode).Match
+		},
 	}
 	add := func(item views.JobItem) {
 		if item.Active {
@@ -293,8 +296,7 @@ func (f jobsFilterable) FilterMode() traits.MatchMode {
 }
 
 func (f jobsFilterable) FilterError() string {
-	_, err := traits.CompileMultiTerm(f.FilterQuery(), f.FilterMode(), traits.FilterConfig{})
-	return err
+	return jobsQuery(f.FilterQuery(), f.FilterMode()).Err()
 }
 
 func (f jobsFilterable) IsFiltered() bool {

@@ -29,7 +29,7 @@ const (
 // the field definitions with reference options labelled by their targets.
 func (a *App) queryTreeFields(kind string, records []data.Record) queryTreeTarget {
 	schema := a.schema(kind)
-	records = data.WithQueryExtras(records, a.Store.QueryExtrasFor(schema, records))
+	records = a.withFilterValues(schema, records)
 	defs := data.QueryFieldSet(schema)
 	var refs data.ResolvedRefs
 	if a.Store != nil {

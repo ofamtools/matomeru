@@ -1689,12 +1689,13 @@ func TestNoHandRolledListsOrTrees(t *testing.T) {
 }
 
 // isCollectionWithoutFilterTrait reports a list, tree or table that does not
-// declare the filter trait.
+// filter: no FilterSpec and no filter trait among its effective traits
+// (declared, else its kind's defaults in ochazuke's kind_traits.json).
 func isCollectionWithoutFilterTrait(n ui.ViewNode) bool {
 	if n.Kind != "list" && n.Kind != ui.KindTree && n.Kind != ui.KindTable {
 		return false
 	}
-	return !slices.Contains(n.Traits, traits.TraitFilter)
+	return n.Filter == nil && !slices.Contains(n.EffectiveTraits(), traits.TraitFilter)
 }
 
 // TestUniversalTraitCompliance walks the rendered view of every registered

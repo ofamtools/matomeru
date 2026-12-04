@@ -363,7 +363,7 @@ func resolveNodeFilterSpec(root ui.ViewNode, focusID string) (*ui.FilterSpec, st
 		return spec, id
 	}
 	for _, n := range root.Ancestors(focusID) {
-		if id := filterableNodeID(n.ID, nil, n.Traits); id != "" {
+		if id := filterableNodeID(n.ID, nil, n.EffectiveTraits()); id != "" {
 			return &ui.FilterSpec{ID: id}, id
 		}
 	}
@@ -664,47 +664,4 @@ func (a *App) cycleFilterableMode(f traits.Filterable) traits.MatchMode {
 	nextMode := traits.CycleMatchMode(f.FilterMode(), traits.FilterConfig{})
 	f.Filter(f.FilterQuery(), nextMode)
 	return nextMode
-}
-
-// filterProjectNavItems recursively filters Project Page left-nav sections and
-// child nodes using traits.CompileMultiTerm (keeping a section visible when its
-// own label/key matches OR any descendant node matches).
-func filterProjectNavItems(items []views.ProjectNavSection, query string, mode traits.MatchMode) []views.ProjectNavSection {
-	if strings.TrimSpace(query) == "" {
-		return items
-	}
-	mm, _ := traits.CompileMultiTerm(query, mode, traits.FilterConfig{})
-	var out []views.ProjectNavSection
-	for _, it := range items {
-		visKids := filterProjectNavNodes(it.Children, mm)
-		selfText := traits.FormatFilterableText("section", it.Key, "label", it.Label, "group", it.Group, "badge", it.Badge)
-		if !mm.Match(selfText) && len(visKids) == 0 {
-			continue
-		}
-		cp := it
-		if len(visKids) > 0 {
-			cp.Children = visKids
-			cp.Expanded = true
-		}
-		out = append(out, cp)
-	}
-	return out
-}
-
-func filterProjectNavNodes(nodes []views.ProjectNavNode, mm traits.MultiMatcher) []views.ProjectNavNode {
-	var out []views.ProjectNavNode
-	for _, nd := range nodes {
-		visKids := filterProjectNavNodes(nd.Children, mm)
-		selfText := traits.FormatFilterableText("section", nd.Section, "label", nd.Label, "badge", nd.Badge, "id", nd.ID)
-		if !mm.Match(selfText) && len(visKids) == 0 {
-			continue
-		}
-		cp := nd
-		if len(visKids) > 0 {
-			cp.Children = visKids
-			cp.Expanded = true
-		}
-		out = append(out, cp)
-	}
-	return out
 }

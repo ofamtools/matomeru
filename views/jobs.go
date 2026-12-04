@@ -46,11 +46,16 @@ type JobsViewSpec struct {
 	Actions     []data.ActionLogEntry
 	FilterQuery string
 	SelectedIdx int
+	// Match compiles FilterQuery under a match mode into a row predicate:
+	// the app's row query (query.CompileRowQuery over JobFieldNames), the
+	// same "/" syntax as every list. Nil narrows nothing.
+	Match func(line string, mode traits.MatchMode) func(traits.RowSubject) bool
 }
 
 type jobRow struct {
 	JobItem
 	space, source string
+	running       bool // an active job (the All tab's first section)
 }
 
 // JobsView presents the Jobs page using the current time.
@@ -75,7 +80,7 @@ func JobsViewWithFilterModeAt(spec JobsViewSpec, now time.Time, mode traits.Matc
 		"hasSelection":   false,
 		"selectedID":     "",
 		"selectedDetail": "",
-		"hasFilter":      tab != JobsTabAll && strings.TrimSpace(spec.FilterQuery) != "",
+		"hasFilter":      strings.TrimSpace(spec.FilterQuery) != "",
 	}
 	selected := spec.SelectedIdx
 	if selected >= 0 && selected < len(rows) {
@@ -100,15 +105,18 @@ func JobsViewWithFilterModeAt(spec JobsViewSpec, now time.Time, mode traits.Matc
 		ID: JobsListID, Kind: ui.KindTabs, Scope: ScopeJobs, Focusable: true, Facts: facts,
 		Box: layout.Constraints{Flex: 1}, Props: map[string]any{"active": "jobs." + tab},
 	}
-	if tab != JobsTabAll {
-		root.Filter = &ui.FilterSpec{ID: JobsListID, Prefix: "jobs "}
-	}
+	root.Filter = &ui.FilterSpec{ID: JobsListID, Prefix: "jobs "}
 	for _, def := range tabs {
 		id := "jobs." + def.id
 		child := ui.ViewNode{ID: id, Kind: ui.KindVStack}
 		if def.id == tab {
 			if tab == JobsTabAll {
-				active := len(spec.ActiveJobs)
+				active := 0
+				for _, r := range rows {
+					if r.running {
+						active++
+					}
+				}
 				child.Box.Flex = 1
 				child.Gap = 1
 				child.Children = []ui.ViewNode{
@@ -149,7 +157,7 @@ func jobsRows(spec JobsViewSpec, now time.Time, mode traits.MatchMode) []jobRow 
 	var rows []jobRow
 	if tab == JobsTabAll || tab == JobsTabActive {
 		for _, item := range spec.ActiveJobs {
-			rows = append(rows, jobRow{JobItem: item})
+			rows = append(rows, jobRow{JobItem: item, running: true})
 		}
 	}
 	if tab == JobsTabAll || tab == JobsTabHistory {
@@ -168,17 +176,33 @@ func jobsRows(spec JobsViewSpec, now time.Time, mode traits.MatchMode) []jobRow 
 			})
 		}
 	}
-	if tab == JobsTabAll || strings.TrimSpace(spec.FilterQuery) == "" {
+	return filterJobRows(rows, spec, mode)
+}
+
+// filterJobRows keeps the rows spec's Match keeps for its FilterQuery.
+func filterJobRows(rows []jobRow, spec JobsViewSpec, mode traits.MatchMode) []jobRow {
+	if strings.TrimSpace(spec.FilterQuery) == "" || spec.Match == nil {
 		return rows
 	}
-	match, _ := traits.CompileMultiTerm(spec.FilterQuery, mode, traits.FilterConfig{})
+	keep := spec.Match(spec.FilterQuery, mode)
 	visible := rows[:0]
 	for _, row := range rows {
-		if match.MatchAny(row.ID, row.Title, row.Kind, row.Status, row.Target, row.Elapsed, row.Detail, row.space, row.source) {
+		if keep(row.subject()) {
 			visible = append(visible, row)
 		}
 	}
 	return visible
+}
+
+// JobFieldNames are the names a Jobs "/" clause can use: the Fields of
+// each row's subject.
+var JobFieldNames = []string{"id", "job", "kind", "status", "target", "elapsed", "detail", "space", "source"}
+
+func (r jobRow) subject() traits.RowSubject {
+	fields := map[string]any{"id": r.ID, "job": r.Title, "kind": r.Kind, "status": r.Status, "target": r.Target,
+		"elapsed": r.Elapsed, "detail": r.Detail, "space": r.space, "source": r.source}
+	return traits.RowSubject{ID: r.ID, Fields: fields,
+		Texts: []string{r.ID, r.Title, r.Kind, r.Status, r.Target, r.Elapsed, r.Detail, r.space, r.source}}
 }
 
 func jobsSection(id, title string, rows []jobRow, selected int) ui.ViewNode {
@@ -211,6 +235,7 @@ func jobsTable(id string, rows []jobRow, selected int, actions bool) ui.ViewNode
 	}
 	return ui.ViewNode{
 		ID: id, Kind: ui.KindTable, Box: layout.Constraints{Flex: 1},
-		Props: map[string]any{"columns": columns, "rows": cells, "selected": selected},
+		Filter: &ui.FilterSpec{ID: JobsListID}, // narrowed by the Jobs list's filter
+		Props:  map[string]any{"columns": columns, "rows": cells, "selected": selected},
 	}
 }

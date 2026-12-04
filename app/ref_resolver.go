@@ -60,6 +60,7 @@ func (r storeRefResolver) RefItems(kind string) []picker.Item {
 			Ref:      &ref,
 			Badges:   views.StatusBadges(sc, rec),
 			Keywords: []string{rec.ID, title},
+			Fields:   views.RecordValues(sc, rec),
 		})
 	}
 	r.a.flagPickerItems(out)

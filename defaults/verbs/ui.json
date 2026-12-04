@@ -436,11 +436,16 @@
   },
   {
     "id": "picker.insert",
-    "description": "Type into the picker",
+    "description": "Type into the picker; with toggle, add the text as a word or remove it when the query holds it",
     "params": [
       {
         "name": "text",
         "type": "string"
+      },
+      {
+        "name": "toggle",
+        "type": "bool",
+        "description": "add text as a word, or remove it when present (common filters such as starStatus=starred)"
       }
     ],
     "meta": {

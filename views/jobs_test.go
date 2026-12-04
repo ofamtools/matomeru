@@ -19,11 +19,10 @@ func TestJobsViewAll(t *testing.T) {
 		Actions: []data.ActionLogEntry{{
 			ID: "entry", Command: "example.refresh", At: now.Add(-2 * time.Minute), Outcome: "ok", Detail: "Index updated",
 		}},
-		FilterQuery: "ignored on summary",
 		SelectedIdx: 2,
 	}
 	node := JobsViewAt(spec, now)
-	if node.ID != JobsListID || node.Scope != ScopeJobs || node.Filter != nil {
+	if node.ID != JobsListID || node.Scope != ScopeJobs || node.Filter == nil || node.Filter.ID != JobsListID {
 		t.Fatalf("All root identity/filter: %q / %q / %+v", node.ID, node.Scope, node.Filter)
 	}
 	wantFacts := map[string]any{
@@ -40,6 +39,13 @@ func TestJobsViewAll(t *testing.T) {
 	wantText(t, rendered, "1. Actively Running", "Build site", "running", "2. History & Action Log", "Generate index", "example.refresh", "2m ago")
 }
 
+// textJobsMatch stands in for the app's row query (which views does not
+// import): every term must match some text the row draws.
+func textJobsMatch(line string, mode traits.MatchMode) func(traits.RowSubject) bool {
+	mm, _ := traits.CompileMultiTerm(line, mode, traits.FilterConfig{})
+	return func(s traits.RowSubject) bool { return mm.MatchAny(s.Texts...) }
+}
+
 func TestJobsViewFilterAndSelection(t *testing.T) {
 	now := time.Date(2026, 11, 26, 11, 30, 0, 0, time.UTC)
 	spec := JobsViewSpec{
@@ -52,6 +58,7 @@ func TestJobsViewFilterAndSelection(t *testing.T) {
 		},
 		FilterQuery: "BINDING error",
 		SelectedIdx: 0,
+		Match:       textJobsMatch,
 	}
 	node := JobsViewAt(spec, now)
 	if node.Filter == nil || node.Filter.ID != JobsListID || node.Filter.Prefix != "jobs " {

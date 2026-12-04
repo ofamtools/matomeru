@@ -137,12 +137,10 @@ func TestOutlineModalsFilterLikeAPage(t *testing.T) {
 	}
 }
 
-// Known gap: after enter the cursor stays where it was, which is a context
-// row when the filter kept it only as an ancestor of matches. The tree
-// widget (ochazuke tree.Model.Filter, then Clamp) keeps any visible
-// selection; moving it to the first match belongs in the library.
+// After enter the cursor rests on a match, not on a row the filter keeps
+// only as an ancestor of matches (ochazuke tree.Model.Filter lands on the
+// first match when the selection is context).
 func TestOutlineModalFilterCursorOnMatch(t *testing.T) {
-	t.Skip("known gap: ochazuke tree.Model.Filter keeps a context-row selection; needs the library to select the first match")
 	a, d := outlineModalSurfaces()[0].open(t)
 	d.Keys("/")
 	d.Type("zebra")
