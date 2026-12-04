@@ -287,7 +287,7 @@ func (a *App) openProjectPinPicker(s core.State, activateProjectMode bool) core.
 	pm.Placeholder = "pick a project to pin"
 	m := a.newPickerModal(pm, modal.PickerOptions{
 		ID:            projectPinPickerID,
-		StartInFilter: a.pickerStartInFilter(true),
+		StartInFilter: true,
 		PageSize:      10,
 		OnConfirm: func(picked picker.Item) modal.Result {
 			a.afterModal(func(st core.State) core.State {

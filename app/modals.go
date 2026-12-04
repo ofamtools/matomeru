@@ -247,30 +247,12 @@ func (a *App) activeSettingsForm() *modal.FormModal {
 
 const pathPickerStatus = "h/- up · l open · tab/enter choose · / filter"
 
-func (a *App) pickerStartInFilter(isPalette bool) bool {
-	mode := PickerDefaultModeNormal
-	if a != nil && a.cfg != nil && a.cfg.Settings != nil {
-		mode = a.cfg.Settings.String(SetPickerDefaultMode, PickerDefaultModeNormal)
-	}
-	switch mode {
-	case PickerDefaultModeFilter:
-		return true
-	case PickerDefaultModeAllNormal:
-		return false
-	default:
-		return isPalette
-	}
-}
-
 func (a *App) newPickerModal(pm *picker.Model, opts modal.PickerOptions) *modal.PickerModal {
 	if opts.Mode == "" {
 		opts.Mode = ModePicker
 	}
 	if opts.FilterMode == "" {
 		opts.FilterMode = ModePickerFilter
-	}
-	if !opts.StartInFilter {
-		opts.StartInFilter = a.pickerStartInFilter(false)
 	}
 	return modal.NewPickerModal(pm, opts)
 }
@@ -568,14 +550,13 @@ func (a *App) newPathPickerModalFor(start any, mode pathpicker.PickMode, onPick 
 		return nil, false
 	}
 	return modal.NewPathPickerModal(pp, modal.PathPickerOptions{
-		ID:            "path",
-		Scope:         "path",
-		Mode:          ModePicker,
-		FilterMode:    ModePickerFilter,
-		StartInFilter: a.pickerStartInFilter(false),
-		FocusID:       "path",
-		WidthPct:      70,
-		HeightPct:     70,
+		ID:         "path",
+		Scope:      "path",
+		Mode:       ModePicker,
+		FilterMode: ModePickerFilter,
+		FocusID:    "path",
+		WidthPct:   70,
+		HeightPct:  70,
 		OnPick: func(entry pathpicker.DirEntry) modal.Result {
 			a.recordPathUse(entry)
 			if onPick != nil {
@@ -758,7 +739,7 @@ func (a *App) paletteOpen(s core.State, _ core.Command) core.StepResult {
 		HeightPct:        75,
 		PickerMode:       ModePicker,
 		PickerFilterMode: ModePickerFilter,
-		StartInFilter:    a.pickerStartInFilter(true),
+		StartInFilter:    true,
 		FormMode:         ModeForm,
 		FormEditMode:     ModeFormEdit,
 		// Workaround: ochazuke's palette labels its forms "Run" but never
