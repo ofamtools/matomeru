@@ -33,7 +33,7 @@ mtm lane relate <LANE_ID> claim pane:$MTM_PANE_ID
 mtm lane relate <LANE_ID> track task:<TASK_ID>
 ```
 
-`mtm lane create` prints `created lane:<LANE_ID>  <title>`; add `--json` for the record as JSON.
+CLI output is readable text by default; add `--json` (or `--format json`) when a program reads it. Ids are in the first column of a list or on a write's confirmation line as `kind:id`: `mtm lane create` prints `created lane:<LANE_ID>  <title>`, `mtm document create` prints `created document:<DOC_ID>  <title>`. `mtm mcp call` always answers JSON.
 
 Claim the pane on the root lane and on the active child lane as soon as work starts, so the pane's progress bar is live.
 
