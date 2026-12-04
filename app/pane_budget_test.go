@@ -101,11 +101,11 @@ func TestPaneBudgetFactsOnNavRowsAndContainer(t *testing.T) {
 		t.Errorf("a deprecated pane: deprecated %v tone %q", dep.Facts["deprecated"], dep.Tone)
 	}
 
-	// The tokens are theme data: red behind black on the nav row, a red line
-	// on black for the border.
+	// The tokens are theme data: the error colour behind the surface colour
+	// on the nav row, an error line on the surface for the border.
 	th := a.theme()
-	red := th.Color("error")
-	if n, b := th.Tone("budget.over.nav"), th.Tone("budget.over.border"); n.Bg != red || n.Fg != "#000000" || b.Fg != red || b.Bg != "#000000" {
+	red, surface := th.Color("error"), th.Color("surface")
+	if n, b := th.Tone("budget.over.nav"), th.Tone("budget.over.border"); n.Bg != red || n.Fg != surface || b.Fg != red || b.Bg != surface {
 		t.Errorf("default tokens: nav %+v border %+v", n, b)
 	}
 	for _, name := range []string{"budget.warn.nav", "budget.warn.border", "pane.deprecated.nav", "pane.deprecated.border"} {
