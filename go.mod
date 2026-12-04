@@ -7,7 +7,7 @@ require (
 	github.com/creack/pty v1.1.24
 	modernc.org/sqlite v1.60.1
 	ofam.dev/ochazuke v1.37.0
-	ofam.dev/oden v1.1.0
+	ofam.dev/oden v1.2.0
 	tuios.dev/vt v0.3.3-0.20261030005101-f3383d2005bd
 )
 
