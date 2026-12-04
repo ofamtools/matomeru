@@ -633,8 +633,8 @@ func (a *App) hintLine(s core.State, chain []core.ContextFrame) string {
 // --- spaces ---------------------------------------------------------------------
 
 func (a *App) spaceForTab(s core.State, tb topTabDef) ui.ViewNode {
-	if tb.viewTab {
-		return a.viewTabSpace(s, tb.id)
+	if node, ok := a.listedPageSpace(s, tb); ok {
+		return node
 	}
 	if tb.dynamic {
 		return a.projectTabSpaceWithTitle(s, tb.projectID, tb.projectTitle())

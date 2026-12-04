@@ -232,6 +232,7 @@
     "ui.builtinCustomActions",
     "ui.finalViewDimAncestors",
     "ui.openShowInTab",
+    "pages.keepOpen",
     "ui.contextualUndo",
     "undo.onLater",
     "undo.pickerStaysOpen",

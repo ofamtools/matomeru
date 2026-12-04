@@ -40,6 +40,8 @@ type topTabDef struct {
 	dynamic   bool
 	unlisted  bool
 	viewTab   bool
+	kept      bool // a page the user opened that the strip keeps until closed (open_pages.go)
+	gone      bool // its project or page definition no longer exists
 }
 
 func (tb topTabDef) projectTitle() string {
@@ -105,7 +107,7 @@ func (a *App) topTabsCacheKey() string {
 		a.spaceTabSettingsKey(), rev, a.Store != nil, a.showLegacyPanesWorkPages(), a.projectsTopNavTabEnabled(), a.projectsDynamicTabsEnabled(),
 		a.featuresPageActive(), a.remindersTopNavTabEnabled(), a.remindersPendingCount(), strings.Join(pc.openTabs, ","), a.viewTabsCacheKey(),
 		a.sourcedRevision(),
-	)
+	) + "|op:" + a.openPagesKey()
 }
 
 // spaceInTabStrip reports whether a space has a top tab: a legacy space only
@@ -146,6 +148,12 @@ func (a *App) buildDynamicProjectTabs(pc *ProjectController) []topTabDef {
 		rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: pid})
 		if err != nil || rec == nil {
 			delete(pc.childPaneByProject, pid)
+			if a.keepPagesOpen() {
+				// The project is gone; its tab stays and says so until closed.
+				seen[pid] = true
+				kept = append(kept, pid)
+				out = append(out, topTabDef{id: projectTabID(pid), title: clip(pid, 24), projectID: pid, dynamic: true, gone: true})
+			}
 			continue
 		}
 		seen[pid] = true
@@ -199,6 +207,7 @@ func (a *App) topTabs() []topTabDef {
 		out = append(out, topTabDef{id: SpaceReminders, title: a.remindersTabTitle()})
 	}
 	out = append(out, a.buildDynamicViewTabs()...)
+	out = append(out, a.buildKeptPageTabs(out)...)
 	pc.topTabsCache, pc.topTabsCacheKey = out, a.topTabsCacheKey()
 	return slices.Clone(out)
 }
@@ -217,7 +226,7 @@ func (a *App) canStartOnSpace(id string) bool {
 	if slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }) {
 		return true
 	}
-	return standalonePages[id].render != nil || a.isTemplatePage(id)
+	return standalonePages[id].render != nil || a.isTemplatePage(id) || a.isKeptPage(id)
 }
 
 func (a *App) resolveStartSpace() string {
@@ -596,6 +605,24 @@ func (a *App) touchProjectUsed(projectID string) {
 	}
 	pc.lastUsedAt[projectID] = a.now()
 	pc.lastUsedGen++
+}
+
+// canOpenProjectTab reports whether the project's tab can be shown: its
+// project exists and focus mode lets it through, or its tab is open already
+// and stays to say the project is gone (pages.keepOpen).
+func (a *App) canOpenProjectTab(pid string) bool {
+	if a.Store == nil {
+		a.say("no project %q", pid)
+		return false
+	}
+	if rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: pid}); err != nil || rec == nil {
+		if a.keepPagesOpen() && slices.Contains(a.projectCtrl().openTabs, pid) {
+			return true
+		}
+		a.say("project %q not found", pid)
+		return false
+	}
+	return !a.focusRefuseProject(pid)
 }
 
 func (a *App) ensureProjectTabOpen(projectID string) {

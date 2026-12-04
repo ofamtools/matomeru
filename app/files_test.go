@@ -3,7 +3,6 @@ package app
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,8 +41,8 @@ func TestFilesBaseDirectoryWorkflow(t *testing.T) {
 	if a.Space() != SpaceFiles || a.Focus() != views.FilesListID {
 		t.Fatalf("g D opened %q, focus %q", a.Space(), a.Focus())
 	}
-	if !slices.Equal(a.topTabs(), topTabs) {
-		t.Fatal("opening Files changed the numbered top tabs")
+	if !opensAsAddedPage(a, topTabs) {
+		t.Fatal("opening Files changed the numbered top tabs or was not added after them")
 	}
 	if frame := d.Frame(); !strings.Contains(frame, "Files & Directories") || !strings.Contains(frame, "Base Dirs (0)") {
 		t.Fatalf("Files page did not render its header:\n%s", frame)

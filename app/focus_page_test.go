@@ -106,8 +106,8 @@ func TestFocusCenterOpensOnGZAndTogglesPriorityProjects(t *testing.T) {
 	if a.Space() != SpaceFocus || a.Focus() != views.FocusProjectsID {
 		t.Fatalf("g Z opened %q, focus %q", a.Space(), a.Focus())
 	}
-	if !slices.Equal(a.topTabs(), topTabs) {
-		t.Fatal("opening the Focus & Pomodoro Control Center changed the numbered top tabs")
+	if !opensAsAddedPage(a, topTabs) {
+		t.Fatal("opening the Focus & Pomodoro Control Center changed the numbered top tabs or was not added after them")
 	}
 	if f.fact("count") != 2 || f.fact("hasSelection") != true || f.fact("pomodoroActive") != false || f.fact("isPriority") != false {
 		t.Fatalf("facts: count %v hasSelection %v", f.fact("count"), f.fact("hasSelection"))
