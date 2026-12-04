@@ -64,11 +64,28 @@ func (a *App) applyFormSettings(id string, fm *form.Model) {
 		return
 	}
 	if v.Layout != "" {
-		fm.GroupBy = v.Layouts[a.settingString(v.Layout)]
+		layout := v.Layouts[a.settingString(v.Layout)]
+		fm.GroupBy, fm.SectionWidth = layout.GroupBy, layout.SectionWidth
+		if fm.SectionWidth > 0 && fm.Sections == nil {
+			fm.Sections = formSections()
+		}
 	}
 	if v.ShortLabels != "" {
 		fm.GroupShortLabels = a.settingBoolOr(v.ShortLabels, false)
 	}
+}
+
+// formSections are the settings' sections (catalog/sections.json) as the
+// form's sections: each with the form's settings that belong to it.
+func formSections() []form.Section {
+	c := settingsdefaults.MustLoad()
+	fields := c.SectionFields()
+	sections := c.Sections()
+	out := make([]form.Section, 0, len(sections))
+	for _, s := range sections {
+		out = append(out, form.Section{ID: s.ID, Title: s.Title, Fields: fields[s.ID]})
+	}
+	return out
 }
 
 // formFilterFor is the filter a form modal declares: its form view's filter

@@ -60,7 +60,7 @@ func TestOutlineStartCollapsedDefaultOptOutAndLiveToggle(t *testing.T) {
 		t.Helper()
 		d.Keys("S")
 		walkToSetting(t, a, d, SetOutlineStartCollapsed)
-		d.Keys("space", "esc", "esc")
+		d.Keys("space", "esc", "esc", "esc")
 	}
 	toggleStartCollapsed()
 	if a.cfg.Settings.Bool(SetOutlineStartCollapsed, true) {

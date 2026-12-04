@@ -96,7 +96,7 @@ func TestSessionRecorderSettingsAndLiveToggle(t *testing.T) {
 			t.Fatalf("expected settings modal, got %q", a.Modal())
 		}
 		walkToSetting(t, a, d, SetSessionRecord)
-		d.Keys("space", "esc", "esc")
+		d.Keys("space", "esc", "esc", "esc")
 	}
 
 	toggleInSettings()

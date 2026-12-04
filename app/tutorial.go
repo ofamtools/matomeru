@@ -55,7 +55,7 @@ func TutorialSteps() []TutorialStep {
 		{"Filter, sort and group on any field", "/ · f · g s · g b · o · M",
 			"f, g s and g b offer every field of the rows, shown or not. / types the filter, M changes how it matches."},
 		{"Change the settings", "S",
-			"Theme, density, borders and what the pages show. A change applies at once."},
+			"Theme, density, borders and what the pages show, in sections: esc goes to the section list, j and k pick one, enter opens it, / searches every setting. A change applies at once."},
 		{"Rebind a key", "B · / · r · x · R · u",
 			"Filter with key: verb: mode: scope: conflict:. r reads new keys, x unbinds, R resets, u undoes. The keymap changes as you go."},
 		{"Find everything else", "? · : · T · ' · ctrl+o",

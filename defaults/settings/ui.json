@@ -199,13 +199,14 @@
   {
     "name": "settings.layout",
     "type": "string",
-    "default": "outline",
+    "default": "sections",
     "enum": [
+      "sections",
       "outline",
       "outline-top",
       "flat"
     ],
-    "description": "how Settings lists its fields: outline nests foldable groups by the full dotted key prefix (db., modal.escape.), outline-top groups by the first segment only, flat is one flat list"
+    "description": "how Settings lists its fields: sections shows the sections (catalog/sections.json) in a list on the left and the selected section's fields on the right, nested by key prefix; outline is one pane of foldable groups by the full dotted key prefix (db., modal.escape.), outline-top groups by the first segment only, flat is one flat list"
   },
   {
     "name": "settings.shortLabels",
