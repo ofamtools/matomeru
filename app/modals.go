@@ -26,7 +26,7 @@ import (
 func (a *App) pushModal(s core.State, m modal.Modal) core.State {
 	if a.modals == nil {
 		a.modals = modal.NewStack()
-		a.modals.SetScrollOff(a.modalScrollOff())
+		a.configureModalStack()
 	}
 	if a.modals.Empty() {
 		origin := s

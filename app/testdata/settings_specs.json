@@ -321,6 +321,12 @@
     "description": "initial mode when opening pickers (normal, all-normal, or filter)"
   },
   {
+    "name": "ui.pickerWrap",
+    "type": "bool",
+    "default": true,
+    "description": "every picker's list wraps around: moving up from the first row goes to the last and down from the last to the first, for every key bound to those motions (j/k, arrows, ctrl+n/ctrl+p), so ctrl+p on a picker just opened focuses its last row (off: the motions stop at the ends)"
+  },
+  {
     "name": "ui.viewCycle",
     "type": "bool",
     "default": true,

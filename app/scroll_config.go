@@ -65,12 +65,11 @@ func scrollSpanOf(info layout.ScrollInfo, id string) (traits.ItemSpan, bool) {
 // flush-to-bottom follow. Called at startup and whenever settings change.
 //
 // It also sets ui.sidescrolloff as the renderer's text-field side margin,
-// the modal stack's margin (ui.modalScrolloff, for modals open now and pushed
-// later) and every list's margin through configureViewports.
+// the modal stack's settings (configureModalStack: ui.modalScrolloff and the
+// other modal settings, for modals open now and pushed later) and every
+// list's margin through configureViewports.
 func (a *App) applyRendererSettings() {
-	if a.modals != nil {
-		a.modals.SetScrollOff(a.modalScrollOff())
-	}
+	a.configureModalStack()
 	a.configureViewports()
 	if a.Shell == nil {
 		return

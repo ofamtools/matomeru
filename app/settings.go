@@ -149,6 +149,7 @@ const (
 	SetModalScrollOff                  = "ui.modalScrolloff"
 	SetSideScrollOff                   = "ui.sidescrolloff"
 	SetPickerDefaultMode               = "ui.pickerDefaultMode"
+	SetPickerWrap                      = "ui.pickerWrap"
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"
 	SetFormFilter                      = "form.filter"
