@@ -2,6 +2,7 @@ package data
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -24,6 +25,10 @@ type Snapshot struct {
 	// Generation grows by one each time the key is filled, so a reader can
 	// tell a new answer from the one it already drew.
 	Generation uint64 `json:"generation"`
+	// Props are the field names the items hold a value in, sorted: kept
+	// when the items are put, so a reader learns which properties a served
+	// noun's records carry without going through them again.
+	Props []string `json:"props,omitempty"`
 }
 
 // ReadCache keeps the last answer of slow reads (an external tool's query)
@@ -78,11 +83,43 @@ func (c *ReadCache) Put(key string, items []Record, total int) Snapshot {
 	if c.entries == nil {
 		c.entries = map[string]Snapshot{}
 	}
-	snap := Snapshot{Items: slices.Clone(items), Total: total, UpdatedAt: c.now(), Generation: c.entries[key].Generation + 1}
+	snap := Snapshot{Items: slices.Clone(items), Total: total, UpdatedAt: c.now(), Generation: c.entries[key].Generation + 1,
+		Props: heldProps(items)}
 	c.entries[key] = snap
 	c.puts++
 	snap.Items = slices.Clone(snap.Items)
 	return snap
+}
+
+// heldProps are the field names items hold a non-empty value in, sorted.
+func heldProps(items []Record) []string {
+	seen := map[string]bool{}
+	for _, rec := range items {
+		for name, v := range rec.MergedFields() {
+			if !seen[name] && heldValue(v) {
+				seen[name] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
+// heldValue reports whether v holds a value the way the prop tallies count
+// one: not nil, not an empty string, list or object; false is a value.
+func heldValue(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		return x != ""
+	case []any:
+		return len(x) > 0
+	case []string:
+		return len(x) > 0
+	case map[string]any:
+		return len(x) > 0
+	}
+	return true
 }
 
 // Revision grows by one each time any key is filled, so a view memoized
@@ -100,6 +137,14 @@ func (c *ReadCache) Generation(key string) uint64 {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.entries[key].Generation
+}
+
+// Props are the field names the items of key held a value in when they were
+// put (Snapshot.Props); nil for a key never filled.
+func (c *ReadCache) Props(key string) []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return slices.Clone(c.entries[key].Props)
 }
 
 // Drop forgets key.

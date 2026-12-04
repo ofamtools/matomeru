@@ -337,6 +337,24 @@ func Overlay(store *data.Store, rec data.Record) data.Record {
 		}
 		rec.Local = local
 	}
+	// A property the shadow holds that the tool does not serve (one added
+	// here) shows on the record; the tool's own fields stay the tool's.
+	var fields map[string]any
+	for k, v := range shadow.Fields {
+		if _, served := rec.Fields[k]; served || shadow.SourceOwned[k] {
+			continue // the tool's field: what it serves now wins
+		}
+		if fields == nil {
+			fields = make(map[string]any, len(rec.Fields)+len(shadow.Fields))
+			for sk, sv := range rec.Fields {
+				fields[sk] = sv
+			}
+		}
+		fields[k] = v
+	}
+	if fields != nil {
+		rec.Fields = fields
+	}
 	rec.StarStatus, rec.ArchiveStatus = shadow.StarStatus, shadow.ArchiveStatus
 	rec.ArchivedAt, rec.SnoozedUntil = shadow.ArchivedAt, shadow.SnoozedUntil
 	rec.ChangeSetNumber = shadow.ChangeSetNumber
