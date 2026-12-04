@@ -125,9 +125,6 @@ func TestShowSectionFilterSetting(t *testing.T) {
 			a.cfg.userSettings[SetShowSectionFilter] = on
 			a.reloadSettings()
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
-			if err := a.ensureShadow(ref); err != nil {
-				t.Fatal(err)
-			}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")
 			onRow := func() bool {
 				root := a.View(a.State())

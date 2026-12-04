@@ -250,8 +250,7 @@ func (a *App) statusCycle(s core.State, c core.Command) core.StepResult {
 			a.say("%s has no status column to cycle", noun)
 			return core.Next(s)
 		}
-		_ = a.ensureShadow(ref)
-		rec, err := a.Store.Get(ref)
+		rec, err := a.Store.GetCurrent(ref)
 		if err != nil {
 			a.fail("status", err)
 			return core.Next(s)
@@ -273,8 +272,7 @@ func (a *App) statusCycle(s core.State, c core.Command) core.StepResult {
 		if !ok || len(values) == 0 {
 			continue
 		}
-		_ = a.ensureShadow(ref)
-		rec, err := a.Store.Get(ref)
+		rec, err := a.Store.GetCurrent(ref)
 		if err != nil {
 			continue
 		}
@@ -306,7 +304,6 @@ func (a *App) assignMany(refs []core.Ref, target *core.Ref) {
 		where = a.title(*target)
 	}
 	for _, ref := range refs {
-		_ = a.ensureShadow(ref)
 		field := assignField(ref.Kind)
 		var value any
 		if target != nil {
@@ -378,7 +375,6 @@ func (a *App) outlineBatchIndent(s core.State, tm *tree.Model, kind, treeID stri
 		if h.OrderField != "" {
 			fields[h.OrderField] = int64(len(prev.Children) + 1)
 		}
-		_ = a.ensureShadow(cur.Record.Ref())
 		_, _, err := a.Store.Patch(data.PatchInput{
 			Ref:     cur.Record.Ref(),
 			Fields:  fields,
@@ -437,7 +433,6 @@ func (a *App) outlineBatchOutdent(s core.State, tm *tree.Model, kind, treeID str
 			newParent = loc.grandparent.Record.Ref()
 			where = a.title(loc.grandparent.Record.Ref())
 		}
-		_ = a.ensureShadow(cur.Record.Ref())
 		var err error
 		if h.OrderField != "" {
 			insertAt := loc.parentIndex + 1

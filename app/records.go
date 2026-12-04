@@ -62,7 +62,6 @@ func (a *App) onRecord(what string, do func(core.Ref, core.Actor) (*data.Record,
 		}
 		if len(refs) == 1 {
 			ref := refs[0]
-			_ = a.ensureShadow(ref)
 			_, cs, err := do(ref, User)
 			a.wrote(what+" "+a.title(ref), cs, err)
 			return core.Next(s)
@@ -70,7 +69,6 @@ func (a *App) onRecord(what string, do func(core.Ref, core.Actor) (*data.Record,
 		changed := 0
 		var firstErr error
 		for _, ref := range refs {
-			_ = a.ensureShadow(ref)
 			_, cs, err := do(ref, User)
 			if err != nil {
 				if firstErr == nil {
@@ -121,7 +119,6 @@ func (a *App) archiveRefs(s core.State, refs []core.Ref, fromSel bool) core.Step
 }
 
 func (a *App) archiveOne(s core.State, ref core.Ref) core.StepResult {
-	_ = a.ensureShadow(ref)
 	_, cs, err := a.Store.Archive(ref, User)
 	a.wroteRecord("archive", ref, cs, err)
 	a.endArchivedSession(ref.ID)
@@ -138,7 +135,6 @@ func (a *App) archiveMany(s core.State, refs []core.Ref) core.StepResult {
 	var firstErr error
 	var effects []core.Effect
 	for _, ref := range refs {
-		_ = a.ensureShadow(ref)
 		_, cs, err := a.Store.Archive(ref, User)
 		if err != nil {
 			if firstErr == nil {
@@ -180,7 +176,6 @@ func (a *App) restoreRecord(s core.State, c core.Command) core.StepResult {
 	}
 	if len(refs) == 1 {
 		ref := refs[0]
-		_ = a.ensureShadow(ref)
 		_, cs, err := a.Store.Restore(ref, User)
 		if err == nil {
 			a.cancelArchiveAnim(ref)
@@ -191,7 +186,6 @@ func (a *App) restoreRecord(s core.State, c core.Command) core.StepResult {
 	changed := 0
 	var firstErr error
 	for _, ref := range refs {
-		_ = a.ensureShadow(ref)
 		_, cs, err := a.Store.Restore(ref, User)
 		if err != nil {
 			if firstErr == nil {
@@ -288,7 +282,6 @@ func (a *App) edit(s core.State, c core.Command) core.StepResult {
 		a.say("nothing here to edit")
 		return core.Next(s)
 	}
-	_ = a.ensureShadow(ref)
 	rec, err := a.Store.GetCurrent(ref) // a served record's fields as its source has them now
 	if err != nil {
 		a.fail("edit", err)

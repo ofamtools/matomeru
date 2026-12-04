@@ -147,9 +147,6 @@ func TestQueryResultPageMotionsAndFilter(t *testing.T) {
 func TestRecordPageSectionFilter(t *testing.T) {
 	a, d, _, tid := explorerFixture(t, 30)
 	ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
-	if err := a.ensureShadow(ref); err != nil { // as opening it from an index does
-		t.Fatal(err)
-	}
 	a.Shell.State = a.openRecordPage(a.State(), ref, "")
 	if a.Modal() != recordPageModalID {
 		t.Fatalf("modal = %q", a.Modal())

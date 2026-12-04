@@ -48,6 +48,9 @@ func (t *txn) patch(in PatchInput) error {
 // store keeps it. It returns the record's identity after the write.
 func (t *txn) applyProps(in PatchInput) (core.Ref, error) {
 	ref := in.Ref
+	if err := t.shadowServed(ref); err != nil {
+		return ref, err
+	}
 	rec, err := t.s.loadRecord(t.tx, ref)
 	if err != nil {
 		return ref, err

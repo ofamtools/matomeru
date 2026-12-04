@@ -29,7 +29,7 @@ func TestAgentProfileEditsWriteTheFile(t *testing.T) {
 	ref := core.Ref{Kind: kind, ID: "opus-implementer"}
 	for _, rec := range recs {
 		if rec.ID == ref.ID {
-			if _, err := ext.Shadow(a.Store, rec, User); err != nil { // as ensureShadow does
+			if _, err := ext.Shadow(a.Store, rec, User); err != nil { // the shadow a write would make
 				t.Fatal(err)
 			}
 		}

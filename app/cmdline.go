@@ -216,7 +216,6 @@ func (a *App) execShellSubmission(s core.State, sub commandline.Submission, targ
 					return s
 				}
 				if aboutRef != nil {
-					_ = a.ensureShadow(*aboutRef)
 					_, _, _ = a.Store.Relate(data.RelateInput{From: rec.Ref(), Kind: data.RelAbout, To: *aboutRef}, User)
 				}
 				if out != "" {

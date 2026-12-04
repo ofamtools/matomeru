@@ -57,9 +57,6 @@ func TestSettingsScrollAndBlockMotions(t *testing.T) {
 func TestRecordPageBraceKeysMoveRegions(t *testing.T) {
 	a, d, _, tid := explorerFixture(t, 40)
 	ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
-	if err := a.ensureShadow(ref); err != nil {
-		t.Fatal(err)
-	}
 	a.Shell.State = a.openRecordPage(a.State(), ref, "")
 	start := a.Focus()
 	km := a.Engine.Keymap

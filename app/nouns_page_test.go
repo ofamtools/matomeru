@@ -46,10 +46,7 @@ func nounsPageFixture(t *testing.T, settings map[string]any) (*App, *Driver) {
 	a.RegisterRecordSource("fake", served("fake.thing", "Alpha thing", "Beta thing"))
 	reg.Register(data.Schema{Kind: "ext.gadget", Title: "Gadget", Plural: "Gadgets", SummaryField: "title",
 		Fields: []data.FieldSpec{{Name: "title", Type: core.ParamString}}})
-	if a.ext.kindSources == nil {
-		a.ext.kindSources = map[string]string{}
-	}
-	a.ext.kindSources["ext.gadget"] = extSourcePrefix + "o-fake"
+	a.bindKindSource("ext.gadget", extSourcePrefix+"o-fake")
 	a.RegisterRecordSource(extSourcePrefix+"o-fake", served("ext.gadget", "Sprocket"))
 	return a, d
 }

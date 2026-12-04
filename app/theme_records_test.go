@@ -32,7 +32,7 @@ func TestThemeEditsWriteTheFile(t *testing.T) {
 	for _, rec := range recs {
 		if rec.ID == ref.ID {
 			tones = maps.Clone(rec.Fields["tones"].(map[string]any))
-			if _, err := ext.Shadow(a.Store, rec, User); err != nil { // as ensureShadow does
+			if _, err := ext.Shadow(a.Store, rec, User); err != nil { // the shadow a write would make
 				t.Fatal(err)
 			}
 		}

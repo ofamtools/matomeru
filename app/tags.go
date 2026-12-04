@@ -90,7 +90,6 @@ func (a *App) writeTags(refs []core.Ref, names []string, remove bool) {
 	var firstErr error
 	changed := 0
 	for _, ref := range refs {
-		_ = a.ensureShadow(ref)
 		for _, name := range names {
 			cs, err := write(ref, name, User)
 			if err != nil && firstErr == nil {

@@ -5,9 +5,7 @@ import (
 	"io"
 	"slices"
 
-	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/data"
-	"ofam.dev/ochazuke/core"
 	"ofam.dev/oden"
 )
 
@@ -40,14 +38,11 @@ func withNounVerbs(cmd oden.Command, g globalOpts) oden.Command {
 }
 
 // resolveStoredID is resolveRecordID for a verb that writes the record: a
-// record a source serves that the store keeps no shadow of yet gets one
-// first (app.ShadowServed), as the TUI makes one before it writes, so star,
-// archive, snooze and edits work on it. An edit of a field its source has a
-// writer for still writes the source (data.RecordWriter).
+// record a source serves that the store keeps no shadow of yet gets one in
+// the same change set as the write (the store does it), so star, archive,
+// snooze and edits work on it and one undo takes back both. An edit of a
+// field its source has a writer for still writes the source
+// (data.RecordWriter).
 func resolveStoredID(ctx context.Context, store *data.Store, kind, query string, stdin io.Reader, usageMsg string) (string, error) {
-	id, err := resolveRecordID(ctx, store, kind, query, stdin, usageMsg)
-	if err != nil {
-		return "", err
-	}
-	return id, app.ShadowServed(store, core.Ref{Kind: kind, ID: id}, cliActor)
+	return resolveRecordID(ctx, store, kind, query, stdin, usageMsg)
 }

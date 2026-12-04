@@ -89,9 +89,6 @@ func motionSurfaces() []motionSurface {
 		{name: "record page", open: func(t *testing.T) (*App, *Driver) {
 			a, d, _, tid := explorerFixture(t, 40)
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
-			if err := a.ensureShadow(ref); err != nil {
-				t.Fatal(err)
-			}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")
 			return a, d
 		}, stepsFocus: true, top: "g g j", skip: map[string]string{"/": "the motions leave the focus on a property row; / filters a record page section's table or list (TestRecordPageSectionFilter), not the property rows"}},
