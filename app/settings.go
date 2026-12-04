@@ -488,7 +488,7 @@ func (a *App) theme() ui.Theme {
 	if t, ok := presets[mtmconfig.ThemeBase(name, entry, presets)]; ok {
 		theme = t
 	}
-	theme = withWorkMarkTheme(a.withUserThemeSettings(theme))
+	theme = a.withUserThemeSettings(theme)
 	// Matomeru's own tokens (theme_tokens.json) sit between the preset and
 	// the user's themes.json, which can restyle or blank any of them.
 	if t, err := config.LoadTheme(defaultThemeTokens, theme); err == nil {
@@ -503,6 +503,16 @@ func (a *App) theme() ui.Theme {
 		theme = mtmconfig.ApplyThemeEntry(theme, name, entry)
 	}
 	return theme
+}
+
+// drawTheme is the theme the screen draws with: the shell's, else the one
+// the settings ask for. Text styled outside the renderer (terminal copy
+// mode, hint dimming) takes its tones from it.
+func (a *App) drawTheme() ui.Theme {
+	if a.Shell != nil && len(a.Shell.Theme.Roles) > 0 {
+		return a.Shell.Theme
+	}
+	return a.theme()
 }
 
 // applySettings makes the settings take effect on what is already open: the

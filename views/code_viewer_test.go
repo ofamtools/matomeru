@@ -180,7 +180,7 @@ func TestCodeViewerDistinctHighlightColorsAndDumbView(t *testing.T) {
 	if sourceH.EffectiveColor() == annotH.EffectiveColor() {
 		t.Fatalf("source color %q and annotation color %q must be distinct", sourceH.EffectiveColor(), annotH.EffectiveColor())
 	}
-	if sourceH.Style().Bg == annotH.Style().Bg || sourceH.Style().Tone == annotH.Style().Tone {
+	if sourceH.Style().Line == annotH.Style().Line || sourceH.Style().Tone == annotH.Style().Tone {
 		t.Fatalf("source style %+v and annotation style %+v must render with distinct colors", sourceH.Style(), annotH.Style())
 	}
 

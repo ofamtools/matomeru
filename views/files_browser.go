@@ -31,7 +31,7 @@ var browseKinds = map[string]browseKind{
 	"dir":     {"▸", "accent"},
 	"symlink": {"↪", "info"},
 	"doc":     {"≡", "success"},
-	"code":    {"λ", "magenta"},
+	"code":    {"λ", "row.attention"},
 	"image":   {"◩", "warning"},
 	"file":    {"·", "text"},
 }

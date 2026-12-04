@@ -48,7 +48,7 @@ func TestDeriveWorkMark(t *testing.T) {
 	}
 }
 
-func TestWorkMarkCatalogAndTheme(t *testing.T) {
+func TestWorkMarkCatalog(t *testing.T) {
 	want := []WorkMark{
 		{Glyph: "!", Key: "needs-you", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
 		{Glyph: "●", Key: "running", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
@@ -63,18 +63,8 @@ func TestWorkMarkCatalogAndTheme(t *testing.T) {
 	if got := WorkMarkCatalog(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("catalog = %+v, want %+v", got, want)
 	}
-	wantColors := map[string]string{
-		"work.mark.needs": "#e0af68", "work.mark.running": "#9ece6a",
-		"work.mark.sent": "#7dcfff", "work.mark.queued": "#7aa2f7",
-		"work.mark.done": "#5e8050", "work.mark.proposal": "#e0af68",
-		"work.mark.raw": "#f7768e", "work.mark.idea": "#bb9af7", "work.mark.ready": "#727d9e",
-	}
-	if got := DefaultWorkMarkTheme(); !reflect.DeepEqual(got, wantColors) {
-		t.Fatalf("theme = %v, want %v", got, wantColors)
-	}
 	WorkMarkCatalog()[0].Glyph = "changed"
-	DefaultWorkMarkTheme()["work.mark.needs"] = "changed"
-	if !reflect.DeepEqual(WorkMarkCatalog(), want) || !reflect.DeepEqual(DefaultWorkMarkTheme(), wantColors) {
-		t.Fatal("editing returned catalog/theme changed the defaults")
+	if !reflect.DeepEqual(WorkMarkCatalog(), want) {
+		t.Fatal("editing the returned catalog changed the defaults")
 	}
 }

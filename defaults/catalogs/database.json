@@ -162,7 +162,7 @@
         "title": "Delete row {{rowKey}} of {{tableName}}?",
         "message": "DELETE FROM {{tableName}} where its key is {{rowKey}}. mtm undo puts the row back.",
         "label": "Delete row",
-        "tone": "danger"
+        "tone": "error"
       },
       "exec": {
         "argv": [

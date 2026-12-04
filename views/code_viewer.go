@@ -267,12 +267,12 @@ func buildCodeLineSpans(st *CodeViewerState, lineNum, prefixLen, codeLen int, ta
 	spans = append(spans, ui.ToneSpan{From: 1, To: prefixLen, Tone: numTone})
 	if hasH {
 		hst := primary.Style()
-		spans = append(spans, ui.ToneSpan{From: prefixLen, To: prefixLen + max(codeLen, 1), Tone: "text", Bg: hst.Bg})
+		spans = append(spans, ui.ToneSpan{From: prefixLen, To: prefixLen + max(codeLen, 1), Tone: hst.Line})
 		if tag != "" {
 			spans = append(spans, ui.ToneSpan{From: prefixLen + codeLen, To: prefixLen + codeLen + len([]rune(tag)), Tone: hst.Tone})
 		}
 	} else if isCur {
-		spans = append(spans, ui.ToneSpan{From: prefixLen, To: prefixLen + max(codeLen, 1), Tone: "text", Bg: "surface.focus"})
+		spans = append(spans, ui.ToneSpan{From: prefixLen, To: prefixLen + max(codeLen, 1), Tone: "text", Bg: "focus.bg"})
 	}
 	spans = appendSearchSpans(spans, st.SearchQuery, raw, prefixLen)
 	spans = appendVisualSpans(spans, st, lineNum, codeLen, prefixLen)

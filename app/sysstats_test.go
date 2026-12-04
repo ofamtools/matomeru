@@ -532,13 +532,13 @@ func TestDarwinPSProcessesAndChromeSeverityTones(t *testing.T) {
 	if text != want {
 		t.Fatalf("FormatChromeSysStats = %q, want %q", text, want)
 	}
-	if len(segs) != 5 || segs[0].Tone != "" || segs[1].Tone != "warn" || segs[2].Tone != "error" || segs[3].Tone != "error" || segs[4].Tone != "error" {
+	if len(segs) != 5 || segs[0].Tone != "" || segs[1].Tone != "warning" || segs[2].Tone != "error" || segs[3].Tone != "error" || segs[4].Tone != "error" {
 		t.Fatalf("unexpected segment tones: %+v", segs)
 	}
 	spans := buildChromeSepSpans(" "+text+" ── panes [NORMAL] ", "panes [NORMAL]", segs)
 	hasWarn, hasError := false, false
 	for _, sp := range spans {
-		if sp.Tone == "warn" {
+		if sp.Tone == "warning" {
 			hasWarn = true
 		}
 		if sp.Tone == "error" {

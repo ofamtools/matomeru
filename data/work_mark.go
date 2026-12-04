@@ -26,7 +26,6 @@ type WorkMark struct {
 // the same thing, so a row never repeats itself.
 type workMarkRule struct {
 	WorkMark
-	color       string
 	badge       string
 	badgeUnless string
 	match       func(WorkMarkInput) bool
@@ -34,61 +33,53 @@ type workMarkRule struct {
 
 // Priority is the row order. Completion precedes readiness, while attention
 // and live execution facts still take precedence over completion.
-// Colors follow the Neon Work proposal's gutter palette.
+// Each mark's Tone is a theme tone (internal/config/theme_tokens.json), so
+// every theme colours the gutter from its own palette.
 var workMarkRules = []workMarkRule{
 	{
 		WorkMark:    WorkMark{Key: "needs-you", Glyph: "!", Tone: "work.mark.needs", Label: "Needs you", Meaning: "Waiting on you: agent question, API gate, pushback or review"},
-		color:       "#e0af68",
 		badge:       "needs you",
 		badgeUnless: `agentStatus == "needs_you"`,
 		match:       workMarkNeedsYou,
 	},
 	{
 		WorkMark:    WorkMark{Key: "running", Glyph: "●", Tone: "work.mark.running", Label: "Running", Meaning: "Picked up by an agent in a pane"},
-		color:       "#9ece6a",
 		badge:       "running",
 		badgeUnless: `agentStatus == "working"`,
 		match:       workMarkRunning,
 	},
 	{
 		WorkMark: WorkMark{Key: "sent", Glyph: "◐", Tone: "work.mark.sent", Label: "Sent", Meaning: "Dispatched; awaiting pickup"},
-		color:    "#7dcfff",
 		badge:    "sent",
 		match:    workMarkSent,
 	},
 	{
 		WorkMark:    WorkMark{Key: "queued", Glyph: "◎", Tone: "work.mark.queued", Label: "Queued", Meaning: "Waiting for the next queue tick"},
-		color:       "#7aa2f7",
 		badge:       "queued",
 		badgeUnless: `agentStatus == "queued"`,
 		match:       workMarkQueued,
 	},
 	{
 		WorkMark: WorkMark{Key: "done", Glyph: "✓", Tone: "work.mark.done", Label: "Done", Meaning: "Done or cancelled; ◦ = unreviewed"},
-		color:    "#5e8050",
 		match:    workMarkDone,
 	},
 	{
 		WorkMark: WorkMark{Key: "proposal", Glyph: "✦", Tone: "work.mark.proposal", Label: "Proposal", Meaning: "Refiner proposal"},
-		color:    "#e0af68",
 		badge:    "proposal",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "proposed" },
 	},
 	{
 		WorkMark: WorkMark{Key: "raw", Glyph: "≈", Tone: "work.mark.raw", Label: "Raw", Meaning: "Raw brain-dump"},
-		color:    "#f7768e",
 		badge:    "raw",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "raw" },
 	},
 	{
 		WorkMark: WorkMark{Key: "idea", Glyph: "◇", Tone: "work.mark.idea", Label: "Idea", Meaning: "Idea; agents locked out"},
-		color:    "#bb9af7",
 		badge:    "idea",
 		match:    func(in WorkMarkInput) bool { return in.Readiness == "idea" },
 	},
 	{
 		WorkMark: WorkMark{Key: "ready", Glyph: "○", Tone: "work.mark.ready", Label: "Ready", Meaning: "Refined backlog"},
-		color:    "#727d9e",
 		badge:    "ready",
 		match:    func(WorkMarkInput) bool { return true },
 	},
@@ -131,15 +122,6 @@ func WorkMarkCatalog() []WorkMark {
 		marks[i] = rule.WorkMark
 	}
 	return marks
-}
-
-// DefaultWorkMarkTheme returns a fresh token map using ochazuke's #RRGGBB format.
-func DefaultWorkMarkTheme() map[string]string {
-	colors := make(map[string]string, len(workMarkRules))
-	for _, rule := range workMarkRules {
-		colors[rule.Tone] = rule.color
-	}
-	return colors
 }
 
 // WorkUnreviewedGlyph marks finished work the owner has not reviewed. It is

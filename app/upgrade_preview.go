@@ -57,13 +57,13 @@ func (a *App) upgradePreview(s core.State, _ core.Command) core.StepResult {
 	md := markdown.New("Pending g U Upgrade Preview", FormatUpgradePreviewMarkdown(info))
 	md.ShowTOC = len(md.Headings) > 1
 
-	badgeTone := "ok"
+	badgeTone := "success"
 	badgeText := "up to date"
 	if info.HasUpgrade {
 		badgeTone = "accent"
 		badgeText = "upgrade ready"
 	} else if info.Installed.ProbeErr != "" {
-		badgeTone = "warn"
+		badgeTone = "warning"
 		badgeText = "binary check failed"
 	}
 

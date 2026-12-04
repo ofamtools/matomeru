@@ -91,7 +91,7 @@ func buildCustomActionPickerItems(list []actions.CustomAction) ([]picker.Item, m
 			{Text: "[" + cat + "]", Tone: customCategoryTone(cat)},
 		}
 		if len(ca.Params) == 0 {
-			badges = append(badges, ui.Badge{Text: "instant", Tone: "ok"})
+			badges = append(badges, ui.Badge{Text: "instant", Tone: "success"})
 		} else {
 			badges = append(badges, ui.Badge{Text: fmt.Sprintf("%d arg", len(ca.Params)), Tone: "info"})
 		}
@@ -120,7 +120,7 @@ func customCategoryTone(cat string) string {
 	case "files":
 		return "accent"
 	case "system":
-		return "warn"
+		return "warning"
 	default:
 		return "muted"
 	}

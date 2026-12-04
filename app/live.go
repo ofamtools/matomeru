@@ -845,7 +845,7 @@ func (a *App) liveScreen(pane data.Record, node string) (lines []string, cursor 
 		badges = []ui.Badge{{Text: fmt.Sprintf("exited %d · enter starts it again", f.ExitCode), Tone: "muted"}}
 	}
 	if cv, inCopy := a.panes.Term.Copy(pane.ID); inCopy {
-		lines, cursor = copyLines(cv)
+		lines, cursor = copyLines(cv, a.drawTheme())
 		badge := ui.Badge{Text: "copy", Tone: "accent"}
 		if cv.Search != "" && !cv.Searching {
 			badge.Text = fmt.Sprintf("copy · /%s %d", cv.Search, len(cv.Matches))
@@ -856,23 +856,18 @@ func (a *App) liveScreen(pane data.Record, node string) (lines []string, cursor 
 	return f.Lines, cursorProp(f.Cursor.X, f.Cursor.Y, int(f.Cursor.Shape)), badges, true
 }
 
-// copyLines draws Copy Mode: a page of the history with the cursor row
-// reversed, the selection highlighted, matches underlined, and the search
-// prompt on the last row while it is typed.
-func copyLines(cv ptyhost.CopyView) ([]string, map[string]any) {
+// copyLines draws Copy Mode: a page of the history with the cursor row, the
+// selection and the matches in th's tones (badge.accent, selected,
+// search.match), and the search prompt on the last row while it is typed.
+func copyLines(cv ptyhost.CopyView, th ui.Theme) ([]string, map[string]any) {
 	var out []string
 	for i := cv.Top; i < min(cv.Top+cv.Height, len(cv.Styled)); i++ {
 		line, plain := cv.Styled[i], ""
 		if i < len(cv.Lines) {
 			plain = cv.Lines[i]
 		}
-		switch {
-		case i == cv.Cursor:
-			line = "\x1b[7m" + plain + " \x1b[0m"
-		case cv.Selecting && i >= cv.Selection.Start && i <= cv.Selection.End:
-			line = "\x1b[44m" + plain + "\x1b[0m"
-		case slices.Contains(cv.Matches, i):
-			line = "\x1b[4m" + plain + "\x1b[0m"
+		if tone, pad := copyLineTone(cv, i); tone != "" {
+			line = th.SGR(tone) + plain + pad + "\x1b[0m"
 		}
 		out = append(out, line)
 	}
@@ -887,6 +882,20 @@ func copyLines(cv ptyhost.CopyView) ([]string, map[string]any) {
 		cursor = cursorProp(len([]rune(prompt)), len(out)-1, "bar")
 	}
 	return out, cursor
+}
+
+// copyLineTone is the tone of copy-mode row i, and what pads it (the cursor
+// row gets a cell for the cursor past its end).
+func copyLineTone(cv ptyhost.CopyView, i int) (tone, pad string) {
+	switch {
+	case i == cv.Cursor:
+		return "badge.accent", " "
+	case cv.Selecting && i >= cv.Selection.Start && i <= cv.Selection.End:
+		return "selected", ""
+	case slices.Contains(cv.Matches, i):
+		return "search.match", ""
+	}
+	return "", ""
 }
 
 // act carries out what a key did in the pane's session. sent reports a key
