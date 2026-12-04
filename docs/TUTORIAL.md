@@ -74,7 +74,7 @@ f, g s and g b offer every field of the rows, shown or not. / types the filter, 
 
 Keys: `S`
 
-Theme, density, borders and what the pages show. A change applies at once.
+Theme, density, borders and what the pages show, in sections: esc goes to the section list, j and k pick one, enter opens it, / searches every setting. A change applies at once.
 
 ## 13. Rebind a key
 

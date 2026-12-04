@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
+	settingsdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/ochazuke/core"
 )
 
@@ -66,9 +67,13 @@ func (a *App) settingOrigin(key string) (string, string) {
 	return data.ProvenanceBuiltin, defaultSettingsDir
 }
 
-// settingGroup is the key's prefix ("ui" for ui.theme); a key with no dot
-// has none.
+// settingGroup is the key's Settings section (catalog/sections.json:
+// "interface" for ui.theme), else the key's prefix; a key with neither has
+// none.
 func settingGroup(key string) string {
+	if id, ok := settingsdefaults.MustLoad().SectionOf(key); ok {
+		return id
+	}
 	group, _, ok := strings.Cut(key, ".")
 	if !ok {
 		return ""

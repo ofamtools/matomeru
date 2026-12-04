@@ -32,7 +32,7 @@
     {
       "name": "group",
       "type": "string",
-      "description": "Settings page group"
+      "description": "Settings section (defaults/settings/catalog/sections.json)"
     },
     {
       "name": "description",

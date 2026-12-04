@@ -368,7 +368,7 @@ func TestWrapInputsAndWrapOutlineSettings(t *testing.T) {
 	if sf := a.activeSettingsForm(); sf == nil || !sf.Model().Wrap {
 		t.Fatal("expected settings form Wrap=true")
 	}
-	d.Keys("esc", "esc")
+	d.Keys("esc", "esc", "esc") // esc to the sections, esc esc closes
 
 	// Outline & Work tree honor ui.wrapOutline=true by default.
 	d.Keys("T")

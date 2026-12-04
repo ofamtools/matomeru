@@ -61,7 +61,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		SetPanesGroup: PanesGroupProjectPane, SetToast: true, SetTreeGuides: true, SetRowSemanticStyling: true, SetStatusIcons: true, SetTreeTopLevelGap: true,
 		SetConfirmQuit: true, SetConfirmDaemonReset: true, SetConfirmArchive: true, SetWorkTasksLayout: WorkTasksLayoutTree, SetWorkHierarchyLayout: WorkHierarchyLayoutAuto,
 		SetAutoArchiveExited: true, SetScrollOff: 5, SetModalScrollOff: -1, SetSideScrollOff: 3, SetPickerDefaultMode: PickerDefaultModeNormal,
-		SetViewCycle: true, SetFormReactiveFields: true, SetFormFilter: true, SetSettingsLayout: "outline", SetSettingsShortLabels: false, SetSettingsFilterOnOpen: false,
+		SetViewCycle: true, SetFormReactiveFields: true, SetFormFilter: true, SetSettingsLayout: "sections", SetSettingsShortLabels: false, SetSettingsFilterOnOpen: false,
 		SetSessionRecord: true, SetSessionPromptSaveOnExit: false,
 		SetToolsFDBinary: "", SetSearchFDMaxResults: 200,
 		SetSearchPanesIncludeTranscripts: true, SetSearchPanesIncludeArchived: false, SetSearchPanesMaxLogKB: 2048,
@@ -132,7 +132,7 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 		}
 		walkToSetting(t, a, d, name)
 		d.Keys(keys...)
-		d.Keys("esc", "esc")
+		d.Keys("q") // q closes whichever pane holds the focus
 	}
 	d.Keys("2")
 	if !strings.Contains(d.Frame(), "Flags") {

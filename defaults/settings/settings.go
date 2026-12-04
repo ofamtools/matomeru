@@ -13,26 +13,36 @@ import (
 // Catalog holds the setting specs and the Settings form's field order and
 // view.
 type Catalog struct {
-	byName  map[string]core.ParamSpec
-	order   []string
-	sources map[string]string
-	view    FormView
-	filter  *FormFilter
+	byName   map[string]core.ParamSpec
+	order    []string
+	sources  map[string]string
+	view     FormView
+	filter   *FormFilter
+	sections sectionRules
 }
 
 // FormView is how a form modal takes its layout from the settings
 // (catalog/form.json "view"): the modal it applies to, the setting whose
-// value picks the form's GroupBy through Layouts, the setting that turns on
+// value picks the form's geometry through Layouts, the setting that turns on
 // short labels, the filter it declares while form.filter is on, and the
 // setting that starts that filter when the modal opens. An empty setting
 // name leaves that part alone.
 type FormView struct {
-	Modal        string            `json:"modal"`
-	Layout       string            `json:"layout"`
-	Layouts      map[string]string `json:"layouts"`
-	ShortLabels  string            `json:"shortLabels"`
-	Filter       *FormFilter       `json:"filter"`
-	FilterOnOpen string            `json:"filterOnOpen"`
+	Modal        string                `json:"modal"`
+	Layout       string                `json:"layout"`
+	Layouts      map[string]FormLayout `json:"layouts"`
+	ShortLabels  string                `json:"shortLabels"`
+	Filter       *FormFilter           `json:"filter"`
+	FilterOnOpen string                `json:"filterOnOpen"`
+}
+
+// FormLayout is one geometry of the one form renderer: the grouping of the
+// fields (the form's GroupBy: "", "prefix" or "prefix-full") and, when
+// SectionWidth > 0, the width ratio of the section list drawn beside the
+// selected section's fields (catalog/sections.json).
+type FormLayout struct {
+	GroupBy      string  `json:"groupBy"`
+	SectionWidth float64 `json:"sectionWidth"`
 }
 
 // FormFilter is the filter a form view declares: the filter bar's prefix and
@@ -64,7 +74,11 @@ func load() (Catalog, error) {
 	if err != nil {
 		return Catalog{}, fmt.Errorf("defaults/settings: %w", err)
 	}
-	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources, view: layout.View, filter: layout.Filter}
+	sections, err := loadSections()
+	if err != nil {
+		return Catalog{}, fmt.Errorf("defaults/settings: %w", err)
+	}
+	c := Catalog{byName: make(map[string]core.ParamSpec, len(rows)), order: layout.Order, sources: layout.EnumSources, view: layout.View, filter: layout.Filter, sections: sections}
 	for _, row := range rows {
 		if _, duplicate := c.byName[row.Name]; duplicate || row.Name == "" {
 			return Catalog{}, fmt.Errorf("defaults/settings: empty or duplicate key %q", row.Name)

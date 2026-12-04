@@ -290,9 +290,10 @@
     "modal": "settings",
     "layout": "settings.layout",
     "layouts": {
-      "outline": "prefix-full",
-      "outline-top": "prefix",
-      "flat": ""
+      "sections": {"groupBy": "prefix-full", "sectionWidth": 0.2},
+      "outline": {"groupBy": "prefix-full"},
+      "outline-top": {"groupBy": "prefix"},
+      "flat": {"groupBy": ""}
     },
     "shortLabels": "settings.shortLabels",
     "filter": {

@@ -41,23 +41,36 @@ func walkToSetting(t *testing.T, a *App, d *Driver, name string) {
 		}
 		d.Keys("j")
 	}
-	t.Fatalf("j never reached %s in Settings", name)
+	t.Fatalf("j never reached %s in Settings:\n%s", name, d.Frame())
+}
+
+// formNode is the form's own node in its view (the right pane of the
+// sections layout, else the view itself).
+func formNode(fm *form.Model) ui.ViewNode {
+	v := fm.View("f")
+	if n := v.Find("f"); n != nil {
+		return *n
+	}
+	return v
 }
 
 // formFact reads one fact of the form's view node.
-func formFact(fm *form.Model, key string) any { return fm.View("f").Facts[key] }
+func formFact(fm *form.Model, key string) any { return formNode(fm).Facts[key] }
 
-// settings.layout: outline nests groups by the full dotted prefix, outline-top
-// groups by the first segment, flat is one list; every layout opens on the
-// first field, not on a group header.
+// settings.layout: sections draws the section list beside the selected
+// section's outline, outline nests groups by the full dotted prefix,
+// outline-top groups by the first segment, flat is one list: all through the
+// one form renderer; every layout opens on the first field, not on a group
+// header.
 func TestSettingsLayoutSetting(t *testing.T) {
 	for _, tc := range []struct {
-		layout, groupBy string
-		header, nested  bool
+		layout, groupBy          string
+		header, nested, sections bool
 	}{
-		{"outline", form.GroupPrefixFull, true, true},
-		{"outline-top", form.GroupPrefix, true, false},
-		{"flat", form.GroupFlat, false, false},
+		{"sections", form.GroupPrefixFull, true, true, true},
+		{"outline", form.GroupPrefixFull, true, true, false},
+		{"outline-top", form.GroupPrefix, true, false, false},
+		{"flat", form.GroupFlat, false, false, false},
 	} {
 		t.Run(tc.layout, func(t *testing.T) {
 			_, d, fm := settingsForm(t, map[string]any{SetSettingsLayout: tc.layout}, 120, 36)
@@ -71,10 +84,15 @@ func TestSettingsLayoutSetting(t *testing.T) {
 			if got := strings.Contains(frame, "▾ ui"); got != tc.header {
 				t.Fatalf("ui. group header drawn = %v, want %v:\n%s", got, tc.header, frame)
 			}
-			groups, _ := fm.View("f").Props["groups"].([]ui.FormGroup)
+			groups, _ := formNode(fm).Props["groups"].([]ui.FormGroup)
 			nested := slices.ContainsFunc(groups, func(g ui.FormGroup) bool { return g.Level > 0 })
 			if nested != tc.nested {
 				t.Fatalf("nested groups = %v, want %v: %+v", nested, tc.nested, groups)
+			}
+			v := fm.View("f")
+			list := v.Find("f" + form.SectionsNodeSuffix)
+			if got := list != nil && strings.Contains(frame, "Interface"); got != tc.sections {
+				t.Fatalf("section list drawn = %v, want %v:\n%s", got, tc.sections, frame)
 			}
 		})
 	}
@@ -85,7 +103,7 @@ func TestSettingsLayoutSetting(t *testing.T) {
 func TestSettingsShortLabelsSetting(t *testing.T) {
 	for _, short := range []bool{false, true} {
 		_, _, fm := settingsForm(t, map[string]any{SetSettingsShortLabels: short}, 120, 36)
-		labels, _ := fm.View("f").Props["labels"].(map[string]string)
+		labels, _ := formNode(fm).Props["labels"].(map[string]string)
 		want := ""
 		if short {
 			want = "theme"
@@ -169,11 +187,11 @@ func TestFormFoldKeys(t *testing.T) {
 	a, d, fm := settingsForm(t, nil, 120, 36)
 	d.Keys("z", "a")
 	if formFact(fm, "folded") != true || formFact(fm, "onGroup") != true {
-		t.Fatalf("z a did not fold the field's group: %v", fm.View("f").Facts)
+		t.Fatalf("z a did not fold the field's group: %v", formNode(fm).Facts)
 	}
 	d.Keys("space")
 	if formFact(fm, "folded") != false {
-		t.Fatalf("space on the header did not unfold it: %v", fm.View("f").Facts)
+		t.Fatalf("space on the header did not unfold it: %v", formNode(fm).Facts)
 	}
 	d.Keys("j")
 	name := fm.ActiveFieldName()
@@ -206,7 +224,7 @@ func settingsCursorRow(t *testing.T, d *Driver) (pos, rows int, atTop bool) {
 // Settings keeps the cursor ui.scrolloff rows from the bottom edge going down
 // and from the top edge coming back up, until the outline reaches its top.
 func TestSettingsScrollMargin(t *testing.T) {
-	a, d, _ := settingsForm(t, nil, 110, 34)
+	a, d, _ := settingsForm(t, map[string]any{SetSettingsLayout: "outline"}, 110, 34) // one long outline: the margin holds all the way down
 	pad := a.scrollOff()
 	scrolled := false
 	for i := range 60 {
