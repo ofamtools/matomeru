@@ -1012,6 +1012,28 @@
     "description": "sort footer key hints with focused noun/component actions first and shared global actions last"
   },
   {
+    "name": "ui.helpGroupByVerb",
+    "type": "bool",
+    "default": true,
+    "description": "bindings help (?): group each section's keys under one heading per verb prefix (record.*, filter.*); off lists them under the section"
+  },
+  {
+    "name": "ui.helpOrder",
+    "type": "string",
+    "default": "specific-first",
+    "enum": [
+      "specific-first",
+      "general-first"
+    ],
+    "description": "bindings help (?): section order along the context chain, from the focused thing out to keys that work everywhere (specific-first) or the reverse"
+  },
+  {
+    "name": "ui.helpShowOverridden",
+    "type": "bool",
+    "default": true,
+    "description": "bindings help (?): list keys a more specific binding takes over, dimmed and marked with what overrides them"
+  },
+  {
     "name": "terminal.detachFocusTarget",
     "type": "string",
     "default": "left",

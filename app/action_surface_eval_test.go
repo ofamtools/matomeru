@@ -13,6 +13,7 @@ import (
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/widgets/bindings"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/palette"
 )
@@ -47,27 +48,17 @@ func runViaHelp(t *testing.T, a *App, d *Driver, cmdID, keys string) {
 	if a.Modal() != "help" {
 		t.Fatalf("? did not open help modal: modal=%q status=%q", a.Modal(), a.Status())
 	}
-	pm := a.activePicker("help")
-	if pm == nil {
-		t.Fatal("help picker modal is nil")
+	h := a.nav.help
+	if h == nil {
+		t.Fatal("help outline is nil")
 	}
-	items := pm.Model().Items
-	idx := -1
-	for i, it := range items {
-		b, ok := it.Data.(activeBinding)
-		if !ok || b.rawCommand != cmdID {
-			continue
-		}
-		if keys != "" && b.keys != keys {
-			continue
-		}
-		idx = i
-		break
-	}
-	if idx < 0 {
+	id, ok := h.Find(func(e bindings.HelpEntry) bool {
+		return !e.Overridden && e.Binding.Command == cmdID && (keys == "" || slices.Contains(e.Keys, keys))
+	})
+	if !ok {
 		t.Fatalf("help modal missing binding for command %q (keys=%q) on focus=%q mode=%q", cmdID, keys, a.Focus(), a.Mode())
 	}
-	pm.Model().SelectedIdx = idx
+	h.Tree.SelectedID = id
 	d.Keys("enter")
 }
 

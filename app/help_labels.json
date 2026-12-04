@@ -1,0 +1,14 @@
+{
+  "note": "Section titles of the bindings help (?) for matomeru's scopes, merged over ochazuke's widgets/bindings/help_labels.json. A key ending in * matches a scope prefix; {title} is the frame's own node title, {scope} its scope, {kind} its subject's kind.",
+  "scopes": {
+    "index": "Lists",
+    "project.content": "Project page",
+    "project.overview": "This project",
+    "project.tab": "Project tab",
+    "project:*": "Page: {title}",
+    "rail": "Rail",
+    "toc": "Contents",
+    "help": "Bindings help",
+    "palette": "Palette"
+  }
+}

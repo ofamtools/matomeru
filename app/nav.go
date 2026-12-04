@@ -9,6 +9,7 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/bindings"
 	"ofam.dev/ochazuke/widgets/commandline"
 	"ofam.dev/ochazuke/widgets/input"
 	"ofam.dev/ochazuke/widgets/table"
@@ -69,6 +70,7 @@ type NavController struct {
 	filterModes      traits.ModeStack
 	filterTarget     string
 	filterSpec       *ui.FilterSpec
+	help             *bindings.Help // the open bindings help (bindings_help.go)
 	filterLine       input.Line
 	pageSearch       *pageSearchState
 	cmdline          *commandline.Model
