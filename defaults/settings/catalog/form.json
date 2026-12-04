@@ -41,6 +41,7 @@
     "work.tasksLayout",
     "work.hierarchyLayout",
     "ui.pickerDefaultMode",
+    "ui.pickerWrap",
     "ui.viewCycle",
     "edit.reactiveFields",
     "form.filter",
