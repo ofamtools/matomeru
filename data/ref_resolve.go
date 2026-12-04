@@ -108,3 +108,37 @@ func (r ResolvedRefs) Presentation(ref core.Ref, form string) ResolvedPresentati
 	}
 	return r.Presentations.ResolveRef(ref, rec, r.Schemas.schemaOrBare(ref.Kind), form)
 }
+
+// KindsHoldingID are the kinds among kinds with a stored record whose ID is
+// id, in kinds' order: one probe of the (kind, id) index per kind, never a
+// read of the records. It tells a bare record ID typed as a value from text.
+func (s *Store) KindsHoldingID(id string, kinds []string) ([]string, error) {
+	if id == "" || len(kinds) == 0 {
+		return nil, nil
+	}
+	args := make([]any, 0, len(kinds)+1)
+	args = append(args, id)
+	for _, k := range kinds {
+		args = append(args, k)
+	}
+	rows, err := s.db.Query("SELECT kind FROM records WHERE id = ? AND kind IN ("+placeholders(len(kinds))+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := map[string]bool{}
+	for rows.Next() {
+		var kind string
+		if err := rows.Scan(&kind); err != nil {
+			return nil, err
+		}
+		found[kind] = true
+	}
+	var out []string
+	for _, k := range kinds {
+		if found[k] {
+			out = append(out, k)
+		}
+	}
+	return out, rows.Err()
+}
