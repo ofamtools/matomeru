@@ -46,7 +46,9 @@ mtm mcp call ui.ask '{"pane":"'"$MTM_PANE_ID"'","title":"Which renderer?","detai
 mtm mcp call data.add_context '{"value":"owner/repo#123","contextKind":"pr","title":"Embedded skills PR"}'
 ```
 
-`data.add_context`: `value` (required: URL, PR ref `owner/repo#123`, file path or code snippet); `contextKind` (`url`, `pr`, `file`, `doc`, `gdoc`, `sheet`, `code`; inferred from `value` when omitted), `title`, `source` (`prompt`, `response`, `screen`, `tool`, `curated`; default `tool`), `line`, `col`, `language`, `pane`, `task`, `id`, `by`. Deduplicates; returns `{context, relation, deduplicated}`. The parameter is `contextKind`, not `kind`.
+`data.add_context`: `value` (required: URL, PR ref `owner/repo#123`, file path or code snippet); `contextKind` (`url`, `pr`, `file`, `doc`, `gdoc`, `sheet`, `code`, `ref`, `issue`, `commit`, `branch`, `repo`, `error`, `image`, `command`, `dir`, or a kind of the user's `context_rules.json`; inferred from `value` when omitted), `title`, `source` (`prompt`, `response`, `screen`, `tool`, `curated`; default `tool`), `line`, `col`, `language`, `pane`, `task`, `id`, `by`. Deduplicates; returns `{context, relation, deduplicated}`. The parameter is `contextKind`, not `kind`.
+
+To store everything the extraction rules find in a target, run `mtm context extract --target clipboard|KIND:ID|PATH` (or `mtm <noun> extract-context ID`; MCP `context.extract` with `target`, `pane`, `task`, `dryRun`): one context record per value, related to the target and the task; running it again adds nothing. Text output by default, `--json` for JSON.
 
 ## Commands for the owner
 

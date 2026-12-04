@@ -141,21 +141,24 @@ const (
 // ShowIncludeArchived, ShowFormat, Role, and ContentFile so views never branch
 // on noun kinds or hardcoded field names.
 type FieldSpec struct {
-	Name                string         `json:"name"`
-	Type                core.ParamType `json:"type"`
-	Role                string         `json:"role,omitempty"`
-	Required            bool           `json:"required,omitempty"`
-	Default             any            `json:"default,omitempty"`
-	Enum                []string       `json:"enum,omitempty"`
-	RefKinds            []string       `json:"refKinds,omitempty"`
-	SourceQuery         string         `json:"sourceQuery,omitempty"`
-	Description         string         `json:"description,omitempty"`
-	ShowIncludeArchived bool           `json:"showIncludeArchived,omitempty"`
-	ShowFormat          string         `json:"showFormat,omitempty"`
-	ContentFile         bool           `json:"contentFile,omitempty"`
-	VisibleWhen         string         `json:"visibleWhen,omitempty"`
-	Repeatable          bool           `json:"repeatable,omitempty"`
-	AddLabel            string         `json:"addLabel,omitempty"`
+	Name     string         `json:"name"`
+	Type     core.ParamType `json:"type"`
+	Role     string         `json:"role,omitempty"`
+	Required bool           `json:"required,omitempty"`
+	Default  any            `json:"default,omitempty"`
+	Enum     []string       `json:"enum,omitempty"`
+	// EnumFrom names a source whose values join Enum (Registry.SetEnumSource;
+	// "nouns" on a universal field is every registered kind).
+	EnumFrom            string   `json:"enumFrom,omitempty"`
+	RefKinds            []string `json:"refKinds,omitempty"`
+	SourceQuery         string   `json:"sourceQuery,omitempty"`
+	Description         string   `json:"description,omitempty"`
+	ShowIncludeArchived bool     `json:"showIncludeArchived,omitempty"`
+	ShowFormat          string   `json:"showFormat,omitempty"`
+	ContentFile         bool     `json:"contentFile,omitempty"`
+	VisibleWhen         string   `json:"visibleWhen,omitempty"`
+	Repeatable          bool     `json:"repeatable,omitempty"`
+	AddLabel            string   `json:"addLabel,omitempty"`
 	// Derive computes the field at read time from another field through a
 	// named probe (see field_derive.go); the stored value is never truth.
 	Derive *FieldDerive `json:"derive,omitempty"`
@@ -495,6 +498,7 @@ type Registry struct {
 	byKey map[string]Schema
 	order []string
 	rev   int64
+	enums enumSources
 }
 
 // NewRegistry returns an empty registry.
@@ -508,7 +512,7 @@ func (r *Registry) Register(schemas ...Schema) {
 		if _, ok := r.byKey[s.Kind]; !ok {
 			r.order = append(r.order, s.Kind)
 		}
-		r.byKey[s.Kind] = s
+		r.byKey[s.Kind] = r.enums.fill(s, true)
 	}
 	r.rev++
 }

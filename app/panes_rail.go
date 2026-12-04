@@ -591,7 +591,7 @@ func (a *App) projectContextStar(s core.State, _ core.Command) core.StepResult {
 	}
 	canon := it.CanonKey
 	if canon == "" {
-		canon = contextCanonKey(it.Kind, it.Value)
+		canon = a.contextCanonKey(it.Kind, it.Value)
 	}
 	wasStarred := it.Starred || a.isContextStarred(canon)
 	if it.RecordID != "" && a.Store != nil {

@@ -204,7 +204,7 @@ func (idx *ContextController) mergeStoredRecord(rec data.Record, roots map[strin
 	}
 	canon := strings.TrimSpace(rec.Text("canonKey"))
 	if canon == "" {
-		canon = contextCanonKey(kind, val)
+		canon = idx.rules.current().CanonKey(kind, val)
 	}
 	if canon == "" {
 		return false

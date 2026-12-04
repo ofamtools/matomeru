@@ -453,6 +453,7 @@
   "commandline.complete.prev",
   "panes.group.toggle",
   "context.pick",
+  "context.extract",
   "context.yank",
   "context.attach",
   "project.context.open",

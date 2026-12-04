@@ -37,6 +37,7 @@ func mtmContextProjectCommands(g globalOpts) []oden.Command {
 		mtmContextProjectSubcmd(g),
 		mtmContextBackfillOccurrencesSubcmd(g),
 		mtmContextMergeByValueSubcmd(g),
+		mtmContextExtractSubcmd(g),
 	}
 }
 

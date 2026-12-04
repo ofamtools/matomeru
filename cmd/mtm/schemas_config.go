@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"ofam.dev/matomeru/mcpui"
 
 	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/data"
@@ -18,6 +19,8 @@ func openConfiguredStore(g globalOpts) (*data.Store, *config.SchemaSource, error
 	}
 	source := config.NewSchemaSource(configDir(), store.Registry())
 	_ = source.Refresh()
+	// The extraction rules' kinds join context's contextKind choices.
+	_, _ = mcpui.LoadContextRules(configDir(), store.Registry())
 	return store, source, nil
 }
 

@@ -785,7 +785,7 @@ func (d *DataTools) SuggestCommand(actor core.Actor, args SuggestCommandArgs) (*
 var validContextSources = []string{"prompt", "response", "screen", "tool", "curated"}
 
 func classifyContext(value, explicitKind, explicitTitle, language string) (kind, title, canonKey string) {
-	kind = data.ClassifyContextKind(value, explicitKind)
+	kind = data.ContextKindAsGiven(value, explicitKind)
 	val := strings.TrimSpace(value)
 	if kind == "code" {
 		val = strings.Trim(strings.ReplaceAll(value, "\r\n", "\n"), "\n")
@@ -799,9 +799,6 @@ func classifyContext(value, explicitKind, explicitTitle, language string) (kind,
 func (d *DataTools) AddContext(actor core.Actor, args AddContextArgs) (*AddContextResult, error) {
 	if strings.TrimSpace(args.Value) == "" {
 		return nil, errors.New("value is required")
-	}
-	if strings.TrimSpace(args.ContextKind) != "" && data.NormalizeContextKind(args.ContextKind) == "" {
-		return nil, fmt.Errorf("contextKind %q is not one of %s", args.ContextKind, strings.Join(data.ValidContextKinds, ", "))
 	}
 	source := strings.ToLower(strings.TrimSpace(args.Source))
 	if source == "" {

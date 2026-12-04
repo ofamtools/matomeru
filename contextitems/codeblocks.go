@@ -226,8 +226,8 @@ func findClosingBacktickRun(s string, from, wantLen int) (start, end int) {
 }
 
 // isNavTargetCodeSpan reports whether an inline code span is solely a single
-// navigable URL, PR ref, or file path already extracted by scanPlainLine.
-func isNavTargetCodeSpan(body string, navValues map[string]bool) bool {
+// navigable value (one line rule match) or one the line rules already found.
+func isNavTargetCodeSpan(rs *Ruleset, body string, navValues map[string]bool, opts Options) bool {
 	trimmed := strings.TrimSpace(body)
 	if trimmed == "" {
 		return true
@@ -242,7 +242,7 @@ func isNavTargetCodeSpan(body string, navValues map[string]bool) bool {
 	if t := trimPathTrailing(unprefixed); t != "" && navValues[t] {
 		return true
 	}
-	matches := scanPlainLine(trimmed, 0)
+	matches := rs.scanLine(trimmed, 0, opts)
 	if len(matches) == 1 {
 		m := matches[0]
 		if m.Value == trimmed || m.Value == unprefixed || m.Value == trimURLTrailing(trimmed) || m.Value == trimPathTrailing(unprefixed) {

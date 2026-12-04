@@ -139,7 +139,7 @@ func TestContextSightingIsAnOccurrence(t *testing.T) {
 	if n, _ := a.Store.LatestChangeSetNumber(); n != rev {
 		t.Fatalf("a sighting moved the revision %d -> %d", rev, n)
 	}
-	recs, err := a.Store.FindContextByCanonKey(contextCanonKey("url", url))
+	recs, err := a.Store.FindContextByCanonKey(a.contextCanonKey("url", url))
 	if err != nil || len(recs) != 1 {
 		t.Fatalf("records of the value = %d (%v), want 1", len(recs), err)
 	}

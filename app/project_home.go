@@ -776,7 +776,7 @@ func (a *App) contextOfficialToggle(s core.State, c core.Command) core.StepResul
 	}
 	updated, _, err := a.Store.AddOfficialProjectContext(data.OfficialContextInput{
 		ProjectID: projectID, Title: ctxItem.Label, Value: ctxItem.Value,
-		ContextKind: mapContextRecordKind(ctxItem.Kind), Language: ctxItem.Language, Notes: ctxItem.Notes, Pinned: ctxItem.Pinned,
+		ContextKind: ctxItem.Kind, Language: ctxItem.Language, Notes: ctxItem.Notes, Pinned: ctxItem.Pinned,
 	}, User)
 	if err != nil {
 		a.fail("promote official context", err)

@@ -109,13 +109,13 @@ func (a *App) contentHints(s core.State, c core.Command) core.StepResult {
 	if usePane {
 		paneID = pane.ID
 		lines = a.paneVisibleLines(*pane, s.ActiveFrame().Mode == ModeTerminal)
-		matches = contextitems.ExtractContentMatches(lines)
+		matches = contextitems.ExtractContentMatchesWith(lines, contextitems.Options{Rules: a.contextRules()})
 		a.recordVisibleMatches(*pane, matches)
 	}
 	if len(matches) == 0 {
 		usePane = false
 		lines = a.screenVisibleLines(s)
-		matches = contextitems.ExtractContentMatches(lines)
+		matches = contextitems.ExtractContentMatchesWith(lines, contextitems.Options{Rules: a.contextRules()})
 		matches = augmentViewCodeMatches(a.View(s), lines, matches)
 	}
 	if len(matches) == 0 {
