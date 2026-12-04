@@ -39,13 +39,13 @@ func cliDatabaseSource(store *data.Store) *dbsource.Source {
 func mtmDatabaseCommands(g globalOpts) []oden.Command {
 	openParams := []oden.Parameter{
 		{Name: "read-only", Type: "string", Description: "true opens read-only, false writable (sets the record's readOnly field); empty or omitted keeps it"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	pageParams := []oden.Parameter{
 		{Name: "delta", Type: "int", Default: "1", Description: "pages to move (negative moves back)"},
 		{Name: "offset", Type: "int", Description: "move the window to this row instead"},
 		{Name: "slide", Type: "string", Description: "slide the window instead, clamped to the table: N rows (negative back), Np pages, end (the last window) or start; empty or omitted pages by --delta"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return []oden.Command{
 		{
@@ -82,7 +82,7 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 					if err != nil {
 						return err
 					}
-					return printRecordOne(c.Stdout, store, dbsource.KindDatabase, recordFormat(p), rec)
+					return printRecord(c.Stdout, store, p, rec)
 				},
 			}},
 		},
@@ -92,9 +92,9 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 				Name:       "run",
 				Summary:    "run the query: rows go to its result page; lastRunAt, rowCount, affected and lastError are recorded",
 				Usage:      "<id>",
-				Parameters: []oden.Parameter{paramFormatJSON},
+				Parameters: []oden.Parameter{paramFormat},
 				Handle: func(c *oden.Ctx) error {
-					p, err := c.Parse([]oden.Parameter{paramFormatJSON})
+					p, err := c.Parse([]oden.Parameter{paramFormat})
 					if err != nil {
 						return err
 					}
@@ -112,7 +112,7 @@ func mtmDatabaseCommands(g globalOpts) []oden.Command {
 						return err
 					}
 					run, err := cliDatabaseSource(store).RunQuery(c.Context, id, time.Now(), cliActor)
-					if perr := printJSON(c.Stdout, run); perr != nil {
+					if perr := emit(c.Stdout, p, run, oden.View{}); perr != nil {
 						return perr
 					}
 					return err

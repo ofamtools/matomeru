@@ -53,7 +53,7 @@ exit 1
 		Package  string `json:"package"`
 		Status   string `json:"status"`
 		Version  string `json:"version"`
-	}](t, c.ok("extension", "catalog", "--dir", binDir, "--json"))
+	}](t, c.json("extension", "catalog", "--dir", binDir, "--json"))
 	if len(items) != 20 {
 		t.Fatalf("catalog length = %d, want 20", len(items))
 	}
@@ -83,7 +83,7 @@ exit 1
 	disc := decode[[]struct {
 		Name   string `json:"name"`
 		Status string `json:"status"`
-	}](t, c.ok("extension", "discover", "--dir", binDir, "--catalog"))
+	}](t, c.json("extension", "discover", "--dir", binDir, "--catalog"))
 	if len(disc) < 20 {
 		t.Fatalf("discover --catalog returned %d entries, want >= 20", len(disc))
 	}
@@ -96,7 +96,7 @@ exit 1
 		Output   string `json:"output"`
 		Version  string `json:"version"`
 		Binary   string `json:"binary"`
-	}](t, c.ok("extension", "install", "o-csv", "--dir", binDir, "--goprivate", "ofam.dev", "--format", "json"))
+	}](t, c.json("extension", "install", "o-csv", "--dir", binDir, "--goprivate", "ofam.dev", "--format", "json"))
 	if len(inst) != 1 || inst[0].Name != "o-csv" || inst[0].Status != "installed" || inst[0].ExitCode != 0 ||
 		!strings.Contains(inst[0].Output, "GOPRIVATE=ofam.dev") || inst[0].Version != "o-csv 3.0.0" {
 		t.Fatalf("extension install json = %+v", inst)

@@ -24,7 +24,7 @@ func mtmRepoSyncSubcmd(g globalOpts) oden.Command {
 		{Name: "base-dirs", Type: "bool", Default: "true", Description: "Import git repositories from configured base directories"},
 		{Name: "o-proj", Type: "bool", Default: "true", Description: "Import repositories from o-proj list if installed"},
 		{Name: "harvest", Type: "bool", Default: "true", Description: "Harvest repositories from existing task/lane repo and directory fields"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return oden.Command{
 		Name:       "sync",
@@ -61,10 +61,10 @@ func mtmRepoSyncSubcmd(g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			if recordFormat(p) == "table" {
-				return printRepoSyncTable(c.Stdout, report)
+			if p.Format() == oden.FormatJSON {
+				return printJSON(c.Stdout, report)
 			}
-			return printJSON(c.Stdout, report)
+			return printRepoSyncTable(c.Stdout, report)
 		},
 	}
 }

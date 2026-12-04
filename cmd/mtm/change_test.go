@@ -29,12 +29,12 @@ func TestCLIUndoChange(t *testing.T) {
 	store.Close()
 
 	var res data.UndoResult
-	out := runMTMCLI(t, dbPath, "undo", "--change", strconv.FormatInt(a.Number, 10))
+	out := runMTMCLI(t, dbPath, "undo", "--change", strconv.FormatInt(a.Number, 10), "--json")
 	if err := json.Unmarshal([]byte(out), &res); err != nil || res.ChangeSet == nil || len(res.Kept) != 1 {
 		t.Fatalf("undo --change: %v\n%s", err, out)
 	}
 	var shown data.ChangeSet
-	out = runMTMCLI(t, dbPath, "change", "show", strconv.FormatInt(res.ChangeSet.Number, 10))
+	out = runMTMCLI(t, dbPath, "change", "show", strconv.FormatInt(res.ChangeSet.Number, 10), "--json")
 	if err := json.Unmarshal([]byte(out), &shown); err != nil || shown.UndoOf != a.Number || len(shown.Conflicts) != 1 {
 		t.Fatalf("change show: %v\n%s", err, out)
 	}

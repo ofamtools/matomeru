@@ -54,21 +54,21 @@ func TestDatabaseSessionCLI(t *testing.T) {
 	c := cli{t: t, db: os.Getenv("MTM_DB")}
 	path := sqliteFile(t, 60)
 
-	db := decode[record](t, c.ok("database", "open", path, "--format", "json"))
+	db := decode[record](t, c.json("database", "open", path, "--format", "json"))
 	if db.Kind != dbsource.KindDatabase || db.Fields["path"] != path {
 		t.Fatalf("database open = %+v", db)
 	}
 	tid := dbsource.TableID(db.ID, "items")
-	tables := decode[[]record](t, c.ok("db.table", "list", "--field", "database="+db.ID, "--format", "json"))
+	tables := decode[[]record](t, c.json("db.table", "list", "--field", "database="+db.ID, "--format", "json"))
 	if len(tables) != 1 || tables[0].ID != tid {
 		t.Fatalf("db.table list = %+v", tables)
 	}
-	rows := decode[[]record](t, c.ok("db.row", "list", "--field", "dbTable="+tid, "--format", "json"))
+	rows := decode[[]record](t, c.json("db.row", "list", "--field", "dbTable="+tid, "--format", "json"))
 	if len(rows) != dbsource.DefaultPageSize {
 		t.Fatalf("db.row list: %d rows, want the %d-row window", len(rows), dbsource.DefaultPageSize)
 	}
 	c.ok("db.table", "page", tid)
-	if rows = decode[[]record](t, c.ok("db.row", "list", "--field", "dbTable="+tid, "--format", "json")); len(rows) != 10 {
+	if rows = decode[[]record](t, c.json("db.row", "list", "--field", "dbTable="+tid, "--format", "json")); len(rows) != 10 {
 		t.Fatalf("second page: %d rows", len(rows))
 	}
 
@@ -89,14 +89,14 @@ func TestDatabaseSessionCLI(t *testing.T) {
 		t.Fatalf("MCP data.query db.row: %d rows", len(mcp.Items))
 	}
 
-	q := decode[record](t, c.ok("db.query", "create", "--field", "name=count", "--field", "sql=SELECT count(*) AS n FROM items",
+	q := decode[record](t, c.json("db.query", "create", "--field", "name=count", "--field", "sql=SELECT count(*) AS n FROM items",
 		"--field", "database=database:"+db.ID, "--format", "json"))
 	run := decode[struct {
 		Result struct {
 			Rows [][]any `json:"Rows"`
 		} `json:"result"`
 		Page *record `json:"page"`
-	}](t, c.ok("db.query", "run", q.ID))
+	}](t, c.json("db.query", "run", q.ID))
 	if run.Page == nil || len(run.Result.Rows) != 1 || fmt.Sprint(run.Result.Rows[0][0]) != "60" {
 		t.Fatalf("db.query run = %+v", run)
 	}

@@ -85,7 +85,7 @@ func mtmMessageCommands(g globalOpts) []oden.Command {
 				in.To = to
 				return withMailTools(g, func(m *mcpui.MailTools) (any, error) {
 					return m.Send(c.Context, cliActor, mcpui.AgentSendArgs{MessageInput: in})
-				}, c.Stdout)
+				}, c.Stdout, p)
 			},
 		},
 		{
@@ -106,7 +106,7 @@ func mtmMessageCommands(g globalOpts) []oden.Command {
 					return m.Inbox(cliActor, mcpui.AgentInboxArgs{
 						Pane: pane, All: p.Bool("all"), Thread: p.String("thread"), Limit: p.Int("limit"), Ack: p.Bool("ack"),
 					})
-				}, c.Stdout)
+				}, c.Stdout, p)
 			},
 		},
 		{
@@ -124,7 +124,7 @@ func mtmMessageCommands(g globalOpts) []oden.Command {
 				}
 				return withMailTools(g, func(m *mcpui.MailTools) (any, error) {
 					return m.Ack(cliActor, mcpui.AgentAckArgs{IDs: ids})
-				}, c.Stdout)
+				}, c.Stdout, p)
 			},
 		},
 		{
@@ -148,15 +148,15 @@ func mtmMessageCommands(g globalOpts) []oden.Command {
 				in.To = strings.TrimSpace(p.String("to"))
 				return withMailTools(g, func(m *mcpui.MailTools) (any, error) {
 					return m.Reply(c.Context, cliActor, mcpui.AgentReplyArgs{ID: pos[0], MessageInput: in})
-				}, c.Stdout)
+				}, c.Stdout, p)
 			},
 		},
 	}
 }
 
 // withMailTools opens the store, runs fn over the live-daemon mailbox tools
-// and prints its result as JSON.
-func withMailTools(g globalOpts, fn func(*mcpui.MailTools) (any, error), w io.Writer) error {
+// and prints its result (text, or JSON with --json).
+func withMailTools(g globalOpts, fn func(*mcpui.MailTools) (any, error), w io.Writer, p oden.Parsed) error {
 	store, err := openStoreWithSeed(g)
 	if err != nil {
 		return err
@@ -166,5 +166,5 @@ func withMailTools(g globalOpts, fn func(*mcpui.MailTools) (any, error), w io.Wr
 	if err != nil {
 		return err
 	}
-	return printJSON(w, res)
+	return emit(w, p, res, oden.View{})
 }

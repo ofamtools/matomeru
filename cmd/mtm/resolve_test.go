@@ -21,18 +21,18 @@ func TestCLIHumanFriendlyResolutionAndPicker(t *testing.T) {
 	db := filepath.Join(dir, "mtm.db")
 	c := cli{t: t, db: db}
 
-	t1 := decode[record](t, c.ok("task", "create", "--title", "Ship Alpha Release", "--field", "priority=P1"))
-	t2 := decode[record](t, c.ok("task", "create", "--title", "Ship Beta Release", "--field", "priority=P2"))
-	note := decode[record](t, c.ok("note", "create", "--title", "Release Checklist"))
+	t1 := decode[record](t, c.json("task", "create", "--title", "Ship Alpha Release", "--field", "priority=P1"))
+	t2 := decode[record](t, c.json("task", "create", "--title", "Ship Beta Release", "--field", "priority=P2"))
+	note := decode[record](t, c.json("note", "create", "--title", "Release Checklist"))
 
 	// Force non-TTY for cases 1-4 and non-TTY error checks.
 	isInteractiveTTY = func(io.Reader) bool { return false }
 
 	// 1. Exact ID.
-	if got := decode[record](t, c.ok("task", "get", t1.ID)); got.ID != t1.ID {
+	if got := decode[record](t, c.json("task", "get", t1.ID)); got.ID != t1.ID {
 		t.Fatalf("exact ID get = %+v, want %s", got, t1.ID)
 	}
-	if got := decode[record](t, c.ok("record", "get", "task", t1.ID)); got.ID != t1.ID {
+	if got := decode[record](t, c.json("record", "get", "task", t1.ID)); got.ID != t1.ID {
 		t.Fatalf("record get exact ID = %+v, want %s", got, t1.ID)
 	}
 
@@ -42,20 +42,20 @@ func TestCLIHumanFriendlyResolutionAndPicker(t *testing.T) {
 		prefixLen++
 	}
 	prefix := strings.ToUpper(t1.ID[:prefixLen])
-	if got := decode[record](t, c.ok("task", "get", prefix)); got.ID != t1.ID {
+	if got := decode[record](t, c.json("task", "get", prefix)); got.ID != t1.ID {
 		t.Fatalf("prefix %q get = %+v, want %s", prefix, got, t1.ID)
 	}
-	if got := decode[record](t, c.ok("record", "get", "task", prefix)); got.ID != t1.ID {
+	if got := decode[record](t, c.json("record", "get", "task", prefix)); got.ID != t1.ID {
 		t.Fatalf("record get prefix %q = %+v, want %s", prefix, got, t1.ID)
 	}
 
 	// 3. Case-insensitive exact match on title.
-	if got := decode[record](t, c.ok("task", "get", "ship alpha release")); got.ID != t1.ID {
+	if got := decode[record](t, c.json("task", "get", "ship alpha release")); got.ID != t1.ID {
 		t.Fatalf("exact title get = %+v, want %s", got, t1.ID)
 	}
 
 	// 4. Unique case-insensitive substring match on title.
-	starred := decode[record](t, c.ok("task", "star", "beta"))
+	starred := decode[record](t, c.json("task", "star", "beta"))
 	if starred.ID != t2.ID || starred.StarStatus != "starred" {
 		t.Fatalf("substring star = %+v, want %s starred", starred, t2.ID)
 	}
@@ -89,7 +89,7 @@ func TestCLIHumanFriendlyResolutionAndPicker(t *testing.T) {
 		lastTitle = title
 		return t2.ID, nil
 	}
-	gotAmb := decode[record](t, c.ok("task", "get", "release"))
+	gotAmb := decode[record](t, c.json("task", "get", "release"))
 	if gotAmb.ID != t2.ID || pickedCount != 2 || !strings.Contains(lastTitle, "release") {
 		t.Fatalf("ambiguous TTY pick: got=%s count=%d title=%q", gotAmb.ID, pickedCount, lastTitle)
 	}
@@ -101,7 +101,7 @@ func TestCLIHumanFriendlyResolutionAndPicker(t *testing.T) {
 		lastTitle = title
 		return candidates[0].ID, nil
 	}
-	edited := decode[record](t, c.ok("task", "edit", "--title", "Ship Alpha Renamed"))
+	edited := decode[record](t, c.json("task", "edit", "--title", "Ship Alpha Renamed"))
 	if edited.ID != t1.ID || edited.Fields["title"] != "Ship Alpha Renamed" || pickedCount != 1 {
 		t.Fatalf("omitted ID TTY edit: got=%+v count=%d", edited, pickedCount)
 	}

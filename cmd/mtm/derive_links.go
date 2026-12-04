@@ -47,7 +47,7 @@ func mtmDeriveLinksVerb(kind string, g globalOpts) oden.Command {
 			if !p.Bool("list") {
 				res.Relations, res.Records = nil, nil
 			}
-			return printJSON(c.Stdout, res)
+			return emit(c.Stdout, p, res, oden.View{})
 		},
 	}
 }

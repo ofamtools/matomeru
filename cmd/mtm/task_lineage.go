@@ -99,7 +99,7 @@ func mtmTaskLineageCommand(g globalOpts, operation, summary, usage string, param
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, records)
+				return emit(c.Stdout, parsed, records, recordsView(store, data.KindTask, records))
 			}
 			body, _, err := resolveBody(parsed.String("body"), true, c.Stdin)
 			if err != nil {
@@ -115,7 +115,7 @@ func mtmTaskLineageCommand(g globalOpts, operation, summary, usage string, param
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, record)
+			return emit(c.Stdout, parsed, record, oden.View{})
 		},
 	}
 }

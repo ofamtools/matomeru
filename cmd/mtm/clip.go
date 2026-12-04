@@ -61,7 +61,7 @@ func mtmClipPutCommand(g globalOpts) oden.Command {
 		{Name: "author", Type: "string", Enum: data.ClipAuthorKinds, Description: "Who shares the clip (default: agent inside a pane, else owner)"},
 		{Name: "project", Type: "string", Description: "Project or task ID (default: $MTM_TASK_ID or the pane's task)"},
 		{Name: "copy", Type: "bool", Description: "Also copy the content to the system clipboard"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return oden.Command{
 		Name:       "put",
@@ -100,7 +100,7 @@ func mtmClipPutCommand(g globalOpts) oden.Command {
 					return fmt.Errorf("clip %s was shared, but not copied: %w", clip.ID, err)
 				}
 			}
-			return printRecordOne(c.Stdout, store, data.KindClip, recordFormat(p), clip)
+			return printWrote(c.Stdout, store, p, "clipped", clip)
 		},
 	}
 }
@@ -111,7 +111,7 @@ func mtmClipListCommand(g globalOpts) oden.Command {
 		{Name: "author", Type: "string", Enum: data.ClipAuthorKinds, Description: "Only clips shared by the owner or by agents"},
 		{Name: "kind", Type: "string", Enum: data.ClipKinds, Description: "Only clips of this kind"},
 		{Name: "limit", Type: "int", Default: "0", Description: "Keep the newest N clips (0 = all)"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return oden.Command{
 		Name:       "list",
@@ -132,7 +132,7 @@ func mtmClipListCommand(g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printRecords(c.Stdout, store, data.KindClip, recordFormat(p), clips)
+			return printRecords(c.Stdout, store, data.KindClip, p, clips)
 		},
 	}
 }

@@ -64,7 +64,7 @@ func mtmTagVerb(noun, kind string, g globalOpts, remove bool) oden.Command {
 			if now == nil {
 				now = []string{}
 			}
-			return printJSON(c.Stdout, map[string]any{"ref": data.RefText(ref), "tags": now})
+			return emit(c.Stdout, p, map[string]any{"ref": data.RefText(ref), "tags": now}, oden.View{})
 		},
 	}
 }

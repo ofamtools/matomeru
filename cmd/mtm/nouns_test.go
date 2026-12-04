@@ -14,17 +14,17 @@ func TestNounCLILifecycle(t *testing.T) {
 	c := cli{t: t, db: db}
 
 	// Task create, list (--field, --format table), edit, star/unstar, archive/restore, snooze/unsnooze, delete, undo/redo.
-	t1 := decode[record](t, c.ok("task", "create", "--title", "Ship Wave C", "--field", "priority=P1", "--field", "workStatus=active"))
+	t1 := decode[record](t, c.json("task", "create", "--title", "Ship Wave C", "--field", "priority=P1", "--field", "workStatus=active"))
 	if t1.Kind != "task" || t1.Fields["title"] != "Ship Wave C" || t1.Fields["priority"] != "P1" {
 		t.Fatalf("task create = %+v", t1)
 	}
-	t2 := decode[record](t, c.ok("tasks", "add", "--title", "Write tests", "--field", "priority=P2"))
+	t2 := decode[record](t, c.json("tasks", "add", "--title", "Write tests", "--field", "priority=P2"))
 	if t2.Kind != "task" {
 		t.Fatalf("tasks add = %+v", t2)
 	}
 
 	// Filter by --field k=v on list.
-	p1s := decode[[]record](t, c.ok("task", "list", "--field", "priority=P1"))
+	p1s := decode[[]record](t, c.json("task", "list", "--field", "priority=P1"))
 	if len(p1s) != 1 || p1s[0].ID != t1.ID {
 		t.Fatalf("task list --field priority=P1 = %+v", p1s)
 	}
@@ -35,28 +35,28 @@ func TestNounCLILifecycle(t *testing.T) {
 
 	// Edit task with --body - from stdin (maps to task.description).
 	cStdin := cli{t: t, db: db, stdin: "Detailed checklist\nfrom stdin"}
-	edited := decode[record](t, cStdin.ok("task", "edit", t1.ID, "--title", "Ship Wave C Now", "--body", "-"))
+	edited := decode[record](t, cStdin.json("task", "edit", t1.ID, "--title", "Ship Wave C Now", "--body", "-"))
 	if edited.Fields["title"] != "Ship Wave C Now" || edited.Fields["description"] != "Detailed checklist\nfrom stdin" {
 		t.Fatalf("task edit = %+v", edited)
 	}
 
 	// Star / unstar / archive / restore / snooze / unsnooze.
-	starred := decode[record](t, c.ok("task", "star", t1.ID))
+	starred := decode[record](t, c.json("task", "star", t1.ID))
 	if starred.StarStatus != "starred" {
 		t.Fatalf("star = %+v", starred)
 	}
-	if list := decode[[]record](t, c.ok("task", "list", "--starred")); len(list) != 1 {
+	if list := decode[[]record](t, c.json("task", "list", "--starred")); len(list) != 1 {
 		t.Fatalf("starred list = %+v", list)
 	}
-	unstarred := decode[record](t, c.ok("task", "unstar", t1.ID))
+	unstarred := decode[record](t, c.json("task", "unstar", t1.ID))
 	if unstarred.StarStatus != "unstarred" {
 		t.Fatalf("unstar = %+v", unstarred)
 	}
 	c.ok("task", "archive", t2.ID)
-	if list := decode[[]record](t, c.ok("task", "list")); len(list) != 1 {
+	if list := decode[[]record](t, c.json("task", "list")); len(list) != 1 {
 		t.Fatalf("list after archive = %+v", list)
 	}
-	if list := decode[[]record](t, c.ok("task", "list", "--archived")); len(list) != 2 {
+	if list := decode[[]record](t, c.json("task", "list", "--archived")); len(list) != 2 {
 		t.Fatalf("list --archived = %+v", list)
 	}
 	c.ok("task", "restore", t2.ID)
@@ -65,7 +65,7 @@ func TestNounCLILifecycle(t *testing.T) {
 
 	// Note with stdin body and --managed, plus relate/unrelate to task.
 	noteCLI := cli{t: t, db: db, stdin: "# Meeting Notes\n- Ship it\n"}
-	note := decode[record](t, noteCLI.ok("note", "create", "--title", "Standup", "--body", "-", "--managed"))
+	note := decode[record](t, noteCLI.json("note", "create", "--title", "Standup", "--body", "-", "--managed"))
 	notePath, _ := note.Fields["path"].(string)
 	if notePath == "" || !strings.Contains(notePath, filepath.Join("files", "notes")) {
 		t.Fatalf("managed note path = %q", notePath)
@@ -80,16 +80,16 @@ func TestNounCLILifecycle(t *testing.T) {
 	type tagged struct {
 		Tags []string `json:"tags"`
 	}
-	if got := decode[tagged](t, c.ok("note", "tag", note.ID, "UX, p0", "#Needs Review")); !slices.Equal(got.Tags, []string{"ux", "p0", "needs-review"}) {
+	if got := decode[tagged](t, c.json("note", "tag", note.ID, "UX, p0", "#Needs Review")); !slices.Equal(got.Tags, []string{"ux", "p0", "needs-review"}) {
 		t.Fatalf("note tag = %v", got.Tags)
 	}
-	if got := decode[tagged](t, c.ok("note", "untag", note.ID, "p0", "needs-review")); !slices.Equal(got.Tags, []string{"ux"}) {
+	if got := decode[tagged](t, c.json("note", "untag", note.ID, "p0", "needs-review")); !slices.Equal(got.Tags, []string{"ux"}) {
 		t.Fatalf("note untag = %v", got.Tags)
 	}
 
 	// Document with body and no path defaults to managed file.
 	docCLI := cli{t: t, db: db, stdin: "# Architecture\n"}
-	doc := decode[record](t, docCLI.ok("docs", "create", "--title", "Arch", "--body", "-"))
+	doc := decode[record](t, docCLI.json("docs", "create", "--title", "Arch", "--body", "-"))
 	docPath, _ := doc.Fields["filePath"].(string)
 	if docPath == "" || !strings.Contains(docPath, filepath.Join("files", "documents")) {
 		t.Fatalf("managed doc filePath = %q", docPath)
@@ -99,7 +99,7 @@ func TestNounCLILifecycle(t *testing.T) {
 	c.ok("task", "delete", t2.ID)
 	c.fails("task", "get", t2.ID)
 	c.ok("undo")
-	if got := decode[record](t, c.ok("task", "get", t2.ID)); got.ID != t2.ID {
+	if got := decode[record](t, c.json("task", "get", t2.ID)); got.ID != t2.ID {
 		t.Fatalf("after undo get = %+v", got)
 	}
 	c.ok("redo")
@@ -120,8 +120,8 @@ func TestBindingAndExtensionCLI(t *testing.T) {
 	if !strings.HasPrefix(tbl, "MODE") || !strings.Contains(tbl, "recents.pick") {
 		t.Fatalf("binding list table:\n%s", tbl)
 	}
-	some := decode[[]map[string]any](t, c.ok("binding", "list", "--json"))
-	all := decode[[]map[string]any](t, c.ok("binding", "list", "--all", "--json"))
+	some := decode[[]map[string]any](t, c.json("binding", "list", "--json"))
+	all := decode[[]map[string]any](t, c.json("binding", "list", "--all", "--json"))
 	if len(some) == 0 || len(all) <= len(some) {
 		t.Fatalf("binding list counts: visible=%d all=%d", len(some), len(all))
 	}
@@ -160,7 +160,7 @@ func TestBindingAndExtensionCLI(t *testing.T) {
 	found := decode[[]struct {
 		Name   string `json:"name"`
 		Status string `json:"status"`
-	}](t, c.ok("extension", "discover", "--dir", extDir))
+	}](t, c.json("extension", "discover", "--dir", extDir))
 	hasCSV := false
 	for _, r := range found {
 		if r.Name == "o-csv" && r.Status == "healthy" {
@@ -170,7 +170,7 @@ func TestBindingAndExtensionCLI(t *testing.T) {
 	if !hasCSV {
 		t.Fatalf("extension discover did not find healthy o-csv: %+v", found)
 	}
-	ran := decode[record](t, c.ok("extension", "run", "o-csv", "--flag", "hello"))
+	ran := decode[record](t, c.ok("extension", "run", "--json", "o-csv", "--flag", "hello"))
 	if ran.Kind != "run" || !strings.Contains(ran.Fields["output"].(string), "ran:--flag hello") {
 		t.Fatalf("extension run = %+v", ran)
 	}
@@ -187,11 +187,11 @@ func TestOdenUniquePrefixAndRichHelp(t *testing.T) {
 	c := cli{t: t, db: filepath.Join(dir, "mtm.db")}
 
 	// Unique prefix dispatch: "ta c" -> task create, "ta l" -> task list ("t" also starts theme), "bi ch" -> binding check, "ins ac" -> inspect actions.
-	made := decode[record](t, c.ok("ta", "c", "--title", "Prefix Task"))
+	made := decode[record](t, c.json("ta", "c", "--title", "Prefix Task"))
 	if made.Kind != "task" || made.Fields["title"] != "Prefix Task" {
 		t.Fatalf("ta c = %+v", made)
 	}
-	listed := decode[[]record](t, c.ok("ta", "l"))
+	listed := decode[[]record](t, c.json("ta", "l"))
 	if len(listed) != 1 || listed[0].ID != made.ID {
 		t.Fatalf("ta l = %+v", listed)
 	}

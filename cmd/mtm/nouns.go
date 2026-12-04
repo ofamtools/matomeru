@@ -305,18 +305,18 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		{Name: "field", Type: "string", Repeatable: true, Description: "Filter by field value (name=value)"},
 		{Name: "archived", Type: "bool", Description: "Include archived records"},
 		{Name: "starred", Type: "bool", Description: "Show only starred records"},
-		paramFormatJSON,
+		paramFormat,
 	}
-	formatOnly := []oden.Parameter{paramFormatJSON}
+	formatOnly := []oden.Parameter{paramFormat}
 	createParams := []oden.Parameter{
 		{Name: "title", Type: "string", Description: "Record title"},
 		{Name: "body", Type: "string", Description: "Body text (or - to read stdin)"},
 		{Name: "field", Type: "string", Repeatable: true, Description: "Field assignment (name=value)"},
 		{Name: "managed", Type: "bool", Description: "Write body to a managed file"},
-		paramFormatJSON,
+		paramFormat,
 	}
 
-	statusVerb := func(name, summary string, fn func(*data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error)) oden.Command {
+	statusVerb := func(name, done, summary string, fn func(*data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error)) oden.Command {
 		return oden.Command{
 			Name:       name,
 			Summary:    summary,
@@ -349,7 +349,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printRecordOne(c.Stdout, store, kind, recordFormat(p), rec)
+				return printWrote(c.Stdout, store, p, done, rec)
 			},
 		}
 	}
@@ -408,7 +408,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printRecordOne(c.Stdout, store, kind, recordFormat(p), rec)
+				return printRecord(c.Stdout, store, p, rec)
 			},
 		},
 		{
@@ -465,19 +465,19 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				return nounEdit(store, kind, id, p, c.Stdin, c.Stdout)
 			},
 		},
-		statusVerb("star", fmt.Sprintf("star a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
+		statusVerb("star", "starred", fmt.Sprintf("star a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
 			return s.Star
 		}),
-		statusVerb("unstar", fmt.Sprintf("unstar a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
+		statusVerb("unstar", "unstarred", fmt.Sprintf("unstar a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
 			return s.Unstar
 		}),
-		statusVerb("archive", fmt.Sprintf("archive a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
+		statusVerb("archive", "archived", fmt.Sprintf("archive a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
 			return s.Archive
 		}),
-		statusVerb("restore", fmt.Sprintf("restore an archived %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
+		statusVerb("restore", "restored", fmt.Sprintf("restore an archived %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
 			return s.Restore
 		}),
-		statusVerb("unsnooze", fmt.Sprintf("clear snooze on a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
+		statusVerb("unsnooze", "unsnoozed", fmt.Sprintf("clear snooze on a %s", noun), func(s *data.Store) func(core.Ref, core.Actor) (*data.Record, *data.ChangeSet, error) {
 			return s.Unsnooze
 		}),
 		{
@@ -518,7 +518,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printRecordOne(c.Stdout, store, kind, recordFormat(p), rec)
+				return printWrote(c.Stdout, store, p, "snoozed", rec)
 			},
 		},
 		{
@@ -552,7 +552,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, cs)
+				return emit(c.Stdout, p, cs, changeView("deleted", data.RefText(core.Ref{Kind: kind, ID: id}), cs))
 			},
 		},
 		{
@@ -586,7 +586,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, rel)
+				return emit(c.Stdout, p, rel, oden.View{})
 			},
 		},
 		{
@@ -620,7 +620,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, cs)
+				return emit(c.Stdout, p, cs, changeView("unrelated", data.RefText(core.Ref{Kind: kind, ID: fromID})+" "+pos[1]+" "+data.RefText(to), cs))
 			},
 		},
 		mtmSetVerb(noun, kind, g),
@@ -673,7 +673,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 	if kind == data.KindQuestion {
 		answerParams := []oden.Parameter{
 			{Name: "answer", Type: "string", Description: "Answer text (or pass as a positional argument)"},
-			paramFormatJSON,
+			paramFormat,
 		}
 		children = append(children, oden.Command{
 			Name:       "answer",
@@ -722,7 +722,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printRecordOne(c.Stdout, store, kind, recordFormat(p), rec)
+				return printWrote(c.Stdout, store, p, "answered", rec)
 			},
 		})
 	}
@@ -755,15 +755,17 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printJSON(c.Stdout, res)
+					return emit(c.Stdout, p, res, oden.View{})
 				},
 			},
 			oden.Command{
 				Name:    "run",
 				Summary: "run an extension command as a recorded run",
-				Usage:   "[--format json|table] <name> [args...]",
+				Usage:   "[--json | --format json|table] [--columns C,...] <name> [args...]",
 				Handle: func(c *oden.Ctx) error {
-					format := "json"
+					// The output flags before <name> are mtm's; everything
+					// after it is the extension's, passed verbatim.
+					var own []string
 					rest := c.Args
 					for len(rest) > 0 && strings.HasPrefix(rest[0], "-") {
 						arg := rest[0]
@@ -771,32 +773,24 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 							rest = rest[1:]
 							break
 						}
-						if arg == "--json" {
-							format = "json"
-							rest = rest[1:]
+						if arg == "--json" || strings.HasPrefix(arg, "--format=") || strings.HasPrefix(arg, "--columns=") {
+							own, rest = append(own, arg), rest[1:]
 							continue
 						}
-						if val, ok := strings.CutPrefix(arg, "--format="); ok {
-							if val != "json" && val != "table" {
-								return fmt.Errorf("--format %s is not json or table", val)
-							}
-							format = val
-							rest = rest[1:]
-							continue
-						}
-						if arg == "--format" && len(rest) >= 2 {
-							val := rest[1]
-							if val != "json" && val != "table" {
-								return fmt.Errorf("--format %s is not json or table", val)
-							}
-							format = val
-							rest = rest[2:]
+						if (arg == "--format" || arg == "--columns") && len(rest) >= 2 {
+							own, rest = append(own, rest[:2]...), rest[2:]
 							continue
 						}
 						break
 					}
 					if len(rest) < 1 {
 						return errors.New("usage: mtm extension run <name> [args...]")
+					}
+					flags := *c
+					flags.Args = own
+					p, err := flags.Parse(nil)
+					if err != nil {
+						return err
 					}
 					store, err := openStoreWithSeed(g)
 					if err != nil {
@@ -807,7 +801,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printRecordOne(c.Stdout, store, data.KindRun, format, rec)
+					return printRecord(c.Stdout, store, p, rec)
 				},
 			},
 			mtmExtensionCatalogCommand(g),
@@ -823,13 +817,6 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		Audience: oden.AudienceHuman,
 		Children: children,
 	}
-}
-
-func printRecordOne(w io.Writer, store *data.Store, kind, format string, rec *data.Record) error {
-	if format == "table" {
-		return printRecords(w, store, kind, format, []data.Record{*rec})
-	}
-	return printJSON(w, rec)
 }
 
 func nounCreate(store *data.Store, kind string, p oden.Parsed, stdin io.Reader, w io.Writer) error {
@@ -862,7 +849,7 @@ func nounCreate(store *data.Store, kind string, p oden.Parsed, stdin io.Reader, 
 			return err
 		}
 	}
-	return printRecordOne(w, store, kind, recordFormat(p), rec)
+	return printWrote(w, store, p, "created", rec)
 }
 
 func nounEdit(store *data.Store, kind, id string, p oden.Parsed, stdin io.Reader, w io.Writer) error {
@@ -912,5 +899,5 @@ func nounEdit(store *data.Store, kind, id string, p oden.Parsed, stdin io.Reader
 			return err
 		}
 	}
-	return printRecordOne(w, store, kind, recordFormat(p), rec)
+	return printWrote(w, store, p, "edited", rec)
 }

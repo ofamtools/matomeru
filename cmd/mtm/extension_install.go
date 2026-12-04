@@ -65,7 +65,7 @@ func mtmExtensionInstallCommand(g globalOpts) oden.Command {
 		{Name: "optional", Type: "bool", Description: "With --all, also install optional OFAM tools"},
 		{Name: "goprivate", Type: "string", Default: "ofam.dev", Description: "GOPRIVATE value passed to go install"},
 		{Name: "dir", Type: "string", Repeatable: true, Description: "Directory to search before PATH when rediscovering"},
-		paramFormatJSON,
+		paramFormat,
 		{Name: "json", Type: "bool", Description: "Output JSON"},
 	}
 	return oden.Command{
@@ -100,7 +100,7 @@ func mtmExtensionInstallCommand(g globalOpts) oden.Command {
 				Dirs:      p.Strings("dir"),
 				Actor:     cliActor,
 			})
-			format := recordFormat(p)
+			format := p.Format()
 			if format == "table" {
 				if werr := printExtensionInstallTable(c.Stdout, results); werr != nil {
 					return werr

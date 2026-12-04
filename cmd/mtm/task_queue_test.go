@@ -20,22 +20,22 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	c := cli{t: t, db: db}
 
 	// Create a project and two child tasks.
-	proj := decode[record](t, c.ok("task", "create", "--title", "Matomeru Queue"))
-	t1 := decode[record](t, c.ok("task", "create", "--title", "Wire MCP task tools", "--field", "priority=P1", "--field", "parent="+proj.ID))
-	t2 := decode[record](t, c.ok("task", "create", "--title", "Low priority cleanup", "--field", "priority=P3", "--field", "parent="+proj.ID))
+	proj := decode[record](t, c.json("task", "create", "--title", "Matomeru Queue"))
+	t1 := decode[record](t, c.json("task", "create", "--title", "Wire MCP task tools", "--field", "priority=P1", "--field", "parent="+proj.ID))
+	t2 := decode[record](t, c.json("task", "create", "--title", "Low priority cleanup", "--field", "priority=P3", "--field", "parent="+proj.ID))
 
 	// 1. mtm task flag
-	flagged1 := decode[record](t, c.ok("task", "flag", t1.ID, "--assignee", "codex", "--json"))
+	flagged1 := decode[record](t, c.json("task", "flag", t1.ID, "--assignee", "codex", "--json"))
 	if flagged1.Fields["forAgent"] != true || flagged1.Fields["agentStatus"] != data.AgentStatusQueued || flagged1.Fields["agentAssignee"] != "codex" {
 		t.Fatalf("flag t1 = %+v", flagged1.Fields)
 	}
-	flagged2 := decode[record](t, c.ok("task", "flag", t2.ID, "--status", "working", "--json"))
+	flagged2 := decode[record](t, c.json("task", "flag", t2.ID, "--status", "working", "--json"))
 	if flagged2.Fields["forAgent"] != true || flagged2.Fields["agentStatus"] != data.AgentStatusWorking {
 		t.Fatalf("flag t2 = %+v", flagged2.Fields)
 	}
 
 	// Unflag and re-flag t2 to verify --off.
-	unflagged := decode[record](t, c.ok("task", "flag", t2.ID, "--off", "--json"))
+	unflagged := decode[record](t, c.json("task", "flag", t2.ID, "--off", "--json"))
 	if unflagged.Fields["forAgent"] != false || unflagged.Fields["agentStatus"] != data.AgentStatusNone {
 		t.Fatalf("flag --off t2 = %+v", unflagged.Fields)
 	}
@@ -46,24 +46,24 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	if err := os.WriteFile(imgPath, []byte("png"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	n1 := decode[record](t, c.ok("task", "note", t1.ID, "Please check edge cases", "--attach", imgPath, "--attach", "https://example.com/pr/1", "--json"))
+	n1 := decode[record](t, c.json("task", "note", t1.ID, "Please check edge cases", "--attach", imgPath, "--attach", "https://example.com/pr/1", "--json"))
 	if n1.Fields["authorKind"] != "owner" || n1.Fields["body"] != "Please check edge cases" {
 		t.Fatalf("note1 = %+v", n1.Fields)
 	}
-	n2 := decode[record](t, c.ok("task", "note", t1.ID, "--title", "Agent update", "--body", "Tests added", "--author-kind", "agent", "--author-label", "worker-a2", "--json"))
+	n2 := decode[record](t, c.json("task", "note", t1.ID, "--title", "Agent update", "--body", "Tests added", "--author-kind", "agent", "--author-label", "worker-a2", "--json"))
 	if n2.Fields["authorKind"] != "agent" || n2.Fields["authorLabel"] != "worker-a2" {
 		t.Fatalf("note2 = %+v", n2.Fields)
 	}
 
 	// 3. mtm task queue (JSON + human table)
-	qQueued := decode[taskQueueOutput](t, c.ok("task", "queue", "--project", proj.ID, "--json"))
+	qQueued := decode[taskQueueOutput](t, c.json("task", "queue", "--project", proj.ID, "--json"))
 	if qQueued.Count != 1 || len(qQueued.Items) != 1 || qQueued.Items[0].Task.ID != t1.ID {
 		t.Fatalf("task queue queued = %+v", qQueued)
 	}
 	if len(qQueued.Items[0].Notes) != 2 || len(qQueued.Items[0].Attachments) != 2 {
 		t.Fatalf("task queue hydration: notes=%d attachments=%d", len(qQueued.Items[0].Notes), len(qQueued.Items[0].Attachments))
 	}
-	qOpen := decode[taskQueueOutput](t, c.ok("task", "queue", "--status", "open", "--json"))
+	qOpen := decode[taskQueueOutput](t, c.json("task", "queue", "--status", "open", "--json"))
 	if qOpen.Count != 2 {
 		t.Fatalf("task queue open count = %d, want 2", qOpen.Count)
 	}
@@ -73,7 +73,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	}
 
 	// 4. mtm task thread (JSON + human)
-	th := decode[taskThreadOutput](t, c.ok("task", "thread", t1.ID, "--json"))
+	th := decode[taskThreadOutput](t, c.json("task", "thread", t1.ID, "--json"))
 	if th.Task.ID != t1.ID || len(th.Notes) != 2 || len(th.Attachments) != 2 {
 		t.Fatalf("task thread json = %+v", th)
 	}
@@ -83,7 +83,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	}
 
 	// 5. mtm task dispatch --dry-run (JSON + human)
-	disp := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--prompt", "Run fast.", "--dry-run", "--json"))
+	disp := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--project", proj.ID, "--prompt", "Run fast.", "--dry-run", "--json"))
 	if !disp.DryRun || disp.Delivered || disp.Count != 1 {
 		t.Fatalf("dispatch dry-run = %+v", disp)
 	}
@@ -96,7 +96,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	if !strings.Contains(dryText, "# Agent Task Queue") {
 		t.Fatalf("dispatch dry-run text:\n%s", dryText)
 	}
-	afterDry := decode[record](t, c.ok("task", "get", t1.ID, "--json"))
+	afterDry := decode[record](t, c.json("task", "get", t1.ID, "--json"))
 	if afterDry.Fields["agentDispatchedAt"] != nil && afterDry.Fields["agentDispatchedAt"] != "" {
 		t.Fatalf("dry-run dispatch must NOT stamp agentDispatchedAt: %+v", afterDry.Fields)
 	}
@@ -142,7 +142,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 		}
 	}()
 
-	live := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--socket", sock, "--json"))
+	live := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--project", proj.ID, "--socket", sock, "--json"))
 	if live.DryRun || !live.Delivered || live.PaneID != "pane-solo" || live.Count != 1 {
 		t.Fatalf("live dispatch = %+v", live)
 	}
@@ -157,7 +157,7 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	if !strings.HasPrefix(gotPayload, "\x1b[200~") || !strings.HasSuffix(gotPayload, "\x1b[201~") || !strings.Contains(gotPayload, "Wire MCP task tools") {
 		t.Fatalf("unexpected bracketed paste payload: %q", gotPayload)
 	}
-	afterLive := decode[record](t, c.ok("task", "get", t1.ID, "--json"))
+	afterLive := decode[record](t, c.json("task", "get", t1.ID, "--json"))
 	if afterLive.Fields["agentDispatchedAt"] == nil || afterLive.Fields["agentDispatchedAt"] == "" {
 		t.Fatalf("live dispatch did not stamp agentDispatchedAt: %+v", afterLive.Fields)
 	}
@@ -166,8 +166,8 @@ func TestTaskQueueCLIWorkflow(t *testing.T) {
 	}
 
 	// 7. mtm schedule preset agent-queue
-	pane := decode[record](t, c.ok("pane", "create", "--title", "agent-worker"))
-	sched := decode[record](t, c.ok("schedule", "preset", "agent-queue",
+	pane := decode[record](t, c.json("pane", "create", "--title", "agent-worker"))
+	sched := decode[record](t, c.json("schedule", "preset", "agent-queue",
 		"--title", "Drain queue",
 		"--project", proj.ID,
 		"--cron", "*/10 * * * *",
@@ -216,11 +216,11 @@ func TestTaskDispatchPriorityOrder(t *testing.T) {
 		if item.priority != "" {
 			args = append(args, "--field", "priority="+item.priority)
 		}
-		task := decode[record](t, c.ok(args...))
+		task := decode[record](t, c.json(args...))
 		c.ok("task", "flag", task.ID)
 	}
 
-	dispatch := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--dry-run", "--json"))
+	dispatch := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--dry-run", "--json"))
 	if len(dispatch.Tasks) != len(want) {
 		t.Fatalf("dispatch returned %d tasks, want %d", len(dispatch.Tasks), len(want))
 	}

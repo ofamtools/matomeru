@@ -13,12 +13,12 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	db := filepath.Join(dir, "mtm.db")
 	c := cli{t: t, db: db}
 
-	proj := decode[record](t, c.ok("task", "create", "--title", "Apollo", "--field", "defaultDir=/repo/apollo"))
-	child := decode[record](t, c.ok("task", "create", "--title", "Implement Stage 1", "--field", "parent="+proj.ID))
+	proj := decode[record](t, c.json("task", "create", "--title", "Apollo", "--field", "defaultDir=/repo/apollo"))
+	child := decode[record](t, c.json("task", "create", "--title", "Implement Stage 1", "--field", "parent="+proj.ID))
 	c.ok("task", "flag", child.ID)
 
 	// 1. mtm context add-official
-	added := decode[contextAddOfficialOutput](t, c.ok(
+	added := decode[contextAddOfficialOutput](t, c.json(
 		"context", "add-official",
 		"https://docs.google.com/document/d/apollo-prd/edit",
 		"--project", child.ID,
@@ -34,7 +34,7 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	}
 
 	// Adding the same URL again deduplicates cleanly.
-	addedAgain := decode[contextAddOfficialOutput](t, c.ok(
+	addedAgain := decode[contextAddOfficialOutput](t, c.json(
 		"context", "add-official",
 		"https://docs.google.com/document/d/apollo-prd/edit/",
 		"--project", proj.ID,
@@ -45,7 +45,7 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	}
 
 	// Create a non-official context item on the project.
-	extra := decode[record](t, c.ok(
+	extra := decode[record](t, c.json(
 		"context", "create",
 		"--title", "Scratch Link",
 		"--field", "value=https://example.com/scratch",
@@ -53,26 +53,26 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	))
 
 	// 2. mtm context pin / unpin / official
-	unpinned := decode[record](t, c.ok("context", "unpin", added.Context.ID, "--json"))
+	unpinned := decode[record](t, c.json("context", "unpin", added.Context.ID, "--json"))
 	if unpinned.Fields["pinned"] != false {
 		t.Fatalf("unpin = %+v", unpinned.Fields)
 	}
-	pinned := decode[record](t, c.ok("context", "pin", added.Context.ID, "--json"))
+	pinned := decode[record](t, c.json("context", "pin", added.Context.ID, "--json"))
 	if pinned.Fields["pinned"] != true {
 		t.Fatalf("pin = %+v", pinned.Fields)
 	}
 
-	promoted := decode[record](t, c.ok("context", "official", extra.ID, "--notes", "Useful reference", "--json"))
+	promoted := decode[record](t, c.json("context", "official", extra.ID, "--notes", "Useful reference", "--json"))
 	if promoted.Fields["official"] != true || promoted.Fields["notes"] != "Useful reference" {
 		t.Fatalf("official promote = %+v", promoted.Fields)
 	}
-	demoted := decode[record](t, c.ok("context", "official", extra.ID, "--off", "--json"))
+	demoted := decode[record](t, c.json("context", "official", extra.ID, "--off", "--json"))
 	if demoted.Fields["official"] != false {
 		t.Fatalf("official --off = %+v", demoted.Fields)
 	}
 
 	// 3. mtm context project [--all]
-	projOut := decode[contextProjectOutput](t, c.ok("context", "project", "--project", proj.ID, "--all", "--json"))
+	projOut := decode[contextProjectOutput](t, c.json("context", "project", "--project", proj.ID, "--all", "--json"))
 	if projOut.ProjectID != proj.ID || len(projOut.Official) != 1 || len(projOut.All) != 2 || len(projOut.Worktrees) != 1 {
 		t.Fatalf("context project = %+v", projOut)
 	}
@@ -82,32 +82,32 @@ func TestProjectContextCLIWorkflow(t *testing.T) {
 	}
 
 	// 4. mtm task queue & dispatch auto-inject, opt-out (--no-project-context), and override (--context)
-	qDef := decode[taskQueueOutput](t, c.ok("task", "queue", "--project", proj.ID, "--json"))
+	qDef := decode[taskQueueOutput](t, c.json("task", "queue", "--project", proj.ID, "--json"))
 	if qDef.Count != 1 || len(qDef.Items[0].ProjectContext) != 1 || qDef.Items[0].ProjectContext[0].ID != added.Context.ID {
 		t.Fatalf("task queue default projectContext = %+v", qDef.Items)
 	}
 
-	qNoCtx := decode[taskQueueOutput](t, c.ok("task", "queue", "--project", proj.ID, "--no-project-context", "--json"))
+	qNoCtx := decode[taskQueueOutput](t, c.json("task", "queue", "--project", proj.ID, "--no-project-context", "--json"))
 	if qNoCtx.Count != 1 || len(qNoCtx.Items[0].ProjectContext) != 0 {
 		t.Fatalf("task queue --no-project-context = %+v", qNoCtx.Items)
 	}
 
-	qOverride := decode[taskQueueOutput](t, c.ok("task", "queue", "--project", proj.ID, "--context", extra.ID+","+added.Context.ID, "--json"))
+	qOverride := decode[taskQueueOutput](t, c.json("task", "queue", "--project", proj.ID, "--context", extra.ID+","+added.Context.ID, "--json"))
 	if qOverride.Count != 1 || len(qOverride.Items[0].ProjectContext) != 2 || qOverride.Items[0].ProjectContext[0].ID != extra.ID {
 		t.Fatalf("task queue --context = %+v", qOverride.Items)
 	}
 
-	dispDef := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--dry-run", "--json"))
+	dispDef := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--project", proj.ID, "--dry-run", "--json"))
 	if !strings.Contains(dispDef.Prompt, "## Project Context") || !strings.Contains(dispDef.Prompt, "Apollo PRD") {
 		t.Fatalf("dispatch default prompt:\n%s", dispDef.Prompt)
 	}
 
-	dispNoCtx := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--dry-run", "--no-project-context", "--json"))
+	dispNoCtx := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--project", proj.ID, "--dry-run", "--no-project-context", "--json"))
 	if strings.Contains(dispNoCtx.Prompt, "## Project Context") {
 		t.Fatalf("dispatch --no-project-context prompt:\n%s", dispNoCtx.Prompt)
 	}
 
-	dispOverride := decode[taskDispatchOutput](t, c.ok("task", "dispatch", "--project", proj.ID, "--dry-run", "--context", extra.ID, "--json"))
+	dispOverride := decode[taskDispatchOutput](t, c.json("task", "dispatch", "--project", proj.ID, "--dry-run", "--context", extra.ID, "--json"))
 	if !strings.Contains(dispOverride.Prompt, "Scratch Link") || strings.Contains(dispOverride.Prompt, "Apollo PRD") {
 		t.Fatalf("dispatch --context prompt:\n%s", dispOverride.Prompt)
 	}

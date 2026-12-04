@@ -61,7 +61,7 @@ func mtmInheritFromVerb(noun, kind string, g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, map[string]any{"result": res, "changeSet": cs})
+			return emit(c.Stdout, p, map[string]any{"result": res, "changeSet": cs}, oden.View{})
 		},
 	}
 }

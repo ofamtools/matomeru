@@ -32,6 +32,8 @@ mtm mcp call data.related '{"kind":"lane","id":"<LANE_ID>","relation":"claim","d
 
 CLI parity: `mtm <noun> list [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred]`, `mtm <noun> get <id>`, `mtm <noun> related <id> [--rel KIND] [--direction out|in|both]`.
 
+CLI output is readable text: a list is a table with the id first (`--columns a,b` or `--columns all` for every property), `get` prints every property as a line, a write prints one line with the record's `kind:id`. Add `--json` (or `--format json`) for JSON, for example `mtm lane list --json | jq`. `mtm mcp call` always answers JSON.
+
 ## Undo and redo
 
 - `data.undo`: `changeSet` (required; a number from `data.history`), `to` (undo it and every later change set of the same actor), `onLater` (`keep`, `overwrite`, `refuse`; default `keep`), `by`.

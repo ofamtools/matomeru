@@ -65,7 +65,7 @@ func backupFixture(t *testing.T) (c cli, binDir, outDir string) {
 func TestBackupCreateInspectList(t *testing.T) {
 	c, binDir, outDir := backupFixture(t)
 
-	rep := decode[backupReport](t, c.ok("backup", "--bin-dir", binDir, "--dir", outDir, "--json"))
+	rep := decode[backupReport](t, c.json("backup", "--bin-dir", binDir, "--dir", outDir, "--json"))
 	if filepath.Dir(rep.ZipPath) != outDir || !strings.HasPrefix(filepath.Base(rep.ZipPath), "ofam-backup-") || rep.ZipSize == 0 {
 		t.Fatalf("zip path %q size %d", rep.ZipPath, rep.ZipSize)
 	}
@@ -133,7 +133,7 @@ func TestBackupCreateInspectList(t *testing.T) {
 	list := decode[[]struct {
 		Path string `json:"path"`
 		Size int64  `json:"size"`
-	}](t, c.ok("backup", "list", "--dir", outDir, "--json"))
+	}](t, c.json("backup", "list", "--dir", outDir, "--json"))
 	if len(list) != 1 || list[0].Path != rep.ZipPath || list[0].Size != rep.ZipSize {
 		t.Fatalf("list: %+v", list)
 	}

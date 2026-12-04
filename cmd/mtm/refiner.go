@@ -29,7 +29,7 @@ func mtmRefinerCommand(g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return runRefinerCLI(c, g, mcpui.ToolRefinerPropose, raw)
+					return runRefinerCLI(c, p, g, mcpui.ToolRefinerPropose, raw)
 				},
 			},
 			mtmRefinerIDsCommand(g, "run", mcpui.ToolRefinerRun, "dispatch raw work to the configured refiner", "sources", " [--project ID]", []oden.Parameter{
@@ -69,12 +69,12 @@ func mtmRefinerIDsCommand(g globalOpts, name, tool, summary, field, options stri
 			if err != nil {
 				return err
 			}
-			return runRefinerCLI(c, g, tool, raw)
+			return runRefinerCLI(c, p, g, tool, raw)
 		},
 	}
 }
 
-func runRefinerCLI(c *oden.Ctx, g globalOpts, tool string, raw json.RawMessage) error {
+func runRefinerCLI(c *oden.Ctx, p oden.Parsed, g globalOpts, tool string, raw json.RawMessage) error {
 	store, err := openStoreWithSeed(g)
 	if err != nil {
 		return err
@@ -93,5 +93,5 @@ func runRefinerCLI(c *oden.Ctx, g globalOpts, tool string, raw json.RawMessage) 
 			fmt.Fprintf(c.Stderr, "mtm: warning: %s\n", warning)
 		}
 	}
-	return printJSON(c.Stdout, out)
+	return emit(c.Stdout, p, out, oden.View{})
 }
