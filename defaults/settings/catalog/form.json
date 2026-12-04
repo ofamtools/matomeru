@@ -46,6 +46,7 @@
     "ui.viewCycle",
     "edit.reactiveFields",
     "form.filter",
+    "form.refIds",
     "settings.layout",
     "settings.shortLabels",
     "settings.filterOnOpen",
