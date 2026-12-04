@@ -515,7 +515,7 @@ var actionHandlerCeilings = map[string]int{
 // customModalCeiling is the number of types in app/ that still implement
 // modal.Modal themselves. A modal is modal.NewContent with content; each
 // migration lowers this toward zero, and nothing raises it.
-const customModalCeiling = 10
+const customModalCeiling = 9
 
 // pageModesOnNormal are the modes that may inherit "normal": page modes only.
 // A modal's mode never does (the keys of the page behind it would apply), so

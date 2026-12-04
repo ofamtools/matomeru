@@ -91,6 +91,10 @@ func motionSurfaces() []motionSurface {
 			"}": "in page mode } and { move between headings (canvas.heading.next)", "{": "in page mode } and { move between headings",
 		}},
 		{name: "db.query result on its Show page", open: queryResultShowPage, skip: map[string]string{"}": "the result table has no groups", "{": "the result table has no groups"}},
+		{name: "reminder alerts popup", open: func(t *testing.T) (*App, *Driver) {
+			f, d := openReminderAlerts(t, 14, 100, 16)
+			return f.app, d
+		}},
 	}
 }
 

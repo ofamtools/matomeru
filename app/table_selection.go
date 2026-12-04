@@ -1,11 +1,32 @@
 package app
 
 import (
+	"maps"
 	"slices"
 
+	"ofam.dev/ochazuke/traits"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/picker"
 	"ofam.dev/ochazuke/widgets/table"
 )
+
+// withTableCursor draws tbl's state on node, a table the view builds from
+// the rows tbl shows (syncTableSelection), in tbl's order: the selected row
+// and scroll offset props, the traits tbl.View declares (so the shared
+// motion, filter and select rows reach it) and its viewport, block and
+// selection facts. The cells and tones stay the view's.
+func withTableCursor(node ui.ViewNode, tbl *table.Model) ui.ViewNode {
+	mv := tbl.View(node.ID)
+	props := maps.Clone(node.Props)
+	if props == nil {
+		props = map[string]any{}
+	}
+	props["selected"], props["offset"] = mv.Props["selected"], mv.Props["offset"]
+	node.Props = props
+	node.Traits = mv.Traits
+	node.Facts = traits.MergeFacts(maps.Clone(node.Facts), mv.Facts)
+	return node
+}
 
 // syncTableSelection replaces tbl's rows while keeping tbl as the single owner
 // of selection state. It returns the post-filter visible rows after restoring

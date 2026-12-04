@@ -40,6 +40,7 @@ const (
 // overlay state (temporary 30s toasts + persistent pending alerts).
 type remindersController struct {
 	list           *table.Model
+	alerts         *table.Model // the persistent notifications popup's table
 	viewMode       string
 	visible        []data.ReminderRow
 	history        []data.ReminderHistoryRow
@@ -60,6 +61,9 @@ func (a *App) initReminders() {
 	list := table.New(nil, nil)
 	list.MatchMode = a.matchMode()
 	list.FilterField = remindersFilterField
+	alerts := table.New(nil, nil)
+	alerts.MatchMode = a.matchMode()
+	alerts.FilterField = remindersFilterField
 
 	tm := toast.NewWithClock(a.now)
 	tm.DefaultTTL = time.Duration(data.DefaultReminderTTLSeconds) * time.Second
@@ -69,6 +73,7 @@ func (a *App) initReminders() {
 	}
 	a.reminders = &remindersController{
 		list:        list,
+		alerts:      alerts,
 		viewMode:    views.RemindersViewAll,
 		toasts:      tm,
 		seenTempOcc: map[string]bool{},
@@ -166,6 +171,14 @@ func collectRemindersRowsForView(mode string, pending, daily, scheduled []data.R
 }
 
 func (a *App) syncRemindersMainList(rc *remindersController, all []data.ReminderRow) {
+	rc.visible = syncReminderTable(rc.list, all)
+	rc.history = rc.history[:0]
+}
+
+// syncReminderTable loads all into tbl, keeping the cursor on its row
+// (syncTableSelection), and returns the rows tbl shows after its filter, in
+// order.
+func syncReminderTable(tbl *table.Model, all []data.ReminderRow) []data.ReminderRow {
 	rows := make([]table.Row, 0, len(all))
 	byID := make(map[string]data.ReminderRow, len(all))
 	for _, r := range all {
@@ -175,12 +188,12 @@ func (a *App) syncRemindersMainList(rc *remindersController, all []data.Reminder
 			Cells: map[string]any{remindersFilterField: reminderRowFilterText(r)},
 		})
 	}
-	shown := syncTableSelection(rc.list, rows, "")
-	rc.visible = rc.visible[:0]
+	shown := syncTableSelection(tbl, rows, "")
+	out := make([]data.ReminderRow, 0, len(shown))
 	for _, r := range shown {
-		rc.visible = append(rc.visible, byID[r.ID])
+		out = append(out, byID[r.ID])
 	}
-	rc.history = rc.history[:0]
+	return out
 }
 
 func (a *App) syncRemindersHistoryList(rc *remindersController, all []data.ReminderHistoryRow) {
