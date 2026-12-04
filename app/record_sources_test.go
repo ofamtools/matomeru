@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"context"
 	"os"
 	"path/filepath"
@@ -138,7 +139,7 @@ func TestHarnessShowFollowsFile(t *testing.T) {
 	if page, _, _ := strings.Cut(frame, "PROPS"); strings.Count(page, "Second label") != 3 || strings.Contains(page, "First label") {
 		t.Fatalf("Show page after harnesses.json changed:\n%s", frame)
 	}
-	if shadow, err := a.Store.Get(core.Ref{Kind: "harness", ID: "mine"}); err != nil || shadow.Text("label") != "First label" {
-		t.Fatalf("the shadow keeps its own copy; got %+v, %v", shadow, err)
+	if shadow, err := a.Store.Get(core.Ref{Kind: "harness", ID: "mine"}); !errors.Is(err, data.ErrNotFound) {
+		t.Fatalf("opening a served record made a shadow of it: %+v, %v", shadow, err)
 	}
 }
