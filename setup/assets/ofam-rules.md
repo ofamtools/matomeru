@@ -47,7 +47,7 @@ This repository holds personal navigation links, selected machine settings, and 
 
 ### 3. Full CLI & MCP Orchestration Surface
 - `mtm mcp serve` (and daemon HTTP `$MTM_MCP_URL`) is the family's single MCP gateway; prefer it over per-tool MCP servers.
-- Full CLI parity covers every noun and verb: `mtm <noun> list|show|create|edit|set|relate|unrelate|related` plus `mtm mcp call <tool> '<json>'`.
+- Full CLI parity covers every noun and verb: `mtm <noun> list|show|create|edit|set|relate|unrelate|related` plus `mtm mcp call <tool> '<json>'`. CLI output is readable text by default (ids in a list's first column, or `kind:id` on a write's confirmation line); add `--json` when a program reads it. `mtm mcp call` always answers JSON.
 - Daemon-backed pane orchestration works on both MCP and CLI: `pane.spawn`, `pane.snapshot`, `pane.send`, `pane.status`, and `pane.close` — use them to launch agents in any project/lane and connect them to tasks/lanes via `data.relate` / `data.unrelate`.
 - Exact verified CLI flags and MCP payloads live in the embedded `mtm-*` skills: `mtm-orchestrate` (panes, mailbox, callbacks), `mtm-lanes` (lanes and dossiers), `mtm-ui` (pages, Q&A, decisions, context), `mtm-data` (store queries, history, config) and `mtm-triage` (refiner, signals, agent queue).
 

@@ -56,6 +56,8 @@ mtm mcp call data.suggest_command '{"title":"Run setup tests","command":"go test
 
 `data.suggest_command`: `title`, `command` (required); `cwd`, `notes`, `scriptPath`, `pane`, `task`, `id`, `by`. CLI: `mtm cmd create --title "..." --body "..." --field k=v` (`mtm cmd` is `mtm command`).
 
+CLI output is readable text by default; add `--json` (or `--format json`) when a program reads it. Ids are in the first column of a list or on a write's confirmation line as `kind:id` (`created command:<ID>  <title>`). `mtm mcp call` always answers JSON.
+
 ## Browser
 
 ```sh
