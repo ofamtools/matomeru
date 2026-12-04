@@ -97,21 +97,24 @@ func FilesViewAt(spec FilesViewSpec, now time.Time) ui.ViewNode {
 		body.Props = map[string]any{"text": " " + emptyText}
 	}
 
-	children := []ui.ViewNode{filesHeader(spec)}
+	var region []ui.ViewNode
 	if spec.ActiveTab == FilesTabBrowse {
-		children = append(children, browseBar(spec.Browse))
+		region = append(region, browseBar(spec.Browse))
 	}
 	if filtering {
-		children = append(children, fixed(text("files.filter", " /"+spec.FilterQuery, "accent"), 1))
+		region = append(region, fixed(text("files.filter", " /"+spec.FilterQuery, "accent"), 1))
 	}
-	children = append(children, body)
+	listing := ui.ViewNode{ID: "files.listing", Kind: ui.KindVStack, Box: layout.Constraints{Flex: 1}, Children: append(region, body)}
+	if spec.ActiveTab == FilesTabBrowse {
+		listing.SetTrail(BrowseTrail(spec.Browse.Listing))
+	}
 	return ui.ViewNode{
 		ID:       "files.page",
 		Kind:     ui.KindVStack,
 		Scope:    ScopeFiles,
 		Box:      layout.Constraints{Flex: 1},
 		Facts:    facts,
-		Children: children,
+		Children: []ui.ViewNode{filesHeader(spec), listing},
 	}
 }
 

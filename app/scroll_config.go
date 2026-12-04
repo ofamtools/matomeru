@@ -80,6 +80,7 @@ func (a *App) applyRendererSettings() {
 	a.Shell.Renderer.ScrollOff = a.scrollOff()
 	a.Shell.Renderer.SideScrollOff = a.sideScrollOff()
 	a.Shell.Renderer.StatelessScrollFollow = a.cfg.Settings != nil && !a.cfg.Settings.Bool(SetScrollFollowTrait, true)
+	a.Shell.Renderer.Trail = a.trailOptions()
 }
 
 // modalScrollOff is the margin popups (every modal's list, reader or form)

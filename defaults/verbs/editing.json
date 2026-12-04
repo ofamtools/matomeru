@@ -198,6 +198,21 @@
     ]
   },
   {
+    "id": "trail.to",
+    "description": "Go back to a level of the focused region's breadcrumb trail: runs the back verb that crumb names (0 is the root, -2 the level above)",
+    "tags": [
+      "trail",
+      "navigation"
+    ],
+    "params": [
+      {
+        "name": "level",
+        "type": "int",
+        "description": "the crumb to return to: 0 is the root, negative counts back from the current level"
+      }
+    ]
+  },
+  {
     "id": "history.forward",
     "description": "Go forward in jump history (or Work Show stack)",
     "params": [

@@ -62,6 +62,8 @@ func (a *App) bindSelection(node *ui.ViewNode, props mtmconfig.PagePanelProps, r
 	ui.PrefixNodeIDs(&page, prefix)
 	node.Title = views.Title(schema, rec)
 	node.Children = []ui.ViewNode{page}
+	ref := rec.Ref()
+	node.SetTrail([]ui.Crumb{{Label: node.Title, Icon: schema.Icon, Ref: &ref}}) // drilled into: the page's trail ends here
 }
 
 // ShowLayoutFollowShow is the host layout value that keeps the Show tab's

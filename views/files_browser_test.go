@@ -33,7 +33,10 @@ func TestFilesBrowseView(t *testing.T) {
 		t.Fatal("breadcrumb bar missing")
 	}
 	text, _ := bar.Props["text"].(string)
-	for _, want := range []string{"~ / docs", "4 items", "1 dotfiles shown", "Sort: Size"} {
+	if got := ui.TrailPath(root.Find("files.listing").TrailCrumbs(), "/"); got != "~ / docs" {
+		t.Fatalf("trail %q, want ~ / docs", got)
+	}
+	for _, want := range []string{"4 items", "1 dotfiles shown", "Sort: Size"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("bar %q lacks %q", text, want)
 		}

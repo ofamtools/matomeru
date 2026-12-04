@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/tree"
 )
@@ -58,38 +57,6 @@ func ComputeTreeScope(tm *tree.Model, baseRootID string) TreeScopeInfo {
 	return info
 }
 
-// TreeScopeHeaderNode builds the 1-line breadcrumb header displayed above a
-// hoisted outline tree (e.g. " ⌖ Project › Subtask A › Current Root").
-func TreeScopeHeaderNode(treeID string, trail []string) ui.ViewNode {
-	prefix := " ⌖ "
-	joined := strings.Join(trail, " › ")
-	line := prefix + joined
-	prefixRunes := len([]rune(prefix))
-	spans := []ui.ToneSpan{{From: 0, To: prefixRunes, Tone: "accent"}}
-	if len(trail) <= 1 {
-		spans = append(spans, ui.ToneSpan{From: prefixRunes, Tone: "accent"})
-	} else {
-		ancPrefix := strings.Join(trail[:len(trail)-1], " › ") + " › "
-		splitAt := prefixRunes + len([]rune(ancPrefix))
-		spans = append(spans,
-			ui.ToneSpan{From: prefixRunes, To: splitAt, Tone: "muted"},
-			ui.ToneSpan{From: splitAt, Tone: "accent"},
-		)
-	}
-	return ui.ViewNode{
-		ID:   treeID + ".scope",
-		Kind: ui.KindText,
-		Box:  layout.Constraints{FixedH: 1},
-		Props: map[string]any{
-			"text":  line,
-			"spans": spans,
-		},
-		Facts: map[string]any{
-			"scopeBreadcrumb": true,
-		},
-	}
-}
-
 func decorateTreeScope(panel ui.ViewNode, tm *tree.Model, treeID string) ui.ViewNode {
 	ApplyTreeScope(&panel, tm, treeID, "")
 	return panel
@@ -97,8 +64,9 @@ func decorateTreeScope(panel ui.ViewNode, tm *tree.Model, treeID string) ui.View
 
 // ApplyTreeScope updates panel and its KindTree node with truthful outline
 // scoping facts (hoisted, hoistDepth, scopeRootId, scopeRootTitle, scopeDepth),
-// keeps the hoist breadcrumb badge synchronized, and renders the scope
-// breadcrumb header row whenever the tree is sub-hoisted beyond baseRootID.
+// keeps the hoist breadcrumb badge synchronized, and states the tree's
+// breadcrumb trail (TreeScopeTrail) whenever it is hoisted beyond
+// baseRootID; the renderer draws it (ochazuke ui/draw_trail.go).
 func ApplyTreeScope(panel *ui.ViewNode, tm *tree.Model, treeID, baseRootID string) {
 	if panel == nil || tm == nil {
 		return
@@ -108,6 +76,7 @@ func ApplyTreeScope(panel *ui.ViewNode, tm *tree.Model, treeID, baseRootID strin
 	applyTreeScopeFacts(panel, info, hoistDepth)
 	if treeNode := findViewNodeByID(panel, treeID); treeNode != nil {
 		applyTreeScopeFacts(treeNode, info, hoistDepth)
+		treeNode.SetTrail(TreeScopeTrail(tm, baseRootID, panel.Title, info.Hoisted))
 		if baseRootID != "" {
 			if treeNode.Props == nil {
 				treeNode.Props = map[string]any{}
@@ -117,6 +86,28 @@ func ApplyTreeScope(panel *ui.ViewNode, tm *tree.Model, treeID, baseRootID strin
 	}
 	panel.Badges = syncTreeScopeBadge(panel.Badges, info)
 	syncTreeScopeHeader(panel, treeID, info)
+}
+
+// TreeScopeTrail is the trail of a hoisted outline: the library's hoist
+// trail (tree.Model.HoistTrail) starting at baseRootID when set (the project
+// of a Project Portal outline is its root), else at the whole tree, labelled
+// rootLabel. Nil when the tree is not hoisted beyond its base.
+func TreeScopeTrail(tm *tree.Model, baseRootID, rootLabel string, hoisted bool) []ui.Crumb {
+	trail := tm.HoistTrail()
+	if !hoisted || len(trail) == 0 {
+		return nil
+	}
+	if baseRootID == "" {
+		if rootLabel != "" {
+			trail[0].Label, trail[0].Icon = rootLabel, ""
+		}
+		return trail
+	}
+	path := tm.HoistPath() // trail[i+1] is path[i]
+	if i := slices.IndexFunc(path, func(nd tree.Node) bool { return nd.ID == baseRootID }); i >= 0 {
+		return trail[i+1:]
+	}
+	return trail
 }
 
 func computeHoistDepth(tm *tree.Model, baseRootID string, hoisted bool) int {
@@ -171,11 +162,6 @@ func syncTreeScopeHeader(panel *ui.ViewNode, treeID string, info TreeScopeInfo) 
 		if ch.ID != scopeID {
 			rest = append(rest, ch)
 		}
-	}
-	if info.Hoisted && len(info.Trail) > 0 {
-		kids := append([]ui.ViewNode{TreeScopeHeaderNode(treeID, info.Trail)}, rest...)
-		panel.Children = []ui.ViewNode{{ID: stackID, Kind: ui.KindVStack, Children: kids}}
-		return
 	}
 	if len(rest) == 1 {
 		panel.Children = rest

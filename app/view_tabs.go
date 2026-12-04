@@ -160,27 +160,14 @@ func (a *App) buildDynamicViewTabs() []topTabDef {
 	return out
 }
 
-func (a *App) viewTabCrumbs(vt *viewTab) string {
-	cur := vt.currentRef()
-	rootLabel := strings.TrimSpace(a.schema(cur.Kind).Plural)
+// viewTabTrail is the trail of a view tab's Show history; its root is the
+// plural of the noun the tab started on.
+func (a *App) viewTabTrail(vt *viewTab) []ui.Crumb {
+	kind := vt.currentRef().Kind
 	if len(vt.history) > 0 {
-		if pl := strings.TrimSpace(a.schema(vt.history[0].ref.Kind).Plural); pl != "" {
-			rootLabel = pl
-		}
+		kind = vt.history[0].ref.Kind
 	}
-	crumbs := []string{rootLabel}
-	end := min(vt.histPos+1, len(vt.history))
-	for _, h := range vt.history[:end] {
-		crumbs = append(crumbs, a.title(h.ref))
-	}
-	if len(crumbs) > 4 {
-		crumbs = []string{crumbs[0], "…", crumbs[len(crumbs)-2], crumbs[len(crumbs)-1]}
-	}
-	trail := " " + strings.Join(crumbs, " › ")
-	if n := len(vt.history) - vt.histPos - 1; n > 0 {
-		trail += fmt.Sprintf("   (%d forward)", n)
-	}
-	return trail + "   · q close"
+	return a.historyTrail(kind, vt.history, min(vt.histPos, len(vt.history)-1))
 }
 
 func (a *App) viewTabSpace(s core.State, pageID string) ui.ViewNode {
@@ -214,8 +201,8 @@ func (a *App) viewTabSpace(s core.State, pageID string) ui.ViewNode {
 		Scope: ScopeViewTab,
 		Box:   layout.Constraints{Flex: 1},
 		Facts: map[string]any{"closableTab": true, "canCloseTab": true, "isViewTab": true},
+		Props: map[string]any{ui.TrailProp: a.viewTabTrail(vt)},
 		Children: []ui.ViewNode{
-			line("view.crumbs", a.viewTabCrumbs(vt), "muted"),
 			a.showPage(cur, s.Pages[vt.id].FocusID),
 		},
 	}
