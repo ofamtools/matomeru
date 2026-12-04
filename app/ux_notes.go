@@ -172,7 +172,7 @@ func (a *App) sessionNoteCapture(s core.State, c core.Command) core.StepResult {
 				badges = append(badges, ui.Badge{Text: clip(ctxBadge, 44), Tone: "muted"})
 			}
 			if !frozen.Frame.Empty() {
-				badges = append(badges, ui.Badge{Text: fmt.Sprintf("frame %dx%d", frozen.Frame.W, frozen.Frame.H), Tone: "ok"})
+				badges = append(badges, ui.Badge{Text: fmt.Sprintf("frame %dx%d", frozen.Frame.W, frozen.Frame.H), Tone: "success"})
 			}
 			return badges
 		},
@@ -273,7 +273,7 @@ func (a *App) sessionNoteList(s core.State, _ core.Command) core.StepResult {
 		if n.Severity != "" && n.Severity != "note" {
 			tone := "info"
 			if n.Severity == "bug" {
-				tone = "danger"
+				tone = "error"
 			} else if n.Severity == "polish" {
 				tone = "warning"
 			}

@@ -267,7 +267,7 @@ func (w *zfChipWriter) hintCap(hint string) bool {
 		return true
 	}
 	if w.pending == "" {
-		w.badge(" "+hint+" ", "match", "selection")
+		w.badge(" "+hint+" ", "match", "selected")
 		return false
 	}
 	if rem, ok := strings.CutPrefix(hint, w.pending); ok {

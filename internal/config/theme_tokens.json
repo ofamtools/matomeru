@@ -1,16 +1,38 @@
 {
   // Matomeru's default theme tokens, in themes.json form: laid over the
   // chosen preset and under the user's themes.json. Colours name the
-  // preset's roles, so every preset gives them its own palette.
+  // preset's roles (ochazuke ui/tokens.json), so every preset gives them its
+  // own palette; a colour value here fails TestNoColourLiterals.
   "tones": {
     // A pane over its context/prompt budget (agent.budgets max* thresholds).
-    "budget.over.nav": {"fg": "#000000", "bg": "error", "bold": true},
-    "budget.over.border": {"fg": "error", "bg": "#000000", "bold": true},
+    "budget.over.nav": {"fg": "surface", "bg": "error", "bold": true},
+    "budget.over.border": {"fg": "error", "bg": "surface", "bold": true},
     // A pane past a warn* threshold, before it crosses max*.
-    "budget.warn.nav": {"fg": "#000000", "bg": "warning"},
-    "budget.warn.border": {"fg": "warning", "bg": "#000000"},
+    "budget.warn.nav": {"fg": "surface", "bg": "warning"},
+    "budget.warn.border": {"fg": "warning", "bg": "surface"},
     // A deprecated pane (paneState "deprecated"): kept readable, sends no new work.
     "pane.deprecated.nav": {"fg": "muted", "dim": true},
-    "pane.deprecated.border": {"fg": "muted", "dim": true}
+    "pane.deprecated.border": {"fg": "muted", "dim": true},
+    // The work gutter's marks (Tasks and Work outlines; data/work_mark.go).
+    "work.mark.needs": {"fg": "warning"},
+    "work.mark.running": {"fg": "success"},
+    "work.mark.sent": {"fg": "info"},
+    "work.mark.queued": {"fg": "accent"},
+    "work.mark.done": {"fg": "success", "dim": true},
+    "work.mark.proposal": {"fg": "warning"},
+    "work.mark.raw": {"fg": "error"},
+    "work.mark.idea": {"fg": "magenta"},
+    "work.mark.ready": {"fg": "muted"},
+    // The code viewer's highlight colours (views/code_viewer_state.go): the
+    // highlighted lines' code, on the focus background.
+    "code.highlight.amber": {"fg": "warning", "bg": "surface.focus"},
+    "code.highlight.cyan": {"fg": "info", "bg": "surface.focus"},
+    "code.highlight.blue": {"fg": "accent", "bg": "surface.focus"},
+    "code.highlight.green": {"fg": "success", "bg": "surface.focus"},
+    "code.highlight.magenta": {"fg": "magenta", "bg": "surface.focus"},
+    "code.highlight.rose": {"fg": "error", "bg": "surface.focus"},
+    // A highlight whose colour is a #RRGGBB the user typed: that colour on
+    // the focus background.
+    "code.highlight.custom": {"bg": "surface.focus"}
   }
 }

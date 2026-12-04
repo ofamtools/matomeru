@@ -174,7 +174,7 @@ func (a *App) paneVisibleLines(pane data.Record, live bool) []string {
 		if f, ok := a.panes.Host.Snapshot(pane.ID); ok && len(f.Lines) > 0 {
 			a.rt.live.frames[pane.ID] = f
 			if cv, inCopy := a.panes.Term.Copy(pane.ID); inCopy {
-				lines, _ := copyLines(cv)
+				lines, _ := copyLines(cv, a.drawTheme())
 				return lines
 			}
 			return slices.Clone(f.Lines)
@@ -293,12 +293,14 @@ func (a *App) hintsRenderLines(baseLines []string, w, h int) []string {
 	if h <= 0 {
 		h = 24
 	}
+	th := a.drawTheme()
+	dim := th.SGR("dim")
 	dimmed := make([]string, len(lines))
 	for i, raw := range lines {
 		plain := hintsStripSGR.ReplaceAllString(raw, "")
-		dimmed[i] = "\x1b[2m" + plain + "\x1b[0m"
+		dimmed[i] = dim + plain + "\x1b[0m"
 	}
-	style := hints.OverlayStyleFromTheme(a.theme())
+	style := hints.OverlayStyleFromTheme(th)
 	overlaid := hints.RenderOverlay(strings.Join(dimmed, "\n"), w, h, a.panes.hints.session, style)
 	return strings.Split(overlaid, "\n")
 }

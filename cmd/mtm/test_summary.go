@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/oden"
 )
 
@@ -43,18 +44,14 @@ func mtmTestFormatCommand() oden.Command {
 	}
 }
 
+// writeTestFormat prints the report; with color, each run is drawn in its
+// tone of the default theme.
 func writeTestFormat(output io.Writer, report data.CompactTestReport, color bool) error {
 	var text strings.Builder
+	th := ui.DefaultDarkTheme()
 	for _, run := range report.Runs {
 		if color {
-			switch run.Tone {
-			case "success":
-				text.WriteString("\x1b[32m")
-			case "muted":
-				text.WriteString("\x1b[2m")
-			case "error":
-				text.WriteString("\x1b[31m")
-			}
+			text.WriteString(th.SGR(run.Tone))
 		}
 		text.WriteString(run.Text)
 		if color {

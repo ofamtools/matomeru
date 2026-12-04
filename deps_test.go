@@ -84,7 +84,7 @@ var noUI = append([]string{"lipgloss", ochazuke + "/ui", ochazuke + "/widgets", 
 var policies = map[string]policy{
 	// The module root holds only tests: this one and the hygiene guards, which
 	// drive the app to render every registered page (hygiene_test.go).
-	mod: {allow: []string{mod + "/app", mod + "/data", ochazuke + "/core", ochazuke + "/traits", ochazuke + "/ui"}},
+	mod: {allow: []string{mod + "/app", mod + "/data", mod + "/internal/config", ochazuke + "/core", ochazuke + "/traits", ochazuke + "/ui", ochazuke + "/ui/themecheck"}},
 	// The Data API: no UI of any kind, direct or transitive.
 	mod + "/data": {
 		allow:      []string{sqlite, mod + "/defaults/settings", ochazuke + "/core", ochazuke + "/query"},
@@ -241,11 +241,12 @@ var policies = map[string]policy{
 			ochazuke + "/widgets/table", ochazuke + "/widgets/tree", ochazuke + "/widgets/form", ochazuke + "/widgets/picker", ochazuke + "/widgets/pathpicker",
 			ochazuke + "/widgets/bindings", ochazuke + "/widgets/markdown", ochazuke + "/widgets/input", ochazuke + "/widgets/commandline",
 			ochazuke + "/widgets/palette", ochazuke + "/widgets/toast", ochazuke + "/widgets/hints", ochazuke + "/widgets/modal",
+			ochazuke + "/ui/themecheck",
 		},
 	},
 	// The binary: oden + ochazuke/cli around app, data, mcpui, mdweb, daemon, agenthook, harness, ptyhost, setup and migrate.
 	mod + "/cmd/mtm": {
-		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", mod + "/internal/configsources", mod + "/internal/dbsource", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", oden, bubbletea},
+		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", mod + "/internal/configsources", mod + "/internal/dbsource", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", ochazuke + "/ui", oden, bubbletea},
 	},
 }
 

@@ -45,18 +45,21 @@ var CodeHighlightColorNames = []string{
 // highlighted code hunk and its gutter marker.
 type CodeHighlightStyle struct {
 	Name      string
-	Tone      string // semantic fg tone or #RRGGBB
-	Bg        string // semantic bg tone or #RRGGBB
+	Tone      string // semantic fg tone (gutter mark, inline tag) or the user's #RRGGBB
+	Line      string // tone of the highlighted code: code.highlight.<name> in theme_tokens.json
 	BadgeTone string // semantic badge tone
 }
 
+// codeHighlightTone is the theme tone that paints a highlight colour's code.
+func codeHighlightTone(name string) string { return "code.highlight." + name }
+
 var codeHighlightPalette = map[string]CodeHighlightStyle{
-	CodeColorCyan:    {Name: CodeColorCyan, Tone: "info", Bg: "#143040", BadgeTone: "info"},
-	CodeColorBlue:    {Name: CodeColorBlue, Tone: "accent", Bg: "#1a2b49", BadgeTone: "accent"},
-	CodeColorAmber:   {Name: CodeColorAmber, Tone: "warning", Bg: "#3c2d12", BadgeTone: "warning"},
-	CodeColorGreen:   {Name: CodeColorGreen, Tone: "success", Bg: "#193320", BadgeTone: "success"},
-	CodeColorMagenta: {Name: CodeColorMagenta, Tone: "magenta", Bg: "#311e42", BadgeTone: "state.review"},
-	CodeColorRose:    {Name: CodeColorRose, Tone: "error", Bg: "#3e1c27", BadgeTone: "error"},
+	CodeColorCyan:    {Name: CodeColorCyan, Tone: "info", Line: codeHighlightTone(CodeColorCyan), BadgeTone: "info"},
+	CodeColorBlue:    {Name: CodeColorBlue, Tone: "accent", Line: codeHighlightTone(CodeColorBlue), BadgeTone: "accent"},
+	CodeColorAmber:   {Name: CodeColorAmber, Tone: "warning", Line: codeHighlightTone(CodeColorAmber), BadgeTone: "warning"},
+	CodeColorGreen:   {Name: CodeColorGreen, Tone: "success", Line: codeHighlightTone(CodeColorGreen), BadgeTone: "success"},
+	CodeColorMagenta: {Name: CodeColorMagenta, Tone: "row.attention", Line: codeHighlightTone(CodeColorMagenta), BadgeTone: "state.review"},
+	CodeColorRose:    {Name: CodeColorRose, Tone: "error", Line: codeHighlightTone(CodeColorRose), BadgeTone: "error"},
 }
 
 // IsHexColor reports whether s is a #RRGGBB hex color literal.
@@ -76,7 +79,7 @@ func ResolveCodeHighlightStyle(colorName, fallbackColor string) CodeHighlightSty
 		return st
 	}
 	if IsHexColor(key) {
-		return CodeHighlightStyle{Name: key, Tone: key, Bg: "surface.focus", BadgeTone: "accent"}
+		return CodeHighlightStyle{Name: key, Tone: key, Line: codeHighlightTone("custom"), BadgeTone: "accent"}
 	}
 	if st, ok := codeHighlightPalette[strings.ToLower(strings.TrimSpace(fallbackColor))]; ok {
 		return st

@@ -148,9 +148,12 @@ func TestWorkMarkDefaultThemeAndOverlay(t *testing.T) {
 	for _, name := range ThemeNames() {
 		a.cfg.Settings, _ = config.LoadSettings(nil, map[string]any{SetTheme: name})
 		theme := a.theme()
-		for token, color := range data.DefaultWorkMarkTheme() {
-			if got, ok := theme.Tones[token]; !ok || got.Fg != color {
-				t.Errorf("theme %s: %s = %+v, want %s", name, token, got, color)
+		// Every mark's tone is theme data naming one of the theme's colours,
+		// so each theme colours the gutter from its own palette.
+		for _, mark := range data.WorkMarkCatalog() {
+			got, ok := theme.Tones[mark.Tone]
+			if !ok || got.Fg == "" || theme.Color(got.Fg) == "" || theme.Color(got.Fg) != theme.Tone(mark.Tone).Fg {
+				t.Errorf("theme %s: %s = %+v, want a tone naming a theme colour", name, mark.Tone, got)
 			}
 		}
 	}

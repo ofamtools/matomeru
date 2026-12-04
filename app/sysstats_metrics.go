@@ -304,7 +304,7 @@ func parseProcMeminfoSwap(content string) (usedBytes, totalBytes uint64, ok bool
 
 type chromeSysStatsSegment struct {
 	Text string
-	Tone string // "" (muted), "warn", or "error"
+	Tone string // "" (muted), "warning", or "error"
 }
 
 func cpuSegmentTone(s SysStats) string {
@@ -315,7 +315,7 @@ func cpuSegmentTone(s SysStats) string {
 		return "error"
 	}
 	if s.SysCPUPct >= 75 {
-		return "warn"
+		return "warning"
 	}
 	return ""
 }
@@ -328,7 +328,7 @@ func ramSegmentTone(s SysStats) string {
 		return "error"
 	}
 	if s.RAMUsedPct >= 80 {
-		return "warn"
+		return "warning"
 	}
 	return ""
 }
@@ -341,7 +341,7 @@ func swapSegmentTone(s SysStats) string {
 		return "error"
 	}
 	if s.SwapUsedBytes >= swapWarnThreshold {
-		return "warn"
+		return "warning"
 	}
 	return ""
 }
@@ -355,7 +355,7 @@ func diskSegmentTone(s SysStats) string {
 		return "error"
 	}
 	if s.DiskFreeBytes < diskWarnFreeBytes || freePct < 10 {
-		return "warn"
+		return "warning"
 	}
 	return ""
 }
@@ -368,7 +368,7 @@ func panesSegmentTone(s SysStats) string {
 		return "error"
 	}
 	if s.PaneRAMBytes >= s.RAMTotalBytes/3 {
-		return "warn"
+		return "warning"
 	}
 	return ""
 }

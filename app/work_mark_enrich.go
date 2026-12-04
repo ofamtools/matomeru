@@ -1,7 +1,6 @@
 package app
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -98,15 +97,4 @@ func (a *App) applyWorkMark(rec data.Record, nd *tree.Node, lanes map[string][]d
 			nd.Badges = append(nd.Badges, ui.Badge{Text: rule.Text, Tone: rule.Tone})
 		}
 	}
-}
-
-func withWorkMarkTheme(theme ui.Theme) ui.Theme {
-	theme.Tones = maps.Clone(theme.Tones)
-	if theme.Tones == nil {
-		theme.Tones = map[string]ui.ToneStyle{}
-	}
-	for token, color := range data.DefaultWorkMarkTheme() {
-		theme.Tones[token] = ui.ToneStyle{Fg: color}
-	}
-	return theme
 }

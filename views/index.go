@@ -111,7 +111,7 @@ func shapeBadges(schema data.Schema, tbl *table.Model, opts IndexOptions) []ui.B
 		badges = append(badges, ui.Badge{Text: fmt.Sprintf("cols %d/%d", len(tbl.Columns), max(opts.TotalColumns, len(tbl.Columns))), Tone: "info"})
 	}
 	if opts.RichHeader && opts.Preset != "" {
-		badges = append(badges, ui.Badge{Text: "preset " + opts.Preset, Tone: "ok"})
+		badges = append(badges, ui.Badge{Text: "preset " + opts.Preset, Tone: "success"})
 	}
 	return badges
 }
