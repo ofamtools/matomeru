@@ -37,6 +37,7 @@
   {"file": "sessions.json"},
   {"file": "focus_page.json"},
   {"file": "pane_search.json"},
+  {"file": "global_search.json"},
   {"file": "lane_bars.json"},
   {"file": "project_home.json"},
   {"file": "actionlog.json"},

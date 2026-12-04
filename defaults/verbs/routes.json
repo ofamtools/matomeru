@@ -42,6 +42,26 @@
     ]
   },
   {
+    "id": "search.global",
+    "description": "Search the records of every noun, stored and served, with one query line (plain words, field clauses, #tags, related-record paths, counts) and open the one picked (route.open with pick=records)",
+    "params": [
+      {
+        "name": "query",
+        "type": "string",
+        "description": "the query the search starts with (empty: the newest records)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "pick": "records",
+          "project": "$facts.currentProject"
+        }
+      }
+    ]
+  },
+  {
     "id": "route.open",
     "description": "Open a record at a route: its kind's default route, a named route, or a jump-to picker of every route",
     "params": [
@@ -60,9 +80,20 @@
         "type": "string",
         "enum": [
           "routes",
-          "kinds"
+          "kinds",
+          "records"
         ],
-        "description": "routes: pick any route for the record; kinds: pick a noun to browse"
+        "description": "routes: pick any route for the record; kinds: pick a noun to browse; records: search the records of every noun with a query and open the one picked (global search)"
+      },
+      {
+        "name": "query",
+        "type": "string",
+        "description": "pick=records: the query the search starts with (plain words, field clauses such as kind:task status:open, #tag, related-record paths such as about.priority:P1)"
+      },
+      {
+        "name": "project",
+        "type": "string",
+        "description": "pick=records: the project (task:id) the current-project scope narrows to (defaults to the current project)"
       },
       {
         "name": "kind",

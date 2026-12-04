@@ -21,9 +21,10 @@ import (
 const (
 	CmdRouteOpen = "route.open"
 
-	routePickRoutes = "routes"
-	routePickKinds  = "kinds"
-	routesModalID   = "routes"
+	routePickRoutes  = "routes"
+	routePickKinds   = "kinds"
+	routePickRecords = "records" // global search (global_search.go)
+	routesModalID    = "routes"
 
 	// routeArgNoRecord is the status line route.open says when it has no
 	// record to jump from (an alias's own message, e.g. no pinned agent).
@@ -152,6 +153,9 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	pick := c.Arg("pick")
 	if pick == routePickKinds || namesKindOnly(c) {
 		return a.nounsPick(s, c)
+	}
+	if pick == routePickRecords {
+		return a.globalSearch(s, c)
 	}
 	if r, ok := a.appRoute(c); ok {
 		return core.Next(a.openRoute(a.dropModals(s), routeContext{}, r))

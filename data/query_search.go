@@ -25,12 +25,15 @@ var querySearchJSON []byte
 
 // searchDefaults are query_search.json: the path depth and result limit
 // used when SearchOptions leaves them zero, names that alias a universal
-// property, and the order results keep after the query's own sort keys.
+// property, word prefixes that stand for a field ("#urgent" reads as
+// "tag:urgent", ochazuke's query.TextOptions), and the order results keep
+// after the query's own sort keys.
 type searchDefaults struct {
-	PathDepth int               `json:"pathDepth"`
-	Limit     int               `json:"limit"`
-	Aliases   map[string]string `json:"aliases"`
-	Order     []query.Key       `json:"order"`
+	PathDepth  int               `json:"pathDepth"`
+	Limit      int               `json:"limit"`
+	Aliases    map[string]string `json:"aliases"`
+	Shorthands map[string]string `json:"shorthands"`
+	Order      []query.Key       `json:"order"`
 }
 
 var loadSearchDefaults = sync.OnceValue(func() searchDefaults {
@@ -106,7 +109,8 @@ func (s *Store) SearchText(text string, opt SearchOptions) (SearchResult, error)
 // still searches as text.
 func (s *Store) ParseSearch(text string) query.Spec {
 	vocab := s.searchVocabulary()
-	open := query.ParseText(text, nil)
+	opt := query.TextOptions{Shorthands: loadSearchDefaults().Shorthands}
+	open := query.ParseTextWith(text, nil, opt)
 	for _, name := range specFieldNames(open) {
 		segs, ok := pathSegments(name)
 		if _, known := vocab[name]; known || !ok || len(segs) < 2 {
@@ -120,7 +124,7 @@ func (s *Store) ParseSearch(text string) query.Spec {
 	}
 	defs := slices.Collect(maps.Values(vocab))
 	slices.SortFunc(defs, func(a, b query.FieldDef) int { return strings.Compare(a.Name, b.Name) })
-	return query.ParseText(text, defs)
+	return query.ParseTextWith(text, defs, opt)
 }
 
 // specFieldNames is every field a spec's clauses, sort keys and group keys

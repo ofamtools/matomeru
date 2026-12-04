@@ -2,6 +2,7 @@
   "pathDepth": 4,
   "limit": 200,
   "aliases": {"kind": "recordKind"},
+  "shorthands": {"#": "tag"},
   "order": [
     {"field": "updatedAt", "dir": "desc"},
     {"field": "recordKind", "dir": "asc"},

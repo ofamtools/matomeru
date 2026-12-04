@@ -107,6 +107,8 @@ func TestSearchAcrossNouns(t *testing.T) {
 		{"not empty", "kind:task !priority:", SearchOptions{}, []string{"t1", "t2"}},
 		{"tag", "tag:urgent", SearchOptions{}, []string{"t1", "n1"}},
 		{"tag on an undeclared relation", "tag:backend", SearchOptions{}, []string{"n1", "r1"}},
+		{"hashtag shorthand", "#urgent", SearchOptions{}, []string{"t1", "n1"}},
+		{"negated hashtag shorthand", "#backend !#urgent", SearchOptions{}, []string{"r1"}},
 		{"all tags", "tag:all(urgent,backend)", SearchOptions{}, []string{"n1"}},
 		{"universal star", "starStatus:starred", SearchOptions{}, []string{"t1"}},
 		{"universal pin", "pinStatus:pinned", SearchOptions{}, []string{"n3"}},
