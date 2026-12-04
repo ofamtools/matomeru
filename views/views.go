@@ -697,6 +697,14 @@ func EditViewWith(schema data.Schema, rec *data.Record, fm *form.Model, id strin
 
 // --- pickers --------------------------------------------------------------------
 
+// RecordValues are a record's values for its noun's whole query field set
+// (data.QueryFieldSet: declared fields and the envelope), for a picker
+// item's Fields, so "/status:open" or "/starStatus=starred" narrow a picker
+// of records as they narrow the noun's list.
+func RecordValues(schema data.Schema, rec data.Record) map[string]any {
+	return data.QueryFieldValues(rec, data.QueryFieldSet(schema))
+}
+
 // PickerFromRecords builds a picker over records of any kinds (a pane's
 // pages, the tasks to move under), unread items first, with default styling.
 func PickerFromRecords(reg *data.Registry, title string, recs []data.Record) *picker.Model {
@@ -720,7 +728,7 @@ func PickerFromRecordsWith(reg *data.Registry, title string, recs []data.Record,
 		}
 		itemTitle = FlagGutterPrefix(opts.RowFlagsOf(rec, now), opts) + itemTitle
 		item := picker.Item{ID: data.RefText(ref), Title: itemTitle, Subtitle: summaryOf(schema, rec), Ref: &ref,
-			Scope: rec.Kind, Badges: RowBadges(StatusBadges(schema, rec), opts)}
+			Scope: rec.Kind, Badges: RowBadges(StatusBadges(schema, rec), opts), Fields: RecordValues(schema, rec)}
 		if st.Unread {
 			item.Unread = true
 			item.Badges = append(item.Badges, ui.Badge{Text: "unread", Tone: "warning"})

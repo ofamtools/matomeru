@@ -61,7 +61,7 @@ func TestJobsPageKeys(t *testing.T) {
 
 	d.Keys("g", "j")
 	all := current(views.JobsTabAll)
-	if all.Filter != nil || all.Facts["activeCount"] != 2 || all.Facts["historyCount"] != 2 {
+	if all.Filter == nil || all.Facts["activeCount"] != 2 || all.Facts["historyCount"] != 2 {
 		t.Fatalf("all-tab projection has facts %+v and filter %+v", all.Facts, all.Filter)
 	}
 	if frame := d.Frame(); !strings.Contains(frame, "1. Actively Running") || !strings.Contains(frame, "2. History & Action Log") {

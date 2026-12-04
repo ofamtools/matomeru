@@ -85,13 +85,13 @@ func motionSurfaces() []motionSurface {
 				t.Fatalf("o did not open the reader (mode %q)", a.Mode())
 			}
 			return a, d
-		}, skip: map[string]string{"/": "known gap: the reader's text node declares no filter trait, so / has no row (umbrella filter-everywhere lane)"}},
+		}},
 		{name: "record page", open: func(t *testing.T) (*App, *Driver) {
 			a, d, _, tid := explorerFixture(t, 40)
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")
 			return a, d
-		}, stepsFocus: true, top: "g g j", skip: map[string]string{"/": "the motions leave the focus on a property row; / filters a record page section's table or list (TestRecordPageSectionFilter), not the property rows"}},
+		}, stepsFocus: true, top: "g g j", skip: map[string]string{"/": slashExcused["record page"]}},
 		{name: "ui.page table", open: func(t *testing.T) (*App, *Driver) {
 			a, d, dbRec, _ := explorerFixture(t, 130)
 			queryResultPage(t, a, d, dbRec)
@@ -104,6 +104,33 @@ func motionSurfaces() []motionSurface {
 			f, d := openReminderAlerts(t, 14, 100, 16)
 			return f.app, d
 		}},
+	}
+}
+
+// slashExcused are the content surfaces where / does not start a filter,
+// each with the reason; a surface's skip of "/" must be listed here, and an
+// entry here must name a surface that skips it (TestSlashExcusesAreListed).
+var slashExcused = map[string]string{
+	"record page": "the motions leave the focus on a property row; / filters a record page section's table or list (TestRecordPageSectionFilter), not the property rows",
+}
+
+// A content surface is excused from / only with a listed, non-empty reason.
+func TestSlashExcusesAreListed(t *testing.T) {
+	skipping := map[string]bool{}
+	for _, sf := range motionSurfaces() {
+		reason, skips := sf.skip["/"]
+		if !skips {
+			continue
+		}
+		skipping[sf.name] = true
+		if listed := slashExcused[sf.name]; listed == "" || listed != reason {
+			t.Errorf("%s skips / (%q) without the same reason in slashExcused", sf.name, reason)
+		}
+	}
+	for name := range slashExcused {
+		if !skipping[name] {
+			t.Errorf("slashExcused lists %q, which no longer skips /: drop the entry", name)
+		}
 	}
 }
 

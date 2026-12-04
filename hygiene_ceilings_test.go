@@ -319,7 +319,6 @@ var cyclomaticCeilings = map[string]int{
 	"app/sysstats.go:parseDarwinVMStat":                                         19,
 	"app/sysstats.go:parseProcMeminfo":                                          15,
 	"app/sysstats.go:visibleWidth":                                              16,
-	"app/tables.go:(App).filterEdit":                                            14,
 	"app/tables.go:(App).records":                                               21,
 	"app/tables.go:(App).tableCommand":                                          13,
 	"app/task_threads.go:(App).enrichTaskTreeNode":                              18,
@@ -387,7 +386,6 @@ var cyclomaticCeilings = map[string]int{
 	"data/threads.go:(Store).QueryAgentThreads":                                 25,
 	"data/threads.go:BuildThreadDispatchPrompt":                                 20,
 	"data/types.go:Text":                                                        17,
-	"views/jobs.go:jobsRows":                                                    14,
 	"views/lane.go:CompactLaneBarRuns":                                          22,
 	"views/project_home.go:ProjectHomeView":                                     27,
 	"views/project_home.go:buildProjectHomeItemNode":                            15,
@@ -425,14 +423,7 @@ var handRolledListCeilings = map[string]int{
 
 // traitComplianceCeilings are the list/tree/table nodes each registered page
 // still renders without the filter trait. Keys are page registry ids.
-var traitComplianceCeilings = map[string]int{
-	"captures":  1,
-	"focus":     1,
-	"ideas":     1,
-	"jobs":      2,
-	"reminders": 1,
-	"sessions":  1,
-}
+var traitComplianceCeilings = map[string]int{}
 
 // codeDefinedInstanceCeilings are the instances still defined in Go, by
 // category. Each moves to config/data files and its ceiling to zero.

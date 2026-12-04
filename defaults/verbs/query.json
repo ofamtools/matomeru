@@ -205,11 +205,16 @@
   },
   {
     "id": "filter.insert",
-    "description": "Type into the filter",
+    "description": "Type into the filter; with toggle, add the text as a word or remove it when the filter holds it",
     "params": [
       {
         "name": "text",
         "type": "string"
+      },
+      {
+        "name": "toggle",
+        "type": "bool",
+        "description": "add text as a word, or remove it when present (common filters such as starStatus=starred)"
       }
     ],
     "meta": {

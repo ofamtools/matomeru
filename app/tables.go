@@ -9,6 +9,7 @@ import (
 	"ofam.dev/matomeru/mcpui"
 	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/query"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/widgets/input"
 	"ofam.dev/ochazuke/widgets/table"
@@ -92,6 +93,7 @@ func (a *App) records(id, kind string) *table.Model {
 	custom := a.customColumns(kind)
 	fresh := views.TableFromRecordsColumns(schema, items, custom, styleOpts)
 	a.applyTagCells(fresh, items)
+	a.applyFilterValues(fresh, schema, items)
 	// The columns the table has without the user's choice: what a reset returns to.
 	fresh.Columns = views.ColumnsOfRecords(schema, items, styleOpts)
 	// A reference shows the record it points at, not its ID.
@@ -221,7 +223,12 @@ func (a *App) filterByTableQuery(id string, schema data.Schema, recs []data.Reco
 	if !c.HasFilter() {
 		return recs
 	}
-	return c.FilterWith(recs, a.Store.QueryExtrasFor(schema, recs))
+	keep := c.FilterWith(a.withWorkspaceStatuses(recs), a.Store.QueryExtrasFor(schema, recs))
+	ids := make(map[string]bool, len(keep))
+	for _, rec := range keep {
+		ids[rec.ID] = true
+	}
+	return slices.DeleteFunc(slices.Clone(recs), func(r data.Record) bool { return !ids[r.ID] })
 }
 
 // attention reports whether a pane has something for the owner: an unread
@@ -408,18 +415,27 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 
 	if f != nil {
 		a.nav.filterLine.Sync(f.FilterQuery())
-		switch {
-		case c.ID == CmdFilterInsert:
-			a.nav.filterLine.Insert(c.Arg("text"))
-		case c.ID == CmdFilterBack:
-			a.nav.filterLine.HandleCommand(core.Command{ID: input.CmdBackspace})
-		case input.IsReadlineCommand(c.ID):
-			a.nav.filterLine.HandleCommand(c)
-		}
+		a.editFilterLine(c)
 		f.Filter(a.nav.filterLine.Value(), f.FilterMode())
 		return a.finishFilterEdit(s, id)
 	}
 	return core.Next(s)
+}
+
+// editFilterLine applies a typing command to the filter line: insert (or,
+// with toggle, add or remove the text as a word), backspace, or a Readline
+// editing command.
+func (a *App) editFilterLine(c core.Command) {
+	switch {
+	case c.ID == CmdFilterInsert && c.Args["toggle"] == true:
+		a.nav.filterLine.Set(query.ToggleWord(a.nav.filterLine.Value(), c.Arg("text")))
+	case c.ID == CmdFilterInsert:
+		a.nav.filterLine.Insert(c.Arg("text"))
+	case c.ID == CmdFilterBack:
+		a.nav.filterLine.HandleCommand(core.Command{ID: input.CmdBackspace})
+	case input.IsReadlineCommand(c.ID):
+		a.nav.filterLine.HandleCommand(c)
+	}
 }
 
 // tableVerb runs the table commands that do not act on the list model

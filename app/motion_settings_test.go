@@ -82,7 +82,7 @@ func TestKindDefaultTraitsSetting(t *testing.T) {
 			a.applySettings()
 			n := ui.ViewNode{ID: "t", Kind: ui.KindTable, Focusable: true}
 			got := strings.Join(n.EffectiveTraits(), ",")
-			if want := map[bool]string{true: "nav,scroll", false: ""}[on]; got != want {
+			if want := map[bool]string{true: "nav,scroll,filter", false: ""}[on]; got != want {
 				t.Fatalf("kindDefaultTraits=%v: an undeclared table has traits %q, want %q", on, got, want)
 			}
 		})

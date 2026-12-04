@@ -103,10 +103,15 @@ func relationDirections(s Schema) ([]string, map[string]string) {
 	dirs := map[string]string{}
 	var kinds []string
 	for _, r := range s.Relations {
-		if _, dup := dirs[r.Kind]; !dup {
+		dir := cmpOr(r.Direction, "outgoing")
+		prev, dup := dirs[r.Kind]
+		switch {
+		case !dup:
 			kinds = append(kinds, r.Kind)
+		case prev != dir:
+			dir = "both" // declared both ways (note "about" and "Notes"): read both ends
 		}
-		dirs[r.Kind] = cmpOr(r.Direction, "outgoing")
+		dirs[r.Kind] = dir
 	}
 	return kinds, dirs
 }

@@ -1,10 +1,7 @@
 package app
 
 import (
-	"slices"
-
 	"ofam.dev/ochazuke/core"
-	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -144,16 +141,8 @@ func (a *App) terminalAttach(s core.State, _ core.Command) core.StepResult {
 // firstDrawnFilterID returns the FilterSpec ID (falling back to node ID) of
 // the first node under root, in drawing order, declaring Filter or TraitFilter.
 func firstDrawnFilterID(root ui.ViewNode) string {
-	if root.Filter != nil {
-		if root.Filter.ID != "" {
-			return root.Filter.ID
-		}
-		if root.ID != "" {
-			return root.ID
-		}
-	}
-	if root.ID != "" && slices.Contains(root.Traits, traits.TraitFilter) {
-		return root.ID
+	if id := filterableNodeID(root.ID, root.Filter, root.EffectiveTraits()); id != "" {
+		return id
 	}
 	for _, ch := range root.Children {
 		if id := firstDrawnFilterID(ch); id != "" {

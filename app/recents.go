@@ -69,6 +69,7 @@ func (a *App) recentsPick(s core.State, _ core.Command) core.StepResult {
 			Scope:    rec.Kind,
 			Badges:   badges,
 			Keywords: []string{rec.Kind, nounLabel, schema.Plural, rec.ID},
+			Fields:   views.RecordValues(schema, rec),
 		})
 	}
 	pm := picker.New("Recents", items)

@@ -150,11 +150,14 @@ func SchemaFieldDefs(s Schema) []QueryFieldDef {
 }
 
 // EnvelopeFieldDefs are the fields every record carries whatever its noun:
-// the common features (star, archive, snooze), the timestamps and the
-// revision. They come from the Record envelope, not from a schema.
+// the common features (star, pin, mark, archive, snooze), the timestamps and
+// the revision. They come from the Record envelope (pin and mark from the
+// workspace's relations), not from a schema.
 func EnvelopeFieldDefs() []QueryFieldDef {
 	return []QueryFieldDef{
 		{Name: ColStarStatus, Label: ColStarStatus, Type: "enum", Options: []string{StarStarred, "unstarred"}},
+		{Name: ColPinStatus, Label: ColPinStatus, Type: "enum", Options: []string{PinPinned, PinUnpinned}},
+		{Name: ColMarkStatus, Label: ColMarkStatus, Type: "enum", Options: []string{MarkMarked, MarkUnmarked}},
 		{Name: ColArchiveStatus, Label: ColArchiveStatus, Type: "enum", Options: []string{ArchiveActive, ArchiveArchived}},
 		{Name: ColSnoozedUntil, Label: ColSnoozedUntil, Type: "time", Substring: true},
 		{Name: "createdAt", Label: "createdAt", Type: "time", Substring: true},
