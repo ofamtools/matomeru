@@ -731,12 +731,18 @@
       },
       {
         "name": "task",
-        "type": "string",
+        "type": "ref",
+        "refKinds": [
+          "task"
+        ],
         "description": "Task (project) the results are related to (default: the current project)"
       },
       {
         "name": "pane",
-        "type": "string",
+        "type": "ref",
+        "refKinds": [
+          "pane"
+        ],
         "description": "Pane the results are related to (default: none)"
       },
       {

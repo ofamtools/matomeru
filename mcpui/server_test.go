@@ -182,7 +182,7 @@ func TestServeStdioSession(t *testing.T) {
 		ToolAgentProfiles, ToolAgentSegments, ToolAgentCompose,
 		ToolTaskQueue, ToolTaskFlagAgent, ToolTaskNote, ToolTaskThread, ToolTaskDispatch,
 		ToolTaskRewrite, ToolTaskSplit, ToolTaskJoin,
-		ToolContextOfficial, ToolContextProject, ToolContextAddOfficial}
+		ToolContextOfficial, ToolContextProject, ToolContextAddOfficial, ToolContextExtract}
 	if !slices.Equal(names, want) {
 		t.Fatalf("tools %v, want %v", names, want)
 	}
