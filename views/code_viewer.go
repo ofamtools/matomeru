@@ -315,7 +315,7 @@ func codeViewerFooterNode(st *CodeViewerState, hover CodeHighlight, hasHover boo
 					Kind:  ui.KindText,
 					Tone:  "warning",
 					Box:   layout.Constraints{FixedH: 1},
-					Props: map[string]any{"text": "/" + st.SearchDraft + "█"},
+					Props: map[string]any{"text": codeSearchInputText(st)},
 				},
 				{
 					ID:    "code.viewer.search.hint",
@@ -385,4 +385,12 @@ func codeViewerHunkInspector(h CodeHighlight) ui.ViewNode {
 			},
 		},
 	}
+}
+
+// codeSearchInputText draws the search draft with the block cursor at
+// SearchCursor.
+func codeSearchInputText(st *CodeViewerState) string {
+	rs := []rune(st.SearchDraft)
+	at := min(max(st.SearchCursor, 0), len(rs))
+	return "/" + string(rs[:at]) + "█" + string(rs[at:])
 }

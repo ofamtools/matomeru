@@ -470,13 +470,13 @@
     "name": "input.readlinePriority",
     "type": "bool",
     "default": true,
-    "description": "keep readline keys (ctrl+f/b/d/u/l) for editing and motions in text inputs instead of opening picker modals (use alt+p/alt+i/alt+o)"
+    "description": "keep readline keys (ctrl+a/b/d/f/k/l/t/u) for editing and motions in every text input instead of the mode's other actions on them: picker modals (use alt+p/alt+i/alt+o), ctrl+k up in filters, ctrl+t filter field (alt+t) and hidden files (alt+h), note deck mark all (alt+a) and dispatch (alt+enter)"
   },
   {
     "name": "input.filterScrollMotions",
     "type": "bool",
-    "default": true,
-    "description": "use ctrl+f/b/d/u as page and half-page list motions while typing in filter fields (off: readline editing)"
+    "default": false,
+    "description": "use ctrl+f/b/d/u as page and half-page list motions while typing in filter fields (off, the default: readline editing, as in every other text input)"
   },
   {
     "name": "ui.splitResize",

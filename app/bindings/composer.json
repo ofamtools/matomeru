@@ -14,7 +14,5 @@
   {"mode": "composer", "keys": ["ctrl+v"], "command": "composer.attach.clipboard", "hint": "paste or attach clipboard"},
   {"mode": "composer", "keys": ["alt+i"], "command": "composer.attach.file", "hint": "attach file"},
   {"mode": "composer", "keys": ["ctrl+f"], "command": "composer.attach.file", "when": "!facts.readlinePriority", "hint": "attach file"},
-  {"mode": "composer", "keys": ["ctrl+x"], "command": "composer.attach.remove", "hint": "remove last attachment"},
-  {"mode": "composer", "keys": ["backspace"], "command": "composer.backspace", "hint": "erase"},
-  {"mode": "composer", "keys": ["shift+backspace"], "command": "composer.backspace"}
+  {"mode": "composer", "keys": ["ctrl+x"], "command": "composer.attach.remove", "hint": "remove last attachment"}
 ]

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"strings"
 
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
@@ -124,7 +123,7 @@ func loadDataBindings(files fs.FS) ([]core.Binding, error) {
 			out = append(out, rows...)
 		case len(step.Readline) > 0:
 			for _, mode := range step.Readline {
-				out = appendReadlineBindings(out, mode, "")
+				out = appendReadlineBindings(out, mode)
 			}
 		case len(step.Library) > 0:
 			rows, err := libraryBindingRows(step.Library)
@@ -143,46 +142,13 @@ func loadDataBindings(files fs.FS) ([]core.Binding, error) {
 	return out, nil
 }
 
-// appendReadlineBindings appends Ochazuke's default Readline bindings for
-// mode/scope, skipping keys already unconditionally bound in that mode and
-// applying complementary When guards when a key has an opt-out conditional row.
-func appendReadlineBindings(out []core.Binding, mode, scope string) []core.Binding {
-	added := map[string]bool{}
-	for _, rb := range input.ReadlineBindings(mode, scope) {
-		k := strings.Join(rb.Keys, " ")
-		if added[k] {
-			continue
-		}
-		skip, guard := readlineGuardForKey(out, mode, scope, k)
-		if skip {
-			continue
-		}
-		if guard != "" {
-			rb.When = guard
-		}
-		added[k] = true
-		out = append(out, rb)
-	}
-	return out
-}
-
-func readlineGuardForKey(existing []core.Binding, mode, scope, key string) (bool, string) {
-	guard := ""
-	for _, b := range existing {
-		if b.Mode != mode || b.Scope != scope || strings.Join(b.Keys, " ") != key {
-			continue
-		}
-		if b.When == "" {
-			return true, ""
-		}
-		switch b.When {
-		case "!facts.readlinePriority":
-			guard = "facts.readlinePriority"
-		case "facts.filterScrollMotions":
-			guard = "!facts.filterScrollMotions"
-		}
-	}
-	return false, guard
+// appendReadlineBindings appends Ochazuke's default Readline rows for mode,
+// once, at any scope. The manifest names one mode here, the text-entry base
+// that every typing mode inherits (app/modes.json), so a typing mode's own
+// row for a key (with or without a when guard) outranks the Readline row by
+// mode rank, and the Readline row applies whenever that row does not.
+func appendReadlineBindings(out []core.Binding, mode string) []core.Binding {
+	return append(out, input.ReadlineBindings(mode, "")...)
 }
 
 // terminalLayerBinding is the keymap's first terminal-mode row that pushes a

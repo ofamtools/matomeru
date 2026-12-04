@@ -94,6 +94,7 @@ func TestInputReadlinePriorityDoesNotOpenModalsAndOptOutRestoresLegacy(t *testin
 func TestFilterInsertPageAndHalfPageMotions(t *testing.T) {
 	a, d := demoLegacy(t)
 	a.cfg.userSettings[SetWorkTasksLayout] = WorkTasksLayoutTable
+	a.cfg.userSettings[SetInputFilterScrollMotions] = true // opt in: off by default, ctrl+f/b/d/u edit text
 	a.reloadSettings()
 
 	for i := 0; i < 25; i++ {

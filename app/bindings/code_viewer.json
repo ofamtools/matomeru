@@ -47,8 +47,6 @@
   {"mode": "code-view", "keys": ["esc"], "command": "code.back", "when": "!facts.visualActive", "hint": "back"},
   {"mode": "code-view-search", "class": "printable", "command": "code.search.insert", "args": {"text":"$text"}},
   {"mode": "code-view-search", "class": "paste", "command": "code.search.insert", "args": {"text":"$text"}},
-  {"mode": "code-view-search", "keys": ["backspace"], "command": "code.search.backspace", "hint": "erase"},
-  {"mode": "code-view-search", "keys": ["shift+backspace"], "command": "code.search.backspace"},
   {"mode": "code-view-search", "keys": ["enter"], "command": "code.search.commit", "hint": "search"},
   {"mode": "code-view-search", "keys": ["esc"], "command": "code.search.cancel", "hint": "cancel"}
 ]

@@ -6,7 +6,6 @@
   {"mode": "normal", "keys": ["+"], "command": "record.relation.edit", "when": "facts.relationKind != null && facts.sectionKey != null", "hint": "add/remove related"},
   {"mode": "field-edit", "class": "printable", "command": "field.edit.insert", "args": {"text": "$text"}},
   {"mode": "field-edit", "class": "paste", "command": "field.edit.insert", "args": {"text": "$text"}},
-  {"mode": "field-edit", "keys": ["backspace"], "command": "field.edit.backspace", "hint": "erase"},
   {"mode": "field-edit", "keys": ["enter"], "command": "field.edit.commit", "hint": "save"},
   {"mode": "field-edit", "keys": ["shift+enter"], "command": "field.edit.newline", "hint": "newline"},
   {"mode": "field-edit", "keys": ["esc"], "command": "field.edit.cancel", "hint": "cancel"}

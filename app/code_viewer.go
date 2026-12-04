@@ -10,6 +10,7 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/form"
+	"ofam.dev/ochazuke/widgets/input"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/toast"
 )
@@ -354,6 +355,7 @@ type codeViewerModal struct {
 	mode      string
 	sourceRef *core.Ref
 	taskRef   *core.Ref
+	search    input.Line // edits state.SearchDraft while in ModeCodeViewSearch
 }
 
 func (m *codeViewerModal) ID() string      { return codeViewerModalID }
@@ -476,11 +478,9 @@ func (m *codeViewerModal) handleSearch(c core.Command) (modal.Result, bool) {
 		m.mode = ModeCodeViewSearch
 		return modal.Result{Handled: true, Mode: ModeCodeViewSearch, Status: "/ search · enter finds · esc cancels", SetStatus: true}, true
 	case CmdCodeSearchInsert:
-		m.state.SearchAppend(c.Arg("text"))
-		return modal.Result{Handled: true}, true
+		return m.editSearch(core.Command{ID: input.CmdInsert, Args: map[string]any{"text": c.Arg("text")}}), true
 	case CmdCodeSearchBackspace:
-		m.state.SearchBackspace()
-		return modal.Result{Handled: true}, true
+		return m.editSearch(core.Command{ID: input.CmdBackspace}), true
 	case CmdCodeSearchCancel:
 		m.state.CancelSearch()
 		m.mode = ModeCodeView
@@ -498,8 +498,20 @@ func (m *codeViewerModal) handleSearch(c core.Command) (modal.Result, bool) {
 	case CmdCodeSearchPrev:
 		return m.stepSearchResult(-1), true
 	default:
+		if m.mode == ModeCodeViewSearch && input.IsReadlineCommand(c.ID) {
+			return m.editSearch(c), true
+		}
 		return modal.Result{}, false
 	}
+}
+
+// editSearch runs one editing command on the search draft through
+// input.Line, the editing implementation every text input shares.
+func (m *codeViewerModal) editSearch(c core.Command) modal.Result {
+	m.search.Text, m.search.Cursor = []rune(m.state.SearchDraft), m.state.SearchCursor
+	m.search.HandleCommand(c)
+	m.state.SetSearchDraft(m.search.Value(), m.search.Cursor)
+	return modal.Result{Handled: true}
 }
 
 func (m *codeViewerModal) stepSearchResult(dir int) modal.Result {

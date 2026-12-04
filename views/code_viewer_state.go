@@ -184,6 +184,7 @@ type CodeViewerState struct {
 	Back            CodeBackTarget
 	SearchQuery     string
 	SearchDraft     string
+	SearchCursor    int // rune offset of the cursor in SearchDraft
 	SearchActive    bool
 	SearchMatchLine int // 1-based line of last match
 	SearchMatchCol  int // 0-based col of last match
@@ -752,12 +753,20 @@ func pickStepLine(sorted []int, cur, dir int) int {
 // StartSearch opens the inline / search bar.
 func (st *CodeViewerState) StartSearch() {
 	st.SearchActive = true
-	st.SearchDraft = ""
+	st.SearchDraft, st.SearchCursor = "", 0
+}
+
+// SetSearchDraft replaces the active search draft and its cursor, as the
+// text input that edits it reports them.
+func (st *CodeViewerState) SetSearchDraft(text string, cursor int) {
+	st.SearchDraft = text
+	st.SearchCursor = min(max(cursor, 0), len([]rune(text)))
 }
 
 // SearchAppend appends text to the active search draft.
 func (st *CodeViewerState) SearchAppend(s string) {
 	st.SearchDraft += s
+	st.SearchCursor = len([]rune(st.SearchDraft))
 }
 
 // SearchBackspace erases the last rune of the active search draft.
@@ -766,12 +775,13 @@ func (st *CodeViewerState) SearchBackspace() {
 	if len(rs) > 0 {
 		st.SearchDraft = string(rs[:len(rs)-1])
 	}
+	st.SearchCursor = len([]rune(st.SearchDraft))
 }
 
 // CancelSearch closes the search input without changing the active search query.
 func (st *CodeViewerState) CancelSearch() {
 	st.SearchActive = false
-	st.SearchDraft = ""
+	st.SearchDraft, st.SearchCursor = "", 0
 }
 
 // CommitSearch applies SearchDraft as SearchQuery and jumps to the first match
@@ -779,7 +789,7 @@ func (st *CodeViewerState) CancelSearch() {
 func (st *CodeViewerState) CommitSearch() bool {
 	st.SearchActive = false
 	q := st.SearchDraft
-	st.SearchDraft = ""
+	st.SearchDraft, st.SearchCursor = "", 0
 	st.SearchQuery = q
 	if q == "" {
 		st.SearchMatchLine, st.SearchMatchCol = 0, 0
