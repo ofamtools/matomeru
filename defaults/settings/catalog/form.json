@@ -42,6 +42,7 @@
     "work.hierarchyLayout",
     "ui.pickerDefaultMode",
     "ui.pickerWrap",
+    "ui.modalFixedSize",
     "ui.viewCycle",
     "edit.reactiveFields",
     "form.filter",

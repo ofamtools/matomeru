@@ -1,9 +1,11 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/form"
 	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/picker"
@@ -98,6 +100,34 @@ func TestPickerWrapSetting(t *testing.T) {
 		}
 		if list.SelectedIdx != want {
 			t.Fatalf("wrap=%v: ctrl+p on the opened palette focused row %d, want %d", wrap, list.SelectedIdx, want)
+		}
+	}
+}
+
+// ui.modalFixedSize, one case per value: a form modal (the kind the owner
+// saw shrink while filtering the Settings modal) holding 2 fields and one
+// holding 40 draw at the same height with it on, the table's share of the
+// terminal; with it off they size to their fields again.
+func TestModalFixedSizeSetting(t *testing.T) {
+	for _, fixed := range []bool{true, false} {
+		a, _ := demoLegacy(t)
+		setSettingForTest(t, a, SetModalFixedSize, fixed)
+		height := func(fields int) int {
+			specs := make([]core.ParamSpec, fields)
+			for i := range specs {
+				specs[i] = core.ParamSpec{Name: fmt.Sprintf("f%02d", i), Type: core.ParamString}
+			}
+			a.Shell.State = a.modals.DropAll(a.State())
+			a.Shell.State = a.pushModal(a.State(), modal.NewFormModal(form.New("f", specs, nil), modal.FormOptions{ID: "sized"}))
+			ov := a.stackOverlays(a.State())[0]
+			return ui.Measure(ov, ui.Theme{}, "", a.Shell.W, a.Shell.H).Rects[ov.ID].H
+		}
+		few, many := height(2), height(40)
+		if fixed && (few != many || few != a.Shell.H*70/100) {
+			t.Errorf("fixed: form heights %d (2 fields) / %d (40 fields), want both %d", few, many, a.Shell.H*70/100)
+		}
+		if !fixed && few == many {
+			t.Errorf("off: 2 fields and 40 fields both draw %d high, want content heights", few)
 		}
 	}
 }
