@@ -274,6 +274,14 @@
   "enumSources": {
     "ui.theme": "themePresets"
   },
+  "filter": {
+    "prefix": "",
+    "fields": [
+      "name",
+      "description",
+      "value"
+    ]
+  },
   "view": {
     "modal": "settings",
     "layout": "settings.layout",
