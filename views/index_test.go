@@ -29,7 +29,7 @@ func TestIndexViewWithRichHeader(t *testing.T) {
 		CustomColumns: true, TotalColumns: 12, Hierarchical: true})
 	for _, want := range [][2]string{
 		{"title /a (substring)", "accent"}, {"status is open", "accent"}, {"↓ " + FieldTitle(schema, "title"), "info"},
-		{"by " + FieldTitle(schema, "workStatus"), "accent"}, {"cols 2/12", "info"}, {"preset mine", "ok"},
+		{"by " + FieldTitle(schema, "workStatus"), "accent"}, {"cols 2/12", "info"}, {"preset mine", "success"},
 	} {
 		if !badge(rich, want[0], want[1]) {
 			t.Errorf("rich header lacks badge %q (%s): %+v", want[0], want[1], rich.Badges)
