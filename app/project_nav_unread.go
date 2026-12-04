@@ -277,7 +277,7 @@ func isProjectNavAckCommand(cmdID string) bool {
 		CmdFocusHints, CmdHintsKey, CmdHintsCancel, CmdPaneHints, CmdHintsActionCycle, CmdHintsActionSet,
 		CmdSessionNoteCapture, CmdSessionNoteList, CmdSessionRecordStatus, CmdSessionRecordToggle,
 		CmdScratchToggle, CmdPaletteOpen, CmdShellOpen, CmdRecentsPick, CmdPagesPick, CmdNounsPick,
-		CmdFDSearch, CmdPaneSearch,
+		CmdFDSearch, CmdPaneSearch, CmdSearchGlobal,
 		CmdFilterStart, CmdFilterMode, CmdFilterField, CmdSortCycle, CmdSortField, CmdGroupField, CmdGroupToggle,
 		CmdTaskFoldToggle,
 		tree.CmdFoldToggle, tree.CmdFoldOpen, tree.CmdFoldClose,

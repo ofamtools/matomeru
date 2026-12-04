@@ -595,6 +595,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	tasksIndex, _, _ := a.pageIndexTable("index:" + data.KindTask)
 	k.check("and to the tasks' index page", a.Modal() == "" && a.Space() == "index:"+data.KindTask && a.Focus() == tasksIndex)
 	k.Keys("2")
+	k.globalSearch()
 
 	k.section("10. the frame")
 	k.Send(resize(120, 36)) // a clean re-render: cached subtrees are reused
@@ -621,6 +622,16 @@ func RunSmoke(out io.Writer, dump bool) error {
 	}
 	fmt.Fprintln(out, "smoke: all checks passed")
 	return nil
+}
+
+// globalSearch opens global search with & and runs one query.
+func (k *smoke) globalSearch() {
+	k.section("9b. global search")
+	k.Keys("&")
+	k.Type("kind:task ochazuke")
+	k.check("& opens global search; a query finds the records it names", k.has("Search", "ochazuke-v2", "Task", "result", "matched"))
+	k.keep("Global search")
+	k.Keys("esc", "esc", "esc") // the escape guard asks for a second esc to close
 }
 
 func smokeCheckDefaultTabs(k *smoke) {

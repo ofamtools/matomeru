@@ -47,6 +47,30 @@
     "description": "maximum tail size in KiB read per session transcript during global pane search"
   },
   {
+    "name": "search.global.includeArchived",
+    "type": "bool",
+    "default": false,
+    "description": "global search (&) reads archived records too when it opens; a in the search picker turns it on or off for that search (a query that names archiveStatus reads them either way)"
+  },
+  {
+    "name": "search.global.limit",
+    "type": "int",
+    "default": 200,
+    "description": "most results global search (&) keeps, newest first after the query's own @sort (0 = every match); the picker shows when the limit cut the matches"
+  },
+  {
+    "name": "search.global.currentProject",
+    "type": "bool",
+    "default": false,
+    "description": "global search (&) opens narrowed to the records of the current project (tasks under its root, records whose project or task is in it); p in the search picker turns it on or off for that search"
+  },
+  {
+    "name": "search.global.delayMs",
+    "type": "int",
+    "default": 120,
+    "description": "milliseconds global search (&) waits after the last edit of its query line before it searches again (a newer edit drops the older search)"
+  },
+  {
     "name": "filter.inPlaceTree",
     "type": "bool",
     "default": true,
