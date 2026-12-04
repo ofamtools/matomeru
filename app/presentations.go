@@ -8,6 +8,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/widgets/table"
 )
 
 // presentationsFileName is the user's file of noun presentation forms. It is
@@ -40,36 +41,27 @@ func (a *App) declarativePresentations() bool {
 	return a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetDeclarativePresentations, true)
 }
 
-// refCellLabels names every reference the reference fields of items hold:
-// the target's chip label read in one batch, or, with the setting off, its
-// title through the store one by one.
-func (a *App) refCellLabels(schema data.Schema, items []data.Record) map[core.Ref]string {
-	var refs []core.Ref
-	for _, f := range schema.Fields {
-		if f.Type != core.ParamRef {
-			continue
+// labelRefCells puts, in every cell of rows whose record value names
+// records (data.ValueRefs: a reference, a list of them, a bare id in a
+// refKinds field; declared, undeclared or local), the labels of those
+// records, all read in one batch (ref_labels.go).
+func (a *App) labelRefCells(schema data.Schema, rows []table.Row, items []data.Record) {
+	names := a.recordRefLabels(items)
+	label := func(r core.Ref) string { return names[r] }
+	for i, rec := range items {
+		if i >= len(rows) {
+			return
 		}
-		for _, rec := range items {
-			if ref, ok := rec.RefField(f.Name); ok {
-				refs = append(refs, ref)
+		for name, v := range rec.MergedFields() {
+			if _, has := rows[i].Cells[name]; !has {
+				continue
+			}
+			spec, _ := schema.Field(name)
+			if refs := data.ValueRefs(spec, v); len(refs) > 0 {
+				rows[i].Cells[name] = data.JoinLabels(refs, label)
 			}
 		}
 	}
-	names := make(map[core.Ref]string, len(refs))
-	if !a.declarativePresentations() {
-		for _, ref := range refs {
-			if _, seen := names[ref]; !seen {
-				names[ref] = a.title(ref)
-			}
-		}
-		return names
-	}
-	resolved := a.Store.ResolveRefsFor(refs)
-	resolved.Presentations = a.presentations()
-	for _, ref := range refs {
-		names[ref] = resolved.Presentation(ref, data.FormChip).Label
-	}
-	return names
 }
 
 // presentationsText writes one row per noun and form.

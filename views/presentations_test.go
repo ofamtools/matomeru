@@ -60,16 +60,16 @@ func TestPresenters(t *testing.T) {
 
 	missing := data.MissingPresentation(ref, data.FormChip)
 	gone := PresentChipRun(missing)
-	if gone[0].Label != "(missing task)" || gone[0].Tone != "muted" || *gone[0].Ref != ref {
+	if gone[0].Label != "missing task 86218e2dfd81" || gone[0].Tone != "muted" || *gone[0].Ref != ref {
 		t.Fatalf("missing chip = %+v", gone)
 	}
-	if card := PresentCardNode("c2", missing); card.Facts["missing"] != true || card.Title != "(missing task)" {
+	if card := PresentCardNode("c2", missing); card.Facts["missing"] != true || card.Title != "missing task 86218e2dfd81" {
 		t.Fatalf("missing card = %+v", card)
 	}
 	noRawRefs(t, "missing chip", gone[0])
 }
 
-func TestShowDeclarativePresentationsHideDeadRefIDs(t *testing.T) {
+func TestShowDeclarativePresentationsNameDeadRefs(t *testing.T) {
 	dead := core.Ref{Kind: data.KindTask, ID: "2b161fe055c9"}
 	pane, _ := data.DefaultSchemas().Get(data.KindPane)
 	snap := data.ShowSnapshot{
@@ -87,7 +87,8 @@ func TestShowDeclarativePresentationsHideDeadRefIDs(t *testing.T) {
 		return data.Text(n.Props["text"]) + "|" + n.Title
 	}
 	on := DefaultShowOptions()
-	if got := field(on); rawRefRe.MatchString(got) || !regexp.MustCompile(`\(missing task\)`).MatchString(got) {
+	// A dead ref says it is missing and keeps its id, never as raw kind:id.
+	if got := field(on); rawRefRe.MatchString(got) || !regexp.MustCompile(`missing task 2b161fe055c9`).MatchString(got) {
 		t.Fatalf("declarative field = %q", got)
 	}
 	off := on

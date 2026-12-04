@@ -45,6 +45,9 @@ func newEntryView(sec section, entry sectionEntry, opts ShowOptions) entryView {
 			facts[k] = v
 		}
 	}
+	if opts.DeclarativePresentations && entry.pres.Label != "" && ev.title == entry.ref.ID {
+		ev.title = entry.pres.Label // no title: the noun's empty-title rule, never a bare id
+	}
 	facts["crumb"] = firstLine(ev.title, 36)
 	if sec.targetKind != "" {
 		facts["sectionKind"] = sec.targetKind

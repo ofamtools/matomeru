@@ -639,10 +639,7 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 	if rec != nil {
 		title = "Edit " + Title(schema, *rec)
 		for name, v := range rec.MergedFields() {
-			if ref, ok := data.AsRef(v); ok {
-				v = ref // shown as kind:id, read back as a reference
-			}
-			initial[name] = v
+			initial[name] = formRefValue(schema, name, v)
 		}
 		for name, v := range data.UniversalValues(*rec, opts.InitialStatuses) {
 			if n, isInt := v.(int64); isInt {
@@ -657,6 +654,26 @@ func FormForRecordWith(schema data.Schema, rec *data.Record, opts EditOptions) *
 	fm := form.New(title, EditFields(schema, rec, opts), initial)
 	fm.SubmitLabel = "Save"
 	return fm
+}
+
+// formRefValue is a field's value as its form field holds it: a reference
+// as itself (kind:id text, read back as a reference) and a list of
+// references as their kind:id texts, so the form labels each one; any other
+// value as it is.
+func formRefValue(schema data.Schema, name string, v any) any {
+	if ref, ok := data.AsRef(v); ok {
+		return ref
+	}
+	list, isList := v.([]any)
+	spec, _ := schema.Field(name)
+	if refs := data.ValueRefs(spec, v); isList && len(refs) == len(list) && len(refs) > 0 {
+		texts := make([]string, len(refs))
+		for i, r := range refs {
+			texts[i] = data.RefText(r)
+		}
+		return texts
+	}
+	return v
 }
 
 // EditView renders the Edit page of a record around its form. The form node
@@ -722,13 +739,14 @@ func PickerFromRecordsWith(reg *data.Registry, title string, recs []data.Record,
 		schema := schemaOf(reg, rec.Kind)
 		ref := rec.Ref()
 		st := ResolveRecordStyle(schema, rec, opts)
-		itemTitle := Title(schema, rec)
+		itemTitle := opts.label(schema, rec)
 		if opts.StatusIcons && st.Icon != "" {
 			itemTitle = st.Icon + " " + itemTitle
 		}
 		itemTitle = FlagGutterPrefix(opts.RowFlagsOf(rec, now), opts) + itemTitle
 		item := picker.Item{ID: data.RefText(ref), Title: itemTitle, Subtitle: summaryOf(schema, rec), Ref: &ref,
-			Scope: rec.Kind, Badges: RowBadges(StatusBadges(schema, rec), opts), Fields: RecordValues(schema, rec)}
+			Scope: rec.Kind, Badges: RowBadges(StatusBadges(schema, rec), opts), Fields: RecordValues(schema, rec),
+			Keywords: []string{rec.ID, data.RefText(ref)}} // a pasted id finds its record
 		if st.Unread {
 			item.Unread = true
 			item.Badges = append(item.Badges, ui.Badge{Text: "unread", Tone: "warning"})

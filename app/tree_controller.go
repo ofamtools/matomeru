@@ -478,15 +478,7 @@ func (a *App) buildTreeNodes(schema data.Schema, kind string, nodes []data.TreeN
 	if kind == data.KindTask && a.Store != nil {
 		taskThreads, _ = a.taskNoteThreads()
 	}
-	refTitles := map[core.Ref]string{}
-	resolveRef := func(ref core.Ref) string {
-		if t, ok := refTitles[ref]; ok {
-			return t
-		}
-		t := a.title(ref)
-		refTitles[ref] = t
-		return t
-	}
+	resolveRef := a.treeRefLabeler(nodes)
 	opts := views.TreeOptions{
 		Style: a.styleOptions(), ShowFoldCount: true, ShowGutter: a.outlineGutterEnabled(), GutterCols: a.workGutterColCount(kind), ResolveRef: resolveRef,
 		GapTopLevel: a.cfg == nil || a.cfg.Settings == nil || a.cfg.Settings.Bool(SetTreeTopLevelGap, true),

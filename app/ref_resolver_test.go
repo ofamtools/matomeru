@@ -28,8 +28,8 @@ func TestRefResolverKindsItemsAndTitles(t *testing.T) {
 	if it.Ref == nil || it.Ref.Kind != data.KindTask || it.Ref.ID != it.ID || it.Title == "" {
 		t.Fatalf("RefItems(task)[0] = %+v, want a titled item carrying its task ref", it)
 	}
-	if got := r.RefTitle(*it.Ref); got != a.title(*it.Ref) {
-		t.Fatalf("RefTitle = %q, want %q", got, a.title(*it.Ref))
+	if got := r.RefTitle(*it.Ref); got != a.refLabel(*it.Ref) || got == "" {
+		t.Fatalf("RefTitle = %q, want %q", got, a.refLabel(*it.Ref))
 	}
 
 	// The resolver drives ochazuke's ref picker: StartKind opens on the

@@ -156,6 +156,7 @@ const (
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"
 	SetFormFilter                      = "form.filter"
+	SetFormRefIDs                      = "form.refIds"
 	SetSettingsLayout                  = "settings.layout"
 	SetSettingsShortLabels             = "settings.shortLabels"
 	SetSettingsFilterOnOpen            = "settings.filterOnOpen"

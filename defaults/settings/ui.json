@@ -197,6 +197,12 @@
     "description": "every form modal (Settings, record forms) can be narrowed with / (off: / does nothing in forms)"
   },
   {
+    "name": "form.refIds",
+    "type": "bool",
+    "default": true,
+    "description": "a reference field in a form shows the record's title with its kind:id muted after it (off: the title alone; the id still shows while you type in the field)"
+  },
+  {
     "name": "settings.layout",
     "type": "string",
     "default": "sections",

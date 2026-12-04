@@ -693,7 +693,7 @@ func (a *App) projectWorkspaceRefTitles(ws projectWorkspaceData) map[core.Ref]st
 	total := len(ws.tasks) + len(ws.panes) + len(ws.allLanes) + len(ws.pages) + len(ws.documents) + len(ws.notes) + len(ws.questions) + len(ws.commands) + 1
 	titles := make(map[core.Ref]string, total)
 	if ws.projRec != nil {
-		titles[ws.projRec.Ref()] = views.Title(a.schema(ws.projRec.Kind), *ws.projRec)
+		titles[ws.projRec.Ref()] = a.chipLabel(a.schema(ws.projRec.Kind), *ws.projRec)
 	}
 	buckets := []struct {
 		kind string
@@ -714,7 +714,7 @@ func (a *App) projectWorkspaceRefTitles(ws projectWorkspaceData) map[core.Ref]st
 		}
 		schema := a.schema(b.kind)
 		for _, rec := range b.recs {
-			titles[rec.Ref()] = views.Title(schema, rec)
+			titles[rec.Ref()] = a.chipLabel(schema, rec)
 		}
 	}
 	return titles
@@ -737,7 +737,7 @@ func (a *App) resolveWorkspaceRefTitle(ref core.Ref, titles map[core.Ref]string)
 	if t, ok := titles[ref]; ok {
 		return t
 	}
-	t := a.title(ref)
+	t := a.refLabel(ref)
 	titles[ref] = t
 	return t
 }

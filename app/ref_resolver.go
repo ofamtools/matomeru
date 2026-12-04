@@ -52,14 +52,14 @@ func (r storeRefResolver) RefItems(kind string) []picker.Item {
 	out := make([]picker.Item, 0, len(recs))
 	for _, rec := range recs {
 		ref := rec.Ref()
-		title := nonEmptyTitle(views.Title(sc, rec), rec.ID)
+		title := r.a.recordLabel(sc, rec)
 		out = append(out, picker.Item{
 			ID:       rec.ID,
 			Title:    title,
 			Subtitle: data.RefText(ref),
 			Ref:      &ref,
 			Badges:   views.StatusBadges(sc, rec),
-			Keywords: []string{rec.ID, title},
+			Keywords: []string{rec.ID, data.RefText(ref), title},
 			Fields:   views.RecordValues(sc, rec),
 		})
 	}
@@ -67,7 +67,7 @@ func (r storeRefResolver) RefItems(kind string) []picker.Item {
 	return out
 }
 
-// RefTitle returns the title of the record ref names, for its chip.
+// RefTitle returns the label of the record ref names, for its chip.
 func (r storeRefResolver) RefTitle(ref core.Ref) string {
-	return r.a.title(ref)
+	return r.a.refLabel(ref)
 }
