@@ -8,6 +8,7 @@ import (
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
+	"ofam.dev/ochazuke/widgets/modal"
 )
 
 // Scope, tab prefix, and command constants for non-destructive closable
@@ -29,6 +30,9 @@ type viewTab struct {
 	returnPage  string
 	returnFocus string
 	returnMode  string
+	// body, when set, is a promoted modal the tab hosts (modal_tab.go)
+	// instead of a record's Show page.
+	body modal.Modal
 }
 
 func (vt *viewTab) currentRef() core.Ref {
@@ -141,10 +145,15 @@ func (a *App) buildDynamicViewTabs() []topTabDef {
 	}
 	out := make([]topTabDef, 0, len(a.nav.viewTabs))
 	for _, vt := range a.nav.viewTabs {
-		cur := vt.currentRef()
+		title := ""
+		if vt.body != nil {
+			title = a.modalTabTitle(vt)
+		} else {
+			title = a.viewTabTitle(vt.currentRef())
+		}
 		out = append(out, topTabDef{
 			id:      vt.id,
-			title:   a.viewTabTitle(cur),
+			title:   title,
 			viewTab: true,
 		})
 	}
@@ -188,6 +197,15 @@ func (a *App) viewTabSpace(s core.State, pageID string) ui.ViewNode {
 				text("view.tab.missing.msg", "This view tab is closed. Press q to return.", "muted"),
 			},
 		}
+	}
+	if vt.body != nil {
+		w, h := 0, 0
+		if a.Shell != nil {
+			w, h = a.Shell.W, a.Shell.H
+		}
+		page := modal.Docked(vt.body.View(w, h))
+		page.Facts = mergeFacts(page.Facts, map[string]any{"closableTab": true, "canCloseTab": true, "isViewTab": true, "promotedModal": true})
+		return page
 	}
 	cur := vt.currentRef()
 	return ui.ViewNode{
