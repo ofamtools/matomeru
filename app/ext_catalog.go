@@ -102,6 +102,7 @@ func (a *App) mountCatalogVerbs(binary string, m ext.Manifest) {
 		}
 	}
 	a.mountPageDefinitions(binary, m.Pages)
+	a.mountRouteDefinitions(binary, m.Name, m.Routes)
 	a.viewMemo.gen++
 }
 

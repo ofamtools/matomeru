@@ -13,6 +13,7 @@ import (
 	"ofam.dev/matomeru/actions"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/config"
+	"ofam.dev/matomeru/routes"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
@@ -98,7 +99,9 @@ func (c CatalogCommand) ToRecordActionSpec(binary, source string) (actions.Recor
 // QueryExternal lays it over what the tool returns.
 
 // Manifest is what `TOOL catalog` prints: the nouns the tool has, the
-// commands it adds, the keys it would like them on, views by name, and pages.
+// commands it adds, the keys it would like them on, views by name, pages and
+// routes. Pages and routes use the schema of defaults/pages/*.json and
+// defaults/routes/*.json and load through the same loaders.
 //
 // "nouns" is read as "schemas" and "verbs" as "commands" (a verb's "summary"
 // as its description), so a tool written against either wording mounts.
@@ -110,6 +113,7 @@ type Manifest struct {
 	Bindings []core.Binding          `json:"bindings,omitempty"`
 	Views    map[string]ui.ViewNode  `json:"views,omitempty"`
 	Pages    []config.PageDefinition `json:"pages,omitempty"`
+	Routes   []routes.Route          `json:"routes,omitempty"`
 }
 
 // UnmarshalJSON reads a manifest in either wording.
@@ -178,6 +182,9 @@ func (m Manifest) validationErrors() []error {
 		if err := page.Validate(); err != nil {
 			errs = append(errs, fmt.Errorf("page %d: %w", i+1, err))
 		}
+	}
+	if _, err := routes.Stamp(m.Routes, data.ProvenanceExtensionPrefix+m.Name, "catalog"); err != nil {
+		errs = append(errs, err)
 	}
 	return errs
 }
