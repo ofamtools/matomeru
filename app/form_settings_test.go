@@ -236,7 +236,7 @@ func TestSettingsCapture(t *testing.T) {
 	d.Keys("/")
 	d.Type("modal")
 	filtered := d.Frame()
-	if !strings.Contains(opened, "ui.theme") || !strings.Contains(filtered, "modal.escapeGuard") || strings.Contains(filtered, "ui.theme") {
+	if !strings.Contains(opened, "ui.theme") || !strings.Contains(filtered, "ui.modalScrolloff") || strings.Contains(filtered, "ui.theme") {
 		t.Fatalf("Settings capture:\n%s\n\n%s", opened, filtered)
 	}
 	if testing.Verbose() {

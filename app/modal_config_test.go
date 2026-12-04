@@ -123,8 +123,14 @@ func TestModalFixedSizeSetting(t *testing.T) {
 			return ui.Measure(ov, ui.Theme{}, "", a.Shell.W, a.Shell.H).Rects[ov.ID].H
 		}
 		few, many := height(2), height(40)
-		if fixed && (few != many || few != a.Shell.H*70/100) {
-			t.Errorf("fixed: form heights %d (2 fields) / %d (40 fields), want both %d", few, many, a.Shell.H*70/100)
+		want := 0
+		for _, r := range modal.DefaultSizes() {
+			if r.Kind == modal.KindForm {
+				want = a.Shell.H * r.HeightPct / 100
+			}
+		}
+		if fixed && (few != many || few != want) {
+			t.Errorf("fixed: form heights %d (2 fields) / %d (40 fields), want both %d", few, many, want)
 		}
 		if !fixed && few == many {
 			t.Errorf("off: 2 fields and 40 fields both draw %d high, want content heights", few)
