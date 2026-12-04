@@ -35,6 +35,11 @@
         "name": "default",
         "type": "object",
         "description": "Default value as JSON"
+      },
+      {
+        "name": "showFormat",
+        "type": "string",
+        "description": "How a record page shows the value (time: RFC 3339 text in local time; markdown, code, text, list)"
       }
     ],
     "tags": [

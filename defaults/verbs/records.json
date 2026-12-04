@@ -290,6 +290,46 @@
     ]
   },
   {
+    "id": "record.prop.add",
+    "description": "Add a property by name and value to the focused record, or to every record of its noun: the type is read from the value (int, float, bool, date, a record reference, else text) unless type names it; scope noun declares it in schemas.json (schema.prop.add) and sets the value on the record, scope record sets it on the record alone. With no name it opens the add-property form",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "description": "Property name"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "description": "The value, as text"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "default": "auto",
+        "enum": ["auto", "string", "int", "float", "bool", "date", "ref", "list"],
+        "description": "auto reads the type from the value"
+      },
+      {
+        "name": "scope",
+        "type": "string",
+        "enum": ["noun", "record"],
+        "description": "noun: every record of the noun has it (schemas.json); record: the focused record alone. Empty: the properties.addScope setting"
+      },
+      {
+        "name": "noun",
+        "type": "ref",
+        "refKinds": [
+          "noun"
+        ],
+        "description": "The noun; empty: the focused record's or table's noun"
+      }
+    ],
+    "tags": [
+      "editing"
+    ]
+  },
+  {
     "id": "record.relation.edit",
     "description": "Add or remove records of the focused relation section with the ref picker",
     "tags": [

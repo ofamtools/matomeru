@@ -4,6 +4,7 @@
   {"mode": "normal", "scope": "show.field", "keys": ["enter"], "command": "record.field.edit", "when": "settings.show.inlineEdit != false", "hint": "edit in place"},
   {"mode": "normal", "scope": "show.field", "keys": ["o"], "command": "record.open", "when": "facts.refField", "hint": "follow ref"},
   {"mode": "normal", "keys": ["+"], "command": "record.relation.edit", "when": "facts.relationKind != null && facts.sectionKey != null", "hint": "add/remove related"},
+  {"mode": "normal", "keys": ["+"], "command": "record.prop.add", "when": "facts.relationKind == null", "hint": "add property"},
   {"mode": "field-edit", "class": "printable", "command": "field.edit.insert", "args": {"text": "$text"}},
   {"mode": "field-edit", "class": "paste", "command": "field.edit.insert", "args": {"text": "$text"}},
   {"mode": "field-edit", "keys": ["enter"], "command": "field.edit.commit", "hint": "save"},

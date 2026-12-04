@@ -240,7 +240,18 @@ func columnDescription(schema data.Schema, key string) string {
 	if _, ok := schema.StatusColumn(key); ok {
 		return key + " · status column"
 	}
-	return key + " · every record has it, or its rows carry it"
+	for _, fd := range data.QueryFieldSet(schema) {
+		if fd.Name == key && fd.Multi {
+			return key + " · relation · " + fd.Label
+		}
+		if fd.Name == key {
+			return key + " · " + fd.Type
+		}
+	}
+	if slices.Contains(append(data.UniversalFieldNames(), tagsCell, views.FlagsField), key) {
+		return key + " · every record has it"
+	}
+	return key + " · held by its records, not declared by the noun"
 }
 
 // columnPickerItems lists every column the table can show: the visible ones

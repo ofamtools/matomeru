@@ -429,6 +429,10 @@ func recordCells(schema data.Schema, rec data.Record) map[string]any {
 	return cells
 }
 
+// PropertyCell is the table cell of one property value of schema: what
+// every record row shows for it (propertyCell).
+func PropertyCell(schema data.Schema, name string, v any) any { return propertyCell(schema, name, v) }
+
 // propertyCell is the table cell of one property value: the toggle badge of
 // a two-state property, a time in local time, else the value.
 func propertyCell(schema data.Schema, name string, v any) any {
