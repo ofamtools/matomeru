@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -43,6 +45,7 @@ const (
 // route wrote for each page (R1's transitional page-params store).
 type routeState struct {
 	set        *routes.Set
+	extensions map[string][]routes.Route // each mounted extension's catalog routes, by binary
 	pageParams map[string]map[string]string
 	aliases    map[string]routes.Verb
 }
@@ -80,17 +83,40 @@ func (a *App) pinnedPaneFact() string {
 	return ""
 }
 
-// routeSet is the loaded routes, read once from the embedded defaults and the
-// user's routes.json.
+// routeSet is the loaded routes, read once from the embedded defaults, the
+// mounted extensions' catalogs and the user's routes.json, and again after a
+// catalog mounts.
 func (a *App) routeSet() routes.Set {
 	if a.nav.routing.set == nil {
-		set, err := routes.Load(a.opts.ConfigDir)
+		var layers [][]routes.Route
+		for _, binary := range slices.Sorted(maps.Keys(a.nav.routing.extensions)) {
+			layers = append(layers, a.nav.routing.extensions[binary])
+		}
+		set, err := routes.Load(a.opts.ConfigDir, layers...)
 		if err != nil {
 			a.warn("routes: %v", err)
 		}
 		a.nav.routing.set = &set
 	}
 	return *a.nav.routing.set
+}
+
+// mountRouteDefinitions lays an extension catalog's routes into the route
+// set, stamped with the extension as their source, as a file's are.
+func (a *App) mountRouteDefinitions(binary, name string, rows []routes.Route) {
+	if len(rows) == 0 && a.nav.routing.extensions[binary] == nil {
+		return
+	}
+	stamped, err := routes.Stamp(rows, data.ProvenanceExtensionPrefix+name, binary+" catalog")
+	if err != nil {
+		a.warn("routes: %v", err)
+		return
+	}
+	if a.nav.routing.extensions == nil {
+		a.nav.routing.extensions = map[string][]routes.Route{}
+	}
+	a.nav.routing.extensions[binary] = stamped
+	a.nav.routing.set = nil
 }
 
 // PageParams returns the params a route wrote for a page (nil when none).

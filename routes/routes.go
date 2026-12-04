@@ -149,15 +149,18 @@ func (s Set) Find(kind, name string) (Route, bool) {
 }
 
 // Load reads the embedded routes and the user's routes.json in configDir
-// (when there is one) and lays them over each other. A broken user file is
-// reported and left out; the embedded routes still load.
-func Load(configDir string) (Set, error) {
+// (when there is one) and lays them over each other, with each mounted
+// extension's routes between them (the order pages resolve in: embedded,
+// extensions, user). A broken user file is reported and left out; the
+// embedded routes still load.
+func Load(configDir string, extensions ...[]Route) (Set, error) {
 	builtin, err := Embedded()
 	if err != nil {
 		return Set{}, err
 	}
 	user, err := LoadUser(configDir)
-	return NewSet(builtin, user), err
+	layers := append([][]Route{builtin}, extensions...)
+	return NewSet(append(layers, user)...), err
 }
 
 // Embedded reads defaults/routes/*.json in file name order.
@@ -200,6 +203,18 @@ func LoadUser(configDir string) ([]Route, error) {
 		return nil, err
 	}
 	return Parse(b, SourceUser, path)
+}
+
+// Stamp checks and stamps routes that arrived already decoded (an
+// extension catalog's "routes"), exactly as Parse does for a file.
+func Stamp(rows []Route, source, definedIn string) ([]Route, error) {
+	out := slices.Clone(rows)
+	for i := range out {
+		if err := normalize(&out[i], source, definedIn); err != nil {
+			return nil, fmt.Errorf("%s: route %d: %w", definedIn, i, err)
+		}
+	}
+	return out, nil
 }
 
 // Parse decodes a list of routes and stamps where they come from. A row's
