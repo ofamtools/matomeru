@@ -388,23 +388,7 @@ func PendingPersistentAlerts(schedules, occurrences []Record) []ReminderAlert {
 // BuildReminderRows projects pending persistent alerts, daily reminders, and
 // scheduled notifications into display-ready rows for the Reminders page.
 func BuildReminderRows(schedules, occurrences []Record, now time.Time) (pending, daily, scheduled []ReminderRow) {
-	alerts := PendingPersistentAlerts(schedules, occurrences)
-	for _, al := range alerts {
-		pending = append(pending, ReminderRow{
-			ID:            "alert:" + al.OccurrenceID,
-			RowKind:       "pending",
-			ScheduleID:    al.ScheduleID,
-			OccurrenceID:  al.OccurrenceID,
-			Title:         al.Title,
-			Message:       al.Message,
-			ScheduleKind:  ScheduleKindRemind,
-			NotifyChannel: al.NotifyChannel,
-			Persistence:   NotifyPersistencePersistent,
-			FiredAt:       al.FiredAt,
-			Ref:           al.OccRef,
-			ScheduleRef:   al.ScheduleRef,
-		})
-	}
+	pending = PendingReminderRows(PendingPersistentAlerts(schedules, occurrences))
 
 	for _, rec := range schedules {
 		if !IsReminderSchedule(rec) {
@@ -444,6 +428,30 @@ func BuildReminderRows(schedules, occurrences []Record, now time.Time) (pending,
 	sortDailyRows(daily)
 	sortScheduledRows(scheduled)
 	return pending, daily, scheduled
+}
+
+// PendingReminderRows projects pending persistent alerts, in their order,
+// into the rows the Reminders page's Pending view and the persistent
+// notifications popup list.
+func PendingReminderRows(alerts []ReminderAlert) []ReminderRow {
+	var pending []ReminderRow
+	for _, al := range alerts {
+		pending = append(pending, ReminderRow{
+			ID:            "alert:" + al.OccurrenceID,
+			RowKind:       "pending",
+			ScheduleID:    al.ScheduleID,
+			OccurrenceID:  al.OccurrenceID,
+			Title:         al.Title,
+			Message:       al.Message,
+			ScheduleKind:  ScheduleKindRemind,
+			NotifyChannel: al.NotifyChannel,
+			Persistence:   NotifyPersistencePersistent,
+			FiredAt:       al.FiredAt,
+			Ref:           al.OccRef,
+			ScheduleRef:   al.ScheduleRef,
+		})
+	}
+	return pending
 }
 
 func sortDailyRows(rows []ReminderRow) {

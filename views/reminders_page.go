@@ -54,6 +54,31 @@ type RemindersPageSpec struct {
 	TotalHistory   int
 	FilterQuery    string
 	Now            time.Time
+	// ListID is the table node's ID; RemindersListID when empty.
+	ListID string
+	// FilterID is the table filter's registry ID; ListID when empty.
+	FilterID string
+}
+
+// RemindersTable is the Reminders page's table for spec's view on its own:
+// the rows, columns, flag gutter and empty message the page draws. The
+// persistent notifications popup lists its alerts with the Pending view's.
+func RemindersTable(spec RemindersPageSpec) ui.ViewNode {
+	return remindersTableNode(spec, normalizeRemindersView(spec.ViewMode), strings.TrimSpace(spec.FilterQuery) != "")
+}
+
+func (spec RemindersPageSpec) listID() string {
+	if spec.ListID != "" {
+		return spec.ListID
+	}
+	return RemindersListID
+}
+
+func (spec RemindersPageSpec) filterID() string {
+	if spec.FilterID != "" {
+		return spec.FilterID
+	}
+	return spec.listID()
 }
 
 // RemindersPageView presents the top-level Reminders page purely from spec.
@@ -177,7 +202,7 @@ func remindersPendingAlertBar(n int) ui.ViewNode {
 		word = "persistent notifications awaiting acknowledgement"
 	}
 	line.write(fmt.Sprintf("%d %s", n, word), "warning")
-	line.write(" · a ack · A ack all · g N focus top-right overlay", "muted")
+	line.write(" · a ack · A ack all · g N notifications popup", "muted")
 	return fixed(ui.ViewNode{
 		ID:    RemindersAlertBarID,
 		Kind:  ui.KindText,
@@ -200,10 +225,10 @@ func remindersTableNode(spec RemindersPageSpec, mode string, filtering bool) ui.
 		selected = -1
 	}
 	node := ui.ViewNode{
-		ID:        RemindersListID,
+		ID:        spec.listID(),
 		Kind:      ui.KindTable,
 		Focusable: true,
-		Filter:    &ui.FilterSpec{ID: RemindersListID, Prefix: "reminders ", Fields: []string{"title", "kind", "channel", "persistence", "status"}},
+		Filter:    &ui.FilterSpec{ID: spec.filterID(), Prefix: "reminders ", Fields: []string{"title", "kind", "channel", "persistence", "status"}},
 		Box:       layout.Constraints{Flex: 1},
 		Props: map[string]any{
 			"columns":  cols,
@@ -361,10 +386,10 @@ func remindersHistoryTable(spec RemindersPageSpec, filtering bool) ui.ViewNode {
 		selected = -1
 	}
 	node := ui.ViewNode{
-		ID:        RemindersListID,
+		ID:        spec.listID(),
 		Kind:      ui.KindTable,
 		Focusable: true,
-		Filter:    &ui.FilterSpec{ID: RemindersListID, Prefix: "history ", Fields: []string{"title", "type", "outcome", "date"}},
+		Filter:    &ui.FilterSpec{ID: spec.filterID(), Prefix: "history ", Fields: []string{"title", "type", "outcome", "date"}},
 		Box:       layout.Constraints{Flex: 1},
 		Props: map[string]any{
 			"columns":  cols,

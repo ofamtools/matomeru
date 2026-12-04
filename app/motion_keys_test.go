@@ -113,7 +113,7 @@ func TestTraitMotionKeysInEveryContentMode(t *testing.T) {
 			content = append(content, m.Name)
 		}
 	}
-	for _, want := range []string{ModeNormal, ModePicker, ModeForm, ModeOutline, ModeRecordPage, ModeReader, ModePage, ModeConfirm} {
+	for _, want := range []string{ModeNormal, ModePicker, ModeForm, ModeOutline, ModeRecordPage, ModeReader, ModePage, ModeConfirm, ModeReminderAlerts} {
 		if !slices.Contains(content, want) {
 			t.Errorf("mode %s does not inherit browse (app/modes.json)", want)
 		}

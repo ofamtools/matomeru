@@ -2,10 +2,12 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
@@ -241,160 +243,138 @@ func buildReminderNotifyOverlay(alerts []data.ReminderAlert, toasts []toast.Toas
 	return ov
 }
 
-// --- Interactive top-right persistent alerts modal (g N / ctrl+a g N) ----------
+// --- Persistent notifications popup (g N / ctrl+a g N) --------------------------
+//
+// The popup is the one content modal (modal.NewContent) holding the
+// Reminders page's Pending table (views.RemindersTable) over its own
+// table.Model: the model keeps the cursor, the scroll offset and the filter,
+// the shared motion rows reach it through the table's traits, and the modal
+// frame draws the title and the footer hints from the binding rows.
 
-type reminderAlertsModal struct {
-	a        *App
-	selected int
-}
-
-var _ modal.Modal = (*reminderAlertsModal)(nil)
-
-func (m *reminderAlertsModal) ID() string      { return reminderAlertsModalID }
-func (m *reminderAlertsModal) Mode() string    { return ModeReminderAlerts }
-func (m *reminderAlertsModal) Scope() string   { return ScopeReminderAlerts }
-func (m *reminderAlertsModal) FocusID() string { return reminderAlertsFocusID }
-func (m *reminderAlertsModal) OnClose(modal.CloseReason) {
-}
+const (
+	reminderAlertsWidthPct  = 64
+	reminderAlertsHeightPct = 60
+)
 
 func (a *App) remindersAlertFocus(s core.State, _ core.Command) core.StepResult {
-	alerts := a.mtmPendingAlerts()
-	if len(alerts) == 0 {
+	if len(a.mtmPendingAlerts()) == 0 {
 		a.say("no pending persistent notifications")
 		return core.Next(s)
 	}
-	return core.Next(a.pushModal(s, &reminderAlertsModal{a: a}))
+	tbl := a.reminders.alerts
+	tbl.Filter("", tbl.FilterMode())
+	tbl.SelectedIdx, tbl.Offset = 0, 0
+	var cm *modal.ContentModal
+	cm = modal.NewContent(modal.ContentSpec{
+		ID:    reminderAlertsModalID,
+		Scope: ScopeReminderAlerts,
+		Mode:  ModeReminderAlerts,
+		TitleFunc: func(ui.ViewNode) string {
+			return fmt.Sprintf("▲ Persistent Notifications (%d)", len(tbl.Rows))
+		},
+		Tone:         "warning",
+		WidthPct:     reminderAlertsWidthPct,
+		HeightPct:    reminderAlertsHeightPct,
+		InitialFocus: reminderAlertsFocusID,
+		Render: func(_, _ int, _ string) []ui.ViewNode {
+			return []ui.ViewNode{a.reminderAlertsTable(cm.NodeID(reminderAlertsFocusID))}
+		},
+		OnCommand: func(c core.Command, _ string) modal.Result { return a.reminderAlertsCommand(c) },
+		OnClose: func(modal.CloseReason) {
+			if reg := a.filterRegistry(); reg != nil {
+				reg.Unregister(cm.NodeID(reminderAlertsFocusID))
+			}
+		},
+	})
+	// The table's filter and viewport go by the node's ID in the modal's view.
+	a.registerFilterable(cm.NodeID(reminderAlertsFocusID), tbl)
+	return core.Next(a.pushModal(s, cm))
 }
 
-func (m *reminderAlertsModal) View(_, _ int) ui.ViewNode {
-	alerts := m.a.mtmPendingAlerts()
-	if len(alerts) == 0 {
-		return m.buildOverlay([]ui.ViewNode{text(reminderAlertsFocusID, "All caught up!", "muted")}, 0)
-	}
-	if m.selected < 0 {
-		m.selected = 0
-	}
-	if m.selected >= len(alerts) {
-		m.selected = len(alerts) - 1
-	}
-	kids := make([]ui.ViewNode, 0, len(alerts)+1)
-	for i, al := range alerts {
-		prefix, tone := "  ▲ ", "warning"
-		if i == m.selected {
-			prefix, tone = "▸ ▲ ", "accent"
-		}
-		lineText := prefix + formatReminderToastText(al.Title, al.Message)
-		nodeID := fmt.Sprintf("reminders.alert.%d", i)
-		focusable := false
-		if i == m.selected {
-			nodeID = reminderAlertsFocusID
-			focusable = true
-		}
-		kids = append(kids, ui.ViewNode{
-			ID:        nodeID,
-			Kind:      ui.KindText,
-			Tone:      tone,
-			Focusable: focusable,
-			Props:     map[string]any{"text": lineText},
-		})
-	}
-	kids = append(kids, text("reminders.alerts.hint", "j/k pick · enter/space/a ack · A ack all · o reminders · esc close", "muted"))
-	return m.buildOverlay(kids, len(alerts))
+// syncReminderAlerts loads the pending MTM alerts into the popup's table and
+// returns the rows it shows, in order.
+func (a *App) syncReminderAlerts() []data.ReminderRow {
+	return syncReminderTable(a.reminders.alerts, data.PendingReminderRows(a.mtmPendingAlerts()))
 }
 
-func (m *reminderAlertsModal) buildOverlay(kids []ui.ViewNode, count int) ui.ViewNode {
-	ov := modal.Frame{
-		ID:       reminderAlertsModalID,
-		Scope:    ScopeReminderAlerts,
-		Title:    "▲ Persistent Notifications",
-		Tone:     "warning",
-		WidthPct: 48,
-		Badges:   []ui.Badge{{Text: fmt.Sprint(count), Tone: "warning"}},
-		Facts:    map[string]any{"pendingCount": count},
-	}.Overlay(kids...)
-	if m.a.topChromeRedesignEnabled() {
-		if ov.Props == nil {
-			ov.Props = map[string]any{}
-		}
-		ov.Props["anchorId"] = reminderTopRightAnchorID
+// reminderAlertsTable is the popup's content: the Pending table of the
+// Reminders page with the model's cursor drawn on it. filterID is the
+// table's ID in the modal's view, where its filter is registered.
+func (a *App) reminderAlertsTable(filterID string) ui.ViewNode {
+	rows := a.syncReminderAlerts()
+	st := a.styleOptions()
+	for i := range rows {
+		rows[i].Flags = st.RefFlags(rows[i].Ref)
 	}
-	return ov
+	tbl := a.reminders.alerts
+	node := views.RemindersTable(views.RemindersPageSpec{
+		FlagGutter:  flagGutterOf(st),
+		ViewMode:    views.RemindersViewPending,
+		Rows:        rows,
+		SelectedIdx: tbl.SelectedIdx,
+		FilterQuery: tbl.FilterQuery(),
+		Now:         a.now(),
+		ListID:      reminderAlertsFocusID,
+		FilterID:    filterID,
+	})
+	return withTableCursor(node, tbl)
 }
 
-func (m *reminderAlertsModal) Handle(c core.Command) modal.Result {
-	alerts := m.a.mtmPendingAlerts()
-	if m.handleMotion(c.ID, len(alerts)) {
+// reminderAlertsCommand runs the popup's verbs; the motions move its table.
+func (a *App) reminderAlertsCommand(c core.Command) modal.Result {
+	if a.reminders.alerts.HandleMotion(c) {
 		return modal.Result{Handled: true}
 	}
 	switch c.ID {
 	case CmdRemindersAlertAck:
-		return m.ackSelected(alerts)
+		return a.ackFocusedReminderAlert()
 	case CmdRemindersAlertAckAll:
-		return m.ackAll()
+		return a.ackAllReminderAlerts()
 	case CmdRemindersAlertOpenPage:
-		m.a.afterModal(func(st core.State) core.State { return m.a.openSpace(st, SpaceReminders) })
+		a.afterModal(func(st core.State) core.State { return a.openSpace(st, SpaceReminders) })
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
-	case CmdModalCancel:
-		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseCancel}
 	}
 	return modal.Result{}
 }
 
-func (m *reminderAlertsModal) handleMotion(id string, n int) bool {
-	switch id {
-	case "motion.down":
-		if n > 0 && m.selected < n-1 {
-			m.selected++
+// ackFocusedReminderAlert acknowledges the focused alert. Its row leaves the
+// table, so the cursor first steps to the neighbour row (stepOffTable, as
+// archive does); the popup closes with the last alert.
+func (a *App) ackFocusedReminderAlert() modal.Result {
+	shown := a.syncReminderAlerts()
+	tbl := a.reminders.alerts
+	focused, ok := tbl.FocusedRow()
+	i := slices.IndexFunc(shown, func(r data.ReminderRow) bool { return ok && r.ID == focused.ID })
+	if i < 0 || a.Store == nil {
+		if len(shown) == 0 && len(tbl.Rows) > 0 {
+			return modal.Result{Handled: true} // the filter hides every alert
 		}
-		return true
-	case "motion.up":
-		if m.selected > 0 {
-			m.selected--
-		}
-		return true
-	case "motion.top":
-		m.selected = 0
-		return true
-	case "motion.bottom":
-		if n > 0 {
-			m.selected = n - 1
-		}
-		return true
-	}
-	return false
-}
-
-func (m *reminderAlertsModal) ackSelected(alerts []data.ReminderAlert) modal.Result {
-	if len(alerts) == 0 || m.a.Store == nil {
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 	}
-	if m.selected >= len(alerts) {
-		m.selected = len(alerts) - 1
+	row := shown[i]
+	if a.removalCursorEnabled() {
+		runStep(stepOffTable(tbl, map[string]bool{row.ID: true}))
 	}
-	al := alerts[m.selected]
-	if _, err := m.a.Store.AcknowledgeOccurrence(al.OccRef, m.a.now(), User); err != nil {
+	if _, err := a.Store.AcknowledgeOccurrence(row.Ref, a.now(), User); err != nil {
 		return modal.Result{Handled: true, Status: "acknowledge failed: " + err.Error(), SetStatus: true}
 	}
-	m.a.invalidateReminderSync()
-	remaining := m.a.mtmPendingAlerts()
-	if len(remaining) == 0 {
-		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit, Status: "acknowledged: " + al.Title, SetStatus: true}
+	a.invalidateReminderSync()
+	remaining := len(a.mtmPendingAlerts())
+	if remaining == 0 {
+		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit, Status: "acknowledged: " + row.Title, SetStatus: true}
 	}
-	if m.selected >= len(remaining) {
-		m.selected = len(remaining) - 1
-	}
-	return modal.Result{Handled: true, Status: fmt.Sprintf("acknowledged: %s (%d remaining)", al.Title, len(remaining)), SetStatus: true}
+	return modal.Result{Handled: true, Status: fmt.Sprintf("acknowledged: %s (%d remaining)", row.Title, remaining), SetStatus: true}
 }
 
-func (m *reminderAlertsModal) ackAll() modal.Result {
-	if m.a.Store == nil {
+func (a *App) ackAllReminderAlerts() modal.Result {
+	if a.Store == nil {
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 	}
-	n, err := m.a.Store.AcknowledgeAllPendingOccurrences(m.a.now(), User)
+	n, err := a.Store.AcknowledgeAllPendingOccurrences(a.now(), User)
 	if err != nil {
 		return modal.Result{Handled: true, Status: "acknowledge all failed: " + err.Error(), SetStatus: true}
 	}
-	m.a.invalidateReminderSync()
+	a.invalidateReminderSync()
 	return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit, Status: fmt.Sprintf("acknowledged %d persistent notifications", n), SetStatus: true}
 }
 

@@ -50,13 +50,20 @@ func (a *App) stepOffLeaving(s core.State, refs []core.Ref, leaves func(listID s
 		if !leaves(tableID) {
 			return nil
 		}
-		id := tableNeighbourID(tbl, gone)
-		if id == "" {
-			return nil
-		}
-		return func() { selectTableRowID(tbl, id) }
+		return stepOffTable(tbl, gone)
 	}
 	return nil
+}
+
+// stepOffTable returns the step that moves tbl's cursor to the neighbour of
+// its focused row when that row leaves with gone (tableNeighbourID), or nil
+// when the focused row stays or no row is left.
+func stepOffTable(tbl *table.Model, gone map[string]bool) func() {
+	id := tableNeighbourID(tbl, gone)
+	if id == "" {
+		return nil
+	}
+	return func() { selectTableRowID(tbl, id) }
 }
 
 // leavesOnArchive: an archived row leaves every list that hides archived
