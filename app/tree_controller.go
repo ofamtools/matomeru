@@ -725,6 +725,19 @@ func (a *App) treeFoldCommand(cmdID string) func(core.State, core.Command) core.
 
 // --- hoisting -------------------------------------------------------------------
 
+// unhoistTimes zooms tm out n levels (a count on tree.hoist.out), never
+// above the project root projID when set. It reports whether it moved.
+func unhoistTimes(tm *tree.Model, projID string, n int) bool {
+	moved := false
+	for range n {
+		if projID != "" && len(tm.HoistStack) <= 1 && tm.HoistID() == projID || !tm.Unhoist() {
+			break
+		}
+		moved = true
+	}
+	return moved
+}
+
 func (a *App) runTreeHoist(tm *tree.Model, kind, treeID string, isWork bool, c core.Command) {
 	a.syncTreeModel(tm, kind, treeID)
 	switch c.ID {
@@ -750,12 +763,12 @@ func (a *App) runTreeHoist(tm *tree.Model, kind, treeID string, isWork bool, c c
 		a.say("hoisted %s · - or esc zooms out", a.title(core.Ref{Kind: kind, ID: targetID}))
 	case tree.CmdHoistOut:
 		projID := a.trees.projectIDForModel(tm)
-		if projID != "" && len(tm.HoistStack) <= 1 && tm.HoistID() == projID {
-			a.say("already at project outline")
-			return
-		}
-		if !tm.Unhoist() {
-			a.say("already at full tree")
+		if !unhoistTimes(tm, projID, c.Times()) {
+			if projID != "" {
+				a.say("already at project outline")
+			} else {
+				a.say("already at full tree")
+			}
 			return
 		}
 		if id := tm.HoistID(); id != "" && id != projID {

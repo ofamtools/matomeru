@@ -329,7 +329,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/task_threads.go:(App).toggleTaskThread":                                19,
 	"app/tree_controller.go:(App).applyStartCollapsedSetting":                   15,
 	"app/tree_controller.go:(App).runTreeFold":                                  18,
-	"app/tree_controller.go:(App).runTreeHoist":                                 22,
+	"app/tree_controller.go:(App).runTreeHoist":                                 20,
 	"app/tree_controller.go:(App).saveTreeFolded":                               13,
 	"app/tree_controller.go:(App).syncTreeModel":                                21,
 	"app/tutorial.go:SeedTutorial":                                              13,

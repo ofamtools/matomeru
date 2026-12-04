@@ -856,19 +856,7 @@ func (a *App) workSpace(s core.State) ui.ViewNode {
 		}
 		return a.indexView(a.schema(kind), a.records(workTable, kind), SpaceWork, workTable)
 	}
-	crumbs := []string{a.schema(kind).Plural}
-	for _, h := range a.nav.history[:a.nav.histPos+1] {
-		crumbs = append(crumbs, a.title(h.ref))
-	}
-	if len(crumbs) > 4 {
-		crumbs = []string{crumbs[0], "…", crumbs[len(crumbs)-2], crumbs[len(crumbs)-1]}
-	}
-	trail := " " + strings.Join(crumbs, " › ")
-	if n := len(a.nav.history) - a.nav.histPos - 1; n > 0 {
-		trail += fmt.Sprintf("   (%d forward)", n)
-	}
-	return ui.ViewNode{ID: "work.show", Kind: ui.KindVStack, Children: []ui.ViewNode{
-		line("work.crumbs", trail, "muted"), a.showPage(ref, s.Pages[SpaceWork].FocusID)}}
+	return trailRegion("work.show", a.historyTrail(kind, a.nav.history, a.nav.histPos), a.showPage(ref, s.Pages[SpaceWork].FocusID))
 }
 
 // showPage is the Show page of ref, drawn from one snapshot of the store.

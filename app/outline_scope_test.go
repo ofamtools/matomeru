@@ -8,6 +8,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 )
 
 func seedOutlineScopeHierarchy(t *testing.T, store *data.Store) (projA, subA, subB, leaf, sibling, projB *data.Record) {
@@ -95,8 +96,8 @@ func TestOutlineScopeProjectPortalDefaultMultiLevelStepUpAndRoot(t *testing.T) {
 			t.Fatalf("%s initial project scope facts = %+v, want hoisted=false root=%q/Alpha Project depth=0", name, facts, projA.ID)
 		}
 	}
-	if panel.Find(projectOutlineTree+".scope") != nil {
-		t.Fatal("default project root should not show a sub-hoist scope header")
+	if treeNode.TrailCrumbs() != nil {
+		t.Fatal("default project root should not state a sub-hoist trail")
 	}
 
 	// 2. Hoist into Subtask A via outline.scope.into -> depth 1, breadcrumb Alpha Project › Subtask A.
@@ -111,9 +112,8 @@ func TestOutlineScopeProjectPortalDefaultMultiLevelStepUpAndRoot(t *testing.T) {
 	if treeNode == nil || treeNode.Facts["hoisted"] != true || treeNode.Facts["scopeRootId"] != subA.ID || treeNode.Facts["scopeDepth"] != 1 {
 		t.Fatalf("after hoist Subtask A, tree facts = %+v", treeNode)
 	}
-	scopeHdr := panel.Find(projectOutlineTree + ".scope")
-	if scopeHdr == nil || !strings.Contains(data.Text(scopeHdr.Props["text"]), "Alpha Project › Subtask A") {
-		t.Fatalf("expected scope breadcrumb header 'Alpha Project › Subtask A', got %+v", scopeHdr)
+	if got := ui.TrailPath(treeNode.TrailCrumbs(), ""); got != "Alpha Project › Subtask A" {
+		t.Fatalf("expected trail 'Alpha Project › Subtask A', got %q", got)
 	}
 
 	// 3. Hoist deeper into Subtask B via outline.hoist alias -> depth 2, hides Sibling Task, shows Leaf Detail.
@@ -123,9 +123,8 @@ func TestOutlineScopeProjectPortalDefaultMultiLevelStepUpAndRoot(t *testing.T) {
 	if panel.Facts["hoisted"] != true || panel.Facts["scopeRootId"] != subB.ID || panel.Facts["scopeRootTitle"] != "Subtask B" || panel.Facts["scopeDepth"] != 2 {
 		t.Fatalf("after hoist Subtask B, panel facts = %+v", panel.Facts)
 	}
-	scopeHdr = panel.Find(projectOutlineTree + ".scope")
-	if scopeHdr == nil || !strings.Contains(data.Text(scopeHdr.Props["text"]), "Alpha Project › Subtask A › Subtask B") {
-		t.Fatalf("expected deep scope breadcrumb 'Alpha Project › Subtask A › Subtask B', got %+v", scopeHdr)
+	if got := ui.TrailPath(panel.Find(projectOutlineTree).TrailCrumbs(), ""); got != "Alpha Project › Subtask A › Subtask B" {
+		t.Fatalf("expected deep trail 'Alpha Project › Subtask A › Subtask B', got %q", got)
 	}
 	if row := tm.Flatten(); len(row) != 2 || row[0].ID != subB.ID || row[1].ID != leaf.ID {
 		t.Fatalf("expected hoisted subtree [Subtask B, Leaf Detail], got %+v", row)

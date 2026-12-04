@@ -761,6 +761,7 @@ func (a *App) show(s core.State, ref core.Ref) core.State {
 }
 
 func (a *App) historyTravel(s core.State, c core.Command, delta int) core.StepResult {
+	delta *= c.Times() // a count steps that many entries
 	if c.Arg("scope") == "work" {
 		if vt := a.viewTabByID(s.ActivePage); vt != nil {
 			return core.Next(a.viewTabTravel(s, vt, delta))

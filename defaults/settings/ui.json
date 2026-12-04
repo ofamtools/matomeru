@@ -448,6 +448,23 @@
     "description": "color records by recency bucket (today/this week/last week/older): cell, row, or off"
   },
   {
+    "name": "ui.breadcrumbs",
+    "type": "string",
+    "default": "header",
+    "enum": [
+      "header",
+      "title",
+      "off"
+    ],
+    "description": "where a region that swaps its content as you drill in (nested picker, hoisted tree, path picker, Show history, the Explorer) shows its breadcrumb trail: a line at its top, its frame title, or nowhere (trail.to still works)"
+  },
+  {
+    "name": "ui.breadcrumbSeparator",
+    "type": "string",
+    "default": "›",
+    "description": "the text between breadcrumbs"
+  },
+  {
     "name": "ui.stickyTreeBreadcrumbs",
     "type": "bool",
     "default": true,

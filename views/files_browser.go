@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -102,8 +103,21 @@ func browseEmptyText(l data.BrowseListing) string {
 	}
 }
 
-// browseBar is the breadcrumb line: path segments, counts, hidden and sort
-// state, and the jump keys.
+// BrowseTrail is the trail of the listed directory: one crumb per path
+// segment (Breadcrumbs), each opening its directory with files.browse.open.
+func BrowseTrail(l data.BrowseListing) []ui.Crumb {
+	out := make([]ui.Crumb, len(l.Breadcrumbs))
+	for i, c := range l.Breadcrumbs {
+		out[i] = ui.Crumb{Label: c.Label, Ref: &core.Ref{Kind: "fs.path", ID: c.Path}}
+		if i < len(l.Breadcrumbs)-1 {
+			out[i].Command, out[i].Args = "files.browse.open", map[string]any{"path": c.Path}
+		}
+	}
+	return out
+}
+
+// browseBar is the listing's status line: counts, hidden and sort state,
+// and the jump keys. Where the listing stands is its trail (BrowseTrail).
 func browseBar(spec BrowseViewSpec) ui.ViewNode {
 	l := spec.Listing
 	var line strings.Builder
@@ -117,18 +131,7 @@ func browseBar(spec BrowseViewSpec) ui.ViewNode {
 		}
 		cursor = end
 	}
-	write(" ", "")
-	for i, crumb := range l.Breadcrumbs {
-		if i > 0 {
-			write(" / ", "muted")
-		}
-		tone := "muted"
-		if i == len(l.Breadcrumbs)-1 {
-			tone = "accent"
-		}
-		write(crumb.Label, tone)
-	}
-	write(fmt.Sprintf("   %d items", l.EntryCount), "muted")
+	write(fmt.Sprintf(" %d items", l.EntryCount), "muted")
 	if l.HiddenCount > 0 {
 		state := "hidden"
 		if l.ShowHidden {

@@ -12,6 +12,12 @@
     "kind": "split",
     "ratio": 0.55,
     "gap": 1,
+    "props": {
+      "trail": [
+        {"label": "Explorer", "command": "route.open", "args": {"route": "explorer"}},
+        {"label": "{{title}}", "command": "focus.to", "args": {"id": "{{route}}/noun.table"}}
+      ]
+    },
     "children": [
       {
         "id": "{{route}}/noun.index",
