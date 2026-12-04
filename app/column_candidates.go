@@ -105,7 +105,6 @@ func (a *App) nounPropertyKeys(kind string) []string {
 // mark, the parent): references show the records' labels, one value shows
 // as every row shows it (a two-state one as its toggle badge), lists are
 // joined.
-// A column of any property shows its value, not a blank.
 func (a *App) fillPropertyCells(tbl *table.Model, schema data.Schema, keys []string) {
 	type pending struct {
 		row  int
@@ -117,33 +116,20 @@ func (a *App) fillPropertyCells(tbl *table.Model, schema data.Schema, keys []str
 	for i := range tbl.Rows {
 		row := &tbl.Rows[i]
 		for _, key := range keys {
-			if _, has := row.Cells[key]; has {
-				continue
-			}
 			v, ok := row.Values[key]
-			if !ok {
+			if _, has := row.Cells[key]; has || !ok {
 				continue
-			}
-			texts := valueTexts(v)
-			refs := make([]core.Ref, 0, len(texts))
-			for _, t := range texts {
-				if r, ok := a.refOfText(t); ok {
-					refs = append(refs, r)
-				}
 			}
 			if row.Cells == nil {
 				row.Cells = map[string]any{}
 			}
-			if len(texts) > 0 && len(refs) == len(texts) {
+			cell, refs := a.propertyValueCell(schema, key, v)
+			if refs != nil {
 				todo = append(todo, pending{row: i, key: key, refs: refs})
 				all = append(all, refs...)
 				continue
 			}
-			if len(texts) == 1 {
-				row.Cells[key] = views.PropertyCell(schema, key, texts[0])
-				continue
-			}
-			row.Cells[key] = strings.Join(texts, ", ")
+			row.Cells[key] = cell
 		}
 	}
 	if len(todo) == 0 {
@@ -153,6 +139,26 @@ func (a *App) fillPropertyCells(tbl *table.Model, schema data.Schema, keys []str
 	for _, p := range todo {
 		tbl.Rows[p.row].Cells[p.key] = data.JoinLabels(p.refs, func(r core.Ref) string { return names[r] })
 	}
+}
+
+// propertyValueCell is the cell of one property value as Row.Values holds
+// it, or, when every value names a record, those references (labelled by
+// the caller in one batch).
+func (a *App) propertyValueCell(schema data.Schema, key string, v any) (any, []core.Ref) {
+	texts := valueTexts(v)
+	refs := make([]core.Ref, 0, len(texts))
+	for _, t := range texts {
+		if r, ok := a.refOfText(t); ok {
+			refs = append(refs, r)
+		}
+	}
+	if len(texts) > 0 && len(refs) == len(texts) {
+		return nil, refs
+	}
+	if len(texts) == 1 {
+		return views.PropertyCell(schema, key, texts[0]), nil
+	}
+	return strings.Join(texts, ", "), nil
 }
 
 // valueTexts are the texts of a property value as Row.Values holds it.

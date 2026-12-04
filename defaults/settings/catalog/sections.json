@@ -5,7 +5,7 @@
   {"id": "panes", "title": "Panes", "prefixes": ["panes.", "terminal.", "agent.", "agents."]},
   {"id": "projects", "title": "Projects", "prefixes": ["projects.", "project.", "context.", "repo.", "lineage."]},
   {"id": "work", "title": "Work", "prefixes": ["work.", "queue.", "refiner.", "tasks.", "dailyOutline."], "keys": ["snoozeHours"]},
-  {"id": "records", "title": "Records", "prefixes": ["show.", "edit.", "index.", "relations.", "fields.", "tables.", "verbs.", "threads.", "questions.", "sessions.", "runs.", "files.", "attachments."], "keys": ["showArchived"]},
+  {"id": "records", "title": "Records", "prefixes": ["show.", "edit.", "index.", "relations.", "fields.", "properties.", "table.", "tables.", "verbs.", "threads.", "questions.", "sessions.", "runs.", "files.", "attachments."], "keys": ["showArchived"]},
   {"id": "forms", "title": "Forms", "prefixes": ["form.", "settings.", "modal.", "refPicker.", "confirm."]},
   {"id": "outline", "title": "Outline", "prefixes": ["outline."]},
   {"id": "search", "title": "Search", "prefixes": ["search.", "filter.", "query.", "tools."]},
