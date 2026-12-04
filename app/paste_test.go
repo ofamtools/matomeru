@@ -20,6 +20,7 @@ func newPasteTestApp(t *testing.T) (*App, *Driver, *data.Store) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // the paste tests drive the noun picker on g n
 	return a, NewDriver(a, 120, 36), store
 }
 

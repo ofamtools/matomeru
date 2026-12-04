@@ -205,7 +205,6 @@ func TestSettingsApplyAndPersist(t *testing.T) {
 			t.Errorf("settings.json %s = %v, want %v", name, saved[name], v)
 		}
 	}
-	delete(saved, SetExplorerGnOpens) // pinned for the whole package (explorer_pin_test.go)
 	if len(saved) != 10 {
 		t.Errorf("settings.json holds %d keys, want only the 10 that were changed: %v", len(saved), saved)
 	}

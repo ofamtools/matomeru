@@ -385,6 +385,7 @@ func TestHandlersConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, d := configured(t, dir)
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	doc := mkRec(t, a, data.KindDocument, map[string]any{"title": "Guide", "filePath": "/docs/guide.md"})
 	d.Keys("2")
 	browseTo(t, a, d, doc)
@@ -404,6 +405,7 @@ func TestHandlersConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	sa, sd := configured(t, shellDir)
+	setSettingForTest(t, sa, SetExplorerGnOpens, "picker")
 	sdoc := mkRec(t, sa, data.KindDocument, map[string]any{"title": "Spec", "filePath": "/docs/spec.md"})
 	sd.Keys("2")
 	browseTo(t, sa, sd, sdoc)
@@ -672,6 +674,7 @@ func TestRuleFromSignal(t *testing.T) {
 func TestInspectActionsAndModes(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "matomeru-next")
 	a, d := configured(t, dir)
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	enableLegacyPagesForTest(a, SpacePanes)
 	d.Keys("2", ":")
 	d.Type("inspect actions")

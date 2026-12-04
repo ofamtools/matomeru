@@ -438,11 +438,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 		a.showEmptyMode() == ShowEmptyCompact && containsAll(lanePage, "Matomeru v2 Step 2", "decision", "milestone", "Sublanes", "lane-schema"))
 	k.keep("Lane Show page")
 	k.Keys("z", "e")
-	k.Keys("g", "n")
-	k.check("g n lists every noun with its count", a.Modal() == "nouns" && k.has("Nouns", "Tasks", "Lanes", "Panes", "Pages", "Notes", "Documents", "Schedules", "Occurrences", "Runs", "Extensions"))
-	k.Keys("/")
-	k.Type("lanes")
-	k.Keys("enter")
+	k.exploreNouns(a)
+	k.Send(core.CommandEvent{Command: core.Command{ID: "nouns.pick", Args: map[string]any{"kind": "lanes"}, Source: "smoke", Actor: User}}) // the verb, so no noun shadow lands in the undo history before the u below
 	lanesIndex, _, _ := a.pageIndexTable("index:" + data.KindLane)
 	k.check("picking Lanes opens their index page, a tree by default", a.Modal() == "" && a.Space() == "index:"+data.KindLane && a.Focus() == lanesIndex && a.inIndexTree(a.State()) && k.has("Lanes", "Matomeru v2 Step 2", "tree", "▸"))
 	k.Keys("z", "R")
@@ -458,9 +455,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.check("e opens the lane's record page: every property, set or not", page.Find(recordPagePrefix+"show.prop.starStatus") != nil)
 	k.Keys("z", "f")
 	k.check("z f edits every prop in the form: the schema's, then star, archive and snooze", a.Modal() == "form" && k.has("Edit Matomeru v2 Step 2", "agentModel", "starStatus", "archiveStatus", "snoozedUntil"))
-	for range slices.IndexFunc(a.activeRecordForm().Model().Specs, func(sp core.ParamSpec) bool { return sp.Name == data.ColStarStatus }) {
-		k.Keys("j")
-	}
+	k.moveToField(a, data.ColStarStatus)
 	k.Keys("l", "ctrl+s")
 	laneRec, _ := store.Get(laneRef)
 	k.check("changing starStatus in the form and submitting stars the record", a.Mode() == ModeRecordPage && laneRec != nil && laneRec.IsStarred() && strings.Contains(a.Status(), "saved lane"))
@@ -565,9 +560,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	if _, _, err := store.Create(data.CreateInput{Kind: data.KindSignal, Fields: map[string]any{"title": "Review wanted", "source": "github", "author": "kmo"}}, seedActor); err != nil {
 		return err
 	}
-	k.Keys("g", "n", "/")
-	k.Type("signals")
-	k.Keys("enter")
+	k.openNounFromExplorer(a, data.KindSignal)
 	k.check("signals are a noun like any other", a.Space() == "index:"+data.KindSignal && k.has("Signals", "Bump trie to 1.2", "unreviewed", "R triage.rule.from-signal"))
 	k.Keys("R")
 	k.check("R drafts a rule from the focused signal", a.Modal() == "launch" && k.has("Rule from Bump trie to 1.2", "dependabot[bot]", data.ActionMarkNoise))
@@ -580,11 +573,8 @@ func RunSmoke(out io.Writer, dump bool) error {
 	if err != nil {
 		return err
 	}
-	k.Keys("g", "n", "/")
-	k.Type("notes")
-	k.Keys("enter")
-	notesIndex, _, _ := a.pageIndexTable(a.Space())
-	selectRow(a.nav.tables[notesIndex], data.RefText(guide.Ref()))
+	k.openNounFromExplorer(a, data.KindNote)
+	k.selectRowOnPage(a, data.RefText(guide.Ref()))
 	a.viewMemo.gen++
 	k.Keys("o")
 	k.check("o opens the note's Markdown in the reader, with its contents", a.Modal() == "reader" && a.Mode() == ModeReader && k.has("Contents", "Reader guide", "Keys", "2 headings"))
@@ -598,13 +588,10 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.Keys("enter")
 	k.check(": inspect actions lists every action with its keys", a.Modal() == "inspect" && a.Mode() == ModeInspect && k.has("Inspect actions", unboundBadge, "a inspect.bind"))
 	k.keep("Actions inspector")
-	k.Keys("esc", "esc", "g", "n", "/")
-	k.Type("inspect modes")
-	k.Keys("enter")
-	k.check("g n lists the modes too", a.Modal() == "inspect" && k.has("Inspect modes", "passthrough", "base global"))
-	k.Keys("esc", "esc", "g", "n", "/")
-	k.Type("tasks")
-	k.Keys("enter")
+	k.Keys("esc", "esc")
+	k.inspectModesFromPicker(a)
+	k.Keys("esc", "esc")
+	k.openNounFromExplorer(a, data.KindTask)
 	tasksIndex, _, _ := a.pageIndexTable("index:" + data.KindTask)
 	k.check("and to the tasks' index page", a.Modal() == "" && a.Space() == "index:"+data.KindTask && a.Focus() == tasksIndex)
 	k.Keys("2")
@@ -678,6 +665,73 @@ func (k *smoke) answerArchivePrompt(mode string, alreadyArchived bool) {
 }
 
 // has2 is has without the report: for checks that a text is absent.
+// exploreNouns presses g n and checks the Explorer: the nouns page, with
+// every noun's record and archived counts.
+func (k *smoke) exploreNouns(a *App) {
+	k.Keys("g", "n")
+	k.settle(a) // the nouns are read from their registry in the background
+	k.check("g n opens the Explorer: every noun with its record and archived counts", a.Modal() == "" && a.Space() == "index:noun" && k.has("Nouns", "Record", "Archiv", "Task", "Lane"))
+}
+
+// settle waits for background reads and draws what they brought.
+func (k *smoke) settle(a *App) {
+	for range 2 {
+		a.WaitBackground()
+		k.Send(wakeMsg())
+	}
+}
+
+// openNounFromExplorer goes from anywhere to a noun's records through g n:
+// the noun's row is selected and enter opens it.
+func (k *smoke) openNounFromExplorer(a *App, kind string) {
+	k.Keys("g", "n")
+	k.settle(a)
+	k.selectRowOnPage(a, data.RefText(core.Ref{Kind: "noun", ID: kind}))
+	k.Keys("enter")
+}
+
+// inspectModesFromPicker uses the noun picker, which lists the Actions and
+// Modes registries: explorer.gnOpens is picker for this step only.
+func (k *smoke) inspectModesFromPicker(a *App) {
+	prev, had := a.cfg.userSettings[SetExplorerGnOpens]
+	a.cfg.userSettings[SetExplorerGnOpens] = "picker"
+	a.reloadSettings()
+	k.Keys("g", "n", "/")
+	k.Type("inspect modes")
+	k.Keys("enter")
+	k.check("with explorer.gnOpens=picker, g n lists the modes too", a.Modal() == "inspect" && k.has("Inspect modes", "passthrough", "base global"))
+	if had {
+		a.cfg.userSettings[SetExplorerGnOpens] = prev
+	} else {
+		delete(a.cfg.userSettings, SetExplorerGnOpens)
+	}
+	a.reloadSettings()
+}
+
+// moveToField moves the open record form's focus down to the named field; a
+// form that is not open fails the check instead of stopping the walk.
+func (k *smoke) moveToField(a *App, name string) {
+	form := a.activeRecordForm()
+	k.check("the record form is open to move in", form != nil)
+	if form == nil {
+		return
+	}
+	for range slices.IndexFunc(form.Model().Specs, func(sp core.ParamSpec) bool { return sp.Name == name }) {
+		k.Keys("j")
+	}
+}
+
+// selectRowOnPage selects the row of ref in the open index page's table.
+func (k *smoke) selectRowOnPage(a *App, ref string) {
+	idx, _, _ := a.pageIndexTable(a.Space())
+	tbl := a.nav.tables[idx]
+	k.check("the page has a table to select in", tbl != nil)
+	if tbl != nil {
+		selectRow(tbl, ref)
+		a.viewMemo.gen++
+	}
+}
+
 func (k *smoke) has2(part string) bool { return strings.Contains(k.Frame(), part) }
 
 func smokeWorkListed(a *App, project data.Record) bool {

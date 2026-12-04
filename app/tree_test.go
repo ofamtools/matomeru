@@ -55,6 +55,7 @@ func TestUniversalTreeLanesDefaultsEditFoldIndentStatusAndToggle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	t.Cleanup(func() { a.Close() })
 	// The frame checks below read the tree column: the selection pane draws
 	// its short summary, not the focused lane's Show page and its sublanes.

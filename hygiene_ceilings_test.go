@@ -315,7 +315,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/sessions_desk.go:(App).sessionsSnapshot":                               15,
 	"app/settings.go:(App).commitSetting":                                       26,
 	"app/settings.go:(App).loadConfig":                                          17,
-	"app/smoke.go:RunSmoke":                                                     215,
+	"app/smoke.go:RunSmoke":                                                     212,
 	"app/sysstats.go:parseDarwinVMStat":                                         19,
 	"app/sysstats.go:parseProcMeminfo":                                          15,
 	"app/sysstats.go:visibleWidth":                                              16,

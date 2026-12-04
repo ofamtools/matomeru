@@ -21,6 +21,7 @@ func demo(t *testing.T) (*App, *Driver) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.Store.Close() })
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // most tests drive the noun picker; the Explorer tests pass page
 	return a, NewDriver(a, 120, 36)
 }
 
