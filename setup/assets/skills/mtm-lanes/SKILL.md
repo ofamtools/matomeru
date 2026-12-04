@@ -33,6 +33,8 @@ mtm lane relate <LANE_ID> claim pane:$MTM_PANE_ID
 mtm lane relate <LANE_ID> track task:<TASK_ID>
 ```
 
+`mtm lane create` prints `created lane:<LANE_ID>  <title>`; add `--json` for the record as JSON.
+
 Claim the pane on the root lane and on the active child lane as soon as work starts, so the pane's progress bar is live.
 
 ## Update, log, attach

@@ -19,25 +19,25 @@ func TestQuestionCommandContextNounsCLI(t *testing.T) {
 	c := cli{t: t, db: db}
 
 	// 1. question create/list/get/edit/star/archive/restore/answer (standalone + alias q/questions)
-	q1 := decode[record](t, c.ok("question", "create", "--title", "Should we deploy tonight?", "--field", "questionKind=decision", "--body", "Waiting on green CI"))
+	q1 := decode[record](t, c.json("question", "create", "--title", "Should we deploy tonight?", "--field", "questionKind=decision", "--body", "Waiting on green CI"))
 	if q1.Kind != "question" || q1.Fields["prompt"] != "Should we deploy tonight?" || q1.Fields["details"] != "Waiting on green CI" {
 		t.Fatalf("question create = %+v", q1)
 	}
-	if qs := decode[[]record](t, c.ok("q", "list")); len(qs) != 1 || qs[0].ID != q1.ID {
+	if qs := decode[[]record](t, c.json("q", "list")); len(qs) != 1 || qs[0].ID != q1.ID {
 		t.Fatalf("q list = %+v", qs)
 	}
-	ans1 := decode[record](t, c.ok("question", "answer", q1.ID, "--answer", "Wait until morning"))
+	ans1 := decode[record](t, c.json("question", "answer", q1.ID, "--answer", "Wait until morning"))
 	if ans1.Fields["status"] != "answered" || ans1.Fields["answer"] != "Wait until morning" || ans1.Fields["answeredAt"] == "" {
 		t.Fatalf("question answer (--answer) = %+v", ans1)
 	}
 
 	// 2. question asked via mcp ui.ask -> answered via positional `mtm q answer <id> <answer>` syncs with pane ui.page!
 	c.ok("mcp", "call", "ui.ask", `{"pane": "w1", "title": "Pick database?", "choices": [{"id": "sqlite"}, {"id": "postgres"}]}`)
-	openQs := decode[[]record](t, c.ok("questions", "list", "--field", "status=open"))
+	openQs := decode[[]record](t, c.json("questions", "list", "--field", "status=open"))
 	if len(openQs) != 1 || openQs[0].Fields["prompt"] != "Pick database?" {
 		t.Fatalf("open questions after ui.ask = %+v", openQs)
 	}
-	ans2 := decode[record](t, c.ok("q", "answer", openQs[0].ID, "sqlite"))
+	ans2 := decode[record](t, c.json("q", "answer", openQs[0].ID, "sqlite"))
 	if ans2.Fields["status"] != "answered" || ans2.Fields["answer"] != "sqlite" {
 		t.Fatalf("q answer (positional) = %+v", ans2)
 	}
@@ -62,29 +62,29 @@ func TestQuestionCommandContextNounsCLI(t *testing.T) {
 	c.fails("question", "answer", q1.ID, "extra", "--answer", "both")
 
 	// 3. command create/list/get/edit/star/delete (and aliases cmd/commands)
-	cmd1 := decode[record](t, c.ok("command", "create", "--title", "Run CLI tests", "--field", "command=go test ./cmd/mtm/...", "--body", "Fast targeted check"))
+	cmd1 := decode[record](t, c.json("command", "create", "--title", "Run CLI tests", "--field", "command=go test ./cmd/mtm/...", "--body", "Fast targeted check"))
 	if cmd1.Kind != "command" || cmd1.Fields["title"] != "Run CLI tests" || cmd1.Fields["command"] != "go test ./cmd/mtm/..." || cmd1.Fields["notes"] != "Fast targeted check" {
 		t.Fatalf("command create = %+v", cmd1)
 	}
-	if cmds := decode[[]record](t, c.ok("cmd", "list")); len(cmds) != 1 || cmds[0].ID != cmd1.ID {
+	if cmds := decode[[]record](t, c.json("cmd", "list")); len(cmds) != 1 || cmds[0].ID != cmd1.ID {
 		t.Fatalf("cmd list = %+v", cmds)
 	}
-	editedCmd := decode[record](t, c.ok("commands", "set", cmd1.ID, "--field", "status=ran"))
+	editedCmd := decode[record](t, c.json("commands", "set", cmd1.ID, "--field", "status=ran"))
 	if editedCmd.Fields["status"] != "ran" {
 		t.Fatalf("commands set = %+v", editedCmd)
 	}
 
 	// 4. context create/list/get/relate (and aliases ctx/contexts)
-	ctx1 := decode[record](t, c.ok("context", "create", "--title", "PR #42", "--field", "value=https://github.com/org/repo/pull/42", "--field", "contextKind=pr"))
+	ctx1 := decode[record](t, c.json("context", "create", "--title", "PR #42", "--field", "value=https://github.com/org/repo/pull/42", "--field", "contextKind=pr"))
 	if ctx1.Kind != "context" || ctx1.Fields["title"] != "PR #42" || ctx1.Fields["value"] != "https://github.com/org/repo/pull/42" || ctx1.Fields["contextKind"] != "pr" {
 		t.Fatalf("context create = %+v", ctx1)
 	}
-	if ctxs := decode[[]record](t, c.ok("ctx", "list")); len(ctxs) != 1 || ctxs[0].ID != ctx1.ID {
+	if ctxs := decode[[]record](t, c.json("ctx", "list")); len(ctxs) != 1 || ctxs[0].ID != ctx1.ID {
 		t.Fatalf("ctx list = %+v", ctxs)
 	}
 	c.ok("contexts", "relate", ctx1.ID, "about", "command:"+cmd1.ID)
 	c.ok("ctx", "star", ctx1.ID)
-	if starred := decode[[]record](t, c.ok("context", "list", "--starred")); len(starred) != 1 || starred[0].ID != ctx1.ID {
+	if starred := decode[[]record](t, c.json("context", "list", "--starred")); len(starred) != 1 || starred[0].ID != ctx1.ID {
 		t.Fatalf("context list --starred = %+v", starred)
 	}
 }
@@ -148,7 +148,7 @@ echo '{"items":[{"kind":"ai.harness","id":"antigravity","fields":{"id":"antigrav
 		t.Fatalf("daemon Open: %v", err)
 	}
 
-	rep := decode[aboutReport](t, c.ok("about", "--socket", srv.SocketPath(), "--json"))
+	rep := decode[aboutReport](t, c.json("about", "--socket", srv.SocketPath(), "--json"))
 	if rep.Version != mtmVersion || rep.GoVersion == "" {
 		t.Fatalf("version/go = %q / %q", rep.Version, rep.GoVersion)
 	}
@@ -208,7 +208,7 @@ echo '{"items":[{"kind":"ai.harness","id":"antigravity","fields":{"id":"antigrav
 	missingSock := shortTestSocket(t)
 	missingDB := filepath.Join(dir, "never-created", "mtm.db")
 	cMissing := cli{t: t, db: missingDB}
-	stopped := decode[aboutReport](t, cMissing.ok("about", "--socket", missingSock, "--json"))
+	stopped := decode[aboutReport](t, cMissing.json("about", "--socket", missingSock, "--json"))
 	if stopped.Daemon.Running || stopped.Storage.DBExists || stopped.Storage.TotalRecords != 0 {
 		t.Fatalf("stopped/missing about = %+v", stopped)
 	}
@@ -229,7 +229,7 @@ func TestInspectActionsJSON(t *testing.T) {
 		Keys        []string `json:"keys"`
 		Bound       bool     `json:"bound"`
 	}
-	actions := decode[[]actionRow](t, c.ok("inspect", "actions", "--json"))
+	actions := decode[[]actionRow](t, c.json("inspect", "actions", "--json"))
 	if len(actions) == 0 {
 		t.Fatal("inspect actions --json returned empty list")
 	}

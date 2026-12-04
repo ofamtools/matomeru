@@ -41,7 +41,7 @@ func mtmTalliesCommand(g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				if p.Bool("json") {
+				if p.Format() == oden.FormatJSON {
 					return printJSON(c.Stdout, rep)
 				}
 				_, err = fmt.Fprintf(c.Stdout, "recounted %d prop tallies and %d action tallies (version %s)\n", rep.Props, rep.Actions, rep.Version)

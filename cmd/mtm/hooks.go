@@ -99,7 +99,7 @@ func mtmHookCommand() oden.Command {
 					if err != nil {
 						return err
 					}
-					return printJSON(c.Stdout, rule)
+					return emit(c.Stdout, p, rule, oden.View{})
 				},
 			},
 			{
@@ -124,7 +124,7 @@ func mtmHookCommand() oden.Command {
 					if !found {
 						return fmt.Errorf("hook %q not found", id)
 					}
-					return printJSON(c.Stdout, map[string]any{"id": id, "removed": true})
+					return emit(c.Stdout, p, map[string]any{"id": id, "removed": true}, oden.View{Line: "removed hook " + id})
 				},
 			},
 			{

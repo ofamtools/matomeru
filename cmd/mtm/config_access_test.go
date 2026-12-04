@@ -16,18 +16,18 @@ func TestConfigAccessCLIAndMCP(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "owner config")
 	t.Setenv("MTM_CONFIG_DIR", dir)
 	c := cli{t: t, db: ":memory:"}
-	all := decode[map[string]json.RawMessage](t, c.ok("config", "defaults", "--json"))
+	all := decode[map[string]json.RawMessage](t, c.json("config", "defaults", "--json"))
 	for _, kind := range []string{"bindings", "modes", "settings", "nouns", "presentations", "routes", "pages", "verbs", "harnesses", "themes", "handlers", "actions"} {
 		if _, ok := all[kind]; !ok {
 			t.Errorf("missing kind %s", kind)
 		}
 	}
-	direct := decode[any](t, c.ok("config", "defaults", "--kind", "settings"))
+	direct := decode[any](t, c.json("config", "defaults", "--kind", "settings"))
 	remote := decode[any](t, c.ok("mcp", "call", "config.defaults", `{"kind":"settings"}`))
 	if !reflect.DeepEqual(direct, remote) {
 		t.Fatal("CLI and MCP defaults differ")
 	}
-	sources := decode[[]cfg.ConfigSource](t, c.ok("config", "sources", "--json"))
+	sources := decode[[]cfg.ConfigSource](t, c.json("config", "sources", "--json"))
 	remoteSources := decode[[]cfg.ConfigSource](t, c.ok("mcp", "call", "config.sources", `{}`))
 	if !reflect.DeepEqual(sources, remoteSources) {
 		t.Fatal("CLI and MCP sources differ")
@@ -40,7 +40,7 @@ func TestConfigAccessCLIAndMCP(t *testing.T) {
 		t.Fatalf("--path wrote files: %v", err)
 	}
 	output := filepath.Join(t.TempDir(), "defaults")
-	manifest := decode[cfg.ConfigManifest](t, c.ok("config", "defaults", "--kind", "bindings", "--dir", output))
+	manifest := decode[cfg.ConfigManifest](t, c.json("config", "defaults", "--kind", "bindings", "--dir", output))
 	if len(manifest.Files) < 2 {
 		t.Fatalf("aggregate and packaged files absent: %+v", manifest)
 	}

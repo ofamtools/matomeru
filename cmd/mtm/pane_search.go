@@ -21,7 +21,7 @@ func mtmPaneSearchCommand(g globalOpts) oden.Command {
 		{Name: "no-transcripts", Type: "bool", Description: "Skip external session transcript files on disk"},
 		{Name: "limit", Type: "int", Default: "0", Description: "Maximum number of panes to return (0 = unlimited)"},
 		{Name: "socket", Type: "string", Description: "Override daemon Unix socket path for live scrollback/telemetry"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return oden.Command{
 		Name:       "search",
@@ -76,7 +76,7 @@ func mtmPaneSearchCommand(g globalOpts) oden.Command {
 				return errors.New("invalid regex: " + res.FilterErr)
 			}
 
-			if p.Bool("json") || p.String("format") == "json" && p.Has("format") {
+			if p.Format() == oden.FormatJSON {
 				return printJSON(c.Stdout, res)
 			}
 			if len(res.Results) == 0 {

@@ -80,7 +80,11 @@ func configCollectionCommand(name, category string) oden.Command {
 				if !ok {
 					return fmt.Errorf("no %s %q (mtm %s list)", name, args[0], name)
 				}
-				return printJSON(c.Stdout, map[string]any{"fields": served, "userFile": owned})
+				p, err := c.Parse(nil)
+				if err != nil {
+					return err
+				}
+				return emit(c.Stdout, p, map[string]any{"fields": served, "userFile": owned}, oden.View{})
 			},
 		},
 		collectionWriter(name, "edit", "<id> <field> [value]", "set a field (an empty value removes it, so the built-in shows again)", 2, 3,

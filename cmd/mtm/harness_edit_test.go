@@ -23,7 +23,7 @@ func TestHarnessCLIShowEditTestLaunch(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "backup: "+path+".bak-") {
 		t.Fatalf("edit: code=%d out=%q err=%q", code, out, errOut)
 	}
-	out, errOut, code = runCLI(t, "harness", "show", "claude")
+	out, errOut, code = runCLI(t, "harness", "show", "claude", "--json")
 	var shown struct {
 		Command []string `json:"command"`
 		Origin  string   `json:"origin"`

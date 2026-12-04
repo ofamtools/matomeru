@@ -70,19 +70,19 @@ func mtmUndoCommand(g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			case n > 0:
 				res, err := store.UndoChangeSetWith(n, cliActor, onLater)
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			}
 			cs, err := store.UndoLast(cliActor)
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, cs)
+			return emit(c.Stdout, p, cs, changeView("undid", "", cs))
 		},
 	}
 }
@@ -112,13 +112,13 @@ func mtmRedoCommand(g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			}
 			cs, err := store.RedoLast(cliActor)
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, cs)
+			return emit(c.Stdout, p, cs, changeView("redid", "", cs))
 		},
 	}
 }
@@ -191,7 +191,7 @@ func mtmChangeCommand(g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printJSON(c.Stdout, cs)
+					return emit(c.Stdout, p, cs, oden.View{})
 				},
 			},
 		},

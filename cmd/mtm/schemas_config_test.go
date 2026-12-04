@@ -30,15 +30,15 @@ func TestSchemaCommandsAndConsumers(t *testing.T) {
 	if got := c.ok("schema.prop.add", "--noun", "task", "--name", "estimate", "--type", "int", "--default", "3"); !strings.Contains(got, "Added property") {
 		t.Fatal(got)
 	}
-	reading := decode[record](t, c.ok("reading", "create", "--title", "A book"))
+	reading := decode[record](t, c.json("reading", "create", "--title", "A book"))
 	if reading.Kind != "reading" || reading.Fields["label"] != "A book" {
 		t.Fatalf("reading = %+v", reading)
 	}
-	task := decode[record](t, c.ok("task", "create", "--title", "An estimate"))
+	task := decode[record](t, c.json("task", "create", "--title", "An estimate"))
 	if task.Fields["estimate"] != float64(3) {
 		t.Fatalf("task = %+v", task)
 	}
-	task = decode[record](t, c.ok("task", "edit", task.ID, "--field", "estimate=5"))
+	task = decode[record](t, c.json("task", "edit", task.ID, "--field", "estimate=5"))
 	if task.Fields["estimate"] != float64(5) {
 		t.Fatalf("edited task = %+v", task)
 	}

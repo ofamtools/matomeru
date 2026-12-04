@@ -29,6 +29,12 @@ func (c cli) ok(args ...string) string {
 	return out.String()
 }
 
+// json runs mtm like ok with --json appended: the command's JSON answer.
+func (c cli) json(args ...string) string {
+	c.t.Helper()
+	return c.ok(append(args, "--json")...)
+}
+
 func (c cli) fails(args ...string) string {
 	c.t.Helper()
 	var out, errs bytes.Buffer
@@ -56,37 +62,37 @@ type record struct {
 
 func TestRecordCommands(t *testing.T) {
 	c := cli{t: t, db: filepath.Join(t.TempDir(), "sub", "mtm.db")}
-	made := decode[record](t, c.ok("record", "create", "task", "--title", "Write the CLI", "--field", "priority=P1", "--field=workStatus=active"))
+	made := decode[record](t, c.json("record", "create", "task", "--title", "Write the CLI", "--field", "priority=P1", "--field=workStatus=active"))
 	if made.Kind != "task" || made.ID == "" || made.Fields["title"] != "Write the CLI" || made.Fields["priority"] != "P1" {
 		t.Fatalf("created %+v", made)
 	}
-	child := decode[record](t, c.ok("record", "create", "task", "--title", "Parse flags", "--field", "parent="+made.ID))
+	child := decode[record](t, c.json("record", "create", "task", "--title", "Parse flags", "--field", "parent="+made.ID))
 	if parent, _ := child.Fields["parent"].(map[string]any); parent["kind"] != "task" || parent["id"] != made.ID {
 		t.Fatalf("parent = %v", child.Fields["parent"])
 	}
-	run := decode[record](t, c.ok("record", "create", "run", "--title", "gate", "--field", "exitCode=2"))
+	run := decode[record](t, c.json("record", "create", "run", "--title", "gate", "--field", "exitCode=2"))
 	if run.Fields["exitCode"] != float64(2) {
 		t.Fatalf("exitCode = %#v, want a number", run.Fields["exitCode"])
 	}
 	// An extension's title is its name.
-	ext := decode[record](t, c.ok("record", "create", "extension", "--title", "o-git"))
+	ext := decode[record](t, c.json("record", "create", "extension", "--title", "o-git"))
 	if ext.Fields["name"] != "o-git" {
 		t.Fatalf("extension fields = %v", ext.Fields)
 	}
 
-	if got := decode[record](t, c.ok("record", "get", "task", made.ID)); got.ID != made.ID {
+	if got := decode[record](t, c.json("record", "get", "task", made.ID)); got.ID != made.ID {
 		t.Fatalf("get = %+v", got)
 	}
-	if all := decode[[]record](t, c.ok("record", "list", "task")); len(all) != 2 {
+	if all := decode[[]record](t, c.json("record", "list", "task")); len(all) != 2 {
 		t.Fatalf("list = %v", all)
 	}
 	for mode, query := range map[string]string{"substring": "parse", "fuzzy": "prsflg", "regex": "^parse f"} {
-		got := decode[[]record](t, c.ok("record", "list", "task", "--query", query, "--mode", mode))
+		got := decode[[]record](t, c.json("record", "list", "task", "--query", query, "--mode", mode))
 		if len(got) != 1 || got[0].ID != child.ID {
 			t.Errorf("--mode %s --query %s = %v", mode, query, got)
 		}
 	}
-	if got := decode[[]record](t, c.ok("record", "list", "task", "--starred")); len(got) != 0 {
+	if got := decode[[]record](t, c.json("record", "list", "task", "--starred")); len(got) != 0 {
 		t.Fatalf("--starred = %v", got)
 	}
 	table := c.ok("record", "list", "task", "--format", "table")
@@ -99,7 +105,7 @@ func TestRecordCommands(t *testing.T) {
 	c.fails("record", "get", "extension", ext.ID)
 	c.ok("record", "undo")
 	c.fails("record", "get", "run", run.ID)
-	if all := decode[[]record](t, c.ok("record", "list", "task")); len(all) != 2 {
+	if all := decode[[]record](t, c.json("record", "list", "task")); len(all) != 2 {
 		t.Fatalf("after two undos the tasks are %v", all)
 	}
 
@@ -117,7 +123,7 @@ func TestMCPCommands(t *testing.T) {
 	tools := decode[[]struct {
 		Name        string         `json:"name"`
 		InputSchema map[string]any `json:"inputSchema"`
-	}](t, c.ok("mcp", "tools"))
+	}](t, c.json("mcp", "tools"))
 	var names []string
 	for _, tool := range tools {
 		names = append(names, tool.Name)
@@ -148,7 +154,7 @@ func TestMCPCommands(t *testing.T) {
 		t.Fatalf("pages = %+v", list.Pages)
 	}
 	// The pages are records like any other.
-	if recs := decode[[]record](t, c.ok("record", "list", "ui.page")); len(recs) != 2 {
+	if recs := decode[[]record](t, c.json("record", "list", "ui.page")); len(recs) != 2 {
 		t.Fatalf("ui.page records = %v", recs)
 	}
 	c.fails("mcp", "call", "ui.nope", "{}")
@@ -158,8 +164,8 @@ func TestMCPCommands(t *testing.T) {
 
 func TestSeedDemoFlag(t *testing.T) {
 	c := cli{t: t, db: filepath.Join(t.TempDir(), "mtm.db")}
-	first := decode[[]record](t, c.ok("--seed-demo", "record", "list", "extension"))
-	again := decode[[]record](t, c.ok("--seed-demo", "record", "list", "extension"))
+	first := decode[[]record](t, c.json("--seed-demo", "record", "list", "extension"))
+	again := decode[[]record](t, c.json("--seed-demo", "record", "list", "extension"))
 	if len(first) != 3 || len(again) != 3 {
 		t.Fatalf("extensions after seeding: %d, then %d", len(first), len(again))
 	}
@@ -223,7 +229,7 @@ func TestMCPServe(t *testing.T) {
 		t.Errorf("an unknown method = %+v", replies[4])
 	}
 	// What the server wrote is in the store the CLI reads.
-	pages := decode[[]record](t, c.ok("record", "list", "ui.page"))
+	pages := decode[[]record](t, c.json("record", "list", "ui.page"))
 	if len(pages) != 1 || pages[0].Fields["title"] != "Served" {
 		t.Fatalf("pages = %v", pages)
 	}
@@ -275,7 +281,7 @@ func TestMigrate(t *testing.T) {
 	}
 	c := cli{t: t, db: filepath.Join(dir, "v2", "mtm.db")}
 	for _, args := range [][]string{{"migrate", "--from", v1}, {"migrate", "--from", v1, "--dry-run"}} {
-		rep := decode[report](t, c.ok(args...))
+		rep := decode[report](t, c.json(args...))
 		if !rep.DryRun || rep.Applied || rep.Writes != 0 || rep.Projects.Created != 1 || rep.Tasks.Created != 1 || rep.Notes.Created != 1 {
 			t.Fatalf("%v = %+v", args, rep)
 		}
@@ -284,15 +290,15 @@ func TestMigrate(t *testing.T) {
 		}
 	}
 
-	rep := decode[report](t, c.ok("migrate", "--from="+v1, "--apply"))
+	rep := decode[report](t, c.json("migrate", "--from="+v1, "--apply"))
 	if rep.DryRun || !rep.Applied || rep.Writes == 0 || rep.Projects.Created != 1 || rep.Tasks.Created != 1 {
 		t.Fatalf("--apply = %+v", rep)
 	}
-	if tasks := decode[[]record](t, c.ok("record", "list", "task")); len(tasks) != 2 {
+	if tasks := decode[[]record](t, c.json("record", "list", "task")); len(tasks) != 2 {
 		t.Fatalf("tasks after --apply = %v", tasks)
 	}
 	// With a v2 store a dry run tells what an apply would still change: nothing.
-	rep = decode[report](t, c.ok("migrate", "--from", v1))
+	rep = decode[report](t, c.json("migrate", "--from", v1))
 	if !rep.DryRun || rep.Writes != 0 || rep.Projects.Unchanged != 1 || rep.Tasks.Unchanged != 1 || rep.Projects.Created != 0 {
 		t.Fatalf("dry run after --apply = %+v", rep)
 	}
@@ -343,7 +349,7 @@ func TestConfigDirAndExport(t *testing.T) {
 		Bindings     []map[string]any `json:"bindings"`
 		UserBindings []map[string]any `json:"userBindings"`
 		Warnings     []string         `json:"warnings"`
-	}](t, c.ok("config", "export"))
+	}](t, c.json("config", "export"))
 	if out.ConfigDir != dir || out.Settings["ui.theme"] != "ochazuke-light" || out.Settings["ui.density"] != "balanced" ||
 		len(out.Bindings) < 100 || len(out.UserBindings) != 0 || len(out.Warnings) != 0 {
 		t.Fatalf("config export: dir %s, theme %v, %d bindings, %d user, warnings %v", out.ConfigDir, out.Settings["ui.theme"], len(out.Bindings), len(out.UserBindings), out.Warnings)
@@ -392,11 +398,11 @@ func TestLaneToolsFromCLI(t *testing.T) {
 	}
 	c.ok("mcp", "call", "lane.log", `{"lane": "`+started.Lane.ID+`", "kind": "milestone", "text": "started"}`)
 	page := decode[struct{ ID string }](t, c.ok("mcp", "call", "ui.create_page", `{"title": "No pane given", "root": {"kind": "vstack"}}`))
-	got := decode[record](t, c.ok("record", "get", "ui.page", page.ID))
+	got := decode[record](t, c.json("record", "get", "ui.page", page.ID))
 	if pane, _ := got.Fields["pane"].(map[string]any); pane["id"] != "w7" {
 		t.Fatalf("the page's pane = %v, want the environment's", got.Fields["pane"])
 	}
-	if notes := decode[[]record](t, c.ok("record", "list", "note")); len(notes) != 1 || notes[0].Fields["title"] != "milestone: started" {
+	if notes := decode[[]record](t, c.json("record", "list", "note")); len(notes) != 1 || notes[0].Fields["title"] != "milestone: started" {
 		t.Fatalf("notes = %+v", notes)
 	}
 }
@@ -413,7 +419,7 @@ func TestInspect(t *testing.T) {
 		Keys  []string `json:"keys"`
 		Bound bool     `json:"bound"`
 	}
-	actions := decode[[]action](t, c.ok("inspect", "actions", "--json"))
+	actions := decode[[]action](t, c.json("inspect", "actions", "--json"))
 	byID := map[string]action{}
 	for _, a := range actions {
 		byID[a.ID] = a
@@ -441,7 +447,7 @@ func TestInspect(t *testing.T) {
 		Passthrough bool   `json:"passthrough"`
 		Bindings    int    `json:"bindings"`
 	}
-	modes := decode[[]mode](t, c.ok("inspect", "modes", "--json"))
+	modes := decode[[]mode](t, c.json("inspect", "modes", "--json"))
 	found := map[string]mode{}
 	for _, m := range modes {
 		found[m.Name] = m
@@ -454,7 +460,7 @@ func TestInspect(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "bindings.json"), []byte(`[{"mode":"normal","keys":["b"],"command":"table.group.field.cycle"}]`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bindings := decode[[]map[string]any](t, c.ok("inspect", "bindings", "--json"))
+	bindings := decode[[]map[string]any](t, c.json("inspect", "bindings", "--json"))
 	if len(bindings) < 100 || bindings[0]["command"] != "table.group.field.cycle" {
 		t.Fatalf("%d bindings, first %v", len(bindings), bindings[0])
 	}
@@ -467,7 +473,7 @@ func TestInspect(t *testing.T) {
 	if !shown {
 		t.Fatal("the user's binding does not show on its action")
 	}
-	schemas := decode[[]map[string]any](t, c.ok("inspect", "schemas", "--json"))
+	schemas := decode[[]map[string]any](t, c.json("inspect", "schemas", "--json"))
 	var kinds []string
 	for _, s := range schemas {
 		kinds = append(kinds, s["kind"].(string))

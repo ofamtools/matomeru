@@ -32,7 +32,7 @@ func mtmWorkIdeasCommand(g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, result)
+			return emit(c.Stdout, parsed, result, oden.View{})
 		}}
 	}
 	return oden.Command{Name: "work", Summary: "manage work ideas and owner review", Children: []oden.Command{

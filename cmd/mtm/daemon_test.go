@@ -123,7 +123,7 @@ func TestDaemonStatusResetStop(t *testing.T) {
 	missingSock := shortTestSocket(t)
 	c := cli{t: t, db: ":memory:"}
 
-	notRunning := decode[daemonStatusOutput](t, c.ok("daemon", "status", "--socket", missingSock, "--json"))
+	notRunning := decode[daemonStatusOutput](t, c.json("daemon", "status", "--socket", missingSock, "--json"))
 	if notRunning.Running || notRunning.Socket != missingSock {
 		t.Fatalf("not-running json = %+v", notRunning)
 	}
@@ -143,7 +143,7 @@ func TestDaemonStatusResetStop(t *testing.T) {
 	}
 
 	// Status reports running=true, pid, socket, mcpURL, paneCount=1, uptime.
-	st := decode[daemonStatusOutput](t, c.ok("daemon", "status", "--socket", srv.SocketPath(), "--json"))
+	st := decode[daemonStatusOutput](t, c.json("daemon", "status", "--socket", srv.SocketPath(), "--json"))
 	if !st.Running || st.PID != os.Getpid() || st.Socket != srv.SocketPath() || st.MCPURL == "" || st.PaneCount != 1 || st.Uptime == "" {
 		t.Fatalf("running status json = %+v", st)
 	}
@@ -155,17 +155,17 @@ func TestDaemonStatusResetStop(t *testing.T) {
 	}
 
 	// Reset drops all live panes cleanly.
-	resetOut := decode[map[string]any](t, c.ok("daemon", "reset", "--socket", srv.SocketPath(), "--json"))
+	resetOut := decode[map[string]any](t, c.json("daemon", "reset", "--socket", srv.SocketPath(), "--json"))
 	if resetOut["ok"] != true || resetOut["reset"] != true {
 		t.Fatalf("daemon reset json = %+v", resetOut)
 	}
-	stAfterReset := decode[daemonStatusOutput](t, c.ok("daemon", "status", "--socket", srv.SocketPath(), "--json"))
+	stAfterReset := decode[daemonStatusOutput](t, c.json("daemon", "status", "--socket", srv.SocketPath(), "--json"))
 	if !stAfterReset.Running || stAfterReset.PaneCount != 0 {
 		t.Fatalf("status after reset = %+v", stAfterReset)
 	}
 
 	// Stop shuts down the daemon cleanly.
-	stopOut := decode[map[string]any](t, c.ok("daemon", "stop", "--socket", srv.SocketPath(), "--json"))
+	stopOut := decode[map[string]any](t, c.json("daemon", "stop", "--socket", srv.SocketPath(), "--json"))
 	if stopOut["ok"] != true || stopOut["stopped"] != true {
 		t.Fatalf("daemon stop json = %+v", stopOut)
 	}
@@ -173,7 +173,7 @@ func TestDaemonStatusResetStop(t *testing.T) {
 	// Wait briefly for shutdown goroutine to close socket.
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		after := decode[daemonStatusOutput](t, c.ok("daemon", "status", "--socket", srv.SocketPath(), "--json"))
+		after := decode[daemonStatusOutput](t, c.json("daemon", "status", "--socket", srv.SocketPath(), "--json"))
 		if !after.Running {
 			return
 		}
@@ -239,7 +239,7 @@ func TestHarnessList(t *testing.T) {
 	t.Setenv("PATH", emptyBin)
 	c := cli{t: t, db: ":memory:"}
 
-	entries := decode[[]harness.Entry](t, c.ok("harness", "list", "--json"))
+	entries := decode[[]harness.Entry](t, c.json("harness", "list", "--json"))
 	if len(entries) != 1 || entries[0].ID != "zsh" || !entries[0].Shell {
 		t.Fatalf("harness list without o-ai = %+v", entries)
 	}
@@ -263,7 +263,7 @@ echo '{"items":[{"kind":"ai.harness","id":"claude","fields":{"id":"claude","inst
 		t.Fatal(err)
 	}
 
-	entries = decode[[]harness.Entry](t, c.ok("harness", "list", "--json"))
+	entries = decode[[]harness.Entry](t, c.json("harness", "list", "--json"))
 	if len(entries) != 3 {
 		t.Fatalf("expected 3 entries (claude, my-agent, zsh), got %+v", entries)
 	}

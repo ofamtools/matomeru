@@ -121,7 +121,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			},
 		},
 		{
@@ -154,7 +154,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			},
 		},
 		{
@@ -189,7 +189,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			},
 		},
 		{
@@ -218,7 +218,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			},
 		},
 		{
@@ -247,7 +247,7 @@ func mtmPaneOpsCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(c.Stdout, res)
+				return emit(c.Stdout, p, res, oden.View{})
 			},
 		},
 	}...)
@@ -308,7 +308,7 @@ func mtmRelatedVerb(noun, kind string, g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, res)
+			return emit(c.Stdout, p, res, oden.View{})
 		},
 	}
 }
@@ -316,7 +316,7 @@ func mtmRelatedVerb(noun, kind string, g globalOpts) oden.Command {
 func mtmSetVerb(noun, kind string, g globalOpts) oden.Command {
 	params := []oden.Parameter{
 		{Name: "field", Type: "string", Repeatable: true, Description: "Field assignment (name=value)"},
-		paramFormatJSON,
+		paramFormat,
 	}
 	return oden.Command{
 		Name:       "set",
@@ -356,7 +356,7 @@ func mtmSetVerb(noun, kind string, g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printRecordOne(c.Stdout, store, kind, recordFormat(p), rec)
+			return printWrote(c.Stdout, store, p, "edited", rec)
 		},
 	}
 }

@@ -19,8 +19,8 @@ func TestPaneSearchCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	p1 := decode[record](t, c.ok("pane", "create", "--title", "worker-alpha", "--field", "harness=claude", "--field", "transcriptPath="+transcriptPath))
-	p2 := decode[record](t, c.ok("pane", "create", "--title", "worker-archived", "--field", "harness=zsh"))
+	p1 := decode[record](t, c.json("pane", "create", "--title", "worker-alpha", "--field", "harness=claude", "--field", "transcriptPath="+transcriptPath))
+	p2 := decode[record](t, c.json("pane", "create", "--title", "worker-archived", "--field", "harness=zsh"))
 	c.ok("pane", "archive", p2.ID)
 	c.ok("question", "create", "--field", "prompt=Verify VOYAGER_QA", "--field", "pane=pane:"+p1.ID)
 
@@ -46,11 +46,11 @@ func TestPaneSearchCLI(t *testing.T) {
 	}
 
 	// Archived pane excluded by default, included with --archived.
-	noArch := decode[struct{ Total int }](t, c.ok("pane", "search", "worker-archived", "--socket", fakeSock, "--json"))
+	noArch := decode[struct{ Total int }](t, c.json("pane", "search", "worker-archived", "--socket", fakeSock, "--json"))
 	if noArch.Total != 0 {
 		t.Fatalf("archived pane returned without --archived: %+v", noArch)
 	}
-	withArch := decode[struct{ Total int }](t, c.ok("pane", "search", "worker-archived", "--archived", "--socket", fakeSock, "--json"))
+	withArch := decode[struct{ Total int }](t, c.json("pane", "search", "worker-archived", "--archived", "--socket", fakeSock, "--json"))
 	if withArch.Total != 1 {
 		t.Fatalf("archived pane missing with --archived: %+v", withArch)
 	}

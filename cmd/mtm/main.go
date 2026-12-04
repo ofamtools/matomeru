@@ -21,7 +21,7 @@
 //	mtm harness list|show|test-launch|edit|set-default|duplicate|disable|enable   harnesses and their launch commands
 //	mtm migrate --from V1_DB [--dry-run | --apply]
 //
-// Record commands print JSON; --format table prints records as a table.
+// Every command prints readable text; --json (or --format json) prints JSON.
 package main
 
 import (
@@ -37,7 +37,6 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
-	"text/tabwriter"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -115,7 +114,7 @@ mtm backup [--out FILE] [--dir DIR] [--bin-dir DIR] [--only NAME] [--bins-only] 
 mtm backup inspect ZIP | list [--dir DIR] [--json]
                                          print a backup's MANIFEST.md, or list the backups
 mtm migrate --from V1_DB [--dry-run | --apply]
-                                         import a v1 mtm.db; prints a JSON report. The v1
+                                         import a v1 mtm.db; prints a report. The v1
                                          file is only read. Nothing is written without --apply.
 
 --db PATH       the SQLite file (default: $MTM_DB, or the user data directory)
@@ -123,27 +122,19 @@ config          settings.json, bindings.json, themes.json, harnesses.json, handl
                 actions.json and drafts.json are read from $MTM_CONFIG_DIR, or ~/.config/matomeru.
                 S and B in the TUI change and save the first two; handlers.json says what opens
                 which file (o and O).
---format table  print records as a table instead of JSON`
+--json          print JSON instead of text (--format json|table; $ODEN_FORMAT sets the default)`
 
 // cliActor is who the CLI writes as. "mtm record undo" undoes its changes.
 var cliActor = core.Actor{Kind: "user", ID: "cli", Label: "mtm CLI"}
 
-var paramFormatJSON = oden.Parameter{
+// paramFormat is the --format flag a command declares so its help shows it
+// (every command takes it): readable text unless it names json. The
+// default is the oden App's Format, not the flag's.
+var paramFormat = oden.Parameter{
 	Name:        "format",
 	Type:        "string",
-	Default:     "json",
-	Enum:        []string{"json", "table"},
-	Description: "Output format (json or table)",
-}
-
-func recordFormat(p oden.Parsed) string {
-	if p.Bool("json") {
-		return "json"
-	}
-	if f := p.String("format"); f != "" {
-		return f
-	}
-	return "json"
+	Enum:        oden.Formats,
+	Description: "Output format: table (readable text, the default) or json (--json is the same)",
 }
 
 type globalOpts struct {
@@ -416,13 +407,13 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 		{Name: "field", Type: "string", Repeatable: true, Description: "Filter by field value (name=value)"},
 		{Name: "archived", Type: "bool", Description: "Include archived records"},
 		{Name: "starred", Type: "bool", Description: "Show only starred records"},
-		paramFormatJSON,
+		paramFormat,
 	}
-	getParams := []oden.Parameter{paramFormatJSON}
+	getParams := []oden.Parameter{paramFormat}
 	createParams := []oden.Parameter{
 		{Name: "title", Type: "string", Description: "Record title"},
 		{Name: "field", Type: "string", Repeatable: true, Description: "Field assignment (name=value)"},
-		paramFormatJSON,
+		paramFormat,
 	}
 
 	return oden.Command{
@@ -484,7 +475,7 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printRecordOne(c.Stdout, store, pos[0], recordFormat(p), rec)
+					return printRecord(c.Stdout, store, p, rec)
 				},
 			},
 			{
@@ -513,7 +504,8 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 				Name:    "undo",
 				Summary: "undo the last CLI change",
 				Handle: func(c *oden.Ctx) error {
-					if _, err := c.Parse(nil); err != nil {
+					p, err := c.Parse(nil)
+					if err != nil {
 						return err
 					}
 					store, err := openStoreWithSeed(g)
@@ -525,14 +517,15 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printJSON(c.Stdout, cs)
+					return emit(c.Stdout, p, cs, changeView("undid", "", cs))
 				},
 			},
 			{
 				Name:    "redo",
 				Summary: "redo the last undone CLI change",
 				Handle: func(c *oden.Ctx) error {
-					if _, err := c.Parse(nil); err != nil {
+					p, err := c.Parse(nil)
+					if err != nil {
 						return err
 					}
 					store, err := openStoreWithSeed(g)
@@ -544,7 +537,7 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 					if err != nil {
 						return err
 					}
-					return printJSON(c.Stdout, cs)
+					return emit(c.Stdout, p, cs, changeView("redid", "", cs))
 				},
 			},
 			mtmDeriveLinksVerb("", g),
@@ -561,9 +554,10 @@ func mtmMCPCommand(g globalOpts) oden.Command {
 		Children: []oden.Command{
 			{
 				Name:    "tools",
-				Summary: "list available MCP tool specs as JSON",
+				Summary: "list available MCP tool specs",
 				Handle: func(c *oden.Ctx) error {
-					if _, err := c.Parse(nil); err != nil {
+					p, err := c.Parse(nil)
+					if err != nil {
 						return err
 					}
 					store, err := openStoreWithSeed(g)
@@ -571,7 +565,7 @@ func mtmMCPCommand(g globalOpts) oden.Command {
 						return err
 					}
 					defer store.Close()
-					return printJSON(c.Stdout, mcpui.NewToolbox(store, nil).ToolSpecs())
+					return emit(c.Stdout, p, mcpui.NewToolbox(store, nil).ToolSpecs(), oden.View{Columns: []string{"name", "description"}})
 				},
 			},
 			{
@@ -711,7 +705,7 @@ func runMigrate(ctx context.Context, g globalOpts, p oden.Parsed, stdout io.Writ
 	if err != nil {
 		return err
 	}
-	return printJSON(stdout, rep)
+	return emit(stdout, p, rep, oden.View{})
 }
 
 // runTUI opens the live app: commands run, extensions are found, panes have
@@ -786,12 +780,6 @@ func runApp(a *app.App) error {
 	return err
 }
 
-func printJSON(w io.Writer, v any) error {
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	return enc.Encode(v)
-}
-
 func schemaOf(store *data.Store, kind string) data.Schema {
 	if s, ok := store.Registry().Get(kind); ok {
 		return s
@@ -799,29 +787,25 @@ func schemaOf(store *data.Store, kind string) data.Schema {
 	return data.Schema{Kind: kind, Title: kind, Plural: kind}
 }
 
-// printRecords prints records as JSON, or as a table of the schema's default
-// columns with the ID first.
-func printRecords(w io.Writer, store *data.Store, kind, format string, recs []data.Record) error {
-	if format != "table" {
-		if recs == nil {
-			recs = []data.Record{}
-		}
-		return printJSON(w, recs)
+// printRecords prints records: a table of recordColumns as text, the
+// records as JSON with --json.
+func printRecords(w io.Writer, store *data.Store, kind string, p oden.Parsed, recs []data.Record) error {
+	if recs == nil {
+		recs = []data.Record{}
 	}
-	cols := schemaOf(store, kind).DefaultColumns
-	if len(cols) == 0 {
-		cols = []string{"title"}
-	}
-	tw := tabwriter.NewWriter(w, 2, 8, 2, ' ', 0)
-	fmt.Fprintln(tw, strings.ToUpper("id\t"+strings.Join(cols, "\t")+"\tstar\tarchive"))
-	for _, rec := range recs {
-		row := []string{rec.ID}
-		for _, c := range cols {
-			row = append(row, strings.ReplaceAll(rec.Text(c), "\n", " "))
-		}
-		fmt.Fprintln(tw, strings.Join(append(row, rec.StarStatus, rec.ArchiveStatus), "\t"))
-	}
-	return tw.Flush()
+	return emit(w, p, recs, recordsView(store, kind, recs))
+}
+
+// printRecord prints one record read: every property as a line, the record
+// as JSON with --json.
+func printRecord(w io.Writer, store *data.Store, p oden.Parsed, rec *data.Record) error {
+	return emit(w, p, rec, recordView(store, *rec))
+}
+
+// printWrote prints one record a verb wrote: a confirmation line with its
+// id, the record as JSON with --json.
+func printWrote(w io.Writer, store *data.Store, p oden.Parsed, verb string, rec *data.Record) error {
+	return emit(w, p, rec, wroteView(store, verb, *rec))
 }
 
 func recordListParsed(store *data.Store, kind string, p oden.Parsed, w io.Writer) error {
@@ -850,7 +834,7 @@ func recordListParsed(store *data.Store, kind string, p oden.Parsed, w io.Writer
 	if err != nil {
 		return err
 	}
-	return printRecords(w, store, kind, recordFormat(p), items)
+	return printRecords(w, store, kind, p, items)
 }
 
 // fieldValue reads a --field value as the schema's type for that field: a
@@ -932,5 +916,5 @@ func recordCreateParsed(store *data.Store, kind string, p oden.Parsed, w io.Writ
 	if err != nil {
 		return err
 	}
-	return printRecordOne(w, store, kind, recordFormat(p), rec)
+	return printWrote(w, store, p, "created", rec)
 }

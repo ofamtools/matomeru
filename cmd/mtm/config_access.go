@@ -40,7 +40,7 @@ func configDefaultsCommand(c *oden.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return printJSON(c.Stdout, out)
+	return emit(c.Stdout, p, out, oden.View{})
 }
 func configSourcesCommand(c *oden.Ctx) error {
 	p, err := c.Parse(configAccessCommands()[1].Parameters)
@@ -55,7 +55,7 @@ func configSourcesCommand(c *oden.Ctx) error {
 		return err
 	}
 	sources := access.Sources(configDir())
-	if p.Bool("json") {
+	if p.Format() == oden.FormatJSON {
 		return printJSON(c.Stdout, sources)
 	}
 	w := tabwriter.NewWriter(c.Stdout, 0, 4, 2, ' ', 0)

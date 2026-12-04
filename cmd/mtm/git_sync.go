@@ -40,7 +40,7 @@ func mtmGitSyncCommand(kind string, g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, res)
+			return emit(c.Stdout, p, res, oden.View{})
 		},
 	}
 }
@@ -70,7 +70,7 @@ func mtmBranchDedupeCommand(g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(c.Stdout, res)
+			return emit(c.Stdout, p, res, oden.View{})
 		},
 	}
 }

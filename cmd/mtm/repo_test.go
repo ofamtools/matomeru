@@ -14,7 +14,7 @@ func TestRepoCRUDAndSyncCLI(t *testing.T) {
 	c := cli{t: t, db: db}
 
 	// 1. mtm repo create / list
-	created := decode[record](t, c.ok("repo", "create", "--title", "my-service", "--field", "defaultBranch=main"))
+	created := decode[record](t, c.json("repo", "create", "--title", "my-service", "--field", "defaultBranch=main"))
 	if created.Kind != data.KindRepo || created.Fields["name"] != "my-service" {
 		t.Fatalf("repo create = %+v", created)
 	}
@@ -30,7 +30,7 @@ func TestRepoCRUDAndSyncCLI(t *testing.T) {
 	c.ok("task", "create", "--title", "Build thing", "--field", "defaultDir="+fakeRepo)
 
 	// 3. mtm repo sync (disable o-proj so test does not depend on host manifest)
-	rep := decode[data.RepoSyncReport](t, c.ok("repo", "sync", "--base-dirs=false", "--o-proj=false", "--harvest=true", "--format", "json"))
+	rep := decode[data.RepoSyncReport](t, c.json("repo", "sync", "--base-dirs=false", "--o-proj=false", "--harvest=true", "--format", "json"))
 	if rep.Created != 1 || len(rep.Repos) != 2 {
 		t.Fatalf("repo sync report = %+v", rep)
 	}

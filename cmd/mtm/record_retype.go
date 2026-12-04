@@ -36,7 +36,7 @@ func mtmRecordRetypeCommand(g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return retypeAndPrint(c, store, ref, pos[1])
+			return retypeAndPrint(c, p, store, ref, pos[1])
 		},
 	}
 }
@@ -67,15 +67,15 @@ func mtmRetypeVerb(noun, kind string, g globalOpts) oden.Command {
 			if err != nil {
 				return err
 			}
-			return retypeAndPrint(c, store, core.Ref{Kind: kind, ID: id}, pos[1])
+			return retypeAndPrint(c, p, store, core.Ref{Kind: kind, ID: id}, pos[1])
 		},
 	}
 }
 
-func retypeAndPrint(c *oden.Ctx, store *data.Store, ref core.Ref, kind string) error {
+func retypeAndPrint(c *oden.Ctx, p oden.Parsed, store *data.Store, ref core.Ref, kind string) error {
 	res, cs, err := store.Retype(ref, kind, cliActor)
 	if err != nil {
 		return err
 	}
-	return printJSON(c.Stdout, map[string]any{"result": res, "changeSet": cs})
+	return emit(c.Stdout, p, map[string]any{"result": res, "changeSet": cs}, oden.View{})
 }

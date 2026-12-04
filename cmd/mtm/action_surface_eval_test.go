@@ -24,7 +24,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 	c := cli{t: t, db: dbPath}
 
 	// 4. CLI: create a task.
-	created := decode[record](t, c.ok("task", "create", "--title", "Five Surface Eval Task", "--field", "priority=P1"))
+	created := decode[record](t, c.json("task", "create", "--title", "Five Surface Eval Task", "--field", "priority=P1"))
 	if created.ID == "" {
 		t.Fatal("CLI task create returned empty ID")
 	}
@@ -52,7 +52,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 
 	// 1. Key binding: m stars the task.
 	d.Keys("m")
-	gotCLI := decode[record](t, c.ok("task", "get", created.ID))
+	gotCLI := decode[record](t, c.json("task", "get", created.ID))
 	if gotCLI.StarStatus != "starred" {
 		t.Fatalf("after TUI binding m, CLI task get starStatus = %q, want starred", gotCLI.StarStatus)
 	}
@@ -65,7 +65,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 	d.Keys("/")
 	d.Type("record.unstar")
 	d.Keys("enter", "enter")
-	gotCLI = decode[record](t, c.ok("task", "get", created.ID))
+	gotCLI = decode[record](t, c.json("task", "get", created.ID))
 	if gotCLI.StarStatus == "starred" {
 		t.Fatalf("after Help (?) record.unstar, CLI task get starStatus = %q, want unstarred", gotCLI.StarStatus)
 	}
@@ -77,7 +77,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 	}
 	d.Type("record.star")
 	d.Keys("enter")
-	gotCLI = decode[record](t, c.ok("task", "get", created.ID))
+	gotCLI = decode[record](t, c.json("task", "get", created.ID))
 	if gotCLI.StarStatus != "starred" {
 		t.Fatalf("after Palette record.star, CLI task get starStatus = %q, want starred", gotCLI.StarStatus)
 	}
@@ -102,7 +102,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 	if _, err := box.Call(context.Background(), app.User, mcpui.ToolUpdate, rawArgs); err != nil {
 		t.Fatalf("MCP %s failed: %v", mcpui.ToolUpdate, err)
 	}
-	starred := decode[[]record](t, c.ok("task", "list", "--starred"))
+	starred := decode[[]record](t, c.json("task", "list", "--starred"))
 	if len(starred) != 1 || starred[0].ID != created.ID {
 		t.Fatalf("after MCP data.update star, CLI task list --starred = %+v, want [%s]", starred, created.ID)
 	}
@@ -112,7 +112,7 @@ func TestCrossSurfaceActionConsistencyFiveWays(t *testing.T) {
 	}
 
 	// Verify CLI binding check reports zero errors on the updated keymap/specs.
-	rep := decode[app.BindingCheckReport](t, c.ok("binding", "check", "--json"))
+	rep := decode[app.BindingCheckReport](t, c.json("binding", "check", "--json"))
 	if len(rep.Errors) != 0 {
 		t.Fatalf("mtm binding check reported errors: %+v", rep.Errors)
 	}

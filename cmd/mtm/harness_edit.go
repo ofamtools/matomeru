@@ -43,7 +43,11 @@ func mtmHarnessNounCommands() []oden.Command {
 				if i < 0 {
 					return fmt.Errorf("no harness %q (mtm harness list)", id)
 				}
-				return printJSON(c.Stdout, listed[i])
+				p, err := c.Parse(nil)
+				if err != nil {
+					return err
+				}
+				return emit(c.Stdout, p, listed[i], oden.View{})
 			},
 		},
 		{

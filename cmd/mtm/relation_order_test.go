@@ -14,10 +14,10 @@ import (
 func TestRelationMoveCLI(t *testing.T) {
 	dir := t.TempDir()
 	c := cli{t: t, db: filepath.Join(dir, "mtm.db")}
-	src := decode[record](t, c.ok("task", "create", "--title", "source"))
+	src := decode[record](t, c.json("task", "create", "--title", "source"))
 	var notes []string
 	for _, title := range []string{"a", "b", "c"} {
-		n := decode[record](t, c.ok("note", "create", "--title", title))
+		n := decode[record](t, c.json("note", "create", "--title", title))
 		notes = append(notes, "note:"+n.ID)
 		c.ok("task", "relate", src.ID, "list", "note:"+n.ID)
 	}
@@ -25,13 +25,13 @@ func TestRelationMoveCLI(t *testing.T) {
 		From, To, Count int
 		Moved           bool
 	}
-	if got := decode[moved](t, c.ok("task", "relation-move", src.ID, "list", notes[2], "top")); !got.Moved || got.From != 3 || got.To != 1 || got.Count != 3 {
+	if got := decode[moved](t, c.json("task", "relation-move", src.ID, "list", notes[2], "top")); !got.Moved || got.From != 3 || got.To != 1 || got.Count != 3 {
 		t.Fatalf("relation-move top = %+v", got)
 	}
-	if got := decode[moved](t, c.ok("task", "relation-move", src.ID, "list", notes[2], "up")); got.Moved || got.To != 1 {
+	if got := decode[moved](t, c.json("task", "relation-move", src.ID, "list", notes[2], "up")); got.Moved || got.To != 1 {
 		t.Fatalf("relation-move up on the first = %+v", got)
 	}
-	if got := decode[moved](t, c.ok("task", "relation-move", src.ID, "list", notes[2], "2")); !got.Moved || got.To != 2 {
+	if got := decode[moved](t, c.json("task", "relation-move", src.ID, "list", notes[2], "2")); !got.Moved || got.To != 2 {
 		t.Fatalf("relation-move to 2 = %+v", got)
 	}
 	store, err := data.Open(c.db)

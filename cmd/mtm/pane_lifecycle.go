@@ -16,7 +16,8 @@ import (
 func mtmPaneLifecycleCommands(g globalOpts) []oden.Command {
 	// onePane runs fn over the store's PaneTools with the one pane the
 	// command line names.
-	onePane := func(c *oden.Ctx, pos []string, use string, fn func(tools *mcpui.PaneTools, paneID string) (any, error)) error {
+	onePane := func(c *oden.Ctx, p oden.Parsed, use string, fn func(tools *mcpui.PaneTools, paneID string) (any, error)) error {
+		pos := p.Positional()
 		if len(pos) != 1 {
 			return errors.New(use)
 		}
@@ -33,7 +34,7 @@ func mtmPaneLifecycleCommands(g globalOpts) []oden.Command {
 		if err != nil {
 			return err
 		}
-		return printJSON(c.Stdout, res)
+		return emit(c.Stdout, p, res, oden.View{})
 	}
 	plain := func(name, summary, use string, fn func(tools *mcpui.PaneTools, c *oden.Ctx, paneID string) (any, error)) oden.Command {
 		return oden.Command{
@@ -43,7 +44,7 @@ func mtmPaneLifecycleCommands(g globalOpts) []oden.Command {
 				if err != nil {
 					return err
 				}
-				return onePane(c, p.Positional(), use, func(tools *mcpui.PaneTools, id string) (any, error) {
+				return onePane(c, p, use, func(tools *mcpui.PaneTools, id string) (any, error) {
 					return fn(tools, c, id)
 				})
 			},
@@ -90,7 +91,7 @@ func mtmPaneLifecycleCommands(g globalOpts) []oden.Command {
 					return err
 				}
 				use := "usage: mtm pane rotate <pane-id> [--harness H]"
-				return onePane(c, p.Positional(), use, func(tools *mcpui.PaneTools, id string) (any, error) {
+				return onePane(c, p, use, func(tools *mcpui.PaneTools, id string) (any, error) {
 					args := mcpui.PaneRotateArgs{
 						Pane:      id,
 						Harness:   p.String("harness"),
