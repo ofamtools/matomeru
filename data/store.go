@@ -464,6 +464,9 @@ func (t *txn) conflict(c Conflict) { t.conflicts = append(t.conflicts, c) }
 // current state is not the one the change expected. It never refuses a
 // change whose target exists.
 func (t *txn) apply(ch FieldChange) error {
+	if err := t.shadowForWrite(ch); err != nil {
+		return err
+	}
 	switch ch.Op {
 	case OpCreate:
 		return t.applyCreate(ch)
@@ -891,6 +894,9 @@ func (s *Store) change(action string, ch FieldChange, actor core.Actor) (*Record
 		summary += ": " + ch.Field
 	}
 	cs, err := s.write(actor, action, summary, 0, false, func(t *txn) error {
+		if err := t.shadowServed(ch.Ref); err != nil {
+			return err
+		}
 		if _, err := s.loadRecord(t.tx, ch.Ref); err != nil {
 			return err
 		}

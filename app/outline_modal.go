@@ -418,7 +418,6 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 
 	if res.Kind == tree.EditRename {
 		ref := core.Ref{Kind: meta.kind, ID: res.TargetID}
-		_ = a.ensureShadow(ref)
 		if title == "" {
 			_, cs, err := a.Store.Archive(ref, User)
 			if tm.HoistID() == res.TargetID {
@@ -711,7 +710,6 @@ func (a *App) outlineIndent(s core.State, _ core.Command) core.StepResult {
 	if h.OrderField != "" {
 		fields[h.OrderField] = int64(len(prev.Children) + 1)
 	}
-	_ = a.ensureShadow(cur.Record.Ref())
 	_, cs, err := a.Store.Patch(data.PatchInput{
 		Ref:     cur.Record.Ref(),
 		Fields:  fields,
@@ -774,7 +772,6 @@ func (a *App) outlineOutdent(s core.State, _ core.Command) core.StepResult {
 		where = a.title(loc.grandparent.Record.Ref())
 	}
 
-	_ = a.ensureShadow(cur.Record.Ref())
 	if h.OrderField != "" {
 		insertAt := loc.parentIndex + 1
 		newSibs := make([]data.TreeNode, 0, len(loc.parentSibs)+1)
@@ -827,8 +824,7 @@ func (a *App) outlineRename(s core.State, _ core.Command) core.StepResult {
 		return core.Next(s)
 	}
 	ref := core.Ref{Kind: kind, ID: row.ID}
-	_ = a.ensureShadow(ref)
-	rec, err := a.Store.Get(ref)
+	rec, err := a.Store.GetCurrent(ref)
 	if err != nil {
 		a.fail("rename", err)
 		return core.Next(s)

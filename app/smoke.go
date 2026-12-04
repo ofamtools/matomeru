@@ -439,7 +439,7 @@ func RunSmoke(out io.Writer, dump bool) error {
 	k.keep("Lane Show page")
 	k.Keys("z", "e")
 	k.exploreNouns(a)
-	k.Send(core.CommandEvent{Command: core.Command{ID: "nouns.pick", Args: map[string]any{"kind": "lanes"}, Source: "smoke", Actor: User}}) // the verb, so no noun shadow lands in the undo history before the u below
+	k.openNounRecords(a, data.KindLane)
 	lanesIndex, _, _ := a.pageIndexTable("index:" + data.KindLane)
 	k.check("picking Lanes opens their index page, a tree by default", a.Modal() == "" && a.Space() == "index:"+data.KindLane && a.Focus() == lanesIndex && a.inIndexTree(a.State()) && k.has("Lanes", "Matomeru v2 Step 2", "tree", "▸"))
 	k.Keys("z", "R")
@@ -686,6 +686,12 @@ func (k *smoke) settle(a *App) {
 func (k *smoke) openNounFromExplorer(a *App, kind string) {
 	k.Keys("g", "n")
 	k.settle(a)
+	k.openNounRecords(a, kind)
+}
+
+// openNounRecords selects the noun's row on the Explorer and opens its
+// records with enter.
+func (k *smoke) openNounRecords(a *App, kind string) {
 	k.selectRowOnPage(a, data.RefText(core.Ref{Kind: "noun", ID: kind}))
 	k.Keys("enter")
 }

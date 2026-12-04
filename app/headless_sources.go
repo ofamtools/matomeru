@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -73,6 +72,35 @@ func (h *headlessSources) ExternalRecords(kind string, keep func(data.Record) bo
 	return out, true
 }
 
+// ExternalRaw reads one record of kind from its source as the source serves
+// it: no shadow laid over it and no store read (data.ExternalRawReader).
+func (h *headlessSources) ExternalRaw(kind, id string) (data.Record, bool) {
+	if !h.sourced(kind) || h.building.Load() {
+		return data.Record{}, false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	a := h.appLocked()
+	if a == nil {
+		return data.Record{}, false
+	}
+	_, src := a.recordSourceFor(kind)
+	if src == nil {
+		return data.Record{}, false
+	}
+	src.Revision(kind)
+	raw, err := src.Records(context.Background(), kind)
+	if err != nil {
+		return data.Record{}, false
+	}
+	for _, rec := range raw {
+		if rec.ID == id {
+			return rec, true
+		}
+	}
+	return data.Record{}, false
+}
+
 // ExternalRelations returns the relations the app's relation sources serve
 // on ref, when a source serves ref's kind (data.ExternalRelationReader).
 func (h *headlessSources) ExternalRelations(ref core.Ref) []data.Relation {
@@ -119,24 +147,4 @@ func (h *headlessSources) appLocked() *App {
 	}
 	h.app = a
 	return a
-}
-
-// ShadowServed makes the store's shadow of ref when a source serves ref and
-// the store keeps none yet (ext.Shadow), as the TUI does before it writes
-// one (ensureShadow), so star, archive, snooze and local edits work on it
-// from the CLI or MCP. A ref the store keeps, or no source serves, is left
-// as it is.
-func ShadowServed(store *data.Store, ref core.Ref, actor core.Actor) error {
-	if _, err := store.Get(ref); !errors.Is(err, data.ErrNotFound) {
-		return err
-	}
-	served, err := store.GetCurrent(ref)
-	if err != nil {
-		if errors.Is(err, data.ErrNotFound) {
-			return nil
-		}
-		return err
-	}
-	_, err = ext.Shadow(store, *served, actor)
-	return err
 }

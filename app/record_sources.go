@@ -380,6 +380,25 @@ func (r *sourceReader) ExternalRecords(kind string, keep func(data.Record) bool)
 	return out, true
 }
 
+// ExternalRaw returns one cached record of a served kind as its source
+// served it, with no shadow laid over it and no store read: what a write
+// needs to make the record's shadow (data.ExternalRawReader).
+func (r *sourceReader) ExternalRaw(kind, id string) (data.Record, bool) {
+	if !r.serves(kind) {
+		return data.Record{}, false
+	}
+	snap, ok := r.cache.Get(kind)
+	if !ok {
+		return data.Record{}, false
+	}
+	for _, raw := range snap.Items {
+		if raw.ID == id {
+			return raw, true
+		}
+	}
+	return data.Record{}, false
+}
+
 // ExternalRelations returns the relations the registered relation sources
 // serve on ref, when a source serves ref's kind. It notes every kind those
 // sources serve as asked about, so their snapshots are read when due and a

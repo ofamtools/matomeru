@@ -207,8 +207,7 @@ type routeContext struct {
 }
 
 func (a *App) routeContext(ref core.Ref) (routeContext, error) {
-	_ = a.ensureShadow(ref)
-	rec, err := a.Store.Get(ref)
+	rec, err := a.Store.GetCurrent(ref) // a served record as its source serves it: opening writes nothing
 	if err != nil {
 		return routeContext{}, err
 	}

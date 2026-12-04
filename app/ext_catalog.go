@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -121,26 +120,6 @@ func (a *App) cachedExternal(ref core.Ref) (data.Record, bool) {
 		}
 	}
 	return data.Record{}, false
-}
-
-// ensureShadow materializes Matomeru's shadow record for a cached external
-// record if one does not exist in the store yet, so star, archive, snooze,
-// local edits, Show pages and notes work without ever writing to the tool.
-func (a *App) ensureShadow(ref core.Ref) error {
-	if !a.isExternalKind(ref.Kind) {
-		return nil
-	}
-	if _, err := a.Store.Get(ref); err == nil {
-		return nil
-	} else if !errors.Is(err, data.ErrNotFound) {
-		return err
-	}
-	rec, ok := a.cachedExternal(ref)
-	if !ok {
-		return nil
-	}
-	_, err := ext.Shadow(a.Store, rec, User)
-	return err
 }
 
 // catalogKeyBindings are the key rows a catalog command asks for with "key"

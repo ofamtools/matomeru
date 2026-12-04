@@ -741,8 +741,7 @@ func (a *App) arrive(s core.State) core.State {
 // tab when ui.openShowInTab is enabled, or onto the legacy Work history stack
 // when opted out.
 func (a *App) show(s core.State, ref core.Ref) core.State {
-	_ = a.ensureShadow(ref)
-	if _, err := a.Store.Get(ref); err != nil {
+	if _, err := a.Store.GetCurrent(ref); err != nil {
 		a.fail("open "+data.RefText(ref), err)
 		return s
 	}
