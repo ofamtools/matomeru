@@ -1,0 +1,10 @@
+{
+  "pathDepth": 4,
+  "limit": 200,
+  "aliases": {"kind": "recordKind"},
+  "order": [
+    {"field": "updatedAt", "dir": "desc"},
+    {"field": "recordKind", "dir": "asc"},
+    {"field": "id", "dir": "asc"}
+  ]
+}
