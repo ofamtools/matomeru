@@ -303,6 +303,7 @@ func TestWave4ActionsJSONAndNamespaceGroupedRecordActions(t *testing.T) {
 	}
 
 	a, d := configured(t, dir)
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	enableLegacyPagesForTest(a, SpacePanes)
 
 	// Verify user actions appear in Palette (:).

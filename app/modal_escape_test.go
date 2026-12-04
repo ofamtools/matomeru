@@ -31,6 +31,7 @@ func newClockedApp(t *testing.T, clock *time.Time, settings map[string]any) (*Ap
 	}
 	t.Cleanup(func() { a.Close() })
 	a.cfg.userSettings[SetShowLegacyPanesWorkPages] = true
+	a.cfg.userSettings[SetExplorerGnOpens] = "picker" // most tests drive the noun picker; the Explorer tests pass page
 	for k, v := range settings {
 		a.cfg.userSettings[k] = v
 	}

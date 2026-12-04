@@ -293,6 +293,7 @@ func TestWaveD2CommandRunEditAndYank(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 120, 36)
 
@@ -516,6 +517,7 @@ esac
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 120, 36)
 
@@ -630,6 +632,7 @@ esac
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a2.Close() })
+	setSettingForTest(t, a2, SetExplorerGnOpens, "picker")
 	d2 := NewDriver(a2, 120, 36)
 	if err := a2.MountCatalog(dfBin, manifest); err != nil {
 		t.Fatal(err)

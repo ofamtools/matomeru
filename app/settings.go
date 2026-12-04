@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,27 +35,9 @@ type ConfigController struct {
 	drafts        *form.DraftStore
 }
 
-// testSettingDefaults are user settings every new app starts with. Production
-// leaves it nil; a test file sets it in init to pin a setting for the whole
-// package's tests (explorer_pin_test.go).
-var testSettingDefaults map[string]any
-
-// initSettings starts Settings at the defaults, with the user settings a test
-// package pinned laid over them.
-func (a *App) initSettings() {
-	a.cfg.Settings, _ = config.LoadSettings(nil, DefaultSettings())
-	if len(testSettingDefaults) > 0 {
-		a.reloadSettings()
-	}
-}
-
 func newConfigController() *ConfigController {
-	user := maps.Clone(testSettingDefaults)
-	if user == nil {
-		user = map[string]any{}
-	}
 	return &ConfigController{
-		userSettings: user,
+		userSettings: map[string]any{},
 		drafts:       form.NewDraftStore(),
 	}
 }

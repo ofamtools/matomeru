@@ -613,6 +613,7 @@ func TestWave2SchedulePauseResumeMatchesDaemonScheduler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setSettingForTest(t, a, SetExplorerGnOpens, "picker") // this test drives the noun picker on g n
 	t.Cleanup(func() { a.Close() })
 	d := NewDriver(a, 120, 36)
 
