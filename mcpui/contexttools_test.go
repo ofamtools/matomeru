@@ -17,6 +17,7 @@ func TestContextToolSpecsMatchRealParams(t *testing.T) {
 		ToolContextOfficial:    ContextOfficialArgs{},
 		ToolContextProject:     ContextProjectArgs{},
 		ToolContextAddOfficial: ContextAddOfficialArgs{},
+		ToolContextExtract:     ContextExtractArgs{},
 	}
 	specs := NewContextTools(nil).ToolSpecs()
 	if len(specs) != len(args) {

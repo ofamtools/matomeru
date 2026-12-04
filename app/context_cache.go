@@ -6,7 +6,6 @@ import (
 	"strings"
 	"sync"
 
-	"ofam.dev/matomeru/contextitems"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/widgets/table"
 	"ofam.dev/ochazuke/widgets/tree"
@@ -156,24 +155,6 @@ func (a *App) readFileCached(path string) (string, error) {
 }
 
 // --- Pure context-index value helpers -------------------------------------------
-
-func contextCanonKey(kind, value string) string {
-	val := strings.TrimSpace(value)
-	if val == "" {
-		return ""
-	}
-	switch kind {
-	case contextitems.KindURL, contextitems.KindOSC8:
-		return "uri\x00" + val
-	case contextitems.KindFile:
-		base, _, _ := splitContextFileLoc(val)
-		return "file\x00" + base
-	case contextitems.KindCode:
-		return data.CodeContextCanonKey(val)
-	default:
-		return kind + "\x00" + val
-	}
-}
 
 func singleLineContextText(s string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(s, "\r\n", "\n")), " ")

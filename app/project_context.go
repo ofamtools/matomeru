@@ -194,7 +194,7 @@ func (a *App) projectUnifiedContextItems(ws projectWorkspaceData, scope data.Pro
 		}
 		canon := strings.TrimSpace(rec.Text("canonKey"))
 		if canon == "" {
-			canon = contextCanonKey(kind, val)
+			canon = a.contextCanonKey(kind, val)
 		}
 		item := CollectedContextItem{
 			RecordID: rec.ID, Key: "rec\x00" + rec.ID, CanonKey: canon, Kind: kind, Value: val,

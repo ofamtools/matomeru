@@ -325,6 +325,17 @@ func extractResponseContext(text string) []extractedContext {
 				line:        it.Line,
 				col:         it.Col,
 			})
+		default: // every other kind the extraction rules produce, as it is
+			title, canonKey := data.DeriveContextTitleAndCanon(it.Value, it.Kind, it.Label, it.Language)
+			add(extractedContext{
+				title:       title,
+				value:       it.Value,
+				contextKind: it.Kind,
+				language:    it.Language,
+				canonKey:    canonKey,
+				line:        it.Line,
+				col:         it.Col,
+			})
 		}
 	}
 	return out

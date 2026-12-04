@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"ofam.dev/matomeru/contextitems"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
 )
@@ -21,10 +22,17 @@ const (
 )
 
 // ContextTools serves the context.* MCP tools over a store. Getenv reads the
-// environment (nil falls back to os.Getenv).
+// environment (nil falls back to os.Getenv). context.extract reads the
+// rules of ConfigDir (or Rules when set), the clipboard through Clipboard
+// (nil: SystemClipboardText) and a record's captured text (a pane's screen)
+// through CapturedText (nil: none).
 type ContextTools struct {
-	store  *data.Store
-	Getenv func(string) string
+	store        *data.Store
+	Getenv       func(string) string
+	ConfigDir    string
+	Rules        *contextitems.Ruleset
+	Clipboard    func() (string, error)
+	CapturedText func(context.Context, core.Ref) (string, bool)
 }
 
 // NewContextTools returns the project context tools over store.
@@ -131,6 +139,17 @@ func (c *ContextTools) ToolSpecs() []ToolSpec {
 				"by":          by,
 			}),
 		},
+		{
+			Name:        ToolContextExtract,
+			Description: "Run the context extraction rules (bundled rules.json under the user's " + ContextRulesFile + ") over a target and store what they find as context records, one per value, related (context relation) to the target record, the task and the pane. Target: \"clipboard\", a record ref kind:id (every text property, and a pane's captured screen), a file (its text) or a directory (its entries and its files' text, one level); other text is extracted as it is. Idempotent. Returns {target, targetKind, source, items[{kind, value, rule, context, created}], found, created, related, notes}.",
+			InputSchema: object([]string{"target"}, props{
+				"target": text("clipboard, a record ref (kind:id), or a file or directory path"),
+				"pane":   text("pane ID the results are related to; default $" + EnvPaneID),
+				"task":   text("task (project) ID the results are related to; default the pane's task"),
+				"dryRun": flag("report what would be found; write nothing"),
+				"by":     by,
+			}),
+		},
 	}
 }
 
@@ -140,6 +159,7 @@ func (c *ContextTools) HasTool(name string) bool {
 		ToolContextOfficial,
 		ToolContextProject,
 		ToolContextAddOfficial,
+		ToolContextExtract,
 	}, name)
 }
 
@@ -167,6 +187,11 @@ func (c *ContextTools) Call(ctx context.Context, actor core.Actor, toolName stri
 		var args ContextAddOfficialArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = c.AddOfficial(agentActor(actor, args.By), args)
+		}
+	case ToolContextExtract:
+		var args ContextExtractArgs
+		if err = decodeArgs(rawArgs, &args); err == nil {
+			out, err = c.Extract(ctx, agentActor(actor, args.By), args)
 		}
 	default:
 		return nil, fmt.Errorf("mcpui: unknown tool %q", toolName)

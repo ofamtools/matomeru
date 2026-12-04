@@ -721,6 +721,38 @@
     "description": "Search and act on high-signal context items collected across panes"
   },
   {
+    "id": "context.extract",
+    "description": "Run the context extraction rules (context_rules.json) over a target and store what they find as context, related to the target and the current project; running it again adds nothing",
+    "params": [
+      {
+        "name": "target",
+        "type": "string",
+        "description": "clipboard, a record ref (kind:id) or a file or directory path (default: the focused record, else the clipboard)"
+      },
+      {
+        "name": "task",
+        "type": "string",
+        "description": "Task (project) the results are related to (default: the current project)"
+      },
+      {
+        "name": "pane",
+        "type": "string",
+        "description": "Pane the results are related to (default: none)"
+      },
+      {
+        "name": "dryRun",
+        "type": "bool",
+        "description": "Report what the rules find; write nothing"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
     "id": "context.yank",
     "description": "Yank the focused context item",
     "meta": {

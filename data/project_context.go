@@ -3,8 +3,10 @@ package data
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,8 +15,30 @@ import (
 	"ofam.dev/ochazuke/core"
 )
 
-// ValidContextKinds lists the canonical contextKind values for KindContext records.
-var ValidContextKinds = []string{"url", "pr", "file", "doc", "gdoc", "sheet", "code"}
+// ValidContextKinds lists the contextKind values the context noun declares
+// (data/nouns/context.json); the extraction rules' kinds join them on the
+// registry (enumFrom contextKinds).
+var ValidContextKinds = declaredEnum(KindContext, "contextKind")
+
+// declaredEnum is the enum an embedded noun file declares for field.
+func declaredEnum(kind, field string) []string {
+	raw, err := fs.ReadFile(embeddedNouns, NounFilesDir+"/"+kind+".json")
+	if err != nil {
+		panic("data: " + kind + ".json: " + err.Error())
+	}
+	var doc struct {
+		Fields []FieldSpec `json:"fields"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		panic("data: " + kind + ".json: " + err.Error())
+	}
+	for _, f := range doc.Fields {
+		if f.Name == field {
+			return f.Enum
+		}
+	}
+	return nil
+}
 
 var (
 	ghPRURLRe      = regexp.MustCompile(`(?i)^https?://github\.com/([A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.-]{1,100})/pull/([1-9][0-9]*)(?:[/?#].*)?$`)
@@ -98,6 +122,16 @@ func ClassifyContextKind(value, explicit string) string {
 		return "file"
 	}
 	return "url"
+}
+
+// ContextKindAsGiven is ClassifyContextKind, except that an explicit kind
+// the context noun does not list (a kind a user's extraction rules add) is
+// kept as given, lowercased: record first, never refuse.
+func ContextKindAsGiven(value, explicit string) string {
+	if exp := strings.ToLower(strings.TrimSpace(explicit)); exp != "" && NormalizeContextKind(exp) == "" {
+		return exp
+	}
+	return ClassifyContextKind(value, explicit)
 }
 
 func looksLikeLocalPath(val, ext string) bool {
@@ -364,9 +398,6 @@ func (s *Store) AddOfficialProjectContext(in OfficialContextInput, actor core.Ac
 	if projID == "" {
 		return Record{}, false, errors.New("data: project ID is required")
 	}
-	if strings.TrimSpace(in.ContextKind) != "" && NormalizeContextKind(in.ContextKind) == "" {
-		return Record{}, false, fmt.Errorf("data: invalid contextKind %q (want %s)", in.ContextKind, strings.Join(ValidContextKinds, ", "))
-	}
 
 	rootID := s.RootProjectID(projID)
 	rootRef := core.Ref{Kind: KindTask, ID: rootID}
@@ -374,7 +405,7 @@ func (s *Store) AddOfficialProjectContext(in OfficialContextInput, actor core.Ac
 		return Record{}, false, err
 	}
 
-	kind := ClassifyContextKind(in.Value, in.ContextKind)
+	kind := ContextKindAsGiven(in.Value, in.ContextKind)
 	val := strings.TrimSpace(in.Value)
 	if kind == "code" {
 		val = strings.Trim(strings.ReplaceAll(in.Value, "\r\n", "\n"), "\n")

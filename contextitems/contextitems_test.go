@@ -28,7 +28,7 @@ func TestExtractHighSignalAndExcludeNoise(t *testing.T) {
 	}
 
 	// Expected high-signal items
-	if it, ok := byVal["https://docs.example.com/guide"]; !ok || it.Kind != contextitems.KindOSC8 || it.Label != "API Guide" {
+	if it, ok := byVal["https://docs.example.com/guide"]; !ok || it.Kind != contextitems.KindURL || it.Rule != "url.osc8" || it.Label != "API Guide" {
 		t.Errorf("expected OSC-8 hyperlink with label, got %+v", byVal["https://docs.example.com/guide"])
 	}
 	if it, ok := byVal["https://example.com/a_(b)"]; !ok || it.Kind != contextitems.KindURL {
@@ -46,9 +46,13 @@ func TestExtractHighSignalAndExcludeNoise(t *testing.T) {
 		}
 	}
 
+	// "commit SHA" names a commit (rule commit.git), never a file.
+	if it, ok := byVal["888c1d8"]; !ok || it.Kind != "commit" {
+		t.Errorf("expected commit 888c1d8, got %+v", byVal["888c1d8"])
+	}
+
 	// Excluded noisy items
 	for _, noise := range []string{
-		"888c1d8",
 		"0123456789abcdef0123456789abcdef01234567",
 		"feat/new-ui",
 		"origin/main",
@@ -79,7 +83,7 @@ func TestSoftWrapJoining(t *testing.T) {
 		vals[it.Value] = it.Kind
 	}
 
-	if vals["https://github.com/unixsuperhero/matomeru/pull/123/files"] != contextitems.KindURL {
+	if vals["https://github.com/unixsuperhero/matomeru/pull/123/files"] != contextitems.KindPR {
 		t.Errorf("expected wrapped URL to be joined, got %+v", items)
 	}
 	if vals["/Users/unixsuperhero/proj/matomeru/docs/V2-DAY1-ROADMAP.md"] != contextitems.KindFile {
@@ -115,7 +119,7 @@ func TestExtractVisibleMatchesCoordinates(t *testing.T) {
 	}
 	// Row 1, match 2: OSC-8 "Spec" at cols [5, 9)
 	m2 := matches[2]
-	if m2.Row != 1 || m2.StartCol != 5 || m2.EndCol != 9 || m2.Kind != contextitems.KindOSC8 || m2.Value != "https://spec.dev" || m2.Label != "Spec" {
+	if m2.Row != 1 || m2.StartCol != 5 || m2.EndCol != 9 || m2.Kind != contextitems.KindURL || m2.Rule != "url.osc8" || m2.Value != "https://spec.dev" || m2.Label != "Spec" {
 		t.Errorf("match[2] = %+v", m2)
 	}
 	// Row 1, match 3: app/view.go:10 at cols [13, 27)
@@ -142,8 +146,8 @@ func TestExtractAtPrefixedAttachmentPathsAndIgnoreEmails(t *testing.T) {
 		"~/.local/share/matomeru/attachments/shot.png",
 		"/tmp/diagram.webp",
 	} {
-		if it, ok := byVal[want]; !ok || it.Kind != contextitems.KindFile {
-			t.Errorf("expected @-prefixed file %q to be extracted, got %+v (all=%+v)", want, it, items)
+		if it, ok := byVal[want]; !ok || it.Kind != "image" {
+			t.Errorf("expected @-prefixed image %q to be extracted, got %+v (all=%+v)", want, it, items)
 		}
 	}
 
@@ -156,7 +160,7 @@ func TestExtractAtPrefixedAttachmentPathsAndIgnoreEmails(t *testing.T) {
 	matches := contextitems.ExtractVisibleMatches([]string{
 		"See @/tmp/screen.png and user@example.org",
 	})
-	if len(matches) != 1 || matches[0].Kind != contextitems.KindFile || matches[0].Value != "/tmp/screen.png" {
+	if len(matches) != 1 || matches[0].Kind != "image" || matches[0].Value != "/tmp/screen.png" {
 		t.Fatalf("ExtractVisibleMatches = %+v, want single /tmp/screen.png match", matches)
 	}
 }

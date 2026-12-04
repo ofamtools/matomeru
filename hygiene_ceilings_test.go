@@ -359,7 +359,7 @@ var cyclomaticCeilings = map[string]int{
 	"data/form_submission.go:FormValuesEqual":                                   18,
 	"data/hierarchy_bubble.go:(txn).bubbleAncestorUpdatedAt":                    65,
 	"data/preset.go:(PresetStore).Save":                                         16,
-	"data/project_context.go:(Store).AddOfficialProjectContext":                 32,
+	"data/project_context.go:(Store).AddOfficialProjectContext":                 30,
 	"data/project_context.go:(Store).ProjectScopeWorktrees":                     24,
 	"data/project_context.go:(Store).ResolveProjectContextBundle":               18,
 	"data/project_context.go:FormatProjectContextMarkdown":                      22,
@@ -441,7 +441,7 @@ var codeDefinedInstanceCeilings = map[string]int{
 // actionHandlerCeilings are the Go command handler registrations each app/
 // file still holds.
 var actionHandlerCeilings = map[string]int{
-	"app/app.go":                201,
+	"app/app.go":                200,
 	"app/bindings_keyboard.go":  1,
 	"app/capture.go":            4,
 	"app/capture_page.go":       7,
@@ -452,6 +452,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/code_viewer.go":        3,
 	"app/composer_context.go":   1,
 	"app/content_hints.go":      1,
+	"app/context_extract.go":    2,
 	"app/contextual_undo.go":    2,
 	"app/custom_actions.go":     3,
 	"app/ext_actions.go":        1,

@@ -121,7 +121,7 @@ func TestConfigAccessSourcesAndOverrideSkeletons(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	for _, kind := range []string{"bindings", "settings", "themes", "harnesses", "handlers", "actions", "schemas", "presentations", "routes", "agent_profiles", "prompt_segments"} {
+	for _, kind := range []string{"bindings", "settings", "themes", "harnesses", "handlers", "actions", "schemas", "presentations", "routes", "agent_profiles", "prompt_segments", "context_rules"} {
 		path, err := access.EnsureOverride(dir, kind)
 		if err != nil {
 			t.Fatal(err)

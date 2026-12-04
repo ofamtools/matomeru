@@ -208,7 +208,7 @@ func (b *Toolbox) envFunc(ctx context.Context) func(string) string {
 func (b *Toolbox) envDefaults(getenv func(string) string, name string, raw json.RawMessage) json.RawMessage {
 	var keys []string
 	switch name {
-	case ToolCreatePage, ToolAsk, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolTaskNote:
+	case ToolCreatePage, ToolAsk, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolTaskNote, ToolContextExtract:
 		keys = []string{"pane", "task"}
 	case ToolTaskFlagAgent, ToolTaskThread:
 		keys = []string{"task"}
@@ -303,7 +303,13 @@ func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw j
 	case b.Context != nil && b.Context.HasTool(name):
 		ctxTools := *b.Context
 		ctxTools.Getenv = getenv
-		return ctxTools.Call(ctx, actor, name, raw)
+		if ctxTools.ConfigDir == "" {
+			ctxTools.ConfigDir = b.configDir(getenv)
+		}
+		if ctxTools.CapturedText == nil && b.Panes != nil && b.Panes.Runtime != nil {
+			ctxTools.CapturedText = runtimeCapturedText(b.Panes.Runtime)
+		}
+		return ctxTools.Call(ctx, actor, name, b.envDefaults(getenv, name, raw))
 	}
 	return b.callRefinerOrUI(ctx, actor, name, raw, getenv)
 }

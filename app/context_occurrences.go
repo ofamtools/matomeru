@@ -168,7 +168,7 @@ func newContextFields(item CollectedContextItem, pane *data.Record, taskRef *cor
 		}
 	}
 	fields := map[string]any{
-		"title": title, "value": item.Value, "contextKind": mapContextRecordKind(item.Kind),
+		"title": title, "value": item.Value, "contextKind": item.Kind,
 		"source": mapContextRecordSource(item.Source), "canonKey": item.CanonKey,
 		data.ContextOccurrencesField: 0, // the first occurrence counts it
 	}
@@ -353,7 +353,10 @@ func (a *App) contextCaptures(extracted []contextitems.Item) ([]contextCapture, 
 				it.Label = data.CodeContextTitle(it.Value, it.Language)
 			}
 		}
-		canon := contextCanonKey(it.Kind, it.Value)
+		canon := it.Canon
+		if canon == "" {
+			canon = a.contextCanonKey(it.Kind, it.Value)
+		}
 		if canon == "" || ignoredContextValue(it.Value, ignore) {
 			continue
 		}

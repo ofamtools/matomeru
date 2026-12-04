@@ -1,0 +1,254 @@
+{
+  "vars": {
+    "nouns": "task|note|pane|lane|document|doc|page|question|command|context|run|schedule|signal|extension"
+  },
+  "rules": [
+    {
+      "id": "url.osc8",
+      "kind": "url",
+      "matcher": "osc8",
+      "canon": "uri",
+      "description": "OSC-8 terminal hyperlinks; the label is kept",
+      "example": {"text": "Open \u001b]8;;https://docs.example.com/guide\u0007API Guide\u001b]8;;\u0007 now", "want": ["https://docs.example.com/guide"]}
+    },
+    {
+      "id": "code.fence",
+      "kind": "code",
+      "matcher": "codeFence",
+      "canon": "hash",
+      "description": "Markdown fenced code blocks (``` or ~~~), with their language tag",
+      "example": {"text": "```go\nfmt.Println(1)\n```", "want": ["fmt.Println(1)"]}
+    },
+    {
+      "id": "image.url",
+      "kind": "image",
+      "matcher": "url",
+      "pattern": "(https?://[^\\s<>\"{}|\\\\^`]+\\.(?:png|jpe?g|gif|svg|webp)(?:\\?[^\\s<>\"{}|\\\\^`]*)?)(?:[\\s)\\]>\"',;:!]|\\.(?:\\s|$)|$)",
+      "group": 1,
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "image URLs (png, jpg, gif, svg, webp)",
+      "example": {"text": "screenshot: https://example.com/shots/a.png.", "want": ["https://example.com/shots/a.png"]}
+    },
+    {
+      "id": "pr.url",
+      "kind": "pr",
+      "matcher": "url",
+      "pattern": "https?://[^\\s<>\"{}|\\\\^`/]+/[^\\s<>\"{}|\\\\^`]+/(?:pull|merge_requests)/[1-9][0-9]*[^\\s<>\"{}|\\\\^`]*",
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "pull request and merge request URLs (GitHub, GitLab)",
+      "example": {"text": "review https://github.com/ofamtools/matomeru/pull/42 please", "want": ["https://github.com/ofamtools/matomeru/pull/42"]}
+    },
+    {
+      "id": "issue.url",
+      "kind": "issue",
+      "matcher": "url",
+      "pattern": "https?://[^\\s<>\"{}|\\\\^`/]+/[^\\s<>\"{}|\\\\^`]+/issues/[1-9][0-9]*[^\\s<>\"{}|\\\\^`]*",
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "issue URLs (GitHub /issues/N, GitLab /-/issues/N)",
+      "example": {"text": "fixes https://github.com/ofamtools/matomeru/issues/7.", "want": ["https://github.com/ofamtools/matomeru/issues/7"]}
+    },
+    {
+      "id": "issue.jira",
+      "kind": "issue",
+      "matcher": "url",
+      "pattern": "https?://[^\\s<>\"{}|\\\\^`/]+/browse/[A-Z][A-Z0-9]+-[1-9][0-9]*",
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "Jira issue URLs (/browse/KEY-N)",
+      "example": {"text": "see https://acme.atlassian.net/browse/OPS-123 for details", "want": ["https://acme.atlassian.net/browse/OPS-123"]}
+    },
+    {
+      "id": "commit.url",
+      "kind": "commit",
+      "matcher": "url",
+      "pattern": "https?://[^\\s<>\"{}|\\\\^`]+/commits?/[0-9a-fA-F]{7,40}[^\\s<>\"{}|\\\\^`]*",
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "commit URLs (/commit/SHA)",
+      "example": {"text": "landed in https://github.com/ofamtools/matomeru/commit/f5e1ef80", "want": ["https://github.com/ofamtools/matomeru/commit/f5e1ef80"]}
+    },
+    {
+      "id": "repo.url",
+      "kind": "repo",
+      "matcher": "url",
+      "pattern": "(https?://(?:github\\.com|gitlab\\.com|bitbucket\\.org|codeberg\\.org)/[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+/?)(?:[\\s)\\]>\"',;:!]|$)",
+      "group": 1,
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "repository URLs (host/owner/repo with nothing after)",
+      "example": {"text": "clone https://github.com/ofamtools/matomeru.git now", "want": ["https://github.com/ofamtools/matomeru.git"]}
+    },
+    {
+      "id": "url.http",
+      "kind": "url",
+      "matcher": "url",
+      "pattern": "https?://[^\\s<>\"{}|\\\\^`]+",
+      "normalize": "trimURL",
+      "canon": "uri",
+      "description": "HTTP and HTTPS URLs with a host",
+      "example": {"text": "checked (https://example.com/a_(b)).", "want": ["https://example.com/a_(b)"]}
+    },
+    {
+      "id": "repo.ssh",
+      "kind": "repo",
+      "matcher": "regex",
+      "pattern": "\\bgit@[A-Za-z0-9.-]+:[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+\\.git\\b",
+      "description": "SSH clone addresses (git@host:owner/repo.git)",
+      "example": {"text": "remote: git@github.com:ofamtools/matomeru.git", "want": ["git@github.com:ofamtools/matomeru.git"]}
+    },
+    {
+      "id": "ref.link",
+      "kind": "ref",
+      "matcher": "regex",
+      "pattern": "mtm://[^\\s<>\"{}|\\\\^`]+",
+      "normalize": "trimURL",
+      "description": "Matomeru deep links (mtm://kind/id)",
+      "example": {"text": "open mtm://task/abc123.", "want": ["mtm://task/abc123"]}
+    },
+    {
+      "id": "ref.record",
+      "kind": "ref",
+      "matcher": "regex",
+      "pattern": "(?:^|[^/:A-Za-z0-9])((?:{{nouns}}):[A-Za-z0-9][A-Za-z0-9._-]{2,})\\b",
+      "group": 1,
+      "normalize": "trimPath",
+      "description": "record refs (kind:id); {{nouns}} is every registered noun",
+      "example": {"text": "linked note:n0te42 to task:abc123.", "want": ["note:n0te42", "task:abc123"]}
+    },
+    {
+      "id": "pr.ref",
+      "kind": "pr",
+      "matcher": "regex",
+      "pattern": "(?:^|[\\s(\\[{\"',;:`])([A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.-]{1,100}#[1-9][0-9]*)\\b",
+      "group": 1,
+      "description": "GitHub owner/repo#N references",
+      "example": {"text": "See PR unixsuperhero/matomeru#42 today", "want": ["unixsuperhero/matomeru#42"]}
+    },
+    {
+      "id": "commit.git",
+      "kind": "commit",
+      "matcher": "regex",
+      "pattern": "\\bcommit ([0-9a-f]{7,40})\\b",
+      "group": 1,
+      "description": "commit SHAs named as \"commit SHA\" (git log, git show)",
+      "example": {"text": "commit 888c1d8 (HEAD -> main)", "want": ["888c1d8"]}
+    },
+    {
+      "id": "commit.summary",
+      "kind": "commit",
+      "matcher": "regex",
+      "pattern": "^\\[[^\\]\\s]+(?: \\([^)]*\\))? ([0-9a-f]{7,40})\\]",
+      "group": 1,
+      "description": "the SHA git commit prints ([branch SHA] subject)",
+      "example": {"text": "[main 1a2b3c4] fix the thing", "want": ["1a2b3c4"]}
+    },
+    {
+      "id": "branch.status",
+      "kind": "branch",
+      "matcher": "regex",
+      "pattern": "\\bOn branch ([^\\s'\"]+)",
+      "group": 1,
+      "description": "the branch git status names (On branch X)",
+      "example": {"text": "On branch context-extract", "want": ["context-extract"]}
+    },
+    {
+      "id": "branch.switch",
+      "kind": "branch",
+      "matcher": "regex",
+      "pattern": "Switched to (?:a new )?branch '([^']+)'",
+      "group": 1,
+      "description": "the branch git switch and git checkout name",
+      "example": {"text": "Switched to a new branch 'feat/login'", "want": ["feat/login"]}
+    },
+    {
+      "id": "branch.track",
+      "kind": "branch",
+      "matcher": "regex",
+      "pattern": "branch '([^']+)' set up to track",
+      "group": 1,
+      "description": "the branch git sets up to track a remote",
+      "example": {"text": "branch 'context-extract' set up to track 'origin/main'.", "want": ["context-extract"]}
+    },
+    {
+      "id": "error.line",
+      "kind": "error",
+      "matcher": "regex",
+      "pattern": "(?:^\\s*|:[0-9]+(?::[0-9]+)?:\\s+)((?:panic|fatal error|fatal|FAIL|ERROR|error|[A-Z][A-Za-z0-9]*(?:Error|Exception))(?:\\[[^\\]]*\\])?: \\S.*)$",
+      "group": 1,
+      "normalize": "collapseSpace",
+      "overlap": true,
+      "description": "error lines (error: ..., panic: ..., TypeError: ...), at the start of a line or after file:line:",
+      "example": {"text": "main.go:12:5: error: undefined: x", "want": ["error: undefined: x"]}
+    },
+    {
+      "id": "error.test",
+      "kind": "error",
+      "matcher": "regex",
+      "pattern": "^\\s*--- (FAIL: \\S+)",
+      "group": 1,
+      "overlap": true,
+      "description": "failed Go tests (--- FAIL: TestName)",
+      "example": {"text": "--- FAIL: TestExtract (0.01s)", "want": ["FAIL: TestExtract"]}
+    },
+    {
+      "id": "command.prompt",
+      "kind": "command",
+      "matcher": "regex",
+      "pattern": "^\\s*\\$ (\\S.*)$",
+      "group": 1,
+      "normalize": "collapseSpace",
+      "overlap": true,
+      "description": "shell commands shown after a \"$ \" prompt",
+      "example": {"text": "$ go test ./contextitems", "want": ["go test ./contextitems"]}
+    },
+    {
+      "id": "image.path",
+      "kind": "image",
+      "matcher": "path",
+      "pattern": "(?:~?/|\\./|\\.\\./)?(?:[A-Za-z0-9_%+=,.~-]+/)*[A-Za-z0-9_%+=,.~-]+\\.(?:png|jpe?g|gif|svg|webp)\\b",
+      "normalize": "trimPath",
+      "canon": "path",
+      "lists": {"extensions": ["png", "jpg", "jpeg", "gif", "svg", "webp"]},
+      "description": "image files (png, jpg, gif, svg, webp)",
+      "example": {"text": "saved docs/shots/menu.png and logo.svg", "want": ["docs/shots/menu.png", "logo.svg"]}
+    },
+    {
+      "id": "dir.path",
+      "kind": "dir",
+      "matcher": "dirExists",
+      "pattern": "(?:^|[\\s(\\[{\"'`,;:=])((?:~|\\.{1,2})?/[A-Za-z0-9_@%+=,.~/-]+)",
+      "group": 1,
+      "normalize": "trimPath",
+      "canon": "path",
+      "description": "paths that are directories on disk (absolute, ~/, ./ or ../; relative ones against the base directory)",
+      "example": {"text": "cd /tmp and look", "want": ["/tmp"]}
+    },
+    {
+      "id": "file.path",
+      "kind": "file",
+      "matcher": "path",
+      "pattern": "(?:~?/|\\./|\\.\\./|(?:[A-Za-z0-9_.-]+/)+)[A-Za-z0-9_@%+=,.:~/-]+|\\b[A-Za-z0-9_.-]+\\.[A-Za-z][A-Za-z0-9]{0,9}(?::[0-9]+(?::[0-9]+)?)?|\\b[A-Za-z][A-Za-z0-9_-]*:[0-9]+(?::[0-9]+)?",
+      "normalize": "trimPath",
+      "canon": "path",
+      "reject": ["^[0-9a-fA-F]{7,40}(?::[0-9]+(?::[0-9]+)?)?$", "^v?[0-9]+\\.[0-9]+(\\.[0-9]+)?"],
+      "lists": {
+        "extensions": ["go", "mod", "sum", "md", "markdown", "txt", "rst", "org", "pdf", "docx", "json", "jsonc", "jsonl", "yaml", "yml", "toml", "ini", "cfg", "conf", "env", "xml", "csv", "tsv", "sql", "db", "sqlite", "ts", "tsx", "js", "jsx", "mjs", "cjs", "css", "scss", "html", "htm", "svg", "py", "rb", "rs", "c", "h", "cc", "cpp", "hpp", "java", "kt", "swift", "zig", "lua", "php", "sh", "bash", "zsh", "fish", "proto", "graphql", "gql", "tf", "hcl", "log", "diff", "patch", "lock", "png", "jpg", "jpeg", "gif", "webp", "mp4", "mov", "webm", "mkv", "mp3", "wav"],
+        "basenames": ["makefile", "dockerfile", "justfile", "procfile", "vagrantfile", "readme", "license", "changelog", "agents", "claude", "gemfile", "rakefile"],
+        "branchPrefixes": ["feat", "feature", "fix", "bugfix", "hotfix", "chore", "refactor", "release", "wip", "origin", "upstream", "refs", "heads", "remotes"]
+      },
+      "description": "file and document paths, with an optional :line or :line:col",
+      "example": {"text": "edited app/model.go:128:4 and harnesses.json", "want": ["app/model.go:128:4", "harnesses.json"]}
+    },
+    {
+      "id": "code.inline",
+      "kind": "code",
+      "matcher": "codeInline",
+      "canon": "hash",
+      "description": "Markdown inline code spans that are not only a path, URL or ref",
+      "example": {"text": "run `make reference` after", "want": ["make reference"]}
+    }
+  ]
+}

@@ -147,6 +147,20 @@
     ]
   },
   {
+    "kind": "context_rules",
+    "userPath": "context_rules.json",
+    "dropInDir": "",
+    "patterns": [
+      "context_rules.json"
+    ],
+    "initial": [],
+    "description": "Context extraction rules and kinds: a rule replaces the bundled one with its id, else is added (before the rule its before names).",
+    "countKey": "",
+    "overrideKeys": [
+      "rules"
+    ]
+  },
+  {
     "kind": "actions",
     "userPath": "actions.json",
     "dropInDir": "",

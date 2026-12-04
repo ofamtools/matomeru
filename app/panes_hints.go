@@ -205,7 +205,7 @@ func (a *App) paneHints(s core.State, c core.Command) core.StepResult {
 	} else {
 		lines = a.screenVisibleLines(s)
 	}
-	matches := contextitems.ExtractVisibleMatches(lines)
+	matches := contextitems.ExtractVisibleMatchesWith(lines, contextitems.Options{Rules: a.contextRules()})
 	if usePane {
 		a.recordVisibleMatches(*pane, matches)
 	}

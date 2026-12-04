@@ -91,6 +91,7 @@ type ContextController struct {
 	// kinds, kept from the last full load so a delta merge reads only what changed.
 	paneTitles map[string]string
 	tasks      map[string]contextTaskShape
+	rules      contextRulesCache // the extraction rules (context_rules.go)
 }
 
 func newContextController() *ContextController {
@@ -108,26 +109,12 @@ func (a *App) ensureContextIndex() *ContextController {
 	return a.ctx
 }
 
-func mapContextRecordKind(kind string) string {
-	switch kind {
-	case contextitems.KindPR:
-		return "pr"
-	case contextitems.KindFile:
-		return "file"
-	case contextitems.KindCode:
-		return "code"
-	case "doc":
-		return "doc"
-	default:
-		return "url"
-	}
-}
-
 func (a *App) contextExtractOptions(source string, wrapWidth int) contextitems.Options {
 	return contextitems.Options{
 		Source:            source,
 		WrapWidth:         wrapWidth,
 		DisableCodeBlocks: !a.extractCodeBlocksEnabled(),
+		Rules:             a.contextRules(),
 	}
 }
 
@@ -623,7 +610,7 @@ func (a *App) isContextStarred(canon string) bool {
 
 func (a *App) setContextStar(itemCanon, kind, value string, next bool) bool {
 	idx := a.ensureContextIndex()
-	computed := contextCanonKey(kind, value)
+	computed := a.contextCanonKey(kind, value)
 	if itemCanon == "" {
 		itemCanon = computed
 	}
@@ -647,7 +634,7 @@ func (a *App) setContextStar(itemCanon, kind, value string, next bool) bool {
 		}
 	}
 	for _, it := range idx.items {
-		itComputed := contextCanonKey(it.Kind, it.Value)
+		itComputed := a.contextCanonKey(it.Kind, it.Value)
 		for _, k := range keys {
 			if it.CanonKey == k || (itComputed != "" && itComputed == k) {
 				it.Starred = next
@@ -661,7 +648,7 @@ func (a *App) setContextStar(itemCanon, kind, value string, next bool) bool {
 
 func (a *App) toggleContextStar(kind, value string) bool {
 	idx := a.ensureContextIndex()
-	canon := contextCanonKey(kind, value)
+	canon := a.contextCanonKey(kind, value)
 	if canon == "" {
 		return false
 	}
@@ -688,7 +675,12 @@ func contextTargetPath(kind, value string, pane *data.Record) string {
 		return val
 	case contextitems.KindURL, contextitems.KindOSC8:
 		return val
-	case contextitems.KindFile:
+	default:
+		if handlers.IsURL(val) {
+			return val
+		}
+		// A local path of any kind (file, image, dir, a user's kind): its
+		// :line:col dropped, a relative one under the pane's directory.
 		base, _, _ := splitContextFileLoc(val)
 		p := cleanLocalTargetPath(base)
 		if !filepath.IsAbs(p) && pane != nil {
@@ -697,11 +689,6 @@ func contextTargetPath(kind, value string, pane *data.Record) string {
 			}
 		}
 		return p
-	default:
-		if handlers.IsURL(val) {
-			return val
-		}
-		return cleanLocalTargetPath(val)
 	}
 }
 

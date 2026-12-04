@@ -867,7 +867,7 @@ func (a *App) register() {
 	})
 
 	a.handle(CmdPanesGroupToggle, a.panesGroupToggle)
-	a.handle(CmdContextPick, a.contextPick)
+	a.registerContextHandlers()
 	a.handle(CmdContextYank, a.handleModal)
 	a.handle(CmdContextAttach, a.handleModal)
 	a.handle(CmdProjectContextOpen, a.projectContextOpen)

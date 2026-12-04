@@ -27,9 +27,19 @@
         "doc",
         "gdoc",
         "sheet",
-        "code"
+        "code",
+        "ref",
+        "issue",
+        "commit",
+        "branch",
+        "repo",
+        "error",
+        "image",
+        "command",
+        "dir"
       ],
-      "description": "kind of context item"
+      "enumFrom": "contextKinds",
+      "description": "kind of context item; the kinds of the extraction rules (context_rules.json) join this list"
     },
     {
       "name": "language",
@@ -45,9 +55,14 @@
         "response",
         "screen",
         "tool",
-        "curated"
+        "curated",
+        "clipboard",
+        "record",
+        "file",
+        "dir",
+        "text"
       ],
-      "description": "where the context item came from"
+      "description": "where the context item came from (clipboard, record, file, dir and text: context.extract's target)"
     },
     {
       "name": "official",

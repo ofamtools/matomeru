@@ -376,8 +376,14 @@ func TestWave3ContextHarvestingAndPicker(t *testing.T) {
 			t.Fatalf("harvested context items missing %q; got %v", want, vals)
 		}
 	}
-	// Noise must be excluded: bare SHAs and uncontextualized git branches.
-	for _, noise := range []string{"deadbeef1234", "feat/auth"} {
+	// "commit SHA" is a commit (rule commit.git); an uncontextualized branch
+	// name stays noise.
+	for _, it := range all {
+		if it.Value == "deadbeef1234" && it.Kind != "commit" {
+			t.Fatalf("deadbeef1234 is %q, want commit", it.Kind)
+		}
+	}
+	for _, noise := range []string{"feat/auth"} {
 		if slices.Contains(vals, noise) {
 			t.Fatalf("harvested context items should not contain noise %q; got %v", noise, vals)
 		}

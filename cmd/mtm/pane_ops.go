@@ -22,6 +22,7 @@ import (
 func newCLIToolbox(g globalOpts, store *data.Store) *mcpui.Toolbox {
 	box := mcpui.NewToolbox(store, nil)
 	box.ConfigAccess = app.NewConfigAccess
+	box.Context.Clipboard = func() (string, error) { return cliClipboardText() }
 	if box.Panes != nil {
 		sock := daemon.DefaultSocketPath()
 		box.Panes.Runtime = daemon.NewClientPaneRuntime(sock, "")

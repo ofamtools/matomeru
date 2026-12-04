@@ -37,7 +37,8 @@ const (
 // title, and where the store keeps it. column is a column of the records
 // table (with equals, the value that counts as "set" in a usage scan; a
 // showFormat "time" column holds nanoseconds); relation is a relation kind
-// from the workspace. enumFrom "nouns" fills Enum with the registered kinds.
+// from the workspace. enumFrom (FieldSpec.EnumFrom) "nouns" fills Enum with
+// the registered kinds.
 type universalField struct {
 	FieldSpec
 	Title    string        `json:"title"`
@@ -45,7 +46,6 @@ type universalField struct {
 	Equals   string        `json:"equals,omitempty"`
 	NotNull  bool          `json:"notNull,omitempty"`
 	Relation string        `json:"relation,omitempty"`
-	EnumFrom string        `json:"enumFrom,omitempty"`
 	Status   *StatusColumn `json:"status,omitempty"`
 }
 

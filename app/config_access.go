@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io/fs"
 
+	"ofam.dev/matomeru/contextitems"
 	"ofam.dev/matomeru/data"
 	catalogs "ofam.dev/matomeru/defaults/catalogs"
 	pages "ofam.dev/matomeru/defaults/pages"
@@ -33,6 +34,7 @@ func NewConfigAccess() (*cfg.ConfigAccess, error) {
 		}
 	}
 	files["harnesses.json"] = harness.DefaultJSON()
+	files["context_rules.json"] = contextitems.DefaultJSON()
 	files["theme_tokens.json"] = defaultThemeTokens
 	defaults := DefaultSettings()
 	settings, err := config.LoadSettings(nil, defaults)
