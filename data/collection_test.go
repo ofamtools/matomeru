@@ -61,6 +61,9 @@ func TestMarkedListIsTheMarkRelation(t *testing.T) {
 		t.Fatal(err)
 	}
 	marked := core.Ref{Kind: "list", ID: "marked"}
+	if got := s.ResolveRefsFor([]core.Ref{WorkspaceRef}).Presentation(WorkspaceRef, FormChip); got.Label != "Workspace default" || got.Missing {
+		t.Fatalf("the lists' membersOf reads %q (missing %v), want a plain workspace label", got.Label, got.Missing)
+	}
 	a := create(t, s, KindTask, map[string]any{"title": "a"})
 	b := create(t, s, KindNote, map[string]any{"title": "b"})
 	if _, err := s.Mark(a.Ref(), agent); err != nil {

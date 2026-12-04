@@ -146,6 +146,13 @@
       "row":    {"titleFields": ["name"], "subtitleFields": ["description"]},
       "card":   {"titleFields": ["name"], "subtitleFields": ["description"]},
       "detail": {"titleFields": ["name"], "subtitleFields": ["description"], "metaFields": ["tone"]}
+    }},
+    {"kind": "workspace", "forms": {
+      "chip":   {"titleFields": ["id"], "prefix": "Workspace "},
+      "inline": {"titleFields": ["id"], "prefix": "Workspace "},
+      "row":    {"titleFields": ["id"], "prefix": "Workspace "},
+      "card":   {"titleFields": ["id"], "prefix": "Workspace "},
+      "detail": {"titleFields": ["id"], "prefix": "Workspace "}
     }}
   ]
 }
