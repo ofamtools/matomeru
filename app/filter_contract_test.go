@@ -306,3 +306,38 @@ func TestFilterArchivedCommonFilter(t *testing.T) {
 		t.Fatalf("alt+a again did not take the archive clause out: %v (query %q)", got, tm.FilterQuery())
 	}
 }
+
+// The index:{kind} table follows A (its route no longer pins active): it
+// opens on active records, A brings the archived ones in, and alt+a in the
+// filter line narrows to them.
+func TestFilterArchivedIndexTable(t *testing.T) {
+	a, d := demo(t)
+	mkRec(t, a, data.KindNote, map[string]any{"title": "Zz kept note"})
+	gone := mkRec(t, a, data.KindNote, map[string]any{"title": "Zz gone note"})
+	if _, _, err := a.Store.Archive(gone.Ref(), User); err != nil {
+		t.Fatal(err)
+	}
+	id := openIndexPage(t, a, d, data.KindNote)
+	rows := func() string {
+		d.Frame()
+		var out []string
+		for _, r := range a.nav.tables[id].Filtered() {
+			if title := data.Text(r.Cells["title"]); strings.HasPrefix(title, "Zz ") {
+				out = append(out, title)
+			}
+		}
+		slices.Sort(out)
+		return strings.Join(out, ",")
+	}
+	if got := rows(); got != "Zz kept note" {
+		t.Fatalf("index opens on %q, want active records only", got)
+	}
+	d.Keys("A")
+	if got := rows(); got != "Zz gone note,Zz kept note" {
+		t.Fatalf("A shows %q, want the archived note too", got)
+	}
+	d.Keys("/", "alt+a")
+	if got := rows(); got != "Zz gone note" {
+		t.Fatalf("alt+a shows %q, want only the archived note", got)
+	}
+}

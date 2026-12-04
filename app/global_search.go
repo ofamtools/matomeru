@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/views"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
@@ -316,6 +317,7 @@ func (a *App) globalSearchItems(hits []data.SearchHit) []picker.Item {
 			Ref:      &ref,
 			Scope:    ref.Kind,
 			Badges:   badges,
+			Fields:   views.RecordValues(schema, h.Record),
 			Data:     h,
 		})
 	}
