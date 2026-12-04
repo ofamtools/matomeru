@@ -101,6 +101,7 @@ func recordsView(store *data.Store, kind string, recs []data.Record) oden.View {
 			for i, rec := range recs {
 				rows[i] = recordProperties(store, rec)
 			}
+			labelRefProperties(store, recs, rows)
 			return rows, nil
 		},
 	}
@@ -108,7 +109,11 @@ func recordsView(store *data.Store, kind string, recs []data.Record) oden.View {
 
 // recordView is the text view of one record: every property as a line.
 func recordView(store *data.Store, rec data.Record) oden.View {
-	return oden.View{Text: func() (any, error) { return recordProperties(store, rec), nil }}
+	return oden.View{Text: func() (any, error) {
+		rows := []oden.Object{recordProperties(store, rec)}
+		labelRefProperties(store, []data.Record{rec}, rows)
+		return rows[0], nil
+	}}
 }
 
 // wroteView is the text view of a write: one line naming what changed, the

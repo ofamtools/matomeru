@@ -310,6 +310,20 @@ func TestRecordTextAndJSON(t *testing.T) {
 	if rows := decode[[]record](t, c.json("task", "list")); len(rows) != 2 {
 		t.Fatalf("list --json = %v", rows)
 	}
+
+	// A ref reads as its record's label with kind:id beside it, in get and
+	// list text; --json keeps the stored {kind, id}.
+	child := decode[record](t, c.json("task", "create", "--title", "Child", "--field", "parent=task:"+made.ID))
+	named := "Text <first> (task:" + made.ID + ")"
+	if got := c.ok("task", "get", child.ID); !regexp.MustCompile(`(?m)^parent +` + regexp.QuoteMeta(named) + `$`).MatchString(got) {
+		t.Fatalf("get text does not name the parent:\n%s", got)
+	}
+	if got := c.ok("task", "list", "--columns", "id,parent"); !strings.Contains(got, named) {
+		t.Fatalf("list text does not name the parent:\n%s", got)
+	}
+	if got := c.json("task", "get", child.ID); !strings.Contains(got, `"id": "`+made.ID+`"`) || strings.Contains(got, "Text <first> (") {
+		t.Fatalf("get --json changed the parent value:\n%s", got)
+	}
 }
 
 // TestJSONOnlyWhenAsked holds every command to one output path: in the
