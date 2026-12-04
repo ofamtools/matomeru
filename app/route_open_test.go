@@ -305,9 +305,10 @@ func TestNounIndexTreeView(t *testing.T) {
 	}
 }
 
-// An index page's tree lists what its table lists: index:lane is active
-// only even with the global archived toggle (A) on, so g t neither adds nor
-// drops archived rows; 2 Work's tree keeps following A.
+// An index page's tree lists what its table lists. index:{kind} follows the
+// global archived toggle (A), as 2 Work does (archived:{kind} stays archived
+// only): with A off both list active records only, with A on both list the
+// archived lane, so g t neither adds nor drops archived rows.
 func TestNounIndexTreeFollowsPageArchiveStatus(t *testing.T) {
 	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false})
 	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
@@ -315,22 +316,33 @@ func TestNounIndexTreeFollowsPageArchiveStatus(t *testing.T) {
 	if _, _, err := a.Store.Archive(gone.Ref(), User); err != nil {
 		t.Fatal(err)
 	}
-	a.nav.showArchived = true
 	id := openIndexPage(t, a, d, data.KindLane)
-	if a.treeShowArchived(id) || !a.treeShowArchived(workTable) {
-		t.Fatalf("treeShowArchived: index %v, work %v (A on)", a.treeShowArchived(id), a.treeShowArchived(workTable))
+	tableHas := func(title string) bool {
+		d.Frame()
+		for _, r := range a.nav.tables[id].Rows {
+			if data.Text(r.Cells["title"]) == title {
+				return true
+			}
+		}
+		return false
 	}
-	frame := d.Frame()
-	if !strings.Contains(frame, "Parent lane") || strings.Contains(frame, "Archived child lane") {
-		t.Fatalf("index:lane tree with A on shows archived records or not the active one:\n%s", frame)
-	}
-	for _, row := range a.nav.tables[id].Rows {
-		if data.Text(row.Cells["title"]) == "Archived child lane" {
-			t.Fatal("index:lane table lists the archived lane")
+	for _, on := range []bool{false, true} {
+		if on {
+			d.Keys("A")
+		}
+		if a.treeShowArchived(id) != on || a.treeShowArchived(workTable) != on {
+			t.Fatalf("A %v: treeShowArchived index %v, work %v", on, a.treeShowArchived(id), a.treeShowArchived(workTable))
+		}
+		frame := d.Frame()
+		if !strings.Contains(frame, "Parent lane") || strings.Contains(frame, "Archived child lane") != on {
+			t.Fatalf("A %v: index:lane tree shows the archived lane %v, want %v:\n%s", on, !on, on, frame)
+		}
+		if tableHas("Archived child lane") != on {
+			t.Fatalf("A %v: index:lane table lists the archived lane %v", on, !on)
 		}
 	}
-	if panel := a.indexTreeView(id, data.KindLane, id+".tree"); slices.ContainsFunc(panel.Badges, func(b ui.Badge) bool { return b.Text == "archived" }) {
-		t.Fatalf("index:lane tree carries the archived badge: %+v", panel.Badges)
+	if panel := a.indexTreeView(id, data.KindLane, id+".tree"); !slices.ContainsFunc(panel.Badges, func(b ui.Badge) bool { return b.Text == "archived" }) {
+		t.Fatalf("index:lane tree with A on lacks the archived badge: %+v", panel.Badges)
 	}
 }
 

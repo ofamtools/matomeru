@@ -98,6 +98,16 @@ func TestGlobalSearchQueries(t *testing.T) {
 	if got, want := globalSearchHits(t, a), refsOf(names, "task", "task2", "note", "recipe", "gadget"); !slices.Equal(got, want) {
 		t.Fatalf("typed zephyr: %v, want %v", got, want)
 	}
+	// The query line's alt+a (picker.insert toggle, shared with every
+	// picker) adds and removes archiveStatus=archived: archived records only.
+	d.Keys("alt+a")
+	if got := globalSearchHits(t, a); !slices.Equal(got, refsOf(names, "old")) {
+		t.Fatalf("alt+a: %v, want the archived task", got)
+	}
+	d.Keys("alt+a")
+	if got := len(globalSearchHits(t, a)); got != 5 {
+		t.Fatalf("alt+a again: %d hits, want 5", got)
+	}
 	pm := a.activePicker(globalSearchModalID).Model()
 	cases := []struct {
 		q    string

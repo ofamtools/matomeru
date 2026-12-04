@@ -4,7 +4,7 @@
   "title": "Noun Index",
   "pageKind": "template",
   "routes": [
-    {"pattern": "index:{kind}", "params": {"archiveStatus": "active", "layout": "hierarchy"}, "title": "{{schema.plural}}"},
+    {"pattern": "index:{kind}", "params": {"archiveStatus": "", "layout": "hierarchy"}, "title": "{{schema.plural}}"},
     {"pattern": "archived:{kind}", "params": {"archiveStatus": "archived", "layout": "flat"}, "title": "Archived {{schema.plural}}"}
   ],
   "root": {
