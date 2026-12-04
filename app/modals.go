@@ -71,13 +71,13 @@ func (a *App) modalHandled(s core.State, c core.Command) (core.StepResult, bool)
 	if !res.Handled {
 		return core.StepResult{}, false
 	}
+	if res.Detach {
+		return core.Next(a.modalToTab(s)), true
+	}
 	return a.applyModalResult(s, res), true
 }
 
 func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
-	if res.Detach {
-		return core.Next(a.modalToTab(s))
-	}
 	if res.Close && res.CloseReason == modal.CloseCancel && !res.SetStatus {
 		a.say("")
 	}
