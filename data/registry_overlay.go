@@ -38,7 +38,7 @@ func (l *SchemaOverlayLayer) Replace(next SchemaOverlay, persist func() error) e
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	staged := &Registry{byKey: maps.Clone(r.byKey), order: slices.Clone(r.order)}
+	staged := &Registry{byKey: maps.Clone(r.byKey), order: slices.Clone(r.order), enums: r.enums}
 	staged.removeSchemaOverlay(l.current)
 	if err := staged.addSchemaOverlay(next); err != nil {
 		return err
@@ -88,7 +88,7 @@ func (r *Registry) addSchemaOverlay(overlay SchemaOverlay) error {
 			return err
 		}
 		schema.Fields = compiled.Fields
-		r.byKey[schema.Kind] = schema
+		r.byKey[schema.Kind] = r.enums.fill(schema, true)
 		r.order = append(r.order, schema.Kind)
 	}
 	for _, kind := range slices.Sorted(maps.Keys(overlay.Extend)) {
@@ -100,7 +100,7 @@ func (r *Registry) addSchemaOverlay(overlay SchemaOverlay) error {
 		if err != nil {
 			return err
 		}
-		r.byKey[kind] = extended
+		r.byKey[kind] = r.enums.fill(extended, false)
 	}
 	for _, kind := range slices.Sorted(maps.Keys(overlay.FieldOrder)) {
 		schema, exists := r.byKey[kind]

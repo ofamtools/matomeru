@@ -51,6 +51,11 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 	}
 	box := mcpui.NewToolbox(s.cfg.Store, s.cfg.Router)
 	box.ConfigAccess = s.cfg.ConfigAccess
+	// The extraction rules' kinds join context's contextKind choices, as in
+	// the TUI and the CLI (a file that does not load leaves the bundled rules).
+	if s.cfg.Store != nil {
+		_, _ = mcpui.LoadContextRules(DefaultConfigDir(), s.cfg.Store.Registry())
+	}
 	box.RefreshSchemas = s.cfg.RefreshSchemas
 	if box.PaneSearch != nil {
 		box.PaneSearch.LiveData = s.paneSearchLiveData
