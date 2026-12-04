@@ -14,8 +14,10 @@ import (
 // in a closable view tab (viewTab.body), drawn through modal.Docked. The
 // tab's frame runs in the modal's own mode and focus, and the modal keeps
 // handling every command it handled as an overlay (motions, filter,
-// actions), so the page is the modal, not a copy of it. view.tab.close, and
-// the modal's own close (esc, q, a pick that closes it), close the tab.
+// actions), so the page is the modal, not a copy of it. view.tab.close
+// closes the tab; the modal's own close (esc, q, a pick that closes it) goes
+// back to the page it came from and leaves the tab listed (pages.keepOpen;
+// off: it closes the tab).
 
 // modalTabPrefix starts a promoted modal's tab ID (a view tab ID).
 const modalTabPrefix = ViewTabPrefix + "modal."
@@ -89,7 +91,12 @@ func (a *App) pageModalHandled(s core.State, m modal.Modal, c core.Command) (cor
 	if res.Close {
 		res.Close = false
 		m.OnClose(res.CloseReason)
-		s = a.closeViewTabByID(s, tab)
+		if vt := a.viewTabByID(tab); vt != nil && a.keepPagesOpen() {
+			// The modal's own close (esc, a pick) goes back; the page stays.
+			s = a.leaveViewTab(s, vt)
+		} else {
+			s = a.closeViewTabByID(s, tab)
+		}
 	} else {
 		mode, focus := res.Mode, res.FocusID
 		if mode == "" {

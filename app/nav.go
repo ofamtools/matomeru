@@ -49,6 +49,7 @@ type NavController struct {
 	history       []historyEntry
 	histPos       int
 	viewTabs      []*viewTab
+	openPages     openPageList // pages the user opened, kept in the list until closed (open_pages.go)
 	// recordPageRef is the record the open record page modal draws; a
 	// re-key or retype moves it (followRecord).
 	recordPageRef    *core.Ref
@@ -160,6 +161,7 @@ func (a *App) settle(s core.State) core.State {
 		s.ActivePage = a.defaultStartSpace()
 		a.viewMemo.gen++
 	}
+	a.keepPageOpen(s.ActivePage)
 	nodes := a.focusables(s)
 	cur := s.Pages[s.ActivePage].FocusID
 	if i := slices.IndexFunc(nodes, func(n ui.FocusNode) bool { return n.ID == cur }); i >= 0 {
@@ -654,7 +656,7 @@ func (a *App) recordJump(from, to jumpEntry) {
 
 func (a *App) openSpace(s core.State, id string) core.State {
 	switch {
-	case id == SpaceJobs || slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id), a.isTemplatePage(id):
+	case id == SpaceJobs || slices.ContainsFunc(a.spaceDefs(), func(sp spaceDef) bool { return sp.id == id }), a.isStandaloneOrViewTab(id), a.isTemplatePage(id), a.isKeptPage(id):
 	case id == SpaceProjects:
 		if !a.projectsTopNavTabEnabled() {
 			a.say("Projects tab is disabled (projects.topNavTab.enabled=false)")
@@ -671,15 +673,7 @@ func (a *App) openSpace(s core.State, id string) core.State {
 			return s
 		}
 		pid := projectIDFromTab(id)
-		if a.Store == nil {
-			a.say("no project %q", pid)
-			return s
-		}
-		if rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: pid}); err != nil || rec == nil {
-			a.say("project %q not found", pid)
-			return s
-		}
-		if a.focusRefuseProject(pid) {
+		if !a.canOpenProjectTab(pid) {
 			return s
 		}
 		a.ensureProjectTabOpen(pid)

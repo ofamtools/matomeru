@@ -128,8 +128,8 @@ func TestThreadsPageOpensOnGTAndShowsGoogleIndex(t *testing.T) {
 	if a.Space() != SpaceThreads || !strings.HasPrefix(a.Focus(), views.ThreadsItemPrefix) {
 		t.Fatalf("g T opened %q, focus %q", a.Space(), a.Focus())
 	}
-	if !slices.Equal(a.topTabs(), topTabs) {
-		t.Fatal("opening the Threads Page changed the numbered top tabs")
+	if !opensAsAddedPage(a, topTabs) {
+		t.Fatal("opening the Threads Page changed the numbered top tabs or was not added after them")
 	}
 	if root := a.View(a.State()); root.Find("threads.split") != nil {
 		t.Fatal("default threads.indexShow=true must not render legacy threads.split")

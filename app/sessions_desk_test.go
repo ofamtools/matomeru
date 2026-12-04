@@ -117,8 +117,8 @@ func TestSessionsDeskOpensOnGSAndListsEverySession(t *testing.T) {
 	if a.Space() != SpaceSessions || a.Focus() != views.SessionsDeskTableID {
 		t.Fatalf("g S opened %q, focus %q", a.Space(), a.Focus())
 	}
-	if !slices.Equal(a.topTabs(), topTabs) {
-		t.Fatal("opening the AI Sessions desk changed the numbered top tabs")
+	if !opensAsAddedPage(a, topTabs) {
+		t.Fatal("opening the AI Sessions desk changed the numbered top tabs or was not added after them")
 	}
 	// Sessions of both projects, and no shell pane.
 	if f.fact("count") != 2 || f.fact("total") != 2 || f.fact("running") != 1 || f.fact("idle") != 1 || f.fact("needsYou") != 0 {

@@ -118,8 +118,8 @@ func TestQueuePageOpensOnGQAndNavigatesNamedQueues(t *testing.T) {
 	if a.Space() != SpaceQueue || a.Focus() != views.QueueListID {
 		t.Fatalf("g q opened %q, focus %q", a.Space(), a.Focus())
 	}
-	if !slices.Equal(a.topTabs(), topTabs) {
-		t.Fatal("opening the Queue Page changed the numbered top tabs")
+	if !opensAsAddedPage(a, topTabs) {
+		t.Fatal("opening the Queue Page changed the numbered top tabs or was not added after them")
 	}
 	frame := d.Frame()
 	for _, want := range []string{"Queues & Dispatch", "[default (1)]", "[review (2)]", "Plain chore", "WATCHING"} {

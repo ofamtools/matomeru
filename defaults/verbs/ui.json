@@ -222,7 +222,7 @@
   },
   {
     "id": "view.tab.close",
-    "description": "Close the active closable Show/view tab and return to the previous page",
+    "description": "Close the current page (a Show or promoted tab, a project tab, or a page you opened) and return to the previous page; nothing else removes a page",
     "params": [
       {
         "name": "id",

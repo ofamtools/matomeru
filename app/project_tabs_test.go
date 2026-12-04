@@ -421,7 +421,8 @@ func TestMultipleProjectTabsNavigationClosingAndOptOuts(t *testing.T) {
 		t.Fatalf("dynamicTabs=false enter in Projects should fall back to Panes project overview, got %q", a.Space())
 	}
 
-	// Opt-out 3: projects.topNavTab.enabled = false -> Projects hidden, ] from Extensions (slot 2) advances to Reminders then wraps to Runs.
+	// Opt-out 3: projects.topNavTab.enabled = false -> Projects hidden, ] from Extensions (slot 2) advances to Reminders,
+	// then to Panes (opened above, so it stays in the list: pages.keepOpen), then wraps to Runs.
 	a.cfg.userSettings[SetProjectsTopNavTab] = false
 	a.reloadSettings()
 	a.applySettings()
@@ -430,7 +431,11 @@ func TestMultipleProjectTabsNavigationClosingAndOptOuts(t *testing.T) {
 		t.Fatalf("topNavTab=false should hide Projects tab:\n%s", d.Frame())
 	}
 	d.Keys("]", "]")
+	if a.Space() != SpacePanes {
+		t.Fatalf("topNavTab=false ] ] from Extensions -> %q, want the opened %q", a.Space(), SpacePanes)
+	}
+	d.Keys("]")
 	if a.Space() != SpaceRuns {
-		t.Fatalf("topNavTab=false ] ] from Extensions -> %q, want %q", a.Space(), SpaceRuns)
+		t.Fatalf("topNavTab=false ] ] ] from Extensions -> %q, want %q", a.Space(), SpaceRuns)
 	}
 }

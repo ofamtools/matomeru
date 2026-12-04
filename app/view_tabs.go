@@ -238,7 +238,7 @@ func (a *App) openShowViewTab(s core.State, ref core.Ref) core.State {
 	originMode := s.Pages[originPage].Mode
 	s = a.dropModals(s)
 
-	if curTab := a.viewTabByID(originPage); curTab != nil {
+	if curTab := a.viewTabByID(originPage); curTab != nil && curTab.body == nil {
 		return a.pushViewTabHistory(s, curTab, ref, from)
 	}
 	if existing := a.findViewTabForRef(ref); existing != nil {
@@ -294,6 +294,9 @@ func (a *App) focusExistingViewTab(s core.State, vt *viewTab, originPage, origin
 func (a *App) viewTabTravel(s core.State, vt *viewTab, delta int) core.State {
 	to := vt.histPos + delta
 	if to < 0 {
+		if a.keepPagesOpen() {
+			return a.leaveViewTab(s, vt)
+		}
 		return a.closeViewTabByID(s, vt.id)
 	}
 	if to >= len(vt.history) {
@@ -359,6 +362,34 @@ func (a *App) pruneViewTabJumps(tabID string) {
 	a.nav.jumpPos = min(max(newPos, 0), len(kept)-1)
 }
 
+// leaveViewTab shows the page the tab was opened from (or the tab before
+// it) and leaves the tab in the list: back past its first page and a
+// promoted modal's own close go back without closing it (pages.keepOpen).
+func (a *App) leaveViewTab(s core.State, vt *viewTab) core.State {
+	from := a.currentJump(s)
+	a.saveViewTabFocus(s)
+	target := vt.returnPage
+	if target == vt.id || !a.canReturnToPage(target) {
+		idx := slices.Index(a.nav.viewTabs, vt)
+		target = a.defaultStartSpace()
+		if idx > 0 {
+			target = a.nav.viewTabs[idx-1].id
+		}
+	}
+	focus := s.Pages[target].FocusID
+	if target == vt.returnPage && vt.returnFocus != "" {
+		focus = vt.returnFocus
+	}
+	s.ActivePage = target
+	if focus == "" {
+		focus = a.defaultFocus(s)
+	}
+	a.say("back · the tab stays open")
+	next := withPage(s, target, focus, ModeNormal)
+	a.recordJump(from, a.currentJump(next))
+	return next
+}
+
 func (a *App) closeViewTabByID(s core.State, id string) core.State {
 	if a.nav == nil {
 		return s
@@ -394,6 +425,15 @@ func (a *App) viewTabClose(s core.State, c core.Command) core.StepResult {
 	id := strings.TrimSpace(c.Arg("id"))
 	if id == "" {
 		id = s.ActivePage
+	}
+	if a.viewTabByID(id) == nil {
+		// The close verb closes the current page whichever list holds it.
+		if next, ok := a.closeKeptPage(s, id); ok {
+			return core.Next(next)
+		}
+		if isProjectTab(id) {
+			return a.projectTabClose(s, core.Command{ID: CmdProjectTabClose, Args: map[string]any{"id": projectIDFromTab(id)}, Actor: c.Actor})
+		}
 	}
 	return core.Next(a.closeViewTabByID(s, id))
 }

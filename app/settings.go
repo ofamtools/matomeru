@@ -333,6 +333,7 @@ const (
 	SetIndexPaneWrapFields             = "index.paneWrapFields"
 	SetFinalViewDimAncestors           = "ui.finalViewDimAncestors"
 	SetOpenShowInTab                   = "ui.openShowInTab"
+	SetPagesKeepOpen                   = "pages.keepOpen"
 	SetContextualUndo                  = "ui.contextualUndo"
 	SetUndoOnLater                     = "undo.onLater"
 	SetUndoPickerStaysOpen             = "undo.pickerStaysOpen"

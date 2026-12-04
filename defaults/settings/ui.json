@@ -687,6 +687,12 @@
     "description": "open full-page Show views in a new closable top-chrome tab (q closes back to previous page; off reuses 2 Work)"
   },
   {
+    "name": "pages.keepOpen",
+    "type": "bool",
+    "default": true,
+    "description": "keep every page you opened in the page list until you close it (view.tab.close): back past a tab's first page, a promoted modal's own close and a gone record or page leave it listed; off: those remove it as before"
+  },
+  {
     "name": "ui.contextualUndo",
     "type": "bool",
     "default": true,
