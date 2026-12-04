@@ -271,7 +271,9 @@
     "database.pageSize",
     "database.queryRows",
     "database.openOwnReadOnly",
-    "database.motionsCrossWindows"
+    "database.motionsCrossWindows",
+    "explorer.gnOpens",
+    "explorer.countArchived"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

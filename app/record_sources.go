@@ -184,8 +184,26 @@ func (a *App) isExternalKind(kind string) bool {
 
 // externalRecords returns the cached records of a sourced noun with the
 // store's shadows laid over them, starting a background read when one is
-// due (readSourced).
+// due (readSourced). Archived records are left out unless the global
+// archived toggle is on.
 func (a *App) externalRecords(kind string) ([]data.Record, bool) {
+	items, ok := a.externalRecordsAll(kind)
+	if !ok || a.nav.showArchived {
+		return items, ok
+	}
+	out := items[:0:0]
+	for _, rec := range items {
+		if !rec.IsArchived() {
+			out = append(out, rec)
+		}
+	}
+	return out, true
+}
+
+// externalRecordsAll is externalRecords with the archived records kept,
+// whatever the global archived toggle says: what a count of the noun's
+// active and archived records reads.
+func (a *App) externalRecordsAll(kind string) ([]data.Record, bool) {
 	_, src := a.recordSourceFor(kind)
 	if src == nil {
 		return nil, false
@@ -193,11 +211,7 @@ func (a *App) externalRecords(kind string) ([]data.Record, bool) {
 	snap := a.readSourced(kind, src)
 	items := make([]data.Record, 0, len(snap.Items))
 	for _, raw := range snap.Items {
-		rec := ext.Overlay(a.Store, raw)
-		if !a.nav.showArchived && rec.IsArchived() {
-			continue
-		}
-		items = append(items, rec)
+		items = append(items, ext.Overlay(a.Store, raw))
 	}
 	return items, true
 }

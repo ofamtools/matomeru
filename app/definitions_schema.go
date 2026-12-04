@@ -20,7 +20,7 @@ import (
 const schemasConfigFile = "schemas.json"
 
 func (a *App) registerSchemaDefinitions() {
-	a.registerDefinitionSource("nouns", (*App).nounDefinitions, (*App).schemaStamp)
+	a.registerDefinitionSource("nouns", (*App).nounDefinitions, (*App).nounStamp)
 	a.registerDefinitionSource("fields", (*App).fieldDefinitions, (*App).fieldStamp)
 }
 
@@ -34,6 +34,13 @@ func (a *App) fieldStamp() []any {
 // schemas, and when a mounted extension takes a noun.
 func (a *App) schemaStamp() []any {
 	return []any{a.Store.Registry().Revision(), len(a.ext.kindSources)}
+}
+
+// nounStamp is the schema stamp and what the noun records' counts read: the
+// store's revision, each served noun's last read, and the archived column's
+// setting.
+func (a *App) nounStamp() []any {
+	return append(a.schemaStamp(), a.storeRev(), a.servedGeneration(), a.settingBoolOr(SetExplorerCountArchived, true))
 }
 
 // builtinSchemas are the nouns of the embedded noun files, by kind: what
@@ -90,13 +97,27 @@ func (o schemaOrigin) field(kind, name string) (string, string) {
 // definition, as its noun file spells it.
 func (a *App) nounDefinitions() []definition {
 	origin := a.schemaOrigin()
+	countArchived := a.settingBoolOr(SetExplorerCountArchived, true)
 	schemas := a.Store.Registry().List()
 	out := make([]definition, 0, len(schemas))
 	for _, sc := range schemas {
 		fields := jsonFields(sc)
 		fields["fieldCount"] = len(sc.Fields)
+		active, archived, counted := a.nounTally(sc.Kind)
+		if !counted {
+			active = -1 // the registry being listed: its own definitions, below
+		}
+		fields["recordCount"] = active
+		if countArchived {
+			fields["archivedCount"] = archived
+		}
 		source, definedIn := origin.noun(sc.Kind)
 		out = append(out, definition{ID: sc.Kind, Fields: fields, Source: source, DefinedIn: definedIn})
+	}
+	for _, d := range out {
+		if d.Fields["recordCount"] == -1 {
+			d.Fields["recordCount"] = len(out)
+		}
 	}
 	return out
 }

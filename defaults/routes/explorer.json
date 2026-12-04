@@ -1,0 +1,10 @@
+[
+  {"path": "app.explorer", "subjectKind": "app", "name": "explorer", "label": "Explorer", "pageTemplate": "index:noun", "priority": 80,
+   "description": "Every noun with its record and archived counts; enter on a row opens that noun's records", "notes": "app explorer nouns records browse database store"},
+  {"path": "noun.records", "subjectKind": "noun", "name": "records", "label": "Records",
+   "pageTemplate": "index:{{id}}", "when": "true", "priority": 10, "isDefault": true,
+   "description": "the noun's records: its index page (the noun's own definition is its show route)"},
+  {"path": "noun.archivedRecords", "subjectKind": "noun", "name": "archivedRecords", "label": "Archived records",
+   "pageTemplate": "archived:{{id}}", "when": "true", "priority": 20,
+   "description": "the noun's archived records: its archived index page"}
+]

@@ -72,14 +72,16 @@ func linearBindingsForReference(a *App, s core.State, chain []core.ContextFrame,
 	if n := len(s.Modals); n > 0 {
 		topModalID = s.Modals[n-1].ID
 	}
+	settings := core.NestSettings(a.guardSettings())
 	env := func(level int) map[string]any {
 		return map[string]any{
-			"mode":  a.Engine.Mode(s),
-			"scope": chain[level].Scope,
-			"facts": facts[level],
-			"modal": map[string]any{"open": len(s.Modals) > 0, "id": topModalID},
-			"count": nil,
-			"layer": nil,
+			"mode":     a.Engine.Mode(s),
+			"scope":    chain[level].Scope,
+			"facts":    facts[level],
+			"settings": settings,
+			"modal":    map[string]any{"open": len(s.Modals) > 0, "id": topModalID},
+			"count":    nil,
+			"layer":    nil,
 		}
 	}
 	var out []activeBinding

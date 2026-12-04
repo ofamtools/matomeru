@@ -1,0 +1,18 @@
+[
+  {
+    "name": "explorer.gnOpens",
+    "type": "string",
+    "default": "page",
+    "enum": [
+      "page",
+      "picker"
+    ],
+    "description": "what g n opens: page (the Explorer, the nouns page: every noun with its record and archived counts, enter on a row opens its records) or picker (the noun picker modal; one pick opens that noun's index and the list closes)"
+  },
+  {
+    "name": "explorer.countArchived",
+    "type": "bool",
+    "default": true,
+    "description": "the nouns page counts each noun's archived records (its archivedCount column); off skips that second count per noun when the nouns are listed"
+  }
+]

@@ -136,6 +136,16 @@
       "description": "how many fields the noun declares"
     },
     {
+      "name": "recordCount",
+      "type": "int",
+      "description": "how many active records the noun has: its store's, or its source's for a served noun; the count g n, the Pages picker and the nouns page all show"
+    },
+    {
+      "name": "archivedCount",
+      "type": "int",
+      "description": "how many archived records the noun has, counted the same way as recordCount (empty with explorer.countArchived off)"
+    },
+    {
       "name": "source",
       "type": "string",
       "description": "where the definition comes from (D3 provenance): builtin, extension:<id>, user-config or store"
@@ -156,6 +166,8 @@
     "kind",
     "title",
     "plural",
+    "recordCount",
+    "archivedCount",
     "source"
   ],
   "relations": [
