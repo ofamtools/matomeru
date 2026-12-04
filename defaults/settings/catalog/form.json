@@ -153,6 +153,8 @@
     "ui.flagsOnLeft",
     "ui.flagGutterColumns",
     "ui.colorByRecency",
+    "ui.breadcrumbs",
+    "ui.breadcrumbSeparator",
     "ui.stickyTreeBreadcrumbs",
     "ui.actionLogEnabled",
     "page.exportLive",

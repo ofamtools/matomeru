@@ -834,7 +834,7 @@ func TestShowEmptySectionNewAndBreadcrumbs(t *testing.T) {
 	}
 	d.Keys("esc", "esc")
 
-	// Bouncing back and forth builds history > 4; breadcrumb collapses middle with ellipsis while H still walks back.
+	// Bouncing back and forth builds history > 4; the trail shows every level while it fits, and H still walks back.
 	d.Keys("g", "g") // back to show.header
 	for i := 0; i < 2; i++ {
 		// Jump into subtask card, then back up via parent link card.
@@ -848,12 +848,12 @@ func TestShowEmptySectionNewAndBreadcrumbs(t *testing.T) {
 		d.Keys("o") // o follows a ref; enter edits it
 	}
 	frame := d.Frame()
-	if !strings.Contains(frame, "Tasks › … › child step › schedule target") {
-		t.Fatalf("expected collapsed breadcrumb in frame:\n%s", frame)
+	if !strings.Contains(frame, "Tasks › schedule target › child step › schedule target › child step › schedule target") {
+		t.Fatalf("expected the whole trail in frame:\n%s", frame)
 	}
 	d.Keys("H")
 	if cur, ok := a.Showing(); !ok || cur != sub.Ref() {
-		t.Fatalf("H after collapsed breadcrumb went to %v, want %v", cur, sub.Ref())
+		t.Fatalf("H after a deep trail went to %v, want %v", cur, sub.Ref())
 	}
 }
 
