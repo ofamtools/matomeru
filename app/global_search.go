@@ -80,8 +80,8 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 		limit:    a.settingIntOr(SetSearchGlobalLimit, 200),
 		delay:    time.Duration(max(0, a.settingIntOr(SetSearchGlobalDelayMs, 120))) * time.Millisecond,
 	}
-	if ref, ok := parseHintRecordRef(strings.TrimSpace(c.Arg("project"))); ok && data.IsTaskRef(ref) {
-		g.project = a.Store.RootProjectID(ref.ID)
+	if id := refArgID(c, "project", data.KindTask); id != "" {
+		g.project = a.Store.RootProjectID(id)
 	}
 	pm := picker.New("Search", nil)
 	pm.MatchMode = a.matchMode()
