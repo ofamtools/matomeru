@@ -32,7 +32,7 @@ func (a *App) contextExtract(s core.State, c core.Command) core.StepResult {
 			target = data.RefText(ref)
 		}
 	}
-	task := strings.TrimSpace(c.Arg("task"))
+	task := refArgID(c, "task", data.KindTask)
 	if task == "" {
 		if proj, ok := a.currentProject(s, a.currentPaneID(s)); ok {
 			task = proj.ID
@@ -44,7 +44,7 @@ func (a *App) contextExtract(s core.State, c core.Command) core.StepResult {
 	tools.Clipboard = func() (string, error) { return readClipboardText(activeClipboardEnv) }
 	tools.CapturedText = a.capturedText
 	res, err := tools.Extract(context.Background(), User, mcpui.ContextExtractArgs{
-		Target: target, Pane: strings.TrimSpace(c.Arg("pane")), Task: task, DryRun: c.Arg("dryRun") == "true",
+		Target: target, Pane: refArgID(c, "pane", data.KindPane), Task: task, DryRun: c.Arg("dryRun") == "true",
 	})
 	if err != nil {
 		a.fail("context.extract", err)
