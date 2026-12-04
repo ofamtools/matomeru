@@ -18,6 +18,9 @@ import (
 //   - ui.pickerDefaultMode and ui.pickerStart: where a picker's keyboard
 //     focus starts (its list or its filter line); a ui.pickerStart row
 //     matching the picker's modal ID wins over ui.pickerDefaultMode.
+//   - ui.modalFixedSize and ui.modalSizes: every modal's size is a share of
+//     the terminal from the size table (ochazuke's per-kind rows, then the
+//     ui.modalSizes rows, which win), never of its contents.
 func (a *App) configureModalStack() {
 	if a == nil || a.modals == nil {
 		return
@@ -29,6 +32,7 @@ func (a *App) configureModalStack() {
 		global = a.cfg.Settings.String(SetPickerDefaultMode, PickerDefaultModeNormal)
 	}
 	a.modals.SetPickerStart(global, settingRows[modal.PickerStartRule](a, SetPickerStart))
+	a.modals.SetSizes(settingRows[modal.SizeRule](a, SetModalSizes), a.settingBoolOr(SetModalFixedSize, true))
 }
 
 // settingRows decodes the list setting name into rows of T (a list of JSON

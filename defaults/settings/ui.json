@@ -121,6 +121,18 @@
     "description": "where keyboard focus starts in particular pickers, each row {\"match\": modal ID glob such as \"palette\", \"tags*\" or \"*\", \"start\": \"filter\" or \"list\"}; the first matching row wins over ui.pickerDefaultMode for that picker, and a picker no row matches follows ui.pickerDefaultMode"
   },
   {
+    "name": "ui.modalFixedSize",
+    "type": "bool",
+    "default": true,
+    "description": "every modal keeps one size, a share of the terminal, whatever it holds: filtering or scrolling never grows or shrinks it, and resizing the terminal resizes it proportionally (each kind's share is a row of the size table, ui.modalSizes adds yours); confirmation dialogs and the command line keep their content height (off: forms and content modals size to their content again)"
+  },
+  {
+    "name": "ui.modalSizes",
+    "type": "list",
+    "default": [],
+    "description": "size rows for modals, each {\"match\": modal ID glob such as \"settings\" or \"tags*\", or \"kind\": picker, palette, pathpicker, markdown, form, content, confirm or commandline, \"widthPct\", \"heightPct\": percents of the terminal, \"sizing\": \"fixed\", \"content\", or empty to follow ui.modalFixedSize}; the first matching row wins over the modal's own size"
+  },
+  {
     "name": "ui.viewCycle",
     "type": "bool",
     "default": true,

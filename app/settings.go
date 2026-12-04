@@ -151,6 +151,8 @@ const (
 	SetPickerDefaultMode               = "ui.pickerDefaultMode"
 	SetPickerWrap                      = "ui.pickerWrap"
 	SetPickerStart                     = "ui.pickerStart"
+	SetModalFixedSize                  = "ui.modalFixedSize"
+	SetModalSizes                      = "ui.modalSizes"
 	SetViewCycle                       = "ui.viewCycle"
 	SetFormReactiveFields              = "edit.reactiveFields"
 	SetFormFilter                      = "form.filter"

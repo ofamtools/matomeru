@@ -955,7 +955,7 @@ func (a *App) modal(m core.Frame) ui.ViewNode {
 		if a.Shell != nil {
 			w, h = a.Shell.W, a.Shell.H
 		}
-		return mod.View(w, h)
+		return a.modals.View(mod, w, h)
 	}
 	return modal.Overlay(modal.OverlaySpec{ID: m.ID, Title: m.ID, WidthPct: 40, Children: []ui.ViewNode{text("", "nothing to show", "muted")}})
 }
