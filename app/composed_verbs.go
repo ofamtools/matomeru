@@ -13,6 +13,8 @@ import (
 // other: each step's args, "$facts.<k>" read from the app facts as they are
 // after the steps before it, with the call's args laid over them. A step
 // with a when guard runs only when the guard holds (composedStepHolds).
+// "$args.<name>", "$subject" and "$target" read the call's args and the
+// record the command acts on (routes.StepArgsFor).
 // Every composed verb takes this path; route.open's one-step aliases keep
 // their own (routeOpen), which reads args the same way.
 func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.StepResult {
@@ -20,9 +22,13 @@ func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.
 	if actor.Kind == "" {
 		actor = User
 	}
+	var subject *core.Ref
+	if ref, ok := a.subject(s, c); ok {
+		subject = &ref
+	}
 	for _, step := range v.ComposedOf {
 		facts := a.appFacts(s)
-		args := routes.StepArgs(step, facts, c.Args)
+		args := routes.StepArgsFor(step, facts, c.Args, subject)
 		if !a.composedStepHolds(step, facts, args) {
 			continue
 		}

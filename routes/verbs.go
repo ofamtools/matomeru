@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	verbdefaults "ofam.dev/matomeru/defaults/verbs"
+	"ofam.dev/ochazuke/core"
 )
 
 // OpenVerb is the verb every route alias runs.
@@ -76,20 +77,81 @@ func AliasArgs(v Verb, facts map[string]any, call map[string]any) map[string]any
 // args, "$facts.<k>" values read from facts, with the call's args laid over
 // them.
 func StepArgs(step VerbStep, facts map[string]any, call map[string]any) map[string]any {
+	return StepArgsFor(step, facts, call, nil)
+}
+
+// StepArgsFor is StepArgs with the command's subject: a step arg may also
+// read "$args.<name>" (the call's arg of that name, so a composed verb's own
+// param feeds a step's arg of another name), "$subject" or "$target" (the
+// record the command acts on, as a ref: the focused record, or the member
+// an over argument runs on), "$subject.id" and "$subject.kind". A name with
+// no value reads as "".
+func StepArgsFor(step VerbStep, facts map[string]any, call map[string]any, subject *core.Ref) map[string]any {
 	out := map[string]any{}
 	for k, val := range step.Args {
-		if name, ok := val.(string); ok {
-			if fact, isFact := strings.CutPrefix(name, "$facts."); isFact {
-				val = facts[fact]
-				if val == nil {
-					val = ""
-				}
-			}
-		}
-		out[k] = val
+		out[k] = interpolateStep(val, facts, call, subject)
 	}
 	for k, val := range call {
 		out[k] = val
 	}
 	return out
+}
+
+// interpolateStep reads the "$..." strings of a step arg, inside maps and
+// lists too.
+func interpolateStep(v any, facts, call map[string]any, subject *core.Ref) any {
+	switch x := v.(type) {
+	case string:
+		if strings.HasPrefix(x, "$") {
+			return stepValue(x, facts, call, subject)
+		}
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, e := range x {
+			out[k] = interpolateStep(e, facts, call, subject)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = interpolateStep(e, facts, call, subject)
+		}
+		return out
+	}
+	return v
+}
+
+// stepValue reads one "$..." step arg; a name it does not know stays as it
+// is (a later reader, such as the over argument's "$selection", reads it).
+func stepValue(name string, facts, call map[string]any, subject *core.Ref) any {
+	orEmpty := func(v any) any {
+		if v == nil {
+			return ""
+		}
+		return v
+	}
+	if fact, ok := strings.CutPrefix(name, "$facts."); ok {
+		return orEmpty(facts[fact])
+	}
+	if arg, ok := strings.CutPrefix(name, "$args."); ok {
+		return orEmpty(call[arg])
+	}
+	switch name {
+	case "$subject", "$target":
+		if subject == nil {
+			return ""
+		}
+		return map[string]any{"kind": subject.Kind, "id": subject.ID}
+	case "$subject.id":
+		if subject == nil {
+			return ""
+		}
+		return subject.ID
+	case "$subject.kind":
+		if subject == nil {
+			return ""
+		}
+		return subject.Kind
+	}
+	return name
 }

@@ -199,7 +199,19 @@
   },
   {
     "id": "picker.picker",
-    "description": "Picker-Picker: pick any noun (or Verbs) then pick a verb and fill its arguments"
+    "description": "Picker-Picker: pick any noun (or Verbs) then pick a verb and fill its arguments; start skips the first step, and args are laid under the chosen verb's arguments (over: a list runs the verb on each member)",
+    "params": [
+      {
+        "name": "start",
+        "type": "string",
+        "description": "Start at this noun kind's verbs (verbs: every verb); empty asks"
+      },
+      {
+        "name": "args",
+        "type": "object",
+        "description": "Arguments the chosen verb runs with, under the ones its form fills"
+      }
+    ]
   },
   {
     "id": "hints.content",

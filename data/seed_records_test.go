@@ -15,9 +15,12 @@ func TestModelSeedsAndLaneModelLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc, _ := s.Registry().Get("model")
-	if len(made) == 0 || len(made) != len(sc.SeedRecords) {
-		t.Fatalf("made %d seeds, want the model noun's %d", len(made), len(sc.SeedRecords))
+	seeds := 0
+	for _, sc := range s.Registry().List() {
+		seeds += len(sc.SeedRecords)
+	}
+	if len(made) == 0 || len(made) != seeds {
+		t.Fatalf("made %d seeds, want every noun's %d", len(made), seeds)
 	}
 	opus := core.Ref{Kind: "model", ID: "claude-opus-5-5"}
 	if _, _, err := s.Archive(opus, owner); err != nil {

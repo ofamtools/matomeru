@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -18,6 +19,7 @@ const (
 	pickerPickerModalID  = "picker.picker"
 	pickerVerbsOptionID  = "__verbs__"
 	pickerVerbsVerbModal = "picker.picker.verbs"
+	pickerNounVerbs      = "verbs" // picker.picker start: every verb
 )
 
 func (a *App) registerPickerPickerHandlers() {
@@ -54,7 +56,17 @@ func (a *App) openGenericPresetPicker(s core.State, presets []data.Preset) core.
 // openPickerPicker opens Level 1 of the Picker-Picker: choose "Verbs" (including
 // cycle verbs & all command verbs) OR any registered Noun, then drill into its
 // verbs and open an argument form when the chosen verb declares parameters.
-func (a *App) openPickerPicker(s core.State, _ core.Command) core.StepResult {
+// Its start argument starts at that noun kind's verbs (verbs: every verb); its args argument is laid
+// under the chosen verb's own (a list's over, so the verb runs on each
+// member).
+func (a *App) openPickerPicker(s core.State, c core.Command) core.StepResult {
+	preset, _ := c.Args["args"].(map[string]any)
+	if noun := strings.TrimSpace(c.Arg("start")); noun != "" {
+		if noun == pickerNounVerbs {
+			noun = pickerVerbsOptionID
+		}
+		return core.Next(a.openPickerPickerVerbs(s, noun, preset))
+	}
 	items := []picker.Item{
 		{
 			ID:       pickerVerbsOptionID,
@@ -79,7 +91,7 @@ func (a *App) openPickerPicker(s core.State, _ core.Command) core.StepResult {
 		OnConfirm: func(it picker.Item) modal.Result {
 			target := it.ID
 			a.afterModal(func(st core.State) core.State {
-				return a.openPickerPickerVerbs(st, target)
+				return a.openPickerPickerVerbs(st, target, preset)
 			})
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},
@@ -87,7 +99,7 @@ func (a *App) openPickerPicker(s core.State, _ core.Command) core.StepResult {
 	return core.Next(a.pushModal(s, m))
 }
 
-func (a *App) openPickerPickerVerbs(s core.State, target string) core.State {
+func (a *App) openPickerPickerVerbs(s core.State, target string, preset map[string]any) core.State {
 	specs := CommandSpecs()
 	byID := map[string]core.CommandSpec{}
 	var items []picker.Item
@@ -132,11 +144,11 @@ func (a *App) openPickerPickerVerbs(s core.State, target string) core.State {
 					Handled:     true,
 					Close:       true,
 					CloseReason: modal.CloseSubmit,
-					Emit:        []core.Command{{ID: sp.ID, Source: "picker-picker", Actor: User}},
+					Emit:        []core.Command{{ID: sp.ID, Args: maps.Clone(preset), Source: "picker-picker", Actor: User}},
 				}
 			}
 			a.afterModal(func(st core.State) core.State {
-				return a.openPickerVerbArgForm(st, sp)
+				return a.openPickerVerbArgForm(st, sp, preset)
 			})
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},
@@ -144,7 +156,7 @@ func (a *App) openPickerPickerVerbs(s core.State, target string) core.State {
 	return a.pushModal(s, m)
 }
 
-func (a *App) openPickerVerbArgForm(s core.State, sp core.CommandSpec) core.State {
+func (a *App) openPickerVerbArgForm(s core.State, sp core.CommandSpec, preset map[string]any) core.State {
 	fm := form.New(sp.ID, sp.Params, nil)
 	fm.SubmitRow = true
 	fm.SubmitLabel = "Run " + sp.ID
@@ -153,11 +165,16 @@ func (a *App) openPickerVerbArgForm(s core.State, sp core.CommandSpec) core.Stat
 		Title:    "Arguments · " + sp.ID,
 		WidthPct: 60,
 		OnSubmit: func(vals map[string]any) modal.Result {
+			args := maps.Clone(preset)
+			if args == nil {
+				args = map[string]any{}
+			}
+			maps.Copy(args, vals)
 			return modal.Result{
 				Handled:     true,
 				Close:       true,
 				CloseReason: modal.CloseSubmit,
-				Emit:        []core.Command{{ID: sp.ID, Args: vals, Source: "picker-picker", Actor: User}},
+				Emit:        []core.Command{{ID: sp.ID, Args: args, Source: "picker-picker", Actor: User}},
 			}
 		},
 	})

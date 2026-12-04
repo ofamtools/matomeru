@@ -372,6 +372,11 @@ type Schema struct {
 	// store makes each one once, when it keeps no record of the noun with
 	// that ID, so they are the noun's built-in instances as data.
 	SeedRecords []SeedRecord `json:"seedRecords,omitempty"`
+
+	// Collection, when set, makes each record of the noun a collection of
+	// other records (collection.go): the members a verb's over argument
+	// runs on.
+	Collection *CollectionSpec `json:"collection,omitempty"`
 }
 
 // RecordSourceStore is the recordSource of a noun whose records live in

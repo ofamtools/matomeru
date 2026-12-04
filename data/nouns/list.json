@@ -1,0 +1,72 @@
+{
+  "kind": "list",
+  "title": "List",
+  "plural": "Lists",
+  "icon": "≡",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "the list's name; empty is an unnamed list, which reads as its presentation's emptyLabel"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the list is for"
+    },
+    {
+      "name": "membersOf",
+      "type": "ref",
+      "description": "when set, the list's members are this record's membersRelation relations instead of its own member relations (Pinned and Marked are the workspace's pinned and marked relations); adding to, removing from and reordering the list write that relation"
+    },
+    {
+      "name": "membersRelation",
+      "type": "string",
+      "description": "the relation of membersOf whose records are the members (pinned, marked, cycle, ...)"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "description"
+  ],
+  "relations": [
+    {
+      "kind": "member",
+      "title": "Members"
+    }
+  ],
+  "collection": {
+    "relation": "member",
+    "sourceField": "membersOf",
+    "sourceRelationField": "membersRelation"
+  },
+  "presentations": {
+    "chip": {"emptyLabel": "Unnamed list {id}"},
+    "inline": {"emptyLabel": "Unnamed list {id}"},
+    "row": {"emptyLabel": "Unnamed list {id}"},
+    "card": {"emptyLabel": "Unnamed list {id}"},
+    "detail": {"emptyLabel": "Unnamed list {id}"}
+  },
+  "seedRecords": [
+    {
+      "id": "pinned",
+      "fields": {
+        "name": "Pinned",
+        "description": "every pinned record (pinStatus): pinning adds to this list, unpinning removes, and adding to or removing from the list pins or unpins",
+        "membersOf": {"kind": "workspace", "id": "default"},
+        "membersRelation": "pinned"
+      }
+    },
+    {
+      "id": "marked",
+      "fields": {
+        "name": "Marked",
+        "description": "every marked record (markStatus): marking adds to this list, unmarking removes, and adding to or removing from the list marks or unmarks",
+        "membersOf": {"kind": "workspace", "id": "default"},
+        "membersRelation": "marked"
+      }
+    }
+  ],
+  "summaryField": "name",
+  "position": 216
+}

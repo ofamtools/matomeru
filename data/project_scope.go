@@ -339,7 +339,7 @@ func (s *Store) RecordRelationMatches(rec Record) ([]RelationMatch, error) {
 	if err != nil {
 		return nil, err
 	}
-	var matches []RelationMatch
+	matches := s.sourcedMemberMatches(rec.Ref())
 	for _, rel := range rels {
 		if rel.From.Kind == rec.Kind && ids[rel.From.ID] {
 			matches = append(matches, RelationMatch{Kind: rel.Kind, Direction: Outgoing, Ref: rel.To, From: rel.From, To: rel.To, ID: rel.ID})

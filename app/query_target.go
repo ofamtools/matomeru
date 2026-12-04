@@ -225,8 +225,11 @@ func (a *App) fillContextArgs(s core.State, c core.Command) core.Command {
 
 // resolveSourcedArgs fills c's sourced params from context and, for a
 // non-interactive caller whose required ones are still empty, swaps fn for
-// the structured missing-arguments answer.
+// the structured missing-arguments answer. A command with an over argument
+// runs fn once per record it names (withOverArg).
 func (a *App) resolveSourcedArgs(s core.State, c core.Command, fn core.Handler) (core.Command, core.Handler) {
+	c = a.pinOverSelection(s, c)
+	fn = a.withOverArg(c, fn)
 	c = a.fillContextArgs(s, c)
 	if missing := a.missingSourcedArgs(s, c); missing != nil && !isInteractiveDispatch(c) {
 		return c, missingArgsAnswer(a, missing)
