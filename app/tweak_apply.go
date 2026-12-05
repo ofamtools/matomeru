@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/configsources"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
@@ -89,12 +90,27 @@ func (a *App) tweakOverrides() *ui.Overrides {
 		a.say("tweaks: %v", err)
 		return nil
 	}
+	loaded := t.loadedTweaks(recs, enabled, restore)
+	compiled, err := ui.CompileOverrides(overrideRules(loaded))
+	if err != nil {
+		a.say("tweaks: %v", err)
+	}
+	t.compiled = compiled
+	return compiled
+}
+
+// loadedTweak is one tweak applied to the screen, with the rules it applies.
+type loadedTweak struct {
+	name, at string
+	rules    []any
+}
+
+// loadedTweaks notes the active tweak and lists the loaded ones in load
+// order (loadedAt, then name). With restore off, a tweak whose working rules
+// are still those it started the session with applies its saved rules.
+func (t *tweakLayer) loadedTweaks(recs []data.Record, enabled, restore bool) []loadedTweak {
 	if t.startup == nil {
 		t.startup = map[string]string{}
-	}
-	type loadedTweak struct {
-		name, at string
-		rules    []any
 	}
 	var loaded []loadedTweak
 	for _, r := range recs {
@@ -107,7 +123,7 @@ func (a *App) tweakOverrides() *ui.Overrides {
 		if _, seen := t.startup[r.ID]; !seen {
 			t.startup[r.ID] = string(text)
 		}
-		if f[configsources.TweakLoaded] != true || f["disabled"] == true || !enabled {
+		if !enabled || f[configsources.TweakLoaded] != true || f["disabled"] == true {
 			continue
 		}
 		if !restore && t.startup[r.ID] == string(text) {
@@ -117,6 +133,12 @@ func (a *App) tweakOverrides() *ui.Overrides {
 		loaded = append(loaded, loadedTweak{name: r.ID, at: at, rules: rules})
 	}
 	slices.SortStableFunc(loaded, func(x, y loadedTweak) int { return cmp.Or(cmp.Compare(x.at, y.at), cmp.Compare(x.name, y.name)) })
+	return loaded
+}
+
+// overrideRules decodes the tweaks' rules in order, each labelled with its
+// tweak ("tweak:<name>") unless it names its own source.
+func overrideRules(loaded []loadedTweak) []ui.OverrideRule {
 	var rules []ui.OverrideRule
 	for _, lt := range loaded {
 		for _, raw := range lt.rules {
@@ -128,12 +150,7 @@ func (a *App) tweakOverrides() *ui.Overrides {
 			rules = append(rules, rule)
 		}
 	}
-	compiled, err := ui.CompileOverrides(rules)
-	if err != nil {
-		a.say("tweaks: %v", err)
-	}
-	t.compiled = compiled
-	return compiled
+	return rules
 }
 
 // applyTweaks lays the loaded tweaks over pre, the presenter's tree, and

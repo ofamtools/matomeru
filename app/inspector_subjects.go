@@ -48,47 +48,56 @@ func (a *App) subjectChain(s core.State, c core.Command, target string) []subjec
 		target = s.ActiveFrame().FocusID
 	}
 	frames := ui.ContextChain(root, target, a.Shell.AppFacts(s))
-	var out []subjectEntry
-	add := func(ref core.Ref, role string) {
-		if ref.ID != "" {
-			out = append(out, subjectEntry{Ref: ref, Role: role})
-		}
-	}
+	b := &chainBuilder{}
 	if c.Target != nil {
-		add(*c.Target, subjectRoleRecord)
+		b.add(*c.Target, subjectRoleRecord)
 	}
-	ids := a.nodeNounIDs()
 	n := root.Find(target)
 	if n != nil {
 		if ref, field, ok := a.focusedCell(n, frames); ok {
-			add(ref, subjectRoleRef)
-			add(field, subjectRoleField)
+			b.add(ref, subjectRoleRef)
+			b.add(field, subjectRoleField)
 		}
 	}
-	innermost := true
+	ids := a.nodeNounIDs()
+	inner := n
 	for _, f := range frames {
 		if f.Subject != nil {
-			add(*f.Subject, subjectRoleRecord)
+			b.add(*f.Subject, subjectRoleRecord)
 		}
-		id, drawn := ids[nodeNounKey(f.NodeID)]
-		if !drawn {
-			continue
+		if id, drawn := ids[nodeNounKey(f.NodeID)]; drawn {
+			b.addNode(id, inner)
+			inner = nil // only the target node adds its item, component and traits
 		}
-		if innermost && n != nil {
-			if idx, ok := itemCursor(n); ok {
-				add(core.Ref{Kind: kindNode, ID: id + "#" + strconv.Itoa(idx)}, subjectRoleItem)
-			}
-		}
-		add(core.Ref{Kind: kindNode, ID: id}, subjectRoleNode)
-		if innermost && n != nil {
-			add(core.Ref{Kind: kindComponent, ID: n.Kind}, subjectRoleComponent)
-			for _, t := range n.EffectiveTraits() {
-				add(core.Ref{Kind: kindTrait, ID: strings.TrimPrefix(t, traitScopePrefix)}, subjectRoleTrait)
-			}
-		}
-		innermost = false
 	}
-	return out
+	return b.out
+}
+
+// chainBuilder gathers subject chain entries.
+type chainBuilder struct{ out []subjectEntry }
+
+func (b *chainBuilder) add(ref core.Ref, role string) {
+	if ref.ID != "" {
+		b.out = append(b.out, subjectEntry{Ref: ref, Role: role})
+	}
+}
+
+// addNode adds node id; for the target node n (nil for an outer frame's)
+// also the item under its cursor before it, and its component and traits
+// after it.
+func (b *chainBuilder) addNode(id string, n *ui.ViewNode) {
+	if n == nil {
+		b.add(core.Ref{Kind: kindNode, ID: id}, subjectRoleNode)
+		return
+	}
+	if idx, ok := itemCursor(n); ok {
+		b.add(core.Ref{Kind: kindNode, ID: id + "#" + strconv.Itoa(idx)}, subjectRoleItem)
+	}
+	b.add(core.Ref{Kind: kindNode, ID: id}, subjectRoleNode)
+	b.add(core.Ref{Kind: kindComponent, ID: n.Kind}, subjectRoleComponent)
+	for _, t := range n.EffectiveTraits() {
+		b.add(core.Ref{Kind: kindTrait, ID: strings.TrimPrefix(t, traitScopePrefix)}, subjectRoleTrait)
+	}
 }
 
 // focusedCell is the record a focused property points at and that
@@ -103,33 +112,43 @@ func (a *App) focusedCell(n *ui.ViewNode, frames []core.ContextFrame) (core.Ref,
 	if field == "" {
 		return core.Ref{}, core.Ref{}, false
 	}
-	valueOf := func(owner core.Ref) (core.Ref, bool) {
-		rec, err := a.Store.GetCurrent(owner)
-		if err != nil || rec == nil {
-			return core.Ref{}, false
-		}
-		return data.AsRef(a.Store.PropertyValue(*rec, field))
+	owners := frameRecords(frames)
+	if len(owners) == 0 {
+		return core.Ref{}, core.Ref{}, false
 	}
 	fieldOf := func(owner core.Ref) core.Ref { return core.Ref{Kind: kindField, ID: owner.Kind + "." + field} }
-	var first *core.Ref
-	for _, f := range frames {
-		if f.Subject == nil || f.Subject.ID == "" {
-			continue
-		}
-		if first == nil {
-			first = f.Subject
-		}
-		if n.Ref != nil && *f.Subject != *n.Ref {
-			if ref, ok := valueOf(*f.Subject); ok && ref == *n.Ref {
-				return ref, fieldOf(*f.Subject), true
+	if n.Ref != nil {
+		for _, owner := range owners {
+			if owner == *n.Ref {
+				continue
+			}
+			if ref, ok := a.refValue(owner, field); ok && ref == *n.Ref {
+				return ref, fieldOf(owner), true
 			}
 		}
 	}
-	if first == nil {
-		return core.Ref{}, core.Ref{}, false
+	ref, _ := a.refValue(owners[0], field)
+	return ref, fieldOf(owners[0]), true
+}
+
+// frameRecords lists the frames' records, innermost first.
+func frameRecords(frames []core.ContextFrame) []core.Ref {
+	var out []core.Ref
+	for _, f := range frames {
+		if f.Subject != nil && f.Subject.ID != "" {
+			out = append(out, *f.Subject)
+		}
 	}
-	ref, _ := valueOf(*first)
-	return ref, fieldOf(*first), true
+	return out
+}
+
+// refValue is owner's value of field when it is a ref.
+func (a *App) refValue(owner core.Ref, field string) (core.Ref, bool) {
+	rec, err := a.Store.GetCurrent(owner)
+	if err != nil || rec == nil {
+		return core.Ref{}, false
+	}
+	return data.AsRef(a.Store.PropertyValue(*rec, field))
 }
 
 // itemCursor is the index of the item under n's cursor, as the kind table
