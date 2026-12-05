@@ -24,7 +24,7 @@ func newCLIToolbox(g globalOpts, store *data.Store) *mcpui.Toolbox {
 	box.ConfigAccess = app.NewConfigAccess
 	box.Context.Clipboard = func() (string, error) { return cliClipboardText() }
 	if box.Panes != nil {
-		sock := daemon.DefaultSocketPath()
+		sock := daemon.ResolveSocketPath("") // $MTM_SOCKET, else the default, as every command reads it
 		box.Panes.Runtime = daemon.NewClientPaneRuntime(sock, "")
 		box.Panes.ResolveLaunch = func(harnessID, mcpURL, paneID, customCmd string) (string, map[string]string, error) {
 			return daemon.ResolveHarnessLaunch(configDir(), harnessID, mcpURL, paneID, customCmd)
