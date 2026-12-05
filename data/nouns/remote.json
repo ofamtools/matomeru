@@ -1,0 +1,87 @@
+{
+  "kind": "remote",
+  "title": "Remote",
+  "plural": "Remotes",
+  "icon": "⇅",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "remote name, such as \"origin\""
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "description": "remote URL"
+    },
+    {
+      "name": "fetchUrl",
+      "type": "string",
+      "description": "URL fetched from, when it differs"
+    },
+    {
+      "name": "pushUrl",
+      "type": "string",
+      "description": "URL pushed to, when it differs"
+    },
+    {
+      "name": "defaultBranch",
+      "type": "string",
+      "description": "the remote's default branch"
+    },
+    {
+      "name": "repo",
+      "type": "ref",
+      "refKinds": [
+        "repo"
+      ],
+      "description": "repository the remote belongs to"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "url",
+    "repo"
+  ],
+  "relations": [
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "position": 188
+}
