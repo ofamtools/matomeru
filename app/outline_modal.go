@@ -676,14 +676,8 @@ func (a *App) outlineMoveSibling(delta int) func(core.State, core.Command) core.
 func (a *App) outlineIndent(s core.State, _ core.Command) core.StepResult {
 	if tm, kind, treeID, _, ok := a.activeTree(s); ok {
 		schema, _ := a.syncTreeModel(tm, kind, treeID)
-		if tm.VisualActive {
-			if ids := treeRecordIDs(tm, tm.VisualIDs()); len(ids) > 0 {
-				return a.outlineBatchIndent(s, tm, kind, treeID, schema, ids)
-			}
-		} else if len(tm.Marked) > 0 {
-			if ids := treeRecordIDs(tm, tm.MarkedIDs()); len(ids) > 0 {
-				return a.outlineBatchIndent(s, tm, kind, treeID, schema, ids)
-			}
+		if ids := treeRecordIDs(tm, tm.SelectedIDs()); len(ids) > 0 {
+			return a.outlineBatchIndent(s, tm, kind, treeID, schema, ids)
 		}
 	}
 	tm, kind, treeID, schema, loc, ok := a.activeTreeLoc(s)
@@ -733,14 +727,8 @@ func (a *App) outlineIndent(s core.State, _ core.Command) core.StepResult {
 func (a *App) outlineOutdent(s core.State, _ core.Command) core.StepResult {
 	if tm, kind, treeID, _, ok := a.activeTree(s); ok {
 		schema, _ := a.syncTreeModel(tm, kind, treeID)
-		if tm.VisualActive {
-			if ids := treeRecordIDs(tm, tm.VisualIDs()); len(ids) > 0 {
-				return a.outlineBatchOutdent(s, tm, kind, treeID, schema, ids)
-			}
-		} else if len(tm.Marked) > 0 {
-			if ids := treeRecordIDs(tm, tm.MarkedIDs()); len(ids) > 0 {
-				return a.outlineBatchOutdent(s, tm, kind, treeID, schema, ids)
-			}
+		if ids := treeRecordIDs(tm, tm.SelectedIDs()); len(ids) > 0 {
+			return a.outlineBatchOutdent(s, tm, kind, treeID, schema, ids)
 		}
 	}
 	tm, kind, treeID, schema, loc, ok := a.activeTreeLoc(s)

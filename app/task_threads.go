@@ -429,59 +429,95 @@ func (a *App) resolveFocusedTaskID(s core.State, c core.Command) (string, bool) 
 
 // --- Verb handlers --------------------------------------------------------------
 
+// taskAgentToggle flips agent pickup on the selected tasks (the marks and
+// visual range, read in the verb's selection shape: roots by default), else
+// the focused task. Over several tasks it queues them all when any is not
+// queued, else removes them all, so one press never leaves them mixed.
 func (a *App) taskAgentToggle(s core.State, c core.Command) core.StepResult {
-	taskID, ok := a.resolveFocusedTaskID(s, c)
-	if !ok {
+	taskIDs := a.selectedTaskIDs(s, c)
+	if len(taskIDs) == 0 {
 		a.say("no task selected")
 		return core.Next(s)
 	}
-	ref := core.Ref{Kind: data.KindTask, ID: taskID}
-	rec, err := a.Store.Get(ref)
+	nextForAgent, err := a.anyTaskOffAgentQueue(taskIDs)
 	if err != nil {
 		a.fail("agent toggle", err)
 		return core.Next(s)
 	}
-	curStatus := strings.TrimSpace(rec.Text("agentStatus"))
-	currentlyQueued := rec.Bool("forAgent") || (curStatus != "" && curStatus != data.AgentStatusNone)
-
-	nextForAgent := !currentlyQueued
 	nextStatus := data.AgentStatusQueued
 	if !nextForAgent {
 		nextStatus = data.AgentStatusNone
 	}
-	updated, err := a.Store.SetTaskAgentFlag(ref, nextForAgent, nextStatus, "", User)
-	if err != nil {
-		a.fail("agent toggle", err)
+	title, changed := a.setTasksAgentFlag(taskIDs, nextForAgent, nextStatus, "agent toggle")
+	if changed == 0 {
 		return core.Next(s)
 	}
 	a.invalidateQueueViews()
-	title := views.Title(a.schema(data.KindTask), updated)
 	if nextForAgent {
-		msg := fmt.Sprintf("Queued %q for agent pickup", title)
+		msg := fmt.Sprintf("Queued %s for agent pickup", title)
 		a.say("%s", msg)
 		a.pushToast(msg, toast.Ok)
 	} else {
-		msg := fmt.Sprintf("Removed %q from agent queue", title)
+		msg := fmt.Sprintf("Removed %s from agent queue", title)
 		a.say("%s", msg)
 		a.pushToast(msg, toast.Info)
 	}
 	return core.Next(s)
 }
 
-func (a *App) taskAgentStatus(s core.State, c core.Command) core.StepResult {
-	taskID, ok := a.resolveFocusedTaskID(s, c)
-	if !ok {
-		a.say("no task selected")
-		return core.Next(s)
+// anyTaskOffAgentQueue reports whether any of taskIDs is not queued for
+// agent pickup.
+func (a *App) anyTaskOffAgentQueue(taskIDs []string) (bool, error) {
+	for _, id := range taskIDs {
+		rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: id})
+		if err != nil {
+			return false, err
+		}
+		cur := strings.TrimSpace(rec.Text("agentStatus"))
+		if !rec.Bool("forAgent") && (cur == "" || cur == data.AgentStatusNone) {
+			return true, nil
+		}
 	}
-	ref := core.Ref{Kind: data.KindTask, ID: taskID}
-	rec, err := a.Store.Get(ref)
-	if err != nil {
-		a.fail("agent status", err)
+	return false, nil
+}
+
+// setTasksAgentFlag sets forAgent and status on each of taskIDs and returns
+// a label for the status line (the one task's quoted title, else a count)
+// and how many changed.
+func (a *App) setTasksAgentFlag(taskIDs []string, forAgent bool, status, what string) (string, int) {
+	var title string
+	changed := 0
+	for _, id := range taskIDs {
+		updated, err := a.Store.SetTaskAgentFlag(core.Ref{Kind: data.KindTask, ID: id}, forAgent, status, "", User)
+		if err != nil {
+			a.fail(what, err)
+			continue
+		}
+		changed++
+		title = fmt.Sprintf("%q", views.Title(a.schema(data.KindTask), updated))
+	}
+	if changed > 1 {
+		title = fmt.Sprintf("%d tasks", changed)
+	}
+	return title, changed
+}
+
+// taskAgentStatus sets (or, with no status arg, cycles) the agent status of
+// the selected tasks, else the focused task. Cycling over several tasks
+// moves them all to the status after the first one's, so they end alike.
+func (a *App) taskAgentStatus(s core.State, c core.Command) core.StepResult {
+	taskIDs := a.selectedTaskIDs(s, c)
+	if len(taskIDs) == 0 {
+		a.say("no task selected")
 		return core.Next(s)
 	}
 	nextStatus := strings.TrimSpace(c.Arg("status"))
 	if nextStatus == "" {
+		rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: taskIDs[0]})
+		if err != nil || rec == nil {
+			a.fail("agent status", err)
+			return core.Next(s)
+		}
 		cur := strings.TrimSpace(rec.Text("agentStatus"))
 		if cur == "" {
 			if rec.Bool("forAgent") {
@@ -494,12 +530,11 @@ func (a *App) taskAgentStatus(s core.State, c core.Command) core.StepResult {
 		nextStatus = agentStatusCycleOrder[(idx+1)%len(agentStatusCycleOrder)]
 	}
 	forAgent := nextStatus != data.AgentStatusNone
-	updated, err := a.Store.SetTaskAgentFlag(ref, forAgent, nextStatus, "", User)
-	if err != nil {
-		a.fail("agent status", err)
+	title, changed := a.setTasksAgentFlag(taskIDs, forAgent, nextStatus, "agent status")
+	if changed == 0 {
 		return core.Next(s)
 	}
-	msg := fmt.Sprintf("%s · agentStatus -> %s", views.Title(a.schema(data.KindTask), updated), nextStatus)
+	msg := fmt.Sprintf("%s · agentStatus -> %s", title, nextStatus)
 	a.say("%s", msg)
 	a.pushToast(msg, toast.Ok)
 	return core.Next(s)

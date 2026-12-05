@@ -1060,7 +1060,19 @@
   },
   {
     "id": "task.agent.toggle",
-    "description": "Toggle whether the focused task is queued for agent pickup",
+    "description": "Toggle whether the selected tasks (else the focused task) are queued for agent pickup",
+    "params": [
+      {
+        "name": "selection",
+        "type": "string",
+        "enum": [
+          "roots",
+          "flat"
+        ],
+        "default": "roots",
+        "description": "how the marks and visual range are read: roots (the top-most selected tasks, each standing for its subtree) or flat (every selected row); work.selectionShape can override the default"
+      }
+    ],
     "tags": [
       "editing"
     ],

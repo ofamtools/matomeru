@@ -52,12 +52,11 @@ var schemaFieldHandlerCeilings = map[string]int{
 	"app/queue_page.go":         5,
 	"app/records.go":            11,
 	"app/reminders.go":          9,
-	"app/schedules.go":          6,
 	"app/scope_mode.go":         1,
 	"app/scratch.go":            3,
 	"app/table_columns.go":      1,
 	"app/task_lineage.go":       6,
-	"app/task_threads.go":       6,
+	"app/task_threads.go":       4,
 	"app/view_tabs.go":          1,
 	"app/work_readiness.go":     1,
 }

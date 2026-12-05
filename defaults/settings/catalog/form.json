@@ -263,6 +263,7 @@
     "work.defaultCaptureReadiness",
     "work.markGutter",
     "work.gutterColumns",
+    "work.selectionShape",
     "work.markBadge",
     "work.markGutterDedupe",
     "refiner.autoAccept",

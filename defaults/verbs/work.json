@@ -13,7 +13,7 @@
         "refKinds": [
           "task"
         ],
-        "description": "task; default is the focused task"
+        "description": "task; default is the selected tasks, else the focused task"
       },
       {
         "name": "queue",
@@ -33,6 +33,16 @@
         "name": "preset",
         "type": "string",
         "description": "optional harness/model preset for dispatch"
+      },
+      {
+        "name": "selection",
+        "type": "string",
+        "enum": [
+          "roots",
+          "flat"
+        ],
+        "default": "roots",
+        "description": "how the marks and visual range are read: roots (the top-most selected tasks, each standing for its subtree) or flat (every selected row); work.selectionShape can override the default"
       }
     ],
     "tags": [
