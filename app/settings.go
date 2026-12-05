@@ -306,6 +306,7 @@ const (
 	SetBuiltinCustomActions            = "ui.builtinCustomActions"
 	SetRepoAutoHarvestPanes            = "repo.autoHarvestPanes"
 	SetRichAddToQueue                  = "ui.richAddToQueue"
+	SetWorkSelectionShape              = "work.selectionShape"
 	SetPaletteRunRow                   = "ui.palette.runRow"
 	SetRefPickerFromHere               = "ui.refPicker.fromHere"
 	SetTOCStyle                        = "panes.tocStyle"

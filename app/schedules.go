@@ -10,20 +10,28 @@ import (
 
 // --- Schedule pause / resume -----------------------------------------------------
 
+// schedulePause pauses the selected schedules, else the focused one.
 func (a *App) schedulePause(s core.State, c core.Command) core.StepResult {
-	ref, ok := a.subject(s, c)
-	if !ok || ref.Kind != data.KindSchedule {
+	refs := a.selectedRefsOfKind(s, c, data.KindSchedule)
+	if len(refs) == 0 {
 		a.say("no schedule here to pause")
 		return core.Next(s)
 	}
+	for _, ref := range refs {
+		a.schedulePauseOne(ref)
+	}
+	return core.Next(s)
+}
+
+func (a *App) schedulePauseOne(ref core.Ref) {
 	rec, err := a.Store.Get(ref)
 	if err != nil {
 		a.fail("pause schedule", err)
-		return core.Next(s)
+		return
 	}
 	if rec.Bool("paused") {
 		a.say("%s is already paused", a.title(ref))
-		return core.Next(s)
+		return
 	}
 	_, cs, err := a.Store.Patch(data.PatchInput{
 		Ref:     ref,
@@ -34,19 +42,26 @@ func (a *App) schedulePause(s core.State, c core.Command) core.StepResult {
 	if err == nil {
 		a.pushToast("Paused "+a.title(ref), toast.Info)
 	}
-	return core.Next(s)
 }
 
+// scheduleResume resumes the selected schedules, else the focused one.
 func (a *App) scheduleResume(s core.State, c core.Command) core.StepResult {
-	ref, ok := a.subject(s, c)
-	if !ok || ref.Kind != data.KindSchedule {
+	refs := a.selectedRefsOfKind(s, c, data.KindSchedule)
+	if len(refs) == 0 {
 		a.say("no schedule here to resume")
 		return core.Next(s)
 	}
+	for _, ref := range refs {
+		a.scheduleResumeOne(ref)
+	}
+	return core.Next(s)
+}
+
+func (a *App) scheduleResumeOne(ref core.Ref) {
 	rec, err := a.Store.Get(ref)
 	if err != nil {
 		a.fail("resume schedule", err)
-		return core.Next(s)
+		return
 	}
 	fields := map[string]any{"paused": false}
 	if _, hasEnabled := rec.Value("enabled"); hasEnabled && !rec.Bool("enabled") {
@@ -58,7 +73,7 @@ func (a *App) scheduleResume(s core.State, c core.Command) core.StepResult {
 	}
 	if !rec.Bool("paused") && len(fields) == 1 {
 		a.say("%s is already active", a.title(ref))
-		return core.Next(s)
+		return
 	}
 	_, cs, err := a.Store.Patch(data.PatchInput{
 		Ref:     ref,
@@ -69,5 +84,4 @@ func (a *App) scheduleResume(s core.State, c core.Command) core.StepResult {
 	if err == nil {
 		a.pushToast("Resumed "+a.title(ref), toast.Ok)
 	}
-	return core.Next(s)
 }

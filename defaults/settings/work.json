@@ -179,6 +179,17 @@
     "description": "the Work gutter's columns, left to right, comma-separated (attention, refinement, pipeline, flags, subtasks, or a single flag: starred, pinned, archived, snoozed); flags stands for the ui.flagGutterColumns columns; a column left out is not drawn"
   },
   {
+    "name": "work.selectionShape",
+    "type": "string",
+    "default": "verb",
+    "enum": [
+      "verb",
+      "roots",
+      "flat"
+    ],
+    "description": "how a verb reads the marks and visual range in a tree: verb (each verb's declared selection param: roots for queueing work, flat for the rest), roots (every verb takes the top-most selected rows, each standing for its subtree), or flat (every verb takes every selected row, the behaviour before roots); a binding row's selection arg wins over this"
+  },
+  {
     "name": "work.markBadge",
     "type": "bool",
     "default": true,

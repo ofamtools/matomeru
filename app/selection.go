@@ -174,6 +174,8 @@ func treeRefsForIDs(nodes []tree.Node, kind string, ids []string) []core.Ref {
 //     Source prefixed with "key:" and yield to active visual/marked selection),
 //  2. active visual range on the focused tree or table,
 //  3. marked entries on the focused tree or table,
+//     (a verb that reads roots, selectionShape, takes the range and the marks
+//     of a tree together, reduced to their top-most rows),
 //  4. fallback to the single focused subject.
 func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 	if c.Target != nil && c.Target.ID != "" && !strings.HasPrefix(c.Source, "key:") {
@@ -183,12 +185,18 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 		if syncable {
 			a.syncTreeModel(tm, kind, treeID)
 		}
-		if tm.VisualActive {
+		roots := a.selectionShape(c) == SelectionShapeRoots
+		if roots {
+			if refs := treeSelectionRootRefs(tm, kind); len(refs) > 0 {
+				return refs, true
+			}
+		}
+		if !roots && tm.VisualActive {
 			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.VisualIDs())); len(refs) > 0 {
 				return refs, true
 			}
 		}
-		if len(tm.Marked) > 0 {
+		if !roots && len(tm.Marked) > 0 {
 			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.MarkedIDs())); len(refs) > 0 {
 				return refs, true
 			}
@@ -260,36 +268,14 @@ func (a *App) assignMany(refs []core.Ref, target *core.Ref) {
 
 // --- batch tree indent / outdent ------------------------------------------------
 
-func filterTopmostSelectedIDs(nodes []data.TreeNode, ids []string) []string {
-	want := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		if id != "" {
-			want[id] = true
-		}
-	}
-	var out []string
-	var walk func(ns []data.TreeNode, ancestorSelected bool)
-	walk = func(ns []data.TreeNode, ancestorSelected bool) {
-		for _, nd := range ns {
-			sel := want[nd.Record.ID]
-			if sel && !ancestorSelected {
-				out = append(out, nd.Record.ID)
-			}
-			walk(nd.Children, ancestorSelected || sel)
-		}
-	}
-	walk(nodes, false)
-	return out
-}
-
 func (a *App) outlineBatchIndent(s core.State, tm *tree.Model, kind, treeID string, schema data.Schema, rawIDs []string) core.StepResult {
 	h := schema.EffectiveHierarchy()
 	if h == nil || h.ParentField == "" {
 		a.say("%s has no hierarchy", strings.ToLower(schema.Plural))
 		return core.Next(s)
 	}
-	_, nodes := a.syncTreeModel(tm, kind, treeID)
-	ids := filterTopmostSelectedIDs(nodes, rawIDs)
+	a.syncTreeModel(tm, kind, treeID)
+	ids := tree.TopmostIDs(tm.Nodes, rawIDs)
 	a.clearActiveVisual(s)
 	moved := 0
 	for _, id := range ids {
@@ -341,8 +327,8 @@ func (a *App) outlineBatchOutdent(s core.State, tm *tree.Model, kind, treeID str
 		a.say("%s has no hierarchy", strings.ToLower(schema.Plural))
 		return core.Next(s)
 	}
-	_, nodes := a.syncTreeModel(tm, kind, treeID)
-	ids := filterTopmostSelectedIDs(nodes, rawIDs)
+	a.syncTreeModel(tm, kind, treeID)
+	ids := tree.TopmostIDs(tm.Nodes, rawIDs)
 	a.clearActiveVisual(s)
 	moved := 0
 	for i := len(ids) - 1; i >= 0; i-- {
