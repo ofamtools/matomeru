@@ -82,7 +82,7 @@ func TestKindsMenuUserKind(t *testing.T) {
 			t.Errorf("%s took the menu key %q", e.route.Title(), e.key)
 		}
 	}
-	e := menuEntry(t, a, "app.access.context.ticket")
+	e := menuEntry(t, a, "menu.access.context.ticket")
 	if !e.counted || e.count != 1 || e.key == "" {
 		t.Fatalf("ticket entry = key %q count %d (counted %v), want a key and 1", e.key, e.count, e.counted)
 	}
@@ -96,11 +96,11 @@ func TestKindsMenuUserKind(t *testing.T) {
 	if _, err := db.Exec("UPDATE value_tallies SET count = 41 WHERE kind = 'context' AND prop = 'contextKind' AND value = 'ticket'"); err != nil {
 		t.Fatal(err)
 	}
-	if got := menuEntry(t, a, "app.access.context.ticket").count; got != 41 {
+	if got := menuEntry(t, a, "menu.access.context.ticket").count; got != 41 {
 		t.Fatalf("ticket count after the tally changed = %d, want the tally (41)", got)
 	}
 	setSettingForTest(t, a, SetRoutesMenuCounts, false)
-	if e := menuEntry(t, a, "app.access.context.ticket"); e.counted {
+	if e := menuEntry(t, a, "menu.access.context.ticket"); e.counted {
 		t.Fatal("routes.menuCounts off still counts")
 	}
 
@@ -131,7 +131,7 @@ func TestKindsMenuEveryKindScoped(t *testing.T) {
 		out[kind] = data.RefText(addContext(t, a, kind, "out-"+kind, nil))
 	}
 	for _, kind := range field.Enum {
-		e := menuEntry(t, a, "app.access.context."+kind)
+		e := menuEntry(t, a, "menu.access.context."+kind)
 		if e.count != 2 {
 			t.Errorf("%s count = %d, want 2", kind, e.count)
 		}

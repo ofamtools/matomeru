@@ -126,7 +126,7 @@
     {
       "name": "group",
       "type": "string",
-      "description": "menu the route is listed in (route.open pick=menu group=<name>); the kinds menu lists the app routes of group access"
+      "description": "menu the route is listed in (route.open pick=menu group=<name>); the kinds menu lists the menu routes of group access"
     },
     {
       "name": "each",

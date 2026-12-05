@@ -82,13 +82,13 @@
   },
   {
     "id": "kinds.pick",
-    "description": "Go to a list of things by kind: pages, open questions, decisions needing me, and context items of each kind (one row per contextKind value, user kinds included), each with its count from the value tallies; a letter opens its row (route.open with pick=menu over the app routes of group access)",
+    "description": "Go to a list of things by kind: pages, open questions, decisions needing me, and context items of each kind (one row per contextKind value, user kinds included), each with its count from the value tallies; a letter opens its row (route.open with pick=menu over the menu routes of group access)",
     "params": [
       {
         "name": "group",
         "type": "string",
         "default": "access",
-        "description": "the group of app routes to list (routes.json: \"group\")"
+        "description": "the group of menu routes to list (routes.json: \"group\")"
       },
       {
         "name": "key",
@@ -128,7 +128,7 @@
           "records",
           "menu"
         ],
-        "description": "routes: pick any route for the record; kinds: pick a noun to browse; records: search the records of every noun with a query and open the one picked (global search); menu: pick among the app routes of a group (group, default access: the kinds menu), a letter opening the route of that key"
+        "description": "routes: pick any route for the record; kinds: pick a noun to browse; records: search the records of every noun with a query and open the one picked (global search); menu: pick among the menu and app routes of a group (group, default access: the kinds menu), a letter opening the route of that key"
       },
       {
         "name": "query",
@@ -175,7 +175,7 @@
       {
         "name": "group",
         "type": "string",
-        "description": "pick=menu: the group of app routes the menu lists (routes data: \"group\"; default access)"
+        "description": "pick=menu: the group of menu routes the menu lists (routes data: \"group\"; default access)"
       },
       {
         "name": "key",

@@ -28,6 +28,11 @@ const AnyKind = "*"
 // route=app.settings) and listed in the page picker.
 const AppKind = "app"
 
+// MenuKind is the subjectKind of a route that needs no record and is listed
+// in a route menu (route.open pick=menu, its group) rather than in the page
+// picker; route.open route=<name> opens it as it opens an app route.
+const MenuKind = "menu"
+
 // FileName is the user's routes file in the config directory.
 const FileName = "routes.json"
 
@@ -59,7 +64,7 @@ type Route struct {
 	Description  string            `json:"description,omitempty"`
 	Notes        string            `json:"notes,omitempty"`
 	// Group names a menu the route is listed in (route.open pick=menu
-	// group=<name>): the kinds menu lists the app routes of group "access".
+	// group=<name>): the kinds menu lists the menu routes of group "access".
 	Group string `json:"group,omitempty"`
 	// Each is "<kind>.<field>": the route is a template that stands for one
 	// route per value of that field (its enum, its enumFrom source's values

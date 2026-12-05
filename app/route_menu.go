@@ -13,8 +13,8 @@ import (
 	"ofam.dev/ochazuke/widgets/picker"
 )
 
-// Route menus (route.open pick=menu): a small picker of the app routes of
-// one group (routes data: defaults/routes/access.json, the user's
+// Route menus (route.open pick=menu): a small picker of the routes that
+// need no record (subjectKind menu, then app) of one group (routes data: defaults/routes/access.json, the user's
 // routes.json), each with a one-letter key and, when the route names a
 // count, how many active records it lists, read from the value tallies.
 // The kinds menu (kinds.pick, ") is the group "access": pages, questions,
@@ -90,11 +90,12 @@ func (a *App) menuChain(s core.State) []core.ContextFrame {
 	return ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.appFacts(s))
 }
 
-// menuRoutes are the group's app routes (template routes expanded against
-// the values held now), by priority.
+// menuRoutes are the group's menu routes, then its app routes (template
+// routes expanded against the values held now), by priority.
 func (a *App) menuRoutes(group string) []routes.Route {
 	var out []routes.Route
-	for _, r := range a.loadedRouteSet().ExpandEach(a.routeEachValues).Of(routes.AppKind) {
+	set := a.loadedRouteSet().ExpandEach(a.routeEachValues)
+	for _, r := range append(set.Of(routes.MenuKind), set.Of(routes.AppKind)...) {
 		if r.Group == group {
 			out = append(out, r)
 		}
