@@ -168,6 +168,11 @@
         "description": "pick=records: the project the current-project scope narrows to (search.global passes the current project)"
       },
       {
+        "name": "source",
+        "type": "ref",
+        "description": "pick=records: a saved query (a record whose noun's collection names a query field, such as search.query:ID) the search starts from: its text and options"
+      },
+      {
         "name": "kind",
         "type": "string",
         "description": "noun kind, or its singular or plural title (empty opens the picker)"

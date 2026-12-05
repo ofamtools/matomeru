@@ -241,10 +241,11 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 		},
 		{
 			Name:        ToolQuery,
-			Description: "Query records of any kind. Returns {items, total, filterErr}; total counts every match before limit and offset. With q (the query text of global search and mtm search: words, kind:task, status:open, #tag, about.priority:P1, about>2, ( a | b ), @sort:-updatedAt) it also returns hits: each matching record's ref, title and the properties that matched.",
+			Description: "Query records of any kind. Returns {items, total, filterErr}; total counts every match before limit and offset. With q (the query text of global search and mtm search: words, kind:task, status:open, #tag, about.priority:P1, about>2, ( a | b ), @sort:-updatedAt) or saved (a saved query record) it also returns hits: each matching record's ref, title and the properties that matched.",
 			InputSchema: object([]string{}, props{
 				"q":               text("query text: plain words, field clauses (status:open, priority=P1, updatedAt:7d, due<2026-12-10), #tag, related-record paths (about.priority:P1), counts (about>2), ( a | b ), !clause, @sort:-updatedAt; the other arguments narrow it further"),
-				"project":         text("with q: only records of this project (task ID)"),
+				"saved":           text("a saved query record as kind:id (such as search.query:ID): runs its query text with its options; q, when given too, is added to it"),
+				"project":         text("with q or saved: only records of this project (task ID)"),
 				"kind":            text("record kind; omit for every kind"),
 				"query":           text("text to match, ignoring case"),
 				"filterField":     text("field to match query against; omit for every field"),

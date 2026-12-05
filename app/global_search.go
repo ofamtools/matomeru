@@ -53,8 +53,9 @@ type globalSearchRequest struct {
 	text     string
 	mode     traits.MatchMode
 	archived bool
-	limit    int    // 0: every match
-	project  string // root project task ID when narrowed to it, else ""
+	limit    int      // 0: every match
+	project  string   // root project task ID when narrowed to it, else ""
+	kinds    []string // only these nouns (a saved query's), else every noun
 }
 
 // globalSearch is an open global search picker.
@@ -69,6 +70,8 @@ type globalSearch struct {
 	project  string // the current project's root task ID ("" when none)
 	route    string // the route enter opens a record at ("": its kind's default)
 	limit    int
+	kinds    []string // a saved query's nouns (empty: every noun)
+	saved    string   // the saved query it started from, as kind:id ("" when none)
 	delay    time.Duration
 	pending  bool
 	res      data.SearchResult
@@ -80,7 +83,10 @@ type globalSearch struct {
 // narrows to; search.global passes $facts.currentProject), scope (project:
 // start narrowed to the current project when there is one; all: every
 // project; empty: the setting), openRoute (the route enter opens a record at),
-// title (the picker's title).
+// title (the picker's title), source (a saved query whose text and options
+// the search starts from, search.query.open: its project is the same
+// current-project scope, narrowed to that project; its openRoute and title
+// stand in for missing args).
 func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	g := &globalSearch{
 		a:        a,
@@ -98,8 +104,18 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	case globalSearchScopeAll:
 		g.inProj = false
 	}
-	g.route = c.Arg("openRoute")
-	title := firstNonEmpty(c.Arg("title"), "Search")
+	start, route, title := c.Arg("query"), c.Arg("openRoute"), c.Arg("title")
+	if ref, text, opt, ok := a.savedSearchArg(c); ok {
+		start = strings.TrimSpace(text + " " + start)
+		g.archived, g.kinds, g.saved = opt.IncludeArchived, opt.Kinds, data.RefText(ref)
+		if opt.Project != "" { // the saved project scope: one mechanism with scope=project
+			g.inProj, g.project = true, opt.Project
+		}
+		route = firstNonEmpty(route, a.Store.SavedSearchValue(ref, "openRoute"))
+		title = firstNonEmpty(title, a.Store.SavedSearchValue(ref, "title"))
+	}
+	g.route = route
+	title = firstNonEmpty(title, "Search")
 	pm := picker.New(title, nil)
 	pm.MatchMode = a.matchMode()
 	pm.Placeholder = globalSearchPlaceholder
@@ -116,7 +132,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 		PageSize:      12,
 		Badges:        func(*picker.Model) []ui.Badge { return g.badges() },
 		Facts: func(*picker.Model) map[string]any {
-			return map[string]any{"options": []any{globalSearchOptArchived, globalSearchOptProject}}
+			return g.facts()
 		},
 		OnConfirm: func(picked picker.Item) modal.Result {
 			if picked.Ref != nil {
@@ -136,9 +152,45 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 			return modal.Result{Handled: true, Mode: mod.Mode(), Status: status, SetStatus: true}, true
 		},
 	})
-	pm.SetQuery(c.Arg("query")) // the first search runs now, so the picker opens with rows
-	a.say("type a query · enter open · esc then a archived · p current project · \" into a tab")
+	pm.SetQuery(start) // the first search runs now, so the picker opens with rows
+	a.say("type a query · enter open · esc then a archived · p current project · s save as query · \" into a tab")
 	return core.Next(a.pushModal(s, mod))
+}
+
+// savedSearchArg is the saved query the source arg names (any record whose
+// noun's collection names a query field): its text and options.
+func (a *App) savedSearchArg(c core.Command) (core.Ref, string, data.SearchOptions, bool) {
+	refs, err := data.ParseRefs(c.Args["source"])
+	if err != nil || len(refs) != 1 {
+		return core.Ref{}, "", data.SearchOptions{}, false
+	}
+	text, opt, ok := a.Store.SavedSearch(refs[0])
+	return refs[0], text, opt, ok
+}
+
+// facts are what the search picker states for its bindings: the options
+// modal.option.toggle turns on and off, and what search.query.save keeps (the
+// scope, the project as a ref, the nouns).
+func (g *globalSearch) facts() map[string]any {
+	project := ""
+	if g.inProj && g.project != "" {
+		project = data.RefText(core.Ref{Kind: data.KindTask, ID: g.project})
+	}
+	kinds := make([]any, 0, len(g.kinds))
+	for _, k := range g.kinds {
+		kinds = append(kinds, k)
+	}
+	return map[string]any{
+		"options":         []any{globalSearchOptArchived, globalSearchOptProject},
+		"querySavable":    true,
+		"includeArchived": g.archived,
+		"currentProject":  g.inProj,
+		"searchProject":   project,
+		"searchKinds":     kinds,
+		"savedQuery":      g.saved,
+		"searchRoute":     g.route,
+		"searchTitle":     g.pm.Title,
+	}
 }
 
 // settingIntOr is the int setting name, or def with no settings.
@@ -181,7 +233,7 @@ func (g *globalSearch) changed(query string, mode traits.MatchMode) {
 
 // request is the search the picker shows now.
 func (g *globalSearch) request() globalSearchRequest {
-	req := globalSearchRequest{text: g.query, mode: g.mode, archived: g.archived, limit: g.limit}
+	req := globalSearchRequest{text: g.query, mode: g.mode, archived: g.archived, limit: g.limit, kinds: g.kinds}
 	if g.inProj {
 		req.project = g.project
 		if req.project == "" {
@@ -254,6 +306,12 @@ func (g *globalSearch) badges() []ui.Badge {
 		count = ui.Badge{Text: fmt.Sprintf("%d of %d · limit %d", shown, g.res.Total, shown), Tone: "warning"}
 	}
 	badges := []ui.Badge{count}
+	if g.saved != "" {
+		badges = append(badges, ui.Badge{Text: "from " + g.saved, Tone: "info"})
+	}
+	if len(g.kinds) > 0 {
+		badges = append(badges, ui.Badge{Text: strings.Join(g.kinds, ","), Tone: "info"})
+	}
 	if g.archived {
 		badges = append(badges, ui.Badge{Text: "+archived", Tone: "warning"})
 	}
@@ -279,7 +337,7 @@ func (a *App) runGlobalSearch(req globalSearchRequest) (data.SearchResult, error
 	if spec.Text.Mode == "" && req.mode != "" && req.mode != traits.MatchSubstring {
 		spec.Text.Mode = req.mode
 	}
-	opt := data.SearchOptions{IncludeArchived: req.archived, Limit: req.limit, Project: req.project}
+	opt := data.SearchOptions{IncludeArchived: req.archived, Limit: req.limit, Project: req.project, Kinds: req.kinds}
 	if req.limit <= 0 {
 		opt.Limit = -1 // every match
 	}

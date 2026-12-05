@@ -186,3 +186,82 @@ func TestSearchSameHitsOnEverySurface(t *testing.T) {
 		t.Errorf("mtm search text:\n%s", out)
 	}
 }
+
+// A search saved from the picker (s) is a query record: listed, starred
+// and run from the CLI by ref, opened again in the picker (o), and a
+// collection whose members are its results (over, the Show page's Results).
+func TestSavedQueryFromPicker(t *testing.T) {
+	cfg := isolateHome(t, `{"ui.actionLogEnabled": false}`)
+	db := filepath.Join(t.TempDir(), "saved.db")
+	names := searchFixture(t, db)
+	c := cli{t: t, db: db}
+	store, err := data.Open(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	a, err := app.New(store, app.Options{ConfigDir: cfg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Close)
+	d := app.NewDriver(a, 140, 40)
+
+	d.Send(core.CommandEvent{Command: core.Command{ID: "search.global", Args: map[string]any{"query": "#zurgent"}}})
+	d.Keys("esc", "a", "s") // normal mode, archived too, save
+	saved, err := store.Query(data.Query{Kind: "search.query"})
+	if err != nil || len(saved.Items) != 1 {
+		t.Fatalf("after s: %d saved queries (%v); status %q", len(saved.Items), err, a.Status())
+	}
+	q := saved.Items[0]
+	if q.Text("queryText") != "#zurgent" || !q.Bool("includeArchived") || q.Text("title") != "#zurgent" {
+		t.Fatalf("saved query fields %v", q.Fields)
+	}
+	ref := data.RefText(q.Ref())
+	for i := 0; i < 4 && a.Modal() != ""; i++ {
+		d.Keys("esc")
+	}
+
+	if out := c.ok("query", "list"); !strings.Contains(out, "#zurgent") {
+		t.Fatalf("query list:\n%s", out)
+	}
+	c.ok("query", "star", q.ID)
+	var res data.SearchResult
+	if err := json.Unmarshal([]byte(c.json("search", "--query", ref)), &res); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, h := range res.Hits {
+		got = append(got, data.RefText(h.Ref))
+	}
+	slices.Sort(got)
+	want := []string{names["task"], names["note"]}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("mtm search --query %s: %v, want %v", ref, got, want)
+	}
+	if out := c.ok("search", "--query", ref, "kind:note"); strings.Contains(out, "Zephyr login fix") || !strings.Contains(out, "Zephyr auth notes") {
+		t.Fatalf("mtm search --query with words narrows:\n%s", out)
+	}
+
+	// Its members are its results: what over runs on, and the Show page's
+	// Results section.
+	members, err := store.Members(q.Ref(), 1)
+	if err != nil || len(members) != 2 {
+		t.Fatalf("members %v (%v)", members, err)
+	}
+	d.Send(core.CommandEvent{Command: core.Command{ID: "route.open", Args: map[string]any{"ref": ref}}})
+	if frame := d.Frame(); !strings.Contains(frame, "Results") || !strings.Contains(frame, "Zephyr auth notes") {
+		t.Fatalf("Show page lacks the Results section:\n%s", frame)
+	}
+
+	// o on its page (search.query.open) runs it again in the picker from its text
+	// and options.
+	d.Keys("o")
+	if a.Modal() != "search.global" {
+		t.Fatalf("o on the query's page opened %q (mode %q, focus %q, status %q)", a.Modal(), a.Mode(), a.Focus(), a.Status())
+	}
+	if items := a.PickerItems(); len(items) != 2 {
+		t.Fatalf("search.query.open lists %d rows", len(items))
+	}
+}

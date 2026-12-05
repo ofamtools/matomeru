@@ -200,7 +200,11 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 		if !alias.IsOpenAlias() {
 			return a.runComposedVerb(s, c, alias)
 		}
-		c.Args = routes.AliasArgs(alias, a.appFacts(s), c.Args)
+		var subject *core.Ref // "$subject" in an alias's args: the record it acts on
+		if ref, ok := a.subject(s, c); ok {
+			subject = &ref
+		}
+		c.Args = routes.StepArgsFor(alias.ComposedOf[0], a.appFacts(s), c.Args, subject)
 	}
 	pick := c.Arg("pick")
 	if pick == routePickKinds || namesKindOnly(c) {

@@ -18,6 +18,7 @@ import (
 // properties and records, and the total).
 func mtmSearchCommand(g globalOpts) oden.Command {
 	params := []oden.Parameter{
+		{Name: "query", Type: "string", Description: "Run a saved query: search.query:ID (or query:ID) (any record whose noun's collection names a query field); its text and options, with QUERY words and the other flags added"},
 		{Name: "kinds", Type: "string", Description: "Only these nouns, comma-separated (a kind: clause narrows too)"},
 		{Name: "limit", Type: "int", Default: "0", Description: "Most hits to keep: 0 is the engine's default (query_search.json), -1 every match"},
 		{Name: "archived", Type: "bool", Description: "Read archived records too (a query naming archiveStatus reads them either way)"},
@@ -29,7 +30,7 @@ func mtmSearchCommand(g globalOpts) oden.Command {
 		Name:       "search",
 		Summary:    "search the records of every noun with one query line (words, kind:task, status:open, #tag, about.priority:P1, about>2)",
 		Category:   "Records",
-		Usage:      "[QUERY ...] [--kinds K1,K2] [--limit N] [--archived] [--project ID] [--mode substring|fuzzy|regex] [--json]",
+		Usage:      "[QUERY ...] [--query search.query:ID] [--kinds K1,K2] [--limit N] [--archived] [--project ID] [--mode substring|fuzzy|regex] [--json]",
 		Parameters: params,
 		Handle: func(c *oden.Ctx) error {
 			p, err := c.Parse(params)
@@ -47,16 +48,35 @@ func mtmSearchCommand(g globalOpts) oden.Command {
 				return err
 			}
 			defer store.Close()
-			opt := data.SearchOptions{IncludeArchived: p.Bool("archived"), Limit: p.Int("limit")}
-			for _, k := range strings.Split(p.String("kinds"), ",") {
-				if k = strings.TrimSpace(k); k != "" {
-					opt.Kinds = append(opt.Kinds, k)
+			text := strings.Join(p.Positional(), " ")
+			var opt data.SearchOptions
+			if saved := strings.TrimSpace(p.String("query")); saved != "" {
+				ref, err := parseRefArg(saved)
+				if err != nil {
+					return fmt.Errorf("--query: %w", err)
+				}
+				savedText, savedOpt, ok := store.SavedSearch(ref)
+				if !ok {
+					return fmt.Errorf("--query %s: no saved query there (a record of a noun whose collection names a query field, with query text)", saved)
+				}
+				text, opt = strings.TrimSpace(savedText+" "+text), savedOpt
+			}
+			opt.IncludeArchived = opt.IncludeArchived || p.Bool("archived")
+			if n := p.Int("limit"); n != 0 {
+				opt.Limit = n
+			}
+			if kinds := strings.TrimSpace(p.String("kinds")); kinds != "" {
+				opt.Kinds = nil
+				for _, k := range strings.Split(kinds, ",") {
+					if k = strings.TrimSpace(k); k != "" {
+						opt.Kinds = append(opt.Kinds, k)
+					}
 				}
 			}
 			if proj := strings.TrimSpace(p.String("project")); proj != "" {
 				opt.Project = store.RootProjectID(strings.TrimPrefix(proj, data.KindTask+":"))
 			}
-			res, err := runSearch(store, strings.Join(p.Positional(), " "), mode, opt)
+			res, err := runSearch(store, text, mode, opt)
 			if err != nil {
 				return err
 			}

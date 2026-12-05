@@ -114,6 +114,8 @@ var nounAliases = map[string]string{
 	"tags":                data.KindTag,
 	"workspace":           data.KindWorkspace,
 	"workspaces":          data.KindWorkspace,
+	"query":               "search.query",
+	"queries":             "search.query",
 }
 
 func resolveNoun(name string) (string, bool) {
