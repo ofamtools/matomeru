@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.122.0
 
 - **Task lane-strip sub-row.** Any task row with associated lanes (Work/Tasks outlines, bound data-page trees, and Project Portal nav task rows) now draws one compact indicator line directly below the task: one variable-width block of status-colored cells per top-level lane (top-level `▪` indicator plus one cell per child lane below it in chronological order, blocks separated by two spaces), growing dynamically as sub-lanes are added. Seven theme-driven `lane.cell.*` tokens (`neutral`, `planned`, `running`, `review`, `done`, `parked`, `cancelled`) style each cell's background via theme roles with zero color literals. Controlled by `work.taskLaneStrip` (default `true`).
 
