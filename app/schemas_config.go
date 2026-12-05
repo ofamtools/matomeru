@@ -2,9 +2,11 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
+	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/internal/config"
 	"ofam.dev/ochazuke/core"
 )
@@ -19,11 +21,30 @@ func SchemaCommandSpecs() []core.CommandSpec {
 	return bundledCommandSpecs(CmdSchemaPropAdd, CmdSchemaNounAdd)
 }
 
+// loadSchemas applies the user's schemas.json through the registry's one
+// SchemaSource: the same one the noun records' writer (installed with the
+// config-file writers) writes through.
 func (a *App) loadSchemas(dir string) {
-	a.schemaSource = config.NewSchemaSource(dir, a.Store.Registry())
+	a.schemaSource = config.SchemaSourceFor(dir, a.Store.Registry())
 	if err := a.schemaSource.Refresh(); err != nil {
 		a.warn("schemas.json: %v", err)
 	}
+}
+
+// refreshSchemas applies schemas.json again when it changed on disk since
+// the last look, so a noun another program added (mtm noun create, MCP over
+// the daemon, another mtm) shows without a restart. It runs when the store
+// moved under the app (wakeUp): every such add writes a change set too. It
+// reports whether the registry changed.
+func (a *App) refreshSchemas() bool {
+	if a.schemaSource == nil {
+		return false
+	}
+	changed, err := a.schemaSource.RefreshIfChanged()
+	if err != nil {
+		a.warn("schemas.json: %v", err)
+	}
+	return changed
 }
 
 // registerSchemaCommands registers the verbs that change what properties a
@@ -40,17 +61,23 @@ func (a *App) registerSchemaCommands() {
 }
 
 func (a *App) editSchema(s core.State, c core.Command) core.StepResult {
-	msg, err := RunSchemaCommand(a.schemaSource, c)
-	if err != nil {
+	msg, err := RunSchemaCommand(a.Store, a.schemaSource, c)
+	switch {
+	case errors.As(err, new(data.ExistsError)):
+		return a.openExisting(s, err)
+	case err != nil:
 		a.fail(c.ID, err)
-	} else {
+	default:
 		a.say("%s", msg)
 	}
 	return core.Next(s)
 }
 
 // RunSchemaCommand applies the same atomic edit for each command surface.
-func RunSchemaCommand(source *config.SchemaSource, c core.Command) (string, error) {
+// schema.noun.add creates a record of the noun meta-noun in store, which its
+// writer (configsources.Nouns) turns into the noun: one act with every
+// other create of a noun record.
+func RunSchemaCommand(store *data.Store, source *config.SchemaSource, c core.Command) (string, error) {
 	if source == nil {
 		return "", fmt.Errorf("schemas.json needs a configuration directory")
 	}
@@ -58,7 +85,7 @@ func RunSchemaCommand(source *config.SchemaSource, c core.Command) (string, erro
 	case CmdSchemaPropAdd:
 		return addSchemaProp(source, c)
 	case CmdSchemaNounAdd:
-		return addSchemaNoun(source, c)
+		return addSchemaNoun(store, c)
 	}
 	return "", fmt.Errorf("unknown schema command %q", c.ID)
 }
@@ -88,17 +115,33 @@ func addSchemaProp(source *config.SchemaSource, c core.Command) (string, error) 
 	return fmt.Sprintf("Added property %q to %q", field.Name, noun), err
 }
 
-func addSchemaNoun(source *config.SchemaSource, c core.Command) (string, error) {
-	noun := config.CustomNounSpec{
-		Kind: strings.TrimSpace(c.Arg("kind")), Title: c.Arg("title"),
-		Plural: c.Arg("plural"), Icon: c.Arg("icon"), SummaryField: strings.TrimSpace(c.Arg("summaryField")),
+// schemaNounKeys are the schema.noun.add params that are noun definition
+// keys, carried to the noun record as they are.
+var schemaNounKeys = []string{"title", "plural", "icon", "summaryField", "description", "fields"}
+
+// addSchemaNoun creates the noun record: its kind (normalized, data.NormalizeID)
+// is the record's ID, and an existing kind is an ExistsError naming it.
+func addSchemaNoun(store *data.Store, c core.Command) (string, error) {
+	if store == nil || !store.SourceWrites(kindNoun) {
+		return "", fmt.Errorf("schemas.json needs a configuration directory")
 	}
-	if noun.SummaryField == "" {
-		noun.SummaryField = "title"
+	fields := map[string]any{"kind": strings.TrimSpace(c.Arg("kind"))}
+	for _, k := range schemaNounKeys {
+		v, ok := c.Args[k]
+		if text, isText := v.(string); isText && json.Valid([]byte(text)) && strings.HasPrefix(strings.TrimSpace(text), "[") {
+			_ = json.Unmarshal([]byte(text), &v) // a list typed as JSON text (the palette form, a binding)
+		}
+		if ok && strings.TrimSpace(data.Text(v)) != "" {
+			fields[k] = v
+		}
 	}
-	noun.Fields = []config.CustomFieldSpec{{Name: noun.SummaryField, Type: core.ParamString, Required: true}}
-	err := source.Update(func(cfg *config.SchemaOverlayFile) {
-		cfg.Nouns = append(cfg.Nouns, noun)
-	})
-	return fmt.Sprintf("Added noun %q", noun.Kind), err
+	actor := c.Actor
+	if actor.Kind == "" {
+		actor = User
+	}
+	rec, _, err := store.Create(data.CreateInput{Kind: kindNoun, Fields: fields}, actor)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Added noun %q", rec.ID), nil
 }

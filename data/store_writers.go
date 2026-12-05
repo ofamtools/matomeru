@@ -68,18 +68,34 @@ func (s *Store) writerFor(kind string) RecordWriter {
 func (s *Store) SourceWrites(kind string) bool { return s.writerFor(kind) != nil }
 
 // createInSource writes a new served record's fields through w when the
-// source does not serve ref yet; a record it serves already is only
+// source does not serve ref yet, as one entry (applySourceEntry), so one
+// undo removes the entry whole; a record it serves already is only
 // shadowed (ext.Shadow), so false says the store should create it as usual.
 func (t *txn) createInSource(w RecordWriter, ref core.Ref, in CreateInput) (bool, error) {
 	if _, _, served, err := w.Current(ref.Kind, ref.ID); err != nil || served {
 		return false, err
 	}
+	entry := make(map[string]any, len(in.Fields))
 	for k, v := range in.Fields {
-		if err := t.apply(FieldChange{Ref: ref, Op: OpSource, Field: k, New: v, HasNew: v != nil}); err != nil {
-			return true, err
+		if v != nil {
+			entry[k] = v
 		}
 	}
-	return true, nil
+	return true, t.apply(FieldChange{Ref: ref, Op: OpSource, New: entry, HasNew: true})
+}
+
+// SourceFields is a RecordWriter that writes only some fields of its
+// records (a noun's definition keys): a field it does not write (a note, a
+// count the registry derives) is kept on the store's shadow record, as the
+// field of a served record with no writer is.
+type SourceFields interface {
+	WritesField(kind, field string) bool
+}
+
+// writesField reports whether w writes field of kind's records.
+func writesField(w RecordWriter, kind, field string) bool {
+	sf, ok := w.(SourceFields)
+	return !ok || sf.WritesField(kind, field)
 }
 
 // sourceChange turns a patched field of a served record into the changes
@@ -94,6 +110,9 @@ func (t *txn) sourceChange(w RecordWriter, rec *Record, ch FieldChange) ([]Field
 		}
 		archived := Text(ch.New) == ArchiveArchived
 		return []FieldChange{ch, {Ref: ch.Ref, Op: OpSource, Field: field, New: archived, HasNew: true}}, nil
+	}
+	if !writesField(w, rec.Kind, ch.Field) {
+		return []FieldChange{ch}, nil
 	}
 	served, _, _, err := w.Current(rec.Kind, rec.ID)
 	if err != nil {
@@ -179,6 +198,9 @@ func (t *txn) applyRouted(ch FieldChange) error {
 // kind has a writer and the source does not serve it yet), then creates the
 // store's record, which is the shadow of the served one.
 func (t *txn) createRouted(ref core.Ref, in CreateInput, actor core.Actor) error {
+	if err := t.claimID(ref, &in); err != nil {
+		return err
+	}
 	if w := t.s.writerFor(ref.Kind); w != nil {
 		own, _ := splitUniversal(in) // the source keeps the noun's own fields
 		if _, err := t.createInSource(w, ref, own); err != nil {

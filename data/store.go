@@ -777,9 +777,9 @@ func (s *Store) Create(in CreateInput, actor core.Actor) (*Record, *ChangeSet, e
 	if in.Kind == "" {
 		return nil, nil, errors.New("data: create needs a kind")
 	}
-	ref := core.Ref{Kind: in.Kind, ID: in.ID}
-	if ref.ID == "" {
-		ref.ID = newID()
+	ref, err := s.newRecordRef(in)
+	if err != nil {
+		return nil, nil, err
 	}
 	cs, err := s.write(actor, "create", "create "+RefText(ref), 0, false, func(t *txn) error {
 		return t.createRouted(ref, in, actor)

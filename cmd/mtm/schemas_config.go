@@ -17,7 +17,7 @@ func openConfiguredStore(g globalOpts) (*data.Store, *config.SchemaSource, error
 	if err != nil {
 		return nil, nil, err
 	}
-	source := config.NewSchemaSource(configDir(), store.Registry())
+	source := config.SchemaSourceFor(configDir(), store.Registry()) // the one the noun writer and the app share
 	_ = source.Refresh()
 	// The extraction rules' kinds join context's contextKind choices.
 	_, _ = mcpui.LoadContextRules(configDir(), store.Registry())
@@ -67,7 +67,7 @@ func runCLISchemaCommand(c *oden.Ctx, g globalOpts, id string, params []oden.Par
 		return err
 	}
 	defer store.Close()
-	status, err := app.RunSchemaCommand(source, core.Command{ID: id, Args: args})
+	status, err := app.RunSchemaCommand(store, source, core.Command{ID: id, Args: args, Actor: cliActor})
 	if err != nil {
 		return err
 	}

@@ -54,7 +54,7 @@ func (a *App) storeRevMoved(n int64, needGen bool) (moved, regen bool) {
 		return false, needGen
 	}
 	l.drawn = n
-	if a.reapArchivedSessions() {
+	if a.reapArchivedSessions() || a.refreshSchemas() {
 		needGen = true
 	}
 	return true, needGen
