@@ -1349,6 +1349,7 @@ var wantEmbeddedSkillNames = []string{
 	"report-and-guide",
 	"scannable-output",
 	"subsystem-discovery",
+	"subsystem-spec",
 }
 
 func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {
