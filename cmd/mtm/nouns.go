@@ -522,16 +522,16 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		},
 		{
 			Name:    "relate",
-			Summary: fmt.Sprintf("relate a %s to another record", noun),
-			Usage:   "<id> <rel> <target-kind:target-id>",
+			Summary: fmt.Sprintf("relate a %s to other records (one or more targets)", noun),
+			Usage:   "<id> <rel> <target-kind:target-id>...",
 			Handle: func(c *oden.Ctx) error {
 				p, err := c.Parse(nil)
 				if err != nil {
 					return err
 				}
 				pos := p.Positional()
-				use := fmt.Sprintf("usage: mtm %s relate <id> <rel> <target-kind:target-id>", noun)
-				if len(pos) != 3 {
+				use := fmt.Sprintf("usage: mtm %s relate <id> <rel> <target-kind:target-id>...", noun)
+				if len(pos) < 3 {
 					return errors.New(use)
 				}
 				store, err := openStoreWithSeed(g)
@@ -543,15 +543,22 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 				if err != nil {
 					return err
 				}
-				to, err := resolveRefArg(c.Context, store, pos[2], c.Stdin)
-				if err != nil {
-					return err
+				var rels []*data.Relation
+				for _, target := range pos[2:] {
+					to, err := resolveRefArg(c.Context, store, target, c.Stdin)
+					if err != nil {
+						return err
+					}
+					rel, _, err := store.Relate(data.RelateInput{From: core.Ref{Kind: kind, ID: fromID}, Kind: pos[1], To: to}, cliActor)
+					if err != nil {
+						return err
+					}
+					rels = append(rels, rel)
 				}
-				rel, _, err := store.Relate(data.RelateInput{From: core.Ref{Kind: kind, ID: fromID}, Kind: pos[1], To: to}, cliActor)
-				if err != nil {
-					return err
+				if len(rels) == 1 {
+					return emit(c.Stdout, p, rels[0], oden.View{})
 				}
-				return emit(c.Stdout, p, rel, oden.View{})
+				return emit(c.Stdout, p, rels, oden.View{})
 			},
 		},
 		{

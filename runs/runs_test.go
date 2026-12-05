@@ -85,11 +85,11 @@ func TestRunEnv(t *testing.T) {
 	r, _ := newRunner(t, Options{})
 	rec := finished(t, r, StartSpec{
 		Title:   "env-check",
-		Command: `echo "val=$MTM_TEST_ENV_VAR"`,
+		Command: `echo "val=$MTM_TEST_ENV_VAR run=$MTM_RUN_ID"`,
 		Env:     []string{"MTM_TEST_ENV_VAR=ofam.dev"},
 		Actor:   owner,
 	})
-	if rec.Text("runStatus") != StatusDone || strings.TrimSpace(rec.Text("output")) != "val=ofam.dev" {
+	if rec.Text("runStatus") != StatusDone || strings.TrimSpace(rec.Text("output")) != "val=ofam.dev run="+rec.ID {
 		t.Fatalf("run = %v", rec.Fields)
 	}
 }

@@ -75,6 +75,14 @@ func TestNounCLILifecycle(t *testing.T) {
 	}
 	c.ok("note", "relate", note.ID, "about", "task:"+t1.ID)
 	c.ok("note", "unrelate", note.ID, "about", "task:"+t1.ID)
+	// Several targets in one call: one relation each (a tool logging a run
+	// relates it to everything it named at once; the target need not be stored).
+	type relation struct {
+		To struct{ Kind, ID string } `json:"to"`
+	}
+	if rels := decode[[]relation](t, c.json("note", "relate", note.ID, "subject", "task:"+t1.ID, "df.culprit:npm-cache")); len(rels) != 2 || rels[1].To.Kind != "df.culprit" || rels[1].To.ID != "npm-cache" {
+		t.Fatalf("relate with two targets = %+v", rels)
+	}
 
 	// Any noun takes tags: several at once, as slugs; untag removes them.
 	type tagged struct {

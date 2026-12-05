@@ -20,6 +20,11 @@
       "description": "working directory"
     },
     {
+      "name": "path",
+      "type": "path",
+      "description": "the file or folder the run is about (o opens it)"
+    },
+    {
       "name": "runStatus",
       "type": "string",
       "default": "queued",
@@ -158,6 +163,11 @@
     {
       "kind": "context",
       "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "subject",
+      "title": "Subjects",
       "direction": "outgoing"
     },
     {
