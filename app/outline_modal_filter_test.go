@@ -106,6 +106,8 @@ func TestOutlineModalsFilterLikeAPage(t *testing.T) {
 			if bar := lastLine(frame); !strings.Contains(bar, "/zebra█") {
 				t.Fatalf("no filter bar for the outline: %q", bar)
 			}
+			d.Keys("enter") // a typed filter narrows the outline on enter
+			frame = d.Frame()
 			for _, want := range []string{"Filter Root", "Alpha Branch", "Alph zebra leaf", "Beta zebra leaf", "Gamm zebra leaf"} {
 				if !strings.Contains(frame, want) {
 					t.Errorf("filtered outline lacks %q:\n%s", want, frame)
@@ -115,7 +117,6 @@ func TestOutlineModalsFilterLikeAPage(t *testing.T) {
 				t.Errorf("filtered outline still draws non-matches:\n%s", frame)
 			}
 
-			d.Keys("enter")
 			if a.Mode() != ModeOutline || tm.FilterQuery() != "zebra" || strings.Contains(d.Frame(), "otter") {
 				t.Fatalf("enter did not keep the filter in the outline (mode %q, query %q)", a.Mode(), tm.FilterQuery())
 			}

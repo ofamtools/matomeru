@@ -319,7 +319,7 @@ func TestPaneHintsShiftInsertTargets(t *testing.T) {
 	if a.Mode() != ModeFilter || a.Space() != SpaceRuns {
 		t.Fatalf("ModeFilter/SpaceRuns not restored after Shift hint: space=%q mode=%q", a.Space(), a.Mode())
 	}
-	if got := a.nav.tables[runsTable].Query; got != "q:"+single.Value {
+	if got := typedFilter(a); got != "q:"+single.Value {
 		t.Fatalf("inline filter query = %q, want %q", got, "q:"+single.Value)
 	}
 	d.Keys("esc")
@@ -817,8 +817,8 @@ func TestPaneHintsAltHFromInputModes(t *testing.T) {
 		t.Fatalf("alt+h in ModeFilter did not launch insert hints: mode=%q", a.Mode())
 	}
 	d.Keys(a.panes.hints.session.Targets()[0].Label)
-	if a.Mode() != ModeFilter || a.Space() != SpaceRuns || a.nav.tables[runsTable].Query != "f:"+tgt.Value {
-		t.Fatalf("alt+h paste in ModeFilter failed: space=%q mode=%q query=%q", a.Space(), a.Mode(), a.nav.tables[runsTable].Query)
+	if a.Mode() != ModeFilter || a.Space() != SpaceRuns || typedFilter(a) != "f:"+tgt.Value {
+		t.Fatalf("alt+h paste in ModeFilter failed: space=%q mode=%q query=%q", a.Space(), a.Mode(), typedFilter(a))
 	}
 	d.Keys("esc")
 

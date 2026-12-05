@@ -942,18 +942,20 @@ func TestReadlineBindingsAcrossInputs(t *testing.T) {
 	// 2. Index tree filter mode: ctrl+w kills word; with filterScrollMotions=false, ctrl+u kills line and ctrl+y yanks it back.
 	a.cfg.userSettings[SetInputFilterScrollMotions] = false
 	a.reloadSettings()
+	// The typed line: a filter is a preview until enter (filter.previewOnType).
+	typed := func() string { f, _ := a.activeFilterable(a.State()); return f.FilterQuery() }
 	d.Keys("/")
 	d.Type("one two")
 	d.Keys("ctrl+w")
-	if got := a.trees.indexModel(a.Focus()).Query; got != "one " {
+	if got := typed(); got != "one " {
 		t.Fatalf("filter ctrl+w -> %q", got)
 	}
 	d.Keys("ctrl+u")
-	if got := a.trees.indexModel(a.Focus()).Query; got != "" {
+	if got := typed(); got != "" {
 		t.Fatalf("filter ctrl+u -> %q", got)
 	}
 	d.Keys("ctrl+y")
-	if got := a.trees.indexModel(a.Focus()).Query; got != "one " {
+	if got := typed(); got != "one " {
 		t.Fatalf("filter ctrl+y -> %q", got)
 	}
 	d.Keys("esc")

@@ -53,6 +53,7 @@ func TestQueryResultShowPageFilter(t *testing.T) {
 		t.Fatalf("/ on the result table: mode %q, want the filter bar", a.Mode())
 	}
 	d.Type("item-07")
+	d.Keys("enter") // a typed filter narrows the list on enter
 	frame := d.Frame()
 	if !strings.Contains(frame, "item-070") || !strings.Contains(frame, "item-079") || strings.Contains(frame, "item-001") || strings.Contains(frame, "item-130") {
 		t.Fatalf("/ item-07 did not narrow the result rows:\n%s", frame)

@@ -83,6 +83,18 @@
     "description": "filter task/pane/lane/outline trees in place as a tree instead of swapping 2 Work to a flat table"
   },
   {
+    "name": "filter.previewOnType",
+    "type": "bool",
+    "default": true,
+    "description": "typing a filter marks the matches in the list and narrows it on enter, as Vim's search does (off: every keystroke narrows the list)"
+  },
+  {
+    "name": "filter.backspaceLeavesEmpty",
+    "type": "bool",
+    "default": true,
+    "description": "backspace on an empty filter line leaves filter mode with the list as shown (off: it does nothing)"
+  },
+  {
     "name": "query.treeGroupPlacement",
     "type": "string",
     "default": "parent",

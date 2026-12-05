@@ -73,6 +73,7 @@ type NavController struct {
 	filterModes      traits.ModeStack
 	filterTarget     string
 	filterSpec       *ui.FilterSpec
+	filterPreview    *filterPreview // the filter typed but not applied (filter.previewOnType)
 	help             *bindings.Help // the open bindings help (bindings_help.go)
 	filterLine       input.Line
 	pageSearch       *pageSearchState

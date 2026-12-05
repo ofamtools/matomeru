@@ -4,6 +4,8 @@
   {"mode": "filter", "keys": ["enter"], "command": "filter.accept", "hint": "keep"},
   {"mode": "filter", "keys": ["esc"], "command": "filter.cancel", "hint": "cancel"},
   {"mode": "filter", "keys": ["ctrl+x"], "command": "filter.clear", "hint": "clear"},
+  {"mode": "filter", "keys": ["backspace"], "command": "filter.cancel", "when": "facts.filterBackspaceLeaves && facts.filterQueryEmpty && facts.filterPreview"},
+  {"mode": "filter", "keys": ["backspace"], "command": "filter.accept", "when": "facts.filterBackspaceLeaves && facts.filterQueryEmpty && !facts.filterPreview"},
   {"mode": "filter", "keys": ["tab"], "command": "filter.mode.cycle", "hint": "match mode"},
   {"mode": "filter", "keys": ["alt+t"], "command": "filter.field.cycle", "hint": "filter field"},
   {"mode": "filter", "keys": ["alt+s"], "command": "filter.insert", "args": {"text":"starStatus=starred","toggle":true}, "hint": "starred"},

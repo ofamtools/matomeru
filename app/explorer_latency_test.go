@@ -12,10 +12,10 @@ import (
 	"ofam.dev/ochazuke/core"
 )
 
-// TestExplorerCursorLatency measures how long a cursor move takes in the
-// Explorer on a large store: moving down the nouns list (each move composes
-// another noun's records index), the first time and again, and moving in a
-// large noun's records. It writes no assertion; it runs only with
+// TestExplorerCursorLatency measures how long a key takes in the Explorer on
+// a large store: typing a filter on the nouns list and applying it, moving
+// down the list (each move composes another noun's records index), the first
+// time and again, and moving in a large noun's records. It writes no assertion; it runs only with
 // MTM_EXPLORER_LATENCY set (it creates tens of thousands of records) and
 // prints the timings.
 func TestExplorerCursorLatency(t *testing.T) {
@@ -46,11 +46,6 @@ func explorerLatency(t *testing.T, sizes []int) {
 	d.Keys("g", "n")
 	settleNouns(a)
 	settleNouns(a)
-	d.Keys("/")
-	d.Type("Latk")
-	d.Keys("enter")
-	settleNouns(a)
-	_ = d.Frame()
 	move := func(keys ...string) time.Duration {
 		t0 := time.Now()
 		d.Keys(keys...)
@@ -66,6 +61,18 @@ func explorerLatency(t *testing.T, sizes []int) {
 		}
 		t.Logf("%-34s median %v max %v  [%s]", label, sorted[len(sorted)/2].Round(time.Millisecond/10), sorted[len(sorted)-1].Round(time.Millisecond/10), strings.Join(parts, " "))
 	}
+	// Typing the filter (a preview unless filter.previewOnType is off: the
+	// list and the records beside it are not rebuilt), then enter applies it.
+	d.Keys("/")
+	_ = d.Frame()
+	var typed []time.Duration
+	for _, r := range "Latk" {
+		typed = append(typed, move(string(r)))
+	}
+	report("filter keystroke", typed)
+	report("filter enter", []time.Duration{move("enter")})
+	settleNouns(a)
+	_ = d.Frame()
 	var cold, warm []time.Duration
 	for range len(sizes) - 1 {
 		cold = append(cold, move("j"))

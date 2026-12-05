@@ -107,6 +107,8 @@ func TestFilterInsertPageAndHalfPageMotions(t *testing.T) {
 		t.Fatalf("expected ModeFilter, got %q", a.Mode())
 	}
 	d.Type("filter-motion-item")
+	// The typed line: a filter is a preview until enter (filter.previewOnType).
+	typed := func() string { f, _ := a.activeFilterable(a.State()); return f.FilterQuery() }
 	tbl := a.nav.tables[workTable]
 	if tbl == nil || len(tbl.Filtered()) < 25 {
 		t.Fatalf("expected >= 25 filtered rows, got %d", len(tbl.Filtered()))
@@ -125,27 +127,27 @@ func TestFilterInsertPageAndHalfPageMotions(t *testing.T) {
 	}
 	d.Keys("ctrl+d")
 	afterHalfDown := tbl.SelectedIdx
-	if a.Mode() != ModeFilter || afterHalfDown <= 1 || tbl.Query != "filter-motion-item" {
-		t.Fatalf("ctrl+d in ModeFilter: mode=%q sel=%d query=%q", a.Mode(), afterHalfDown, tbl.Query)
+	if a.Mode() != ModeFilter || afterHalfDown <= 1 || typed() != "filter-motion-item" {
+		t.Fatalf("ctrl+d in ModeFilter: mode=%q sel=%d query=%q", a.Mode(), afterHalfDown, typed())
 	}
 	d.Keys("ctrl+f")
 	afterPageDown := tbl.SelectedIdx
-	if a.Mode() != ModeFilter || afterPageDown <= afterHalfDown || tbl.Query != "filter-motion-item" {
-		t.Fatalf("ctrl+f in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterPageDown, afterHalfDown, tbl.Query)
+	if a.Mode() != ModeFilter || afterPageDown <= afterHalfDown || typed() != "filter-motion-item" {
+		t.Fatalf("ctrl+f in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterPageDown, afterHalfDown, typed())
 	}
 	d.Keys("ctrl+u")
 	afterHalfUp := tbl.SelectedIdx
-	if a.Mode() != ModeFilter || afterHalfUp >= afterPageDown || tbl.Query != "filter-motion-item" {
-		t.Fatalf("ctrl+u in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterHalfUp, afterPageDown, tbl.Query)
+	if a.Mode() != ModeFilter || afterHalfUp >= afterPageDown || typed() != "filter-motion-item" {
+		t.Fatalf("ctrl+u in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterHalfUp, afterPageDown, typed())
 	}
 	d.Keys("ctrl+b")
 	afterPageUp := tbl.SelectedIdx
-	if a.Mode() != ModeFilter || afterPageUp >= afterHalfUp || tbl.Query != "filter-motion-item" {
-		t.Fatalf("ctrl+b in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterPageUp, afterHalfUp, tbl.Query)
+	if a.Mode() != ModeFilter || afterPageUp >= afterHalfUp || typed() != "filter-motion-item" {
+		t.Fatalf("ctrl+b in ModeFilter: mode=%q sel=%d (was %d) query=%q", a.Mode(), afterPageUp, afterHalfUp, typed())
 	}
 	d.Keys("ctrl+x")
-	if tbl.Query != "" {
-		t.Fatalf("ctrl+x did not clear filter query: got %q", tbl.Query)
+	if typed() != "" {
+		t.Fatalf("ctrl+x did not clear filter query: got %q", typed())
 	}
 	d.Keys("esc")
 

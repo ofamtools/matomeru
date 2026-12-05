@@ -86,20 +86,28 @@ func runFilterScript(t *testing.T, a *App, d *Driver, ft filterTarget) {
 	if a.Mode() != ModeFilter {
 		t.Fatalf("/ did not start a filter (mode %q, focus %q)", a.Mode(), a.Focus())
 	}
+	// A typed filter narrows the list on enter (filter.previewOnType); / takes
+	// the kept filter up again.
+	apply := func() { d.Keys("enter", "/") }
 	d.Type(ft.title)
+	apply()
 	check("title", false)
 	d.Keys("ctrl+x")
 	d.Type(`id="` + ft.hit.ID + `"`)
+	apply()
 	check("property (id, no column)", true)
 	if ft.relation != "" {
 		d.Keys("ctrl+x")
 		d.Type(ft.relation)
+		apply()
 		check("relation "+ft.relation, true)
 	}
 	for _, key := range []string{"alt+s", "alt+p", "alt+m"} {
 		d.Keys("ctrl+x", key)
+		apply()
 		check("common filter "+key, true)
 		d.Keys(key)
+		apply()
 		both("common filter " + key + " toggled off")
 	}
 	d.Keys("ctrl+x")
@@ -301,11 +309,11 @@ func TestFilterArchivedCommonFilter(t *testing.T) {
 	if !slices.Contains(shown(), gone.Ref()) {
 		t.Fatalf("A did not bring the archived task into the outline: %v (status %q)", shown(), a.Status())
 	}
-	d.Keys("/", "alt+a")
+	d.Keys("/", "alt+a", "enter")
 	if got := shown(); !slices.Contains(got, gone.Ref()) || slices.Contains(got, kept.Ref()) {
 		t.Fatalf("alt+a shows %v, want the archived task without the active one (query %q)", got, tm.FilterQuery())
 	}
-	d.Keys("alt+a")
+	d.Keys("/", "alt+a", "enter")
 	if got := shown(); !slices.Contains(got, kept.Ref()) {
 		t.Fatalf("alt+a again did not take the archive clause out: %v (query %q)", got, tm.FilterQuery())
 	}
@@ -340,7 +348,7 @@ func TestFilterArchivedIndexTable(t *testing.T) {
 	if got := rows(); got != "Zz gone note,Zz kept note" {
 		t.Fatalf("A shows %q, want the archived note too", got)
 	}
-	d.Keys("/", "alt+a")
+	d.Keys("/", "alt+a", "enter")
 	if got := rows(); got != "Zz gone note" {
 		t.Fatalf("alt+a shows %q, want only the archived note", got)
 	}
