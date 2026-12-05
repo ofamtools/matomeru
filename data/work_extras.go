@@ -1,6 +1,7 @@
 package data
 
 import (
+	"slices"
 	"strings"
 
 	"ofam.dev/ochazuke/core"
@@ -35,6 +36,15 @@ type WorkExtraSource struct {
 type WorkExtras struct {
 	Lanes   []WorkExtraLane   `json:"lanes,omitempty"`
 	Sources []WorkExtraSource `json:"sources,omitempty"`
+}
+
+// LanesOf returns the top-level lanes working on ref in extras (what
+// WorkExtrasFor loaded): lanes work on tasks, so any other record has none.
+func LanesOf(extras map[string]WorkExtras, ref core.Ref) []WorkExtraLane {
+	if ref.Kind != KindTask {
+		return nil
+	}
+	return extras[ref.ID].Lanes
 }
 
 // LaneCount counts the item's lanes, child lanes included.
@@ -115,6 +125,13 @@ func addExtraLanes(s *Store, out map[string]WorkExtras) error {
 	byID := map[string]Record{}
 	children := map[string][]string{}
 	var order []string
+	// Oldest first, at the top and under each lane: a new lane lands last.
+	slices.SortStableFunc(lanes.Items, func(x, y Record) int {
+		if c := x.CreatedAt.Compare(y.CreatedAt); c != 0 {
+			return c
+		}
+		return strings.Compare(x.ID, y.ID)
+	})
 	for _, lane := range lanes.Items {
 		byID[lane.ID] = lane
 		order = append(order, lane.ID)

@@ -81,6 +81,7 @@ func (a *App) pageTreeView(node ui.ViewNode, props mtmconfig.PageTreeProps) ui.V
 			}
 		}
 	}
+	a.applyTaskLaneStripsToTreeNodes(nodes)
 	pt.model.SetNodes(nodes)
 	a.registerTreeFilterable(node.ID, pt.model)
 	view := pt.model.View(node.ID)

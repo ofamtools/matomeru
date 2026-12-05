@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Task lane-strip sub-row.** Any task row with associated lanes (Work/Tasks outlines, bound data-page trees, and Project Portal nav task rows) now draws one compact indicator line directly below the task: one variable-width block of status-colored cells per top-level lane (top-level `▪` indicator plus one cell per child lane below it in chronological order, blocks separated by two spaces), growing dynamically as sub-lanes are added. Seven theme-driven `lane.cell.*` tokens (`neutral`, `planned`, `running`, `review`, `done`, `parked`, `cancelled`) style each cell's background via theme roles with zero color literals. Controlled by `work.taskLaneStrip` (default `true`).
+
 ## v1.121.0
 
 - **The inspector** (inspector plan, lane M5). `record.inspect` (`g ^`, everywhere; also `;`, the palette, `mtm do record.inspect kind:id`, MCP `run`) works out the subject chain at the focus: the record a focused ref-valued property points at and that property's `field` record, the focused record, the item under the cursor (`node:<id>#<i>`), the screen element (`node`), its `component` and `trait`s, then every outer frame's record and node. It opens the record page on the nearest record (setting `inspect.subject`: `record`, or `node` for the element), docked away from the inspected element (setting `inspect.placement`: `opposite` (default), `center`, `left`, `right`, `top`, `bottom`; `inspect.widthPct`, default `40`), with the chain as a strip of tabs above the page (setting `inspect.subjectStrip`, default on). `(` and `)` step along the chain (`inspect.subject.prev` / `.next`, composed over the new `inspect.subject.step {by}`). Args: `ref` (any record; a `node` record inspects that element), `target` (a node ID), `subject`, `placement`. `record.inspect` was composed over `record.edit {surface: page}`; it is now its own verb with the same name and tags.

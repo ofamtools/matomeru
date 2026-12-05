@@ -87,6 +87,7 @@ func (a *App) applyWorkExtras(rec data.Record, nd *tree.Node) {
 			nd.Badges = append(nd.Badges, ui.Badge{Text: views.ExpandFactText(rule.Text, nd.Facts), Tone: rule.Tone})
 		}
 	}
+	a.applyTaskLaneStrip(rec.Ref(), nd)
 }
 
 // taskDrawerRows are the child rows t opens under a task: the Extras drawer

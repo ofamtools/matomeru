@@ -1,9 +1,11 @@
 package views
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
+	"ofam.dev/matomeru/data"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
@@ -444,5 +446,76 @@ func TestProjectWorkspaceNavModeFactsAndBadge(t *testing.T) {
 	}
 	if len(bpNav.Badges) != 1 || bpNav.Badges[0].Text != ProjectNavModeByPane {
 		t.Fatalf("by-pane nav panel badges = %+v, want [by-pane]", bpNav.Badges)
+	}
+}
+
+// A task row with a SubLine (its lane strip) draws it on a non-focusable
+// line directly below, at the label column, with the cells' tones as spans.
+func TestProjectNavTaskSubLineUnderRow(t *testing.T) {
+	strip := TaskLaneStripRuns([]data.WorkExtraLane{
+		{Status: "running", Children: []data.WorkExtraLane{{Status: "done"}, {Status: "review"}, {Status: "planned"}}},
+		{Status: "parked"},
+	})
+	spec := ProjectWorkspaceSpec{
+		ProjectID: "proj-1", Title: "Alpha", ActiveKey: "tasks",
+		NavItems: []ProjectNavSection{{
+			Key: "tasks", Label: "Tasks", Icon: "☐", Group: "Core", Count: 2, Expandable: true, Expanded: true,
+			Children: []ProjectNavNode{
+				{ID: "t1", Section: "tasks", Label: "Striped task", Icon: "○", SubLine: strip},
+				{ID: "t2", Section: "tasks", Label: "Plain task", Icon: "○"},
+			},
+		}},
+	}
+	root := ProjectWorkspaceView(spec)
+	rowID := ProjectNavNodePrefix + "tasks.t1"
+	list := root.Find(rowID)
+	sub := root.Find(rowID + ProjectNavSubLineSuffix)
+	if list == nil || sub == nil {
+		t.Fatalf("row %v, sub-line %v", list != nil, sub != nil)
+	}
+	if sub.Focusable || sub.Kind != ui.KindText || sub.Scope != ScopeProjectNav || sub.Box.FixedH != 1 || sub.Facts["navSubLine"] != true {
+		t.Fatalf("sub-line node = %+v", sub)
+	}
+	if root.Find(ProjectNavNodePrefix+"tasks.t2"+ProjectNavSubLineSuffix) != nil {
+		t.Fatal("a row with no SubLine drew a sub-line")
+	}
+
+	rowText, _ := list.Props["text"].(string)
+	subText, _ := sub.Props["text"].(string)
+	labelCol := len([]rune(rowText[:strings.Index(rowText, "Striped task")]))
+	if want := strings.Repeat(" ", labelCol) + "▪   " + "  " + "▪"; subText != want {
+		t.Fatalf("sub-line text = %q, want %q", subText, want)
+	}
+	spans, _ := sub.Props["spans"].([]ui.ToneSpan)
+	wantSpans := []ui.ToneSpan{
+		{From: labelCol, To: labelCol + 1, Tone: LaneCellRunning},
+		{From: labelCol + 1, To: labelCol + 2, Tone: LaneCellDone},
+		{From: labelCol + 2, To: labelCol + 3, Tone: LaneCellReview},
+		{From: labelCol + 3, To: labelCol + 4, Tone: LaneCellPlanned},
+		{From: labelCol + 6, To: labelCol + 7, Tone: LaneCellParked},
+	}
+	if !reflect.DeepEqual(spans, wantSpans) {
+		t.Fatalf("sub-line spans = %+v, want %+v", spans, wantSpans)
+	}
+
+	// Directly below its row in the drawing order, and on the frame; the
+	// section's bottom edge stays the last row, not a sub-line.
+	lines := strings.Split(frame(t, root, rowID, 140, 28), "\n")
+	for i, line := range lines {
+		if strings.Contains(line, "Striped task") {
+			if i+1 >= len(lines) || !strings.Contains(lines[i+1], "▪") || strings.Contains(lines[i+1], "Plain task") {
+				t.Fatalf("line under the task row = %q", lines[i+1])
+			}
+			at := func(s, sub string) int { return len([]rune(s[:strings.Index(s, sub)])) }
+			if at(lines[i+1], "▪") != at(line, "Striped task") {
+				t.Fatalf("strip is not under the label:\n%s\n%s", line, lines[i+1])
+			}
+		}
+	}
+	if sub.Facts["atBottom"] == true || sub.Facts["atTop"] == true || list.Facts["atTop"] != true {
+		t.Fatalf("section edges: row %+v, sub-line %+v", list.Facts, sub.Facts)
+	}
+	if last := root.Find(ProjectNavNodePrefix + "tasks.t2"); last.Facts["atBottom"] != true {
+		t.Fatalf("last row facts = %+v", last.Facts)
 	}
 }
