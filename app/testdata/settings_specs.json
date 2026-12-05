@@ -571,6 +571,18 @@
     "description": "pressing enter in inline outline edit commits the row and starts a new sibling below"
   },
   {
+    "name": "outline.backspaceRemovesEmptyNew",
+    "type": "bool",
+    "default": true,
+    "description": "backspace on an empty new outline item (just made with enter, o or O) removes it and edits the item it was made from again, cursor at its end; off: backspace does nothing on an empty item"
+  },
+  {
+    "name": "outline.editSpill",
+    "type": "bool",
+    "default": true,
+    "description": "in inline outline edit, a motion that cannot move further inside the item (ctrl+a/ctrl+e/ctrl+b/ctrl+f/alt+b/alt+f/left/right at its first or last character; up/down/ctrl+p/ctrl+n on its first or last line with no suggestions shown) saves it and edits the item before or after; off: motions stop at the item's edges"
+  },
+  {
     "name": "outline.markdown",
     "type": "string",
     "default": "rendered",

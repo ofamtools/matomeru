@@ -187,6 +187,9 @@ func (a *App) outlineSuggestStep(delta int) func(core.State, core.Command) core.
 		}
 		items := a.syncOutlineSuggestions(tm, meta.kind, a.editTreeID(meta))
 		if len(items) == 0 {
+			// No suggestions to step through: up/down move the cursor a line,
+			// spilling into the task before or after at the edge.
+			a.outlineEditVertical(delta)
 			return core.Next(s)
 		}
 		st := &a.trees.suggest

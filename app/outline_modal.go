@@ -164,7 +164,7 @@ func (m *outlineModal) Handle(cmd core.Command) modal.Result {
 		return modal.Result{Handled: true}
 	}
 	if m.a.trees.editingOutline() && input.IsReadlineCommand(cmd.ID) {
-		m.a.trees.outlineModel().HandleEditCommand(cmd)
+		m.a.outlineEditReadline(cmd)
 		return modal.Result{Handled: true, Mode: m.Mode()}
 	}
 	return modal.Result{}
@@ -365,6 +365,7 @@ func (a *App) runOutlineEditCancel() (string, bool) {
 	}
 	ed := tm.Edit()
 	wasAddDraft := ed != nil && ed.Kind != tree.EditRename
+	anchor := draftAnchor(ed)
 	treeID := outlineTree
 	if meta.isWorkTree {
 		treeID = meta.treeID
@@ -377,6 +378,7 @@ func (a *App) runOutlineEditCancel() (string, bool) {
 			a.say("discarded empty clean-slate outline")
 			return ret, true
 		}
+		revealTreeRecord(tm, anchor)
 	}
 	a.say("")
 	return ret, true
@@ -401,6 +403,7 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 	if ret == "" {
 		ret = ModeNormal
 	}
+	anchor := draftAnchor(tm.Edit())
 	res, committed := tm.CommitEdit()
 	a.trees.editMeta = nil
 	if !committed {
@@ -459,6 +462,8 @@ func (a *App) runOutlineEditCommit() (string, bool) {
 			a.say("discarded empty clean-slate outline")
 			return ret, true
 		}
+		// An empty new task saves nothing: land on the task it was made from.
+		revealTreeRecord(tm, anchor)
 		a.say("")
 		return ret, true
 	}

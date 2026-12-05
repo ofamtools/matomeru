@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/widgets/modal"
@@ -26,10 +25,10 @@ func (a *App) confirmThen(s core.State, setting string, opts modal.ConfirmOption
 }
 
 // confirmArchive asks before a TUI archive (confirm.archive). An explicit
-// programmatic target (a command carrying Target without a key: source, the
-// same rule targetRefs uses) is a caller that decided already and does not ask.
+// programmatic target (targetIsExplicit, the same rule targetRefs uses) is a
+// caller that decided already and does not ask.
 func (a *App) confirmArchive(s core.State, c core.Command, refs []core.Ref, run func() core.StepResult) core.StepResult {
-	if c.Target != nil && c.Target.ID != "" && !strings.HasPrefix(c.Source, "key:") {
+	if a.targetIsExplicit(s, c) {
 		return run()
 	}
 	return a.confirmThen(s, SetConfirmArchive, a.archiveConfirmOptions(refs), run)

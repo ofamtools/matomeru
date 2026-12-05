@@ -170,15 +170,16 @@ func treeRefsForIDs(nodes []tree.Node, kind string, ids []string) []core.Ref {
 }
 
 // targetRefs resolves the records a command acts on:
-//  1. explicit programmatic/CLI/MCP c.Target (keybinding auto-targets have
-//     Source prefixed with "key:" and yield to active visual/marked selection),
+//  1. explicit programmatic/CLI/MCP c.Target (see targetIsExplicit: keybinding
+//     auto-targets, Source "key:...", and a record actions pick on a row of
+//     the live selection yield to the active visual/marked selection),
 //  2. active visual range on the focused tree or table,
 //  3. marked entries on the focused tree or table,
 //     (a verb that reads roots, selectionShape, takes the range and the marks
 //     of a tree together, reduced to their top-most rows),
 //  4. fallback to the single focused subject.
 func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
-	if c.Target != nil && c.Target.ID != "" && !strings.HasPrefix(c.Source, "key:") {
+	if a.targetIsExplicit(s, c) {
 		return []core.Ref{*c.Target}, false
 	}
 	if tm, kind, treeID, _, syncable, ok := a.activeSelectionTree(s); ok {
@@ -217,6 +218,57 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 		return []core.Ref{ref}, false
 	}
 	return nil, false
+}
+
+// targetIsExplicit reports whether c's Target is the record the caller chose
+// on purpose, so it alone is acted on. A keybinding's auto-target (Source
+// "key:...") never is, and neither is a verb picked from the record actions
+// picker (;) on a row that belongs to the live visual range or marks: the
+// picker opened on the focused row of that selection, so the verb acts on the
+// whole selection exactly as its key would. A pick on a record outside the
+// selection (a related record in the context chain) keeps its one target.
+func (a *App) targetIsExplicit(s core.State, c core.Command) bool {
+	if c.Target == nil || c.Target.ID == "" || strings.HasPrefix(c.Source, "key:") {
+		return false
+	}
+	if c.Source == recordActionsSource {
+		return !a.selectionContains(s, *c.Target)
+	}
+	return true
+}
+
+// selectionContains reports whether ref is a row of the focused tree's or
+// table's live visual range or marks.
+func (a *App) selectionContains(s core.State, ref core.Ref) bool {
+	if tm, kind, treeID, _, syncable, ok := a.activeSelectionTree(s); ok {
+		if syncable {
+			a.syncTreeModel(tm, kind, treeID)
+		}
+		var ids []string
+		if tm.VisualActive {
+			ids = append(ids, tm.VisualIDs()...)
+		}
+		ids = append(ids, tm.MarkedIDs()...)
+		for _, r := range treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, ids)) {
+			if r == ref {
+				return true
+			}
+		}
+		return false
+	}
+	if tbl, _, ok := a.activeSelectionTable(s); ok {
+		var rows []table.Row
+		if tbl.VisualActive {
+			rows = append(rows, tbl.VisualRows()...)
+		}
+		rows = append(rows, tbl.MarkedRows()...)
+		for _, row := range rows {
+			if row.Ref != nil && *row.Ref == ref {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // treeTargetRefs reads tm's selection in c's shape: roots (marks and
