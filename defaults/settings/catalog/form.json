@@ -129,6 +129,7 @@
     "filter.inPlaceTree",
     "query.treeGroupPlacement",
     "query.zeroFieldValueChipLimit",
+    "query.zeroFieldFieldInfo",
     "input.clipboardAttachments",
     "attachments.dir",
     "projects.navSurfaceContextUnread",

@@ -910,6 +910,12 @@
     "description": "most distinct values a Zero-Field filter field shows as one-key chips; a field with more gets a search input with live suggestions over every value (0: always the search input; at most 18, the number of value hint keys)"
   },
   {
+    "name": "query.zeroFieldFieldInfo",
+    "type": "bool",
+    "default": true,
+    "description": "Zero-Field Group mode shows each field chip's type and how many records hold a value in it (from the store's tallies); off, the chips are the field names alone"
+  },
+  {
     "name": "input.clipboardAttachments",
     "type": "bool",
     "default": true,

@@ -128,7 +128,7 @@ func (a *App) tableShowsTree(id, kind string) bool {
 // queryOwnsGroup reports whether tbl's group is the one its Zero-Field
 // query applied, which the tree draws as group nodes.
 func (a *App) queryOwnsGroup(id string, tbl *table.Model) bool {
-	return tbl.GroupField == a.zeroFieldSpecs[id].GroupBy
+	return tbl.GroupField == a.zeroFieldSpecs[id].GroupField()
 }
 
 // queryOwnsSort reports whether tbl's sort is the one its Zero-Field query

@@ -225,8 +225,10 @@ func TestZeroFieldHintsDisjointAndRoundTrip(t *testing.T) {
 					t.Fatalf("a busy filter hides AND or ): %v", keys)
 				}
 			case "group":
-				if len(chips(rows, zfRowValue)) > 0 || len(chips(rows, zfRowCombine)) > 0 {
-					t.Fatal("Group mode offers values or operators")
+				// Group mode offers no operators; its values are the
+				// focused level's listed groups.
+				if len(chips(rows, zfRowValue)) == 0 || len(chips(rows, zfRowCombine)) > 0 {
+					t.Fatal("Group mode offers operators, or not the focused level's values")
 				}
 			case "sort groups":
 				if !keys["T"] || len(chips(rows, zfRowField)) != len(state.fields) {
@@ -494,8 +496,8 @@ func TestZeroFieldSameFieldsInEveryMode(t *testing.T) {
 	}
 	d.Keys("g")
 	d.Keys(zfKeys(t, a, zfVerbField, data.ColArchiveStatus)...)
-	if m.draft.Query.GroupBy != data.ColArchiveStatus {
-		t.Fatalf("group by archiveStatus: GroupBy = %q", m.draft.Query.GroupBy)
+	if m.draft.Query.GroupIndex(data.ColArchiveStatus) == 0 {
+		t.Fatalf("group by archiveStatus: levels %q", m.draft.Query.GroupText())
 	}
 	d.Keys("esc")
 }

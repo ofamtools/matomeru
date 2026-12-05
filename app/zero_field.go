@@ -247,17 +247,56 @@ func queryFieldDefsFromColumns(tbl *table.Model) []data.QueryFieldDef {
 // tableQuerySpec is the query a table shows: the filter last applied to
 // it, with the group and sort the table holds now.
 func tableQuerySpec(tbl *table.Model, applied data.QuerySpec) data.QuerySpec {
-	q := applied
-	q.GroupBy, q.GroupSortDir = tbl.GroupField, ""
+	q := applied.Clone()
+	q.Groups = tableGroups(tbl, applied.Groups)
+	if tableSortMatches(tbl, q) {
+		return q // the table still orders the way the query applied
+	}
+	for i := range q.Groups {
+		q.Groups[i].Dir = ""
+	}
 	q.SortBy, q.SortDir = tbl.SortField, sortDirText(tbl.SortDir)
 	if keys := tbl.SortKeys; len(keys) == 2 && tbl.GroupField != "" && keys[0].Field == tbl.GroupField {
-		q.GroupSortDir = sortDirText(keys[0].Dir)
+		q.Groups[0].Dir = sortDirText(keys[0].Dir)
 		q.SortBy, q.SortDir = keys[1].Field, sortDirText(keys[1].Dir)
 	}
 	if q.SortBy == "" {
 		q.SortDir = ""
 	}
 	return q
+}
+
+// tableGroups is the group levels a table shows: the applied levels while
+// the table still groups by their first, else the table's one group field
+// (or none). A table draws only the first level.
+func tableGroups(tbl *table.Model, applied []data.GroupKey) []data.GroupKey {
+	switch {
+	case tbl.GroupField == "":
+		return nil
+	case len(applied) > 0 && applied[0].Field == tbl.GroupField:
+		return slices.Clone(applied)
+	}
+	return []data.GroupKey{{Field: tbl.GroupField}}
+}
+
+// tableSortMatches reports whether tbl orders by exactly q's sort keys.
+func tableSortMatches(tbl *table.Model, q data.QuerySpec) bool {
+	keys := q.SortKeys()
+	if len(keys) == 0 {
+		return tbl.SortField == "" && len(tbl.SortKeys) == 0
+	}
+	if len(keys) == 1 {
+		return len(tbl.SortKeys) == 0 && tbl.SortField == keys[0].Field && tbl.SortDir == tableSortDir(keys[0].Desc)
+	}
+	if len(tbl.SortKeys) != len(keys) {
+		return false
+	}
+	for i, k := range keys {
+		if tbl.SortKeys[i].Field != k.Field || tbl.SortKeys[i].Dir != tableSortDir(k.Desc) {
+			return false
+		}
+	}
+	return true
 }
 
 func sortDirText(dir table.SortDir) string {
@@ -356,8 +395,8 @@ func (a *App) applyQuerySpec(tableID string, q data.QuerySpec) {
 	if tbl == nil {
 		return
 	}
-	if tbl.GroupField != q.GroupBy {
-		tbl.GroupField, tbl.Collapsed = q.GroupBy, nil
+	if tbl.GroupField != q.GroupField() {
+		tbl.GroupField, tbl.Collapsed = q.GroupField(), nil
 		tbl.SelectedIdx, tbl.Offset = 0, 0
 	}
 	applyQuerySort(tbl, q)
@@ -467,12 +506,13 @@ func (m *zeroFieldModal) View(w, h int) ui.ViewNode {
 		Mode:            m.draft.Mode,
 		ModeTone:        strings.TrimPrefix(zfModeTones[m.draft.Mode][0], "badge."),
 		PendingHint:     m.pending,
-		SelectedField:   m.draft.SelectedField,
+		SelectedField:   m.draft.ValueField(),
 		ActiveSettings:  m.settingPills(),
 		ExprPills:       m.exprPills(),
 		ModeChips:       chips(rows, zfRowMode),
 		CombinatorChips: chips(rows, zfRowCombine),
 		TargetChips:     chips(rows, zfRowTarget),
+		LevelChips:      chips(rows, zfRowLevel),
 		FieldChips:      chips(rows, zfRowField),
 		ValueChips:      chips(rows, zfRowValue),
 		PresetChips:     chips(rows, zfRowPreset),
@@ -493,10 +533,12 @@ func (m *zeroFieldModal) View(w, h int) ui.ViewNode {
 func (m *zeroFieldModal) settingPills() []views.ZeroFieldSettingPill {
 	q := m.draft.Query
 	filter := m.labels.Summary(q)
-	group := q.GroupBy
+	group := m.groupLevelsLabel()
 	var order []string
-	if q.GroupSortDir != "" {
-		order = append(order, "groups "+q.GroupSortDir)
+	for _, g := range q.Groups {
+		if g.Dir != "" {
+			order = append(order, g.Field+" groups "+g.Dir)
+		}
 	}
 	if q.SortBy != "" {
 		order = append(order, q.SortBy+" "+cmp.Or(q.SortDir, "asc"))

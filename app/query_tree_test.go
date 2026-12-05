@@ -41,7 +41,7 @@ func groupRows(tm *tree.Model) []tree.VisibleRow {
 
 func TestWorkTreeGroupsByStatusUnderParents(t *testing.T) {
 	a, d := demoLegacy(t)
-	tm, _ := groupWorkTree(t, a, d, data.QuerySpec{GroupBy: "workStatus"})
+	tm, _ := groupWorkTree(t, a, d, data.QuerySpec{Groups: []data.GroupKey{{Field: "workStatus"}}})
 	groups := groupRows(tm)
 	if len(groups) == 0 {
 		t.Fatal("no group nodes drawn")
@@ -85,7 +85,7 @@ func TestWorkTreeGroupsByStatusUnderParents(t *testing.T) {
 func TestWorkTreeGroupsAtRoot(t *testing.T) {
 	a, d := demoLegacy(t)
 	setSettingForTest(t, a, SetQueryTreeGroupPlacement, tree.GroupPlaceRoot)
-	tm, _ := groupWorkTree(t, a, d, data.QuerySpec{GroupBy: "workStatus"})
+	tm, _ := groupWorkTree(t, a, d, data.QuerySpec{Groups: []data.GroupKey{{Field: "workStatus"}}})
 	groups := groupRows(tm)
 	if len(groups) == 0 {
 		t.Fatal("no group nodes drawn")
@@ -110,11 +110,11 @@ func TestWorkTreeGroupsByTagsAndRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tm, id := groupWorkTree(t, a, d, data.QuerySpec{GroupBy: "tag"})
+	tm, id := groupWorkTree(t, a, d, data.QuerySpec{Groups: []data.GroupKey{{Field: "tag"}}})
 	if !slices.ContainsFunc(groupRows(tm), func(r tree.VisibleRow) bool { return strings.Contains(r.ID, "=tag:urgent@") }) {
 		t.Fatalf("no tag:urgent group drawn: %v", groupRows(tm))
 	}
-	a.applyQuerySpec(id, data.QuerySpec{GroupBy: data.QueryRootField})
+	a.applyQuerySpec(id, data.QuerySpec{Groups: []data.GroupKey{{Field: data.QueryRootField}}})
 	a.View(a.State())
 	if len(groupRows(tm)) == 0 {
 		t.Fatal("grouping by root drew no group nodes")

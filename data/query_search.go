@@ -497,3 +497,27 @@ func searchTerms(text string) []string {
 	flush()
 	return out
 }
+
+// QueryValues reads fields of every record through the search's record
+// getter (aliases, universal properties, relations, dotted paths), the way
+// a search clause or group level reads them: one map per record, in recs'
+// order, of query values a tree node's Fields can hold. It is how a view
+// that draws records of several nouns groups and filters them by the same
+// names global search uses.
+func (s *Store) QueryValues(recs []Record, fields []string) []map[string]any {
+	d := loadSearchDefaults()
+	q := newRecordQuery(s, d.PathDepth, d.Aliases)
+	q.prefetch(recs, fields)
+	out := make([]map[string]any, len(recs))
+	for i, rec := range recs {
+		get := q.Getter(rec)
+		vals := make(map[string]any, len(fields))
+		for _, f := range fields {
+			if v := get(f); !v.IsEmpty() || v.HasNum || !v.Time.IsZero() {
+				vals[f] = v
+			}
+		}
+		out[i] = vals
+	}
+	return out
+}
