@@ -349,11 +349,17 @@ func (a *App) executeCustomAction(s core.State, ca actions.CustomAction, vals ma
 }
 
 func (a *App) dispatchCustomVerb(s core.State, verb string, args map[string]any) core.State {
+	return a.dispatchVerb(s, verb, args, nil)
+}
+
+// dispatchVerb runs verb with args through the engine, on target when one is
+// given (the record the verb acts on in place of the focus).
+func (a *App) dispatchVerb(s core.State, verb string, args map[string]any, target *core.Ref) core.State {
 	var facts map[string]any
 	if a.Shell != nil && a.Shell.AppFacts != nil {
 		facts = a.Shell.AppFacts(s)
 	}
-	cmd := core.Command{ID: verb, Args: args, Source: "custom.actions", Actor: User}
+	cmd := core.Command{ID: verb, Args: args, Target: target, Source: "custom.actions", Actor: User}
 	step := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, facts), core.CommandEvent{Command: cmd})
 	for _, eff := range step.Effects {
 		a.effect(eff)

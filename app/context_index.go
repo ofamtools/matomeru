@@ -708,16 +708,25 @@ func (a *App) openCodeContext(s core.State, title, code, language string, from *
 }
 
 func (a *App) openCollectedContextItem(s core.State, it CollectedContextItem, pane *data.Record) core.StepResult {
-	if it.Kind == contextitems.KindCode {
-		var from *core.Ref
-		if it.RecordID != "" {
-			r := core.Ref{Kind: data.KindContext, ID: it.RecordID}
-			from = &r
-		} else if pane != nil {
-			r := pane.Ref()
-			from = &r
+	var from *core.Ref
+	if it.RecordID != "" {
+		r := core.Ref{Kind: data.KindContext, ID: it.RecordID}
+		from = &r
+	} else if pane != nil {
+		r := pane.Ref()
+		from = &r
+	}
+	if lang, ok := a.contextInline(it.Kind, it.Language); ok {
+		return a.openCodeContext(s, it.Label, it.Value, lang, from)
+	}
+	if it.RecordID != "" {
+		line := ""
+		if it.Line > 0 {
+			line = fmt.Sprint(it.Line)
 		}
-		return a.openCodeContext(s, it.Label, it.Value, it.Language, from)
+		if verb, args := a.contextKindVerb(it.Kind, it.Value, contextTargetPath(it.Kind, it.Value, pane), line, *from); verb != "" {
+			return core.Next(a.dispatchVerb(s, verb, args, from))
+		}
 	}
 	return a.openContextValue(s, it.Kind, it.Value, pane)
 }
@@ -735,15 +744,16 @@ func (a *App) systemOpenTarget(s core.State, target string) core.StepResult {
 
 // revealContextValue reveals a local path in the OS file manager (`open -R` on
 // macOS, opening the parent directory elsewhere), falling back to opening URLs.
-// Code snippets open inline in the Markdown reader instead of calling the OS opener.
+// A kind whose row shows its value (code, errors) opens inline in the reader
+// instead of calling the OS opener.
 func (a *App) revealContextValue(s core.State, kind, value string, pane *data.Record) core.StepResult {
-	if kind == contextitems.KindCode {
+	if lang, ok := a.contextInline(kind, ""); ok {
 		var from *core.Ref
 		if pane != nil {
 			r := pane.Ref()
 			from = &r
 		}
-		return a.openCodeContext(s, "", value, "", from)
+		return a.openCodeContext(s, "", value, lang, from)
 	}
 	target := contextTargetPath(kind, value, pane)
 	if target == "" {
@@ -761,16 +771,16 @@ func (a *App) revealContextValue(s core.State, kind, value string, pane *data.Re
 }
 
 // openContextValue opens a context item target through App.Handlers, falling
-// back to the OS opener when no explicit handler rule matches. Code snippets
-// always open inline in the built-in Markdown reader.
+// back to the OS opener when no explicit handler rule matches. A kind whose
+// row shows its value (code, errors) opens inline in the built-in reader.
 func (a *App) openContextValue(s core.State, kind, value string, pane *data.Record) core.StepResult {
-	if kind == contextitems.KindCode {
+	if lang, ok := a.contextInline(kind, ""); ok {
 		var from *core.Ref
 		if pane != nil {
 			r := pane.Ref()
 			from = &r
 		}
-		return a.openCodeContext(s, "", value, "", from)
+		return a.openCodeContext(s, "", value, lang, from)
 	}
 	target := contextTargetPath(kind, value, pane)
 	if target == "" {

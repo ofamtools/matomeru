@@ -111,10 +111,12 @@ type RuleExample struct {
 }
 
 // RuleFile is the shape of rules.json and context_rules.json. Vars fill
-// {{name}} placeholders in patterns.
+// {{name}} placeholders in patterns; Kinds say how an item of each kind
+// opens (kinds.go).
 type RuleFile struct {
-	Vars  map[string]string `json:"vars,omitempty"`
-	Rules []Rule            `json:"rules"`
+	Vars  map[string]string   `json:"vars,omitempty"`
+	Kinds map[string]KindSpec `json:"kinds,omitempty"`
+	Rules []Rule              `json:"rules"`
 }
 
 // IsEnabled reports whether the rule runs (Enabled unset means on).
@@ -179,6 +181,7 @@ func Layer(base, user RuleFile) RuleFile {
 	for k, v := range user.Vars {
 		out.Vars[k] = v
 	}
+	out.Kinds = layerKinds(base.Kinds, user.Kinds)
 	for _, r := range user.Rules {
 		if i := slices.IndexFunc(out.Rules, func(o Rule) bool { return o.ID == r.ID }); i >= 0 {
 			if r.Before == "" {
@@ -293,12 +296,18 @@ func (rs *Ruleset) Rules() []Rule {
 	return out
 }
 
-// Kinds lists the kinds the enabled rules produce, sorted.
+// Kinds lists the kinds the enabled rules produce and the kinds the file
+// gives a row (kinds.go), sorted.
 func (rs *Ruleset) Kinds() []string {
 	var out []string
 	for _, c := range rs.rules {
 		if c.IsEnabled() && !slices.Contains(out, c.Kind) {
 			out = append(out, c.Kind)
+		}
+	}
+	for k := range rs.file.Kinds {
+		if !slices.Contains(out, k) {
+			out = append(out, k)
 		}
 	}
 	sort.Strings(out)

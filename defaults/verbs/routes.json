@@ -49,6 +49,25 @@
         "name": "query",
         "type": "string",
         "description": "the query the search starts with (empty: the newest records)"
+      },
+      {
+        "name": "scope",
+        "type": "string",
+        "enum": [
+          "project",
+          "all"
+        ],
+        "description": "pick=records: project starts narrowed to the current project (every project when there is none), all starts with every project; empty: the setting search.global.currentProject (p toggles it in the picker)"
+      },
+      {
+        "name": "route",
+        "type": "string",
+        "description": "the route enter opens the picked record at (empty: its kind's default route; open: a context item opened the way its kind's row says)"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "pick=records: the picker's title (default Search)"
       }
     ],
     "composedOf": [
@@ -57,6 +76,31 @@
         "args": {
           "pick": "records",
           "project": "$facts.currentProject"
+        }
+      }
+    ]
+  },
+  {
+    "id": "kinds.pick",
+    "description": "Go to a list of things by kind: pages, open questions, decisions needing me, and context items of each kind (one row per contextKind value, user kinds included), each with its count from the value tallies; a letter opens its row (route.open with pick=menu over the app routes of group access)",
+    "params": [
+      {
+        "name": "group",
+        "type": "string",
+        "default": "access",
+        "description": "the group of app routes to list (routes.json: \"group\")"
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "description": "open the route of this key at once (no menu)"
+      }
+    ],
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "pick": "menu"
         }
       }
     ]
@@ -73,7 +117,7 @@
       {
         "name": "route",
         "type": "string",
-        "description": "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show)"
+        "description": "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show); with pick=records, the route enter opens the picked record at"
       },
       {
         "name": "pick",
@@ -81,9 +125,10 @@
         "enum": [
           "routes",
           "kinds",
-          "records"
+          "records",
+          "menu"
         ],
-        "description": "routes: pick any route for the record; kinds: pick a noun to browse; records: search the records of every noun with a query and open the one picked (global search)"
+        "description": "routes: pick any route for the record; kinds: pick a noun to browse; records: search the records of every noun with a query and open the one picked (global search); menu: pick among the app routes of a group (group, default access: the kinds menu), a letter opening the route of that key"
       },
       {
         "name": "query",
@@ -112,6 +157,30 @@
           "archived"
         ],
         "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page"
+      },
+      {
+        "name": "scope",
+        "type": "string",
+        "enum": [
+          "project",
+          "all"
+        ],
+        "description": "pick=records: project starts narrowed to the current project (every project when there is none), all starts with every project; empty: the setting search.global.currentProject (p toggles it in the picker)"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "pick=records: the picker's title (default Search)"
+      },
+      {
+        "name": "group",
+        "type": "string",
+        "description": "pick=menu: the group of app routes the menu lists (routes data: \"group\"; default access)"
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "description": "pick=menu: open the group's route of this key at once (no menu)"
       }
     ]
   }

@@ -44,3 +44,28 @@ What mtm finds in prompts, responses, screens, files and records (URLs, paths, P
 | anything else | the text itself |
 
 Reach: the palette and every record's actions (`context.extract`, the record is the target), `mtm context extract --target T` (or one positional word), `mtm <noun> extract-context ID`, and MCP `context.extract`. Text output by default, `--json` for JSON, `--dry-run` writes nothing.
+
+## Kind rows: how an item of each kind opens
+
+The `kinds` object of the rule file says how `open.target` (and the context picker, `g c`, and the `open` route of a context record) opens an item of each kind. A user's `context_rules.json` replaces a kind's row whole, or adds a row for a kind of its own (a kind with a row joins the `contextKind` choices even with no rule).
+
+```json
+{
+  "kinds": {
+    "dir": {"open": {"command": "files.browse.open", "args": {"path": "{{path}}"}}, "description": "..."},
+    "error": {"show": "text"},
+    "ticket": {"open": {"command": "yank.primary"}, "description": "a user's kind: copied"}
+  }
+}
+```
+
+| Field | Values |
+|---|---|
+| `show` | `target` (default: the item's path or URL opens with the first matching handler in `handlers.json`, else the system opener), `code` (the value in the reader as a code block in the item's language), `text` (the value in the reader as text) |
+| `open` | a verb and its args, run on the item in place of a handler; `{{value}}`, `{{path}}` (the path or URL a handler would get), `{{line}}` and `{{ref}}` (the context record, `kind:id`) are replaced in string args |
+
+Bundled rows: `url`, `pr`, `issue`, `file`, `doc`, `gdoc`, `sheet`, `image`, `repo` open their target; `code` shows as code; `error` shows as text; `dir` opens Files browse at it; `command` and `commit` are copied (`yank.primary`); `branch` opens the Git actions picker on it; `ref` opens the record it names (`route.open`).
+
+## Lists by kind
+
+`"` (`kinds.pick`) opens the kinds menu: Pages, Open questions, Decisions needing me, Context of every kind, and one row per context kind with its count (from the value tallies, never a scan), each with a one-letter key that opens it at once. The rows are routes (`defaults/routes/access.json`, group `access`); the per-kind rows come from one template route (`"each": "context.contextKind"`) expanded over the kind's values, so a kind a user's rules add gets its row with no other change. A user's `routes.json` row with the same name (for example `access.context.pr`) replaces one generated row; a new row with `"group": "access"` adds one. Each context list is `search.global` with a preset query (`kind:context contextKind=<kind>`), narrowed to the current project first (`p` widens it); `enter` opens the item at its `open` route, which follows the kind's row.

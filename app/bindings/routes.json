@@ -1,5 +1,7 @@
 [
   {"mode": "normal", "keys": ["@"], "command": "route.open", "when": "facts.hasRef", "hint": "jump to default route"},
   {"mode": "normal", "keys": ["g", "@"], "command": "route.open", "args": {"pick": "routes"}, "when": "facts.hasRef", "hint": "jump to..."},
-  {"mode": "normal", "keys": ["g", "'"], "command": "route.open", "args": {"pick": "kinds", "route": "archived"}, "hint": "archived of any noun"}
+  {"mode": "normal", "keys": ["g", "'"], "command": "route.open", "args": {"pick": "kinds", "route": "archived"}, "hint": "archived of any noun"},
+  {"mode": "normal", "keys": ["\""], "command": "kinds.pick", "hint": "go to pages, questions, context by kind"},
+  {"mode": "picker", "scope": "routes.menu", "class": "alpha", "command": "route.open", "args": {"pick": "menu", "group": "$facts.menuGroup", "key": "$text"}}
 ]

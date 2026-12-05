@@ -2,6 +2,24 @@
   "vars": {
     "nouns": "task|note|pane|lane|document|doc|page|question|command|context|run|schedule|signal|extension"
   },
+  "kinds": {
+    "url": {"show": "target", "description": "a link: opens with its handler (handlers.json), else the system opener (the browser)"},
+    "pr": {"show": "target", "description": "a pull request: owner/repo#N becomes its GitHub URL, which opens in the browser"},
+    "issue": {"show": "target", "description": "an issue: its URL opens in the browser"},
+    "file": {"show": "target", "description": "a file: opens with its handler (the code viewer or the editor, handlers.json) at the path, under the pane's directory when relative"},
+    "doc": {"show": "target", "description": "a Markdown document: opens with its handler (the reader)"},
+    "gdoc": {"show": "target", "description": "a Google Doc: opens in the browser"},
+    "sheet": {"show": "target", "description": "a Google Sheet: opens in the browser"},
+    "image": {"show": "target", "description": "an image path or URL: opens with its handler, else the system viewer"},
+    "code": {"show": "code", "description": "a code block: shown in the reader as code, with its language"},
+    "error": {"show": "text", "description": "an error or stack trace line: shown in the reader"},
+    "dir": {"open": {"command": "files.browse.open", "args": {"path": "{{path}}"}}, "description": "a directory: Files browse opens at it"},
+    "command": {"open": {"command": "yank.primary"}, "description": "a shell command: copied, to paste into a pane"},
+    "commit": {"open": {"command": "yank.primary"}, "description": "a commit SHA or URL: copied (the git surface takes no commit)"},
+    "branch": {"open": {"command": "git.actions", "args": {"branch": "{{value}}"}}, "description": "a branch: the Git actions picker opens on it"},
+    "repo": {"show": "target", "description": "a repository URL or path: opens with its handler (the browser for a URL)"},
+    "ref": {"open": {"command": "route.open", "args": {"ref": "{{value}}"}}, "description": "a matomeru record link: the record opens at its default route"}
+  },
   "rules": [
     {
       "id": "url.osc8",

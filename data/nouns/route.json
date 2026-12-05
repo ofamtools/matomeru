@@ -122,6 +122,26 @@
       "type": "string",
       "showFormat": "markdown",
       "description": "owner and agent notes about it"
+    },
+    {
+      "name": "group",
+      "type": "string",
+      "description": "menu the route is listed in (route.open pick=menu group=<name>); the kinds menu lists the app routes of group access"
+    },
+    {
+      "name": "each",
+      "type": "string",
+      "description": "<kind>.<field>: a template standing for one route per value of that field (its enum, its enumFrom values and the values records hold), {{value}} replaced"
+    },
+    {
+      "name": "count",
+      "type": "string",
+      "description": "<kind>.<field>=<value>: the menu shows how many active records hold that value, read from the value tallies"
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "description": "the route's one-letter key in its menu (empty: a free letter of its label)"
     }
   ],
   "defaultColumns": [

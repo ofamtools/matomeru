@@ -274,6 +274,7 @@
     "routes.archivedFallback",
     "routes.revealClearsFilter",
     "routes.jumpStatusLine",
+    "routes.menuCounts",
     "extensions.showCatalogDiagnostics",
     "web.md.autoRefresh",
     "agent.autoHandoff",
