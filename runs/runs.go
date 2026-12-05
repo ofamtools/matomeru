@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -159,7 +160,17 @@ func (r *Runner) Start(ctx context.Context, spec StartSpec) (*data.Record, error
 	cmd.Dir = spec.Dir
 	// EnvRunID tells the command which run records it: a tool that logs its
 	// own runs adds to this record instead of writing a second one.
-	cmd.Env = append(append(os.Environ(), spec.Env...), EnvRunID+"="+rec.ID)
+	// os/exec adds PWD=Dir only when Env is nil; with no env of the spec's
+	// own, keep that, so the command sees the same logical directory.
+	env := append(os.Environ(), spec.Env...)
+	if len(spec.Env) == 0 && spec.Dir != "" {
+		pwd := spec.Dir
+		if abs, err := filepath.Abs(pwd); err == nil {
+			pwd = abs
+		}
+		env = append(env, "PWD="+pwd)
+	}
+	cmd.Env = append(env, EnvRunID+"="+rec.ID)
 	out := &tailBuffer{max: r.opts.MaxOutputBytes}
 	cmd.Stdout, cmd.Stderr = out, out
 	killGroup(cmd)

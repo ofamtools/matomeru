@@ -92,6 +92,12 @@ func TestRunEnv(t *testing.T) {
 	if rec.Text("runStatus") != StatusDone || strings.TrimSpace(rec.Text("output")) != "val=ofam.dev run="+rec.ID {
 		t.Fatalf("run = %v", rec.Fields)
 	}
+	// With a Dir and no env of its own, the command keeps os/exec's PWD=Dir.
+	dir := t.TempDir()
+	rec = finished(t, r, StartSpec{Command: `echo "$PWD"`, Dir: dir, Actor: owner})
+	if strings.TrimSpace(rec.Text("output")) != dir {
+		t.Fatalf("PWD = %q, want %q", rec.Text("output"), dir)
+	}
 }
 
 func TestRunFailed(t *testing.T) {
