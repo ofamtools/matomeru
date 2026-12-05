@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.124.0
 
 - **Persisted agent turns & automatic provenance (`turn` noun).** Every prompt/response turn received by daemon hooks is now stored as a first-class `turn` record (`data/nouns/turn.json`, `mtm turn list|get|...`) with `sequence`, `prompt`, `response`, `summary`, `turnStatus` (`running`/`done`/`needs_input`/`interrupted`), and `pane`/`task`/`lane` refs. The daemon tracks `ActiveTurnID` per pane across upgrades and automatically links hook-indexed documents/context and MCP-created records (`data.create`, `create_note`, `create_document`, `suggest_command`, `add_context`, `log_qa`, `ui.create_page`, `ui.ask`, `lane.start`) back to the originating turn via `spawnedBy`.
 - **Started local services & git remotes (`service`, `remote` nouns + live liveness probe).** Added `data/nouns/service.json` and `data/nouns/remote.json` (`mtm service`, `mtm remote`) with `linkFrom` relations to `pane`, `turn`, `task`, `lane`, `repo`, and `worktree`. A pure TCP/PID liveness probe (`data/service.go`) runs on a 15s daemon sweep (`daemon/service_probe.go`) and on demand via `mtm service check [<id>] [--json]`.
