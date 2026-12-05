@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.118.0
 
 - **Tools can report into the run log.** Every command mtm starts gets `MTM_RUN_ID` (the run record that records it), so a tool that logs its own verbs adds to that run instead of writing a second one. Runs gain a `path` field (`o` opens it) and a Subjects relation (the records a run was about). `mtm NOUN relate ID REL TARGET...` takes several targets in one call. The runner keeps `os/exec`'s implicit `PWD=<dir>` now that it always sets the environment. First user: o-df, whose every verb (CLI, TUI, `mtm o df`, actions) appears on the Runs page (`3`) with full output, status, path and the culprits it named.
 
