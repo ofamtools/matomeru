@@ -894,19 +894,6 @@
     }
   },
   {
-    "id": "record.inspect",
-    "description": "Inspect the focused record: its record page with every property and relation, edited in place (record.edit {surface: page})",
-    "tags": [
-      "standard"
-    ],
-    "meta": {
-      "record": true
-    },
-    "composedOf": [
-      {"verb": "record.edit", "args": {"surface": "page"}}
-    ]
-  },
-  {
     "id": "record.pin",
     "description": "Pin the focused record: record.prop.set {prop: pinStatus, value: pinned}",
     "tags": [

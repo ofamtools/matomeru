@@ -195,6 +195,7 @@ type App struct {
 	trees             *treeController
 	viewMemo          viewMemoState
 	drawn             drawnView // the last tree View returned, as the node noun serves it
+	insp              inspector // the inspector's subject chain and the tweak layer
 	pageData          *pageData
 	exports           pageExports
 	cfg               *ConfigController
@@ -674,6 +675,7 @@ func (a *App) register() {
 	a.registerChangeVerbs()
 	a.registerRecordRetype()
 	a.registerRecordDuplicateDelete()
+	a.registerInspector()
 	a.handle(CmdRunRerun, a.rerun)
 	a.handle(CmdRunCancel, a.runCancel)
 	a.handle(CmdRunNew, a.runNew)

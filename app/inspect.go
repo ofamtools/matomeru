@@ -97,6 +97,7 @@ func bindingKeys(b core.Binding) string {
 var actionCLIMap = map[string]string{
 	"record.new":              "mtm <noun> create",
 	"record.edit":             "mtm <noun> edit <id>",
+	"record.inspect":          "mtm do record.inspect <kind:id>",
 	"record.open":             "mtm <noun> get <id>",
 	"record.star":             "mtm <noun> star <id>",
 	"record.unstar":           "mtm <noun> unstar <id>",

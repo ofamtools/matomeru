@@ -1,0 +1,12 @@
+[
+  {"mode": "global", "keys": ["g", "^"], "command": "record.inspect", "hint": "inspect"},
+  {"mode": "global", "keys": ["g", "%"], "command": "route.open", "args": {"kind": "ui.tweak"}, "hint": "tweaks"},
+  {"mode": "record-page", "scope": "record.page", "keys": ["("], "command": "inspect.subject.prev", "hint": "inner subject"},
+  {"mode": "record-page", "scope": "record.page", "keys": [")"], "command": "inspect.subject.next", "hint": "outer subject"},
+  {"mode": "record-page", "scope": "node", "keys": ["P"], "command": "ui.tweak.publish", "args": {"tweak": "$subject.tweak"}, "hint": "publish tweak"},
+  {"mode": "record-page", "scope": "node", "keys": ["D"], "command": "ui.tweak.discard", "args": {"tweak": "$subject.tweak"}, "hint": "discard tweak edits"},
+  {"mode": "record-page", "scope": "node", "keys": ["L"], "command": "ui.tweak.toggle", "args": {"tweak": "$subject.tweak"}, "hint": "load/unload tweak"},
+  {"mode": "record-page", "scope": "ui.tweak", "keys": ["P"], "command": "ui.tweak.publish", "hint": "publish"},
+  {"mode": "record-page", "scope": "ui.tweak", "keys": ["D"], "command": "ui.tweak.discard", "hint": "discard edits"},
+  {"mode": "record-page", "scope": "ui.tweak", "keys": ["L"], "command": "ui.tweak.toggle", "hint": "load/unload"}
+]

@@ -149,7 +149,7 @@ The concepts the app runs on are nouns too, listed in `g n` and through `mtm <no
 | `trait` | ochazuke's traits and every `trait.<name>` scope in use | components and nodes that `has` it |
 | `component` | each view kind of the kind table | `has` its default traits; nodes that are `isA` it |
 
-**Standard actions.** Every verb tagged `standard` in `defaults/verbs/*.json` takes a record of any noun: open, inspect, edit, set a property, yank, relate, add to list, tag, star, pin, mark, archive, snooze, `z d` duplicate (`duplicate.relations`: `outgoing`, `all`, `none`), retype, move, `z D` delete. Tag your own verb `standard` and it joins the set.
+**Standard actions.** Every verb tagged `standard` in `defaults/verbs/*.json` takes a record of any noun: open, `g ^` inspect (the subject chain at the focus, `(` / `)` to step it), edit, set a property, yank, relate, add to list, tag, star, pin, mark, archive, snooze, `z d` duplicate (`duplicate.relations`: `outgoing`, `all`, `none`), retype, move, `z D` delete. Tag your own verb `standard` and it joins the set.
 
 ## Settings and bindings
 

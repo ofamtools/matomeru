@@ -92,31 +92,39 @@ func (a *App) drawnNodes() []drawnNode {
 	}
 	out := []drawnNode{}
 	if a.drawn.seq > 0 {
-		path := map[*ui.ViewNode]bool{}
-		for _, n := range a.drawn.root.Ancestors(a.drawn.focus) {
-			path[n] = true
-		}
-		seen := map[string]int{}
-		var walk func(n *ui.ViewNode, parent, at string, depth int)
-		walk = func(n *ui.ViewNode, parent, at string, depth int) {
-			id := n.ID
-			if id == "" {
-				id = "@" + at
-			}
-			base := id
-			if k := seen[base]; k > 0 {
-				id = base + "~" + strconv.Itoa(k+1)
-			}
-			seen[base]++
-			out = append(out, drawnNode{n: n, id: id, path: at, parent: parent, depth: depth, order: len(out),
-				frames: n.ContextFrames(), onPath: path[n]})
-			for i := range n.Children {
-				walk(&n.Children[i], id, at+"."+strconv.Itoa(i), depth+1)
-			}
-		}
-		walk(&a.drawn.root, "", "0", 0)
+		out = walkDrawn(&a.drawn.root, a.drawn.focus)
 	}
 	a.drawn.nodes, a.drawn.walked = out, a.drawn.seq
+	return out
+}
+
+// walkDrawn lists root's nodes in drawing order with their node record
+// identity, focus being the focused node's ID.
+func walkDrawn(root *ui.ViewNode, focus string) []drawnNode {
+	out := []drawnNode{}
+	path := map[*ui.ViewNode]bool{}
+	for _, n := range root.Ancestors(focus) {
+		path[n] = true
+	}
+	seen := map[string]int{}
+	var walk func(n *ui.ViewNode, parent, at string, depth int)
+	walk = func(n *ui.ViewNode, parent, at string, depth int) {
+		id := n.ID
+		if id == "" {
+			id = "@" + at
+		}
+		base := id
+		if k := seen[base]; k > 0 {
+			id = base + "~" + strconv.Itoa(k+1)
+		}
+		seen[base]++
+		out = append(out, drawnNode{n: n, id: id, path: at, parent: parent, depth: depth, order: len(out),
+			frames: n.ContextFrames(), onPath: path[n]})
+		for i := range n.Children {
+			walk(&n.Children[i], id, at+"."+strconv.Itoa(i), depth+1)
+		}
+	}
+	walk(root, "", "0", 0)
 	return out
 }
 
@@ -153,7 +161,7 @@ func (a *App) viewStamp() []any {
 	if a.drawn.seq == 0 {
 		return []any{a.viewExportStamp()}
 	}
-	return append(a.keymapStamp(), a.drawnShape())
+	return append(a.keymapStamp(), a.drawnShape(), a.tweakRevision())
 }
 
 // viewDefinitions lists every drawn node and item in drawing order, or the
@@ -162,18 +170,31 @@ func (a *App) viewDefinitions() []definition {
 	if a.drawn.seq == 0 {
 		return a.readViewExport()
 	}
-	var solved layout.Solved
-	if a.Shell != nil {
-		solved = a.Shell.State.Layout
-	}
+	solved := a.solvedLayout()
 	fires := a.firesIndex()
 	nodes := a.drawnNodes()
+	tweak := a.activeTweakRef()
 	out := make([]definition, 0, len(nodes))
 	for _, d := range nodes {
 		def, items := a.nodeDefinition(d, solved, fires)
 		out = append(append(out, def), items...)
 	}
+	for _, def := range out {
+		def.Fields[fieldNodeTweak] = tweak // the tweak an edit of the node writes to
+	}
 	return out
+}
+
+// fieldNodeTweak is the node property naming the tweak its edits go to, so
+// the draft verbs run from a node's page with tweak: $subject.tweak.
+const fieldNodeTweak = "tweak"
+
+// solvedLayout is the last frame's solved layout.
+func (a *App) solvedLayout() layout.Solved {
+	if a.Shell == nil {
+		return layout.Solved{}
+	}
+	return a.Shell.State.Layout
 }
 
 // nodeDefinition is one drawn node as a record, with its items.
