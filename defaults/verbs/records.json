@@ -255,25 +255,43 @@
   },
   {
     "id": "record.star",
-    "description": "Star the focused record",
+    "description": "Star the focused record: record.prop.set {prop: starStatus, value: starred}; pass prop and value to set another property",
     "tags": [
       "editing"
     ],
     "meta": {
       "record": true,
       "when": "facts.starStatus != \"starred\""
-    }
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "args": {
+          "prop": "starStatus",
+          "value": "starred"
+        }
+      }
+    ]
   },
   {
     "id": "record.unstar",
-    "description": "Unstar the focused record",
+    "description": "Unstar the focused record: record.prop.set {prop: starStatus, value: unstarred}; pass prop and value to set another property",
     "tags": [
       "editing"
     ],
     "meta": {
       "record": true,
       "when": "facts.starStatus == \"starred\""
-    }
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "args": {
+          "prop": "starStatus",
+          "value": "unstarred"
+        }
+      }
+    ]
   },
   {
     "id": "record.field.edit",
@@ -284,10 +302,137 @@
   },
   {
     "id": "record.field.toggle",
-    "description": "Toggle the focused two-state field or record column (bool, badge enum, star, archive, pin, mark)",
+    "description": "Toggle the focused two-state property (bool, badge enum, star, archive, pin, mark): record.prop.toggle on the property under the cursor ($facts.field); pass prop to toggle another",
     "tags": [
       "editing"
+    ],
+    "composedOf": [
+      {
+        "verb": "record.prop.toggle",
+        "args": {
+          "prop": "$facts.field"
+        }
+      }
     ]
+  },
+  {
+    "id": "record.prop.set",
+    "description": "Set any property of the focused record (or the selection) to a value: prop names it (default each record's primary status), value is read as the property's type; an empty value clears it. One change set, one undo",
+    "params": [
+      {
+        "name": "prop",
+        "type": "string",
+        "description": "the property (any field or universal property of the record's noun)"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "description": "the value; empty clears the property"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "prop": "properties"
+    }
+  },
+  {
+    "id": "record.prop.clear",
+    "description": "Clear any property of the focused record (or the selection): record.prop.set with no value",
+    "params": [
+      {
+        "name": "prop",
+        "type": "string",
+        "required": true,
+        "description": "the property to clear"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "prop": "properties"
+    },
+    "composedOf": [
+      {"verb": "record.prop.set", "args": {"prop": "$args.prop", "value": null}}
+    ]
+  },
+  {
+    "id": "record.prop.toggle",
+    "description": "Toggle any two-state property of the focused record (or the selection): an enum styled on and off, or a bool; any other property steps to its next value like record.prop.cycle",
+    "params": [
+      {
+        "name": "prop",
+        "type": "string",
+        "description": "the property (default each record's primary status)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "prop": "properties"
+    }
+  },
+  {
+    "id": "record.prop.cycle",
+    "description": "Step any property of the focused record (or the selection) to its next value, read from the noun's schema: the status column's values, else the enum (and unset when the field is optional), else on/off or true/false; values gives another order or a subset, dir -1 steps back",
+    "params": [
+      {
+        "name": "prop",
+        "type": "string",
+        "description": "the property (default each record's primary status)"
+      },
+      {
+        "name": "values",
+        "type": "list",
+        "description": "the values to step through, in order (default the property's own)"
+      },
+      {
+        "name": "dir",
+        "type": "int",
+        "description": "1 steps forward (default), -1 back"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "prop": "properties"
+    }
+  },
+  {
+    "id": "record.prop.pick",
+    "description": "Open the editor for any property of the focused record by its type: the enum picker, the ref picker, a toggle, or the edit form on a text property; with no prop, the focused row (record.field.edit)",
+    "params": [
+      {
+        "name": "prop",
+        "type": "string",
+        "description": "the property (default the focused row's)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true
+    },
+    "enumSources": {
+      "prop": "properties"
+    }
   },
   {
     "id": "record.prop.add",
@@ -473,14 +618,19 @@
   },
   {
     "id": "record.status.cycle",
-    "description": "Cycle the focused record's primary status field",
+    "description": "Cycle the focused record's primary status field: record.prop.cycle with no prop; pass prop (and values, dir) to cycle another property",
     "tags": [
       "editing"
     ],
     "meta": {
       "record": true,
       "when": "facts.hasStatus"
-    }
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.cycle"
+      }
+    ]
   },
   {
     "id": "record.archive",
@@ -889,7 +1039,7 @@
   },
   {
     "id": "task.priority.cycle",
-    "description": "Cycle task priority through P0, P1, P2, P3, and unset",
+    "description": "Cycle the task's priority through the task noun's own priority values and unset: record.prop.cycle {prop: priority}; pass prop (and values, dir) to cycle another property",
     "tags": [
       "editing"
     ],
@@ -898,7 +1048,15 @@
         "task"
       ],
       "record": true
-    }
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.cycle",
+        "args": {
+          "prop": "priority"
+        }
+      }
+    ]
   },
   {
     "id": "task.agent.toggle",

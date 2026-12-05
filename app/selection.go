@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -223,73 +222,6 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 		return []core.Ref{ref}, false
 	}
 	return nil, false
-}
-
-// --- generalized schema-driven status cycling -----------------------------------
-
-// statusCycle cycles the primary status field declared by each targeted record's
-// schema (workStatus, laneStatus, status, etc.) with zero per-noun switches.
-func (a *App) statusCycle(s core.State, c core.Command) core.StepResult {
-	refs, fromSel := a.targetRefs(s, c)
-	if len(refs) == 0 {
-		a.say("nothing here to cycle status")
-		return core.Next(s)
-	}
-	if fromSel {
-		a.clearActiveVisual(s)
-	}
-	if len(refs) == 1 {
-		ref := refs[0]
-		schema := a.schema(ref.Kind)
-		fieldName, values, ok := schema.PrimaryStatusField()
-		if !ok {
-			noun := strings.ToLower(schema.Title)
-			if noun == "" {
-				noun = ref.Kind
-			}
-			a.say("%s has no status column to cycle", noun)
-			return core.Next(s)
-		}
-		rec, err := a.Store.GetCurrent(ref)
-		if err != nil {
-			a.fail("status", err)
-			return core.Next(s)
-		}
-		idx := slices.Index(values, rec.Text(fieldName))
-		nextStatus := values[(idx+1)%len(values)]
-		_, cs, err := a.Store.Patch(data.PatchInput{
-			Ref:     ref,
-			Fields:  map[string]any{fieldName: nextStatus},
-			Summary: a.title(ref) + " " + fieldName + " -> " + nextStatus,
-		}, User)
-		a.wrote(a.title(ref)+" -> "+nextStatus, cs, err)
-		return core.Next(s)
-	}
-
-	patches := make([]data.PatchInput, 0, len(refs))
-	for _, ref := range refs {
-		fieldName, values, ok := a.schema(ref.Kind).PrimaryStatusField()
-		if !ok || len(values) == 0 {
-			continue
-		}
-		rec, err := a.Store.GetCurrent(ref)
-		if err != nil {
-			continue
-		}
-		idx := slices.Index(values, rec.Text(fieldName))
-		nextStatus := values[(idx+1)%len(values)]
-		patches = append(patches, data.PatchInput{
-			Ref:    ref,
-			Fields: map[string]any{fieldName: nextStatus},
-		})
-	}
-	if len(patches) == 0 {
-		a.say("no selected items have a status column to cycle")
-		return core.Next(s)
-	}
-	cs, err := a.Store.PatchMany(patches, "record.status.cycle", fmt.Sprintf("cycled status on %d items", len(patches)), User)
-	a.wrote(fmt.Sprintf("cycled status on %d items", len(patches)), cs, err)
-	return core.Next(s)
 }
 
 // --- batch record assignment ----------------------------------------------------

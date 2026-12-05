@@ -37,7 +37,7 @@ func loadCommandSpecs() (commandCatalog, error) {
 			if !hasParamNamed(row.Params, param) {
 				return commandCatalog{}, fmt.Errorf("defaults/verbs: %s: enum source for unknown parameter %q", row.ID, param)
 			}
-			if providers[source] == nil && source != nounKindsChoiceSource {
+			if providers[source] == nil && !slices.Contains(liveChoiceSources, source) {
 				return commandCatalog{}, fmt.Errorf("defaults/verbs: %s: unknown enum source %q", row.ID, source)
 			}
 		}
@@ -90,7 +90,14 @@ func bundledCommandSpecs(ids ...string) []core.CommandSpec {
 	return out
 }
 
-const nounKindsChoiceSource = "nounKinds"
+const (
+	nounKindsChoiceSource  = "nounKinds"
+	propertiesChoiceSource = "properties"
+)
+
+// liveChoiceSources are the choice sources read from the running store
+// (commandChoiceProviders), not from the bundled catalog.
+var liveChoiceSources = []string{nounKindsChoiceSource, propertiesChoiceSource}
 
 // commandChoiceProviders exposes live sources to palette argument forms.
 func (a *App) commandChoiceProviders() map[string]func() []string {
@@ -102,6 +109,19 @@ func (a *App) commandChoiceProviders() map[string]func() []string {
 				kinds = append(kinds, schema.Kind)
 			}
 			return kinds
+		}),
+		// Every property of every noun, universal ones included: the prop
+		// arg of the generic property verbs (prop_verbs.go).
+		propertiesChoiceSource: sync.OnceValue(func() []string {
+			var names []string
+			for _, schema := range a.Store.Registry().List() {
+				for _, f := range schema.AllFields() {
+					if !slices.Contains(names, f.Name) {
+						names = append(names, f.Name)
+					}
+				}
+			}
+			return names
 		}),
 	}
 }

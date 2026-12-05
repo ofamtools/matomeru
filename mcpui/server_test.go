@@ -176,6 +176,7 @@ func TestServeStdioSession(t *testing.T) {
 		ToolRefinerRun, ToolRefinerPropose, ToolRefinerApprove, ToolRefinerApproveQueue, ToolRefinerLeaveRaw, ToolRefinerDeny,
 		ToolSchemas, ToolQuery, ToolGet, ToolRelated,
 		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolRelationMove, ToolInheritFrom, ToolDeriveLinks, ToolRetype, ToolBranchSync, ToolPRSync, ToolBranchDedupe, ToolUndo, ToolRedo,
+		ToolPropSet, ToolPropToggle, ToolPropCycle,
 		ToolTriageIngest, ToolTriageEvaluate, ToolPaneSearch, ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose, ToolPaneDeprecate, ToolPaneUndeprecate, ToolPaneHandoffRefresh, ToolPaneRotate,
 		ToolAgentSend, ToolAgentInbox, ToolAgentAck, ToolAgentReply,
 		ToolClipboardPut, ToolClipboardList, ToolClipboardGet,
@@ -301,6 +302,7 @@ func TestDataToolSpecsMatchRealParams(t *testing.T) {
 		ToolLogQA: LogQAArgs{}, ToolCreate: CreateRecordArgs{}, ToolUpdate: UpdateRecordArgs{},
 		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{}, ToolRelationMove: RelationMoveArgs{}, ToolInheritFrom: InheritFromArgs{}, ToolDeriveLinks: DeriveLinksArgs{}, ToolRetype: RetypeArgs{}, ToolBranchSync: GitSyncArgs{}, ToolPRSync: GitSyncArgs{}, ToolBranchDedupe: GitSyncArgs{},
 		ToolUndo: UndoArgs{}, ToolRedo: RedoArgs{},
+		ToolPropSet: PropSetArgs{}, ToolPropToggle: PropToggleArgs{}, ToolPropCycle: PropCycleArgs{},
 	}
 	specs := NewDataTools(nil).ToolSpecs()
 	if len(specs) != len(args) {

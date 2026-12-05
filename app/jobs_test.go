@@ -183,7 +183,9 @@ func TestTaskPriorityCycleUndo(t *testing.T) {
 		}
 		return task.Text("priority")
 	}
-	for _, want := range []string{"P0", "P1", "P2", "P3", "", "P0"} {
+	// g P steps through the task noun's own priority values (P0..P3, P5)
+	// and unset (owner decision 2026-12-04, nouns-lists-3).
+	for _, want := range []string{"", "P0", "P1", "P2", "P3", "P5"} {
 		d.Keys("g", "P")
 		if got := priority(); got != want {
 			t.Fatalf("g P priority = %q, want %q (status %q)", got, want, a.Status())
@@ -194,11 +196,11 @@ func TestTaskPriorityCycleUndo(t *testing.T) {
 		t.Fatalf("successful priority action metadata = %+v", entry)
 	}
 	d.Keys("u")
-	if got := priority(); got != "" {
-		t.Fatalf("u restored priority %q, want unset", got)
+	if got := priority(); got != "P3" {
+		t.Fatalf("u restored priority %q, want P3", got)
 	}
 	d.Keys("u")
-	if got := priority(); got != "P3" {
-		t.Fatalf("undo of priority clear restored %q, want P3", got)
+	if got := priority(); got != "P2" {
+		t.Fatalf("second u restored %q, want P2", got)
 	}
 }

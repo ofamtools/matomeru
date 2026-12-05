@@ -10,11 +10,13 @@ import (
 
 // runComposedVerb runs a composed verb (defaults/verbs: an id and the verbs
 // it runs, in order) through the engine's one trigger, one step after the
-// other: each step's args, "$facts.<k>" read from the app facts as they are
-// after the steps before it, with the call's args laid over them. A step
-// with a when guard runs only when the guard holds (composedStepHolds).
-// "$args.<name>", "$subject" and "$target" read the call's args and the
-// record the command acts on (routes.StepArgsFor).
+// other: each step's args, "$facts.<k>" read from the facts a binding reads
+// at the focus (composedFacts) as they are after the steps before it, with
+// the call's args laid over them. The verb's declared param defaults fill
+// the call's missing args first (routes.WithDefaults). A step with a when
+// guard runs only when the guard holds (composedStepHolds). "$args.<name>",
+// "$subject" and "$target" read the call's args and the record the command
+// acts on (routes.StepArgsFor).
 // Every composed verb takes this path; route.open's one-step aliases keep
 // their own (routeOpen), which reads args the same way.
 func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.StepResult {
@@ -26,20 +28,29 @@ func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.
 	if ref, ok := a.subject(s, c); ok {
 		subject = &ref
 	}
+	call := routes.WithDefaults(v.Params, c.Args, a.composedFacts(s), subject)
 	for _, step := range v.ComposedOf {
-		facts := a.appFacts(s)
-		args := routes.StepArgsFor(step, facts, c.Args, subject)
+		facts := a.composedFacts(s)
+		args := routes.StepArgsFor(step, facts, call, subject)
 		if !a.composedStepHolds(step, facts, args) {
 			continue
 		}
 		cmd := core.Command{ID: step.Verb, Args: args, Source: c.Source, Actor: actor, Target: c.Target, Targets: c.Targets, Count: c.Count}
-		res := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, facts), core.CommandEvent{Command: cmd})
+		res := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.appFacts(s)), core.CommandEvent{Command: cmd})
 		for _, eff := range res.Effects {
 			a.effect(eff)
 		}
 		s = res.State
 	}
 	return core.Next(s)
+}
+
+// composedFacts is the facts a binding reads at the focused node
+// (core.ChainFacts over the context chain, the app facts outermost), so a
+// step's "$facts.field" names the property under the cursor as a binding
+// row's does.
+func (a *App) composedFacts(s core.State) map[string]any {
+	return core.ChainFacts(ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.appFacts(s)))
 }
 
 // composedStepHolds evaluates a step's when guard over the app facts, the

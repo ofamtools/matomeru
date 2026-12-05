@@ -6,12 +6,14 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/actions"
 	"ofam.dev/matomeru/daemon"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/handlers"
+	"ofam.dev/matomeru/routes"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/form"
@@ -43,7 +45,7 @@ func (a *App) activeCustomActions() []actions.CustomAction {
 }
 
 func (a *App) customActionsPick(s core.State, c core.Command) core.StepResult {
-	list := a.activeCustomActions()
+	list := a.withArgRefs(s, c, a.activeCustomActions())
 	focusedPath := a.focusedLocalFilePath(s, c)
 	baseVars := a.customActionBaseVars(s, c, focusedPath)
 
@@ -140,7 +142,7 @@ func (a *App) confirmCustomActionChoice(ca actions.CustomAction, focusedPath str
 			CloseReason: modal.CloseSubmit,
 			Emit: []core.Command{{
 				ID:     ca.Exec.Verb,
-				Args:   actions.ExpandArgs(ca.Exec.Args, baseVars),
+				Args:   buildCustomVerbArgs(ca.Exec.Args, nil, baseVars),
 				Source: "custom.actions",
 				Actor:  User,
 			}},
@@ -255,11 +257,42 @@ func mergeCustomActionVars(base map[string]string, vals map[string]any) map[stri
 	return vars
 }
 
+// buildCustomVerbArgs is the args an action's verb runs with: its exec
+// args with {{name}} templates expanded and "$args.<name>" read from the
+// action's form values (routes.InterpolateArgs, the reader composed verb
+// steps use), else the form values.
 func buildCustomVerbArgs(rawArgs map[string]any, vals map[string]any, vars map[string]string) map[string]any {
 	if len(rawArgs) > 0 {
-		return actions.ExpandArgs(rawArgs, vars)
+		call := vals
+		if call == nil {
+			call = map[string]any{}
+		}
+		args, _ := routes.InterpolateArgs(actions.ExpandArgs(rawArgs, vars), nil, call, nil).(map[string]any)
+		return args
 	}
 	return maps.Clone(vals)
+}
+
+// withArgRefs reads the "$facts.<k>", "$subject" and "$target" references
+// of each action's verb args at the focus the actions were asked for, the
+// way a composed verb's steps read them; "$args.<name>" waits for the
+// action's form values (buildCustomVerbArgs).
+func (a *App) withArgRefs(s core.State, c core.Command, list []actions.CustomAction) []actions.CustomAction {
+	facts := a.composedFacts(s)
+	if facts == nil {
+		facts = map[string]any{}
+	}
+	var subject *core.Ref
+	if ref, ok := a.subject(s, c); ok {
+		subject = &ref
+	}
+	out := slices.Clone(list)
+	for i := range out {
+		if len(out[i].Exec.Args) > 0 {
+			out[i].Exec.Args, _ = routes.InterpolateArgs(out[i].Exec.Args, facts, nil, subject).(map[string]any)
+		}
+	}
+	return out
 }
 
 func (a *App) executeCustomAction(s core.State, ca actions.CustomAction, vals map[string]any, vars map[string]string) core.State {
