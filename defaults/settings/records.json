@@ -242,5 +242,16 @@
     "type": "object",
     "default": {},
     "description": "the columns each noun's tables show, by noun kind, in order: {\"task\": [\"title\", \"workStatus\", \"about\"]}; any property of the noun can be a column (declared fields, every universal property, relations, root, properties its records hold that it does not declare). g , picks them (enter shows or hides, J K reorder, r resets); a noun not listed shows its schema's defaultColumns"
+  },
+  {
+    "name": "notes.sendToAgent",
+    "type": "string",
+    "default": "live",
+    "enum": [
+      "off",
+      "live",
+      "pick"
+    ],
+    "description": "what task.note.reply does after it saves a note: off only saves, live also sends it to the thread's agent when that pane is live (saved only otherwise), pick opens the target picker so you choose the agent"
   }
 ]

@@ -400,20 +400,19 @@ func (a *App) focusedTaskAndNote(s core.State, c core.Command) (taskID, noteID s
 	if !hasSub || ref.ID == "" {
 		return "", "", false
 	}
-	switch ref.Kind {
-	case data.KindTask:
+	if ref.Kind == data.KindTask {
 		return ref.ID, "", true
-	case data.KindNote:
-		if rec, err := a.Store.Get(ref); err == nil && rec != nil {
-			if tRef, hasTask := rec.RefField("task"); hasTask && tRef.Kind == data.KindTask && tRef.ID != "" {
-				return tRef.ID, ref.ID, true
-			}
+	}
+	// One rule for every record: its task reference, else its about task.
+	if rec, err := a.Store.Get(ref); err == nil && rec != nil {
+		if tRef, hasTask := rec.RefField("task"); hasTask && tRef.Kind == data.KindTask && tRef.ID != "" {
+			return tRef.ID, ref.ID, true
 		}
-		if rels, err := a.Store.RelatedRecords(ref, data.RelAbout, data.Outgoing); err == nil {
-			for _, rel := range rels {
-				if rel.Kind == data.KindTask && rel.ID != "" {
-					return rel.ID, ref.ID, true
-				}
+	}
+	if rels, err := a.Store.RelatedRecords(ref, data.RelAbout, data.Outgoing); err == nil {
+		for _, rel := range rels {
+			if rel.Kind == data.KindTask && rel.ID != "" {
+				return rel.ID, ref.ID, true
 			}
 		}
 	}
@@ -632,7 +631,7 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 			if strings.TrimSpace(body) == "" && len(attachments) > 0 {
 				body = "Attached " + attachments[0].Label
 			}
-			_, err := a.Store.AppendTaskNote(data.AppendTaskNoteInput{
+			note, err := a.Store.AppendTaskNote(data.AppendTaskNoteInput{
 				TaskID:      taskID,
 				Body:        body,
 				AuthorKind:  "owner",
@@ -641,6 +640,11 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 			}, User)
 			if err != nil {
 				return nil, err
+			}
+			if about, ok := a.noteAboutRef(c); ok {
+				if _, _, err := a.Store.Relate(data.RelateInput{From: note.Ref(), Kind: data.RelAbout, To: about}, User); err != nil {
+					a.fail("relate note about "+data.RefText(about), err)
+				}
 			}
 			if a.trees != nil {
 				if a.trees.expandedThreads == nil {
@@ -665,7 +669,7 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 				msg := fmt.Sprintf("Added note to %q", taskTitle)
 				a.say("%s", msg)
 				a.pushToast(msg, toast.Ok)
-				return st
+				return a.sendNoteToAgent(st, taskID, note.ID, body, a.noteSendMode(c))
 			})
 			return nil, nil
 		},
@@ -673,6 +677,56 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 
 	a.say("reply to %s · ctrl+s appends note · ctrl+v/f attach · @file @ctx @agent $skill /cmd", taskTitle)
 	return core.Next(a.pushModal(s, cm))
+}
+
+// noteAboutRef reads the optional ref param of task.note.reply.
+func (a *App) noteAboutRef(c core.Command) (core.Ref, bool) {
+	raw, ok := c.Args["ref"]
+	if !ok || raw == nil {
+		return core.Ref{}, false
+	}
+	if ref, ok := data.AsRef(raw); ok {
+		return ref, true
+	}
+	if kind, id, ok := strings.Cut(strings.TrimSpace(data.Text(raw)), ":"); ok && kind != "" && id != "" {
+		return core.Ref{Kind: kind, ID: id}, true
+	}
+	return core.Ref{}, false
+}
+
+// noteSendMode is the send param, else the notes.sendToAgent setting.
+func (a *App) noteSendMode(c core.Command) string {
+	mode := strings.TrimSpace(c.Arg("send"))
+	if mode == "" && a.cfg != nil && a.cfg.Settings != nil {
+		mode = a.cfg.Settings.String(SetNotesSendToAgent, "live")
+	}
+	switch mode {
+	case "off", "pick":
+		return mode
+	}
+	return "live"
+}
+
+// sendNoteToAgent delivers a saved note through the Threads page's path
+// (deliverThread): off only saves; live sends when the thread's pane is a
+// live agent; pick always opens the target picker. A saved note is never lost.
+func (a *App) sendNoteToAgent(s core.State, taskID, noteID, text, mode string) core.State {
+	if mode == "off" {
+		return s
+	}
+	if mode == "pick" {
+		th, ok, err := a.Store.AgentThreadByID(taskID)
+		if err != nil || !ok {
+			a.fail("send note to agent", err)
+			return s
+		}
+		return a.openThreadTargetPicker(s, th.WithoutMessage(noteID), text, fmt.Sprintf("Send %q to", th.Title))
+	}
+	if _, _, live := a.liveThreadPane(taskID); !live {
+		a.say("note saved · no live agent on this thread to send it to")
+		return s
+	}
+	return a.sendThreadMessage(s, taskID, noteID, text)
 }
 
 func (a *App) sendTaskQueueDispatch(items []data.AgentQueueItem, pane data.Record) {

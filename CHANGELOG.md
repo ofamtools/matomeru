@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Notes reach the working agent** (rich view plan, lane L6). `task.note.reply` takes `ref` (any record the note is about; the note is related `about` it) and `send` (`off`, `live`, `pick`). New setting `notes.sendToAgent` (default `live`) is the default for `send`: `live` also delivers the saved note to the thread's agent when its pane is live (through the Threads page's `deliverThread`; with no live agent the note is only saved and the status line says so), `pick` opens the target picker, `off` only saves. A record with a `task` reference now answers as that task for the reply verb (one rule, no per-noun branch).
+
 ## v1.121.0
 
 - **The inspector** (inspector plan, lane M5). `record.inspect` (`g ^`, everywhere; also `;`, the palette, `mtm do record.inspect kind:id`, MCP `run`) works out the subject chain at the focus: the record a focused ref-valued property points at and that property's `field` record, the focused record, the item under the cursor (`node:<id>#<i>`), the screen element (`node`), its `component` and `trait`s, then every outer frame's record and node. It opens the record page on the nearest record (setting `inspect.subject`: `record`, or `node` for the element), docked away from the inspected element (setting `inspect.placement`: `opposite` (default), `center`, `left`, `right`, `top`, `bottom`; `inspect.widthPct`, default `40`), with the chain as a strip of tabs above the page (setting `inspect.subjectStrip`, default on). `(` and `)` step along the chain (`inspect.subject.prev` / `.next`, composed over the new `inspect.subject.step {by}`). Args: `ref` (any record; a `node` record inspects that element), `target` (a node ID), `subject`, `placement`. `record.inspect` was composed over `record.edit {surface: page}`; it is now its own verb with the same name and tags.

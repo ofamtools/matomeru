@@ -485,3 +485,58 @@ func TestTaskOutlineGutterQueueDispatchAgentPickupAndOptOut(t *testing.T) {
 		t.Fatalf("outline.gutter=false should preserve inline agent:done badge:\n%s", frame)
 	}
 }
+
+// replyNote runs task.note.reply on target with args, types body and submits.
+func (f *threadsFixture) replyNote(target core.Ref, args map[string]any, body string) {
+	f.t.Helper()
+	f.driver.Send(core.CommandEvent{Command: core.Command{ID: CmdTaskNoteReply, Target: &target, Args: args, Actor: User}})
+	if f.app.Modal() != taskNoteComposerModalID {
+		f.t.Fatalf("task.note.reply did not open the composer (modal %q)", f.app.Modal())
+	}
+	f.run(CmdComposerInsert, map[string]any{"text": body})
+	f.run(CmdComposerSubmit, nil)
+}
+
+// TestTaskNoteReplySendsToAgent covers notes.sendToAgent (off, live, pick, and
+// the send param over it) and the one subject rule: a record with a task ref
+// (here the pane) answers as that task.
+func TestTaskNoteReplySendsToAgent(t *testing.T) {
+	cases := []struct {
+		setting, send string
+		delivered     bool
+		picker        bool
+	}{
+		{setting: "off"},
+		{setting: "live", delivered: true},
+		{setting: "pick", picker: true},
+		{setting: "off", send: "live", delivered: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.setting+"/"+tc.send, func(t *testing.T) {
+			f := setupThreadsFixture(t)
+			f.app.cfg.userSettings[SetNotesSendToAgent] = tc.setting
+			f.app.reloadSettings()
+			args := map[string]any{"ref": f.pane.Ref()}
+			if tc.send != "" {
+				args["send"] = tc.send
+			}
+			f.replyNote(f.pane.Ref(), args, "Ship the lexer fix")
+
+			th := f.thread(f.parser.ID)
+			last := th.Messages[len(th.Messages)-1]
+			if last.AuthorKind != "owner" || last.Body != "Ship the lexer fix" {
+				t.Fatalf("note not appended to the pane's task thread: %+v", th.Messages)
+			}
+			if got := strings.Contains(f.delivered(f.pane.ID), "Ship the lexer fix"); got != tc.delivered {
+				t.Fatalf("delivered=%v, want %v", got, tc.delivered)
+			}
+			if picker := f.app.Modal() != ""; picker != tc.picker {
+				t.Fatalf("target picker open=%v (modal %q), want %v", picker, f.app.Modal(), tc.picker)
+			}
+			about, err := f.app.Store.RelatedRecords(core.Ref{Kind: data.KindNote, ID: last.ID}, data.RelAbout, data.Outgoing)
+			if err != nil || !slices.ContainsFunc(about, func(r data.Record) bool { return r.Ref() == f.pane.Ref() }) {
+				t.Fatalf("note not related about the ref: %v err=%v", about, err)
+			}
+		})
+	}
+}
