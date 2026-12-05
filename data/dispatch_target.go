@@ -89,11 +89,7 @@ func BuildQueueDispatchPrompt(in QueueDispatchPromptInput) string {
 	}
 	firstTask, firstLane := "", ""
 	for i, item := range in.Items {
-		title := strings.TrimSpace(item.Task.Text("title"))
-		if title == "" {
-			title = "(untitled)"
-		}
-		fmt.Fprintf(&b, "%d. `task:%s` %s\n", i+1, item.Task.ID, title)
+		fmt.Fprintf(&b, "%d. `task:%s` %s\n", i+1, item.Task.ID, queueItemHandoffTitle(item))
 		if firstTask == "" {
 			firstTask = item.Task.ID
 		}
@@ -143,4 +139,14 @@ func BuildQueueDispatchPrompt(in QueueDispatchPromptInput) string {
 	b.WriteString("\n")
 	b.WriteString(FormatAgentQueuePrompt(items, in.ExtraPrompt))
 	return b.String()
+}
+
+// queueItemHandoffTitle is an item's line title in the handoff: the lead's
+// title and, when tasks go with it, how many.
+func queueItemHandoffTitle(item AgentQueueItem) string {
+	title := cmpOr(strings.TrimSpace(item.Task.Text("title")), "(untitled)")
+	if extra := item.Extra(); extra > 0 {
+		return fmt.Sprintf("%s (+%d tasks with it)", title, extra)
+	}
+	return title
 }

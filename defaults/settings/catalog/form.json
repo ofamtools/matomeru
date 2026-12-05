@@ -251,6 +251,7 @@
     "ui.scopeModeDefault",
     "queue.showAgentChip",
     "queue.dispatchSegment",
+    "queue.groupSelection",
     "ui.unifiedWorkNav",
     "work.defaultGrouping",
     "work.showExtrasInline",

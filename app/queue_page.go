@@ -322,6 +322,7 @@ func queueItemRowsFromEntries(entries []data.QueueEntry) []views.QueueItemRow {
 			Dispatched:      e.Dispatched,
 			NeedsAttention:  e.NeedsAttention,
 			AttentionReason: e.AttentionReason,
+			Extra:           e.Extra,
 		})
 	}
 	return out

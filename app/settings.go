@@ -307,6 +307,7 @@ const (
 	SetRepoAutoHarvestPanes            = "repo.autoHarvestPanes"
 	SetRichAddToQueue                  = "ui.richAddToQueue"
 	SetWorkSelectionShape              = "work.selectionShape"
+	SetQueueGroupSelection             = "queue.groupSelection"
 	SetPaletteRunRow                   = "ui.palette.runRow"
 	SetRefPickerFromHere               = "ui.refPicker.fromHere"
 	SetTOCStyle                        = "panes.tocStyle"

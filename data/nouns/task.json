@@ -162,6 +162,14 @@
       "description": "named queue record this belongs to; wins over queueName"
     },
     {
+      "name": "queueItem",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "lead task of the queue item this task goes with (a queued tree or selection is one item); empty on the lead and on a task queued alone"
+    },
+    {
       "name": "readiness",
       "type": "string",
       "enum": [

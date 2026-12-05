@@ -432,7 +432,9 @@ func (a *App) resolveFocusedTaskID(s core.State, c core.Command) (string, bool) 
 // taskAgentToggle flips agent pickup on the selected tasks (the marks and
 // visual range, read in the verb's selection shape: roots by default), else
 // the focused task. Over several tasks it queues them all when any is not
-// queued, else removes them all, so one press never leaves them mixed.
+// queued (as the items its group makes: one item for all the roots and
+// their subtrees by default), else removes them all, so one press never
+// leaves them mixed.
 func (a *App) taskAgentToggle(s core.State, c core.Command) core.StepResult {
 	taskIDs := a.selectedTaskIDs(s, c)
 	if len(taskIDs) == 0 {
@@ -444,11 +446,13 @@ func (a *App) taskAgentToggle(s core.State, c core.Command) core.StepResult {
 		a.fail("agent toggle", err)
 		return core.Next(s)
 	}
-	nextStatus := data.AgentStatusQueued
-	if !nextForAgent {
-		nextStatus = data.AgentStatusNone
+	var title string
+	var changed int
+	if nextForAgent {
+		title, changed = a.queueTasksForAgent(queueSubmission{roots: taskIDs, group: a.queueGroup(c)})
+	} else {
+		title, changed = a.setTasksAgentFlag(taskIDs, false, data.AgentStatusNone, "agent toggle")
 	}
-	title, changed := a.setTasksAgentFlag(taskIDs, nextForAgent, nextStatus, "agent toggle")
 	if changed == 0 {
 		return core.Next(s)
 	}
@@ -479,6 +483,34 @@ func (a *App) anyTaskOffAgentQueue(taskIDs []string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// queueTasksForAgent flags sub for agent pickup as the items its group
+// makes and returns a label for the status line (the one item's title with
+// its "+N", else a count) and how many items were queued.
+func (a *App) queueTasksForAgent(sub queueSubmission) (string, int) {
+	var title string
+	changed := 0
+	group := data.NormalizeQueueGroup(sub.group)
+	for _, roots := range data.QueueItemRoots(sub.roots, group) {
+		rec, err := a.Store.QueueItem(data.QueueItemRequest{
+			Lead:       roots[0],
+			LeadFields: map[string]any{"forAgent": true, "agentStatus": data.AgentStatusQueued, "agentDispatchedAt": nil, "agentDispatchedPane": nil},
+			With:       roots[1:],
+			Subtree:    group == data.QueueGroupOne || group == data.QueueGroupEach,
+			Summary:    "agent flag task:" + roots[0] + ": " + data.AgentStatusQueued,
+		}, User)
+		if err != nil {
+			a.fail("agent toggle", err)
+			continue
+		}
+		changed++
+		title = fmt.Sprintf("%q", a.queueItemLabel(*rec))
+	}
+	if changed > 1 {
+		title = fmt.Sprintf("%d items", changed)
+	}
+	return title, changed
 }
 
 // setTasksAgentFlag sets forAgent and status on each of taskIDs and returns

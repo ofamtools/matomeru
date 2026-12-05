@@ -82,7 +82,7 @@ func (a *App) queueItemAdd(s core.State, c core.Command) core.StepResult {
 		PageSize: 10,
 		OnConfirm: func(picked picker.Item) modal.Result {
 			a.afterModal(func(st core.State) core.State {
-				return a.addTasksToQueueWithMode(st, []string{picked.ID}, queueName, mode, "", false)
+				return a.addTasksToQueueWithMode(st, queueSubmission{roots: []string{picked.ID}, group: a.queueGroupSetting()}, queueName, mode, "", false)
 			})
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},
@@ -132,19 +132,19 @@ func isTaskOpenInQueue(t data.Record) bool {
 // every named queue, plus creating a new queue name. When ui.richAddToQueue is
 // false, it falls back to instant default-queue enqueue.
 func (a *App) queueTaskAdd(s core.State, c core.Command) core.StepResult {
-	taskIDs := a.selectedTaskIDs(s, c)
-	if len(taskIDs) == 0 {
+	sub := queueSubmission{roots: a.selectedTaskIDs(s, c), group: a.queueGroup(c)}
+	if len(sub.roots) == 0 {
 		a.say("no task selected to queue")
 		return core.Next(s)
 	}
 	mode, preset := enqueueModeFromCommand(c)
 	if name := a.refArgName(c, "queue", data.KindQueue); name != "" {
-		return core.Next(a.addTasksToQueueWithMode(s, taskIDs, name, mode, preset, false))
+		return core.Next(a.addTasksToQueueWithMode(s, sub, name, mode, preset, false))
 	}
 	if !a.richAddToQueueEnabled() {
-		return core.Next(a.addTasksToQueueWithMode(s, taskIDs, data.DefaultQueueName, mode, preset, false))
+		return core.Next(a.addTasksToQueueWithMode(s, sub, data.DefaultQueueName, mode, preset, false))
 	}
-	return core.Next(a.openRichQueuePicker(s, taskIDs))
+	return core.Next(a.openRichQueuePicker(s, sub))
 }
 
 func enqueueModeFromCommand(c core.Command) (data.EnqueueMode, string) {
@@ -158,11 +158,11 @@ func enqueueModeFromCommand(c core.Command) (data.EnqueueMode, string) {
 	return data.EnqueueModeAdd, ""
 }
 
-func (a *App) openRichQueuePicker(s core.State, taskIDs []string) core.State {
-	projectID := a.Store.RootTaskID(taskIDs[0])
+func (a *App) openRichQueuePicker(s core.State, sub queueSubmission) core.State {
+	projectID := a.Store.RootTaskID(sub.roots[0])
 	snap := a.queueSnapshot(projectID)
 	items := buildRichQueuePickerItems(snap.queues)
-	pm := picker.New("Add to named queue · "+a.queueTasksLabel(taskIDs), items)
+	pm := picker.New("Add to named queue · "+a.queueSubmissionLabel(sub), items)
 	pm.MatchMode = a.matchMode()
 	pm.Placeholder = "pick a queue & action, or type a new queue name"
 	m := a.newPickerModal(pm, modal.PickerOptions{
@@ -170,10 +170,10 @@ func (a *App) openRichQueuePicker(s core.State, taskIDs []string) core.State {
 		PageSize: 12,
 		Create:   &modal.PickerCreateHook{Kind: data.KindQueue, Label: "Queue", Subtitle: "create this queue and add the task"},
 		OnConfirm: func(picked picker.Item) modal.Result {
-			return a.confirmRichQueueChoice(taskIDs, picked)
+			return a.confirmRichQueueChoice(sub, picked)
 		},
 		OnCreate: func(query string) modal.Result {
-			return a.createAndEnqueueFromPicker(taskIDs, projectID, query)
+			return a.createAndEnqueueFromPicker(sub, projectID, query)
 		},
 	})
 	a.say("pick a queue · Add, Add & start, or Add with preset · type a new name to create a queue")
@@ -212,24 +212,24 @@ func buildRichQueuePickerItems(queues []data.QueueProgress) []picker.Item {
 	return items
 }
 
-func (a *App) confirmRichQueueChoice(taskIDs []string, picked picker.Item) modal.Result {
+func (a *App) confirmRichQueueChoice(sub queueSubmission, picked picker.Item) modal.Result {
 	ch, ok := picked.Data.(queueAddChoice)
 	if !ok {
 		return modal.Result{Handled: true}
 	}
 	if ch.mode == data.EnqueueModeAddPreset {
 		a.afterModal(func(st core.State) core.State {
-			return a.openQueuePresetPicker(st, taskIDs, ch.queue)
+			return a.openQueuePresetPicker(st, sub, ch.queue)
 		})
 		return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 	}
 	a.afterModal(func(st core.State) core.State {
-		return a.addTasksToQueueWithMode(st, taskIDs, ch.queue, ch.mode, "", false)
+		return a.addTasksToQueueWithMode(st, sub, ch.queue, ch.mode, "", false)
 	})
 	return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 }
 
-func (a *App) createAndEnqueueFromPicker(taskIDs []string, projectID, query string) modal.Result {
+func (a *App) createAndEnqueueFromPicker(sub queueSubmission, projectID, query string) modal.Result {
 	name := strings.TrimSpace(query)
 	if name == "" {
 		return modal.Result{Handled: true}
@@ -239,12 +239,12 @@ func (a *App) createAndEnqueueFromPicker(taskIDs []string, projectID, query stri
 		return modal.Result{Handled: true}
 	}
 	a.afterModal(func(st core.State) core.State {
-		return a.addTasksToQueueWithMode(st, taskIDs, name, data.EnqueueModeAdd, "", false)
+		return a.addTasksToQueueWithMode(st, sub, name, data.EnqueueModeAdd, "", false)
 	})
 	return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 }
 
-func (a *App) openQueuePresetPicker(s core.State, taskIDs []string, queueName string) core.State {
+func (a *App) openQueuePresetPicker(s core.State, sub queueSubmission, queueName string) core.State {
 	items := a.queuePresetItems()
 	pm := picker.New(fmt.Sprintf("Harness preset · %s", queueName), items)
 	pm.MatchMode = a.matchMode()
@@ -258,7 +258,7 @@ func (a *App) openQueuePresetPicker(s core.State, taskIDs []string, queueName st
 				return modal.Result{Handled: true}
 			}
 			a.afterModal(func(st core.State) core.State {
-				return a.addTasksToQueueWithMode(st, taskIDs, queueName, data.EnqueueModeAddPreset, ch.harness, ch.orchestrator)
+				return a.addTasksToQueueWithMode(st, sub, queueName, data.EnqueueModeAddPreset, ch.harness, ch.orchestrator)
 			})
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},
@@ -297,22 +297,25 @@ func (a *App) queuePresetItems() []picker.Item {
 	return items
 }
 
-// addTasksToQueueWithMode queues each of taskIDs in queueName (one item per
-// task), reports queue name, position #N, and action taken, invalidates
-// queue views, and optionally opens the dispatch target picker for all of
-// them with any chosen preset applied.
-func (a *App) addTasksToQueueWithMode(s core.State, taskIDs []string, queueName string, mode data.EnqueueMode, preset string, orchestrator bool) core.State {
+// addTasksToQueueWithMode queues sub in queueName as the items its group
+// makes (one item for every root by default; see queue_group.go), reports
+// queue name, position #N, and action taken, invalidates queue views, and
+// optionally opens the dispatch target picker for the new items with any
+// chosen preset applied.
+func (a *App) addTasksToQueueWithMode(s core.State, sub queueSubmission, queueName string, mode data.EnqueueMode, preset string, orchestrator bool) core.State {
 	queueName = data.NormalizeQueueName(queueName)
 	var queued []string
 	var msg string
-	for _, taskID := range taskIDs {
+	for _, roots := range data.QueueItemRoots(sub.roots, sub.group) {
+		taskID := roots[0]
 		projectID := a.Store.RootTaskID(taskID)
 		var queueRec *data.Record
 		if queues, err := a.Store.NamedQueues(projectID); err == nil {
 			queueRec = data.QueueRecordByName(queues, queueName)
 		}
 		req := data.EnqueueRequest{
-			TaskID: taskID, QueueName: queueName, Mode: mode, Harness: preset, ProjectID: projectID,
+			TaskID: taskID, With: roots[1:], Group: sub.group,
+			QueueName: queueName, Mode: mode, Harness: preset, ProjectID: projectID,
 		}
 		rec, pos, err := a.Store.EnqueueTask(req, queueRec, User)
 		if err != nil {
@@ -320,7 +323,7 @@ func (a *App) addTasksToQueueWithMode(s core.State, taskIDs []string, queueName 
 			continue
 		}
 		queued = append(queued, taskID)
-		msg = formatEnqueueFeedback(views.Title(a.schema(data.KindTask), *rec), queueName, pos, mode, preset)
+		msg = formatEnqueueFeedback(a.queueItemLabel(*rec), queueName, pos, mode, preset)
 	}
 	if len(queued) == 0 {
 		return s
@@ -328,7 +331,7 @@ func (a *App) addTasksToQueueWithMode(s core.State, taskIDs []string, queueName 
 	a.queue.active = queueName
 	a.invalidateQueueViews()
 	if len(queued) > 1 {
-		msg = formatEnqueueFeedback(a.queueTasksLabel(queued), queueName, 0, mode, preset)
+		msg = formatEnqueueFeedback(fmt.Sprintf("%d items", len(queued)), queueName, 0, mode, preset)
 	}
 	a.say("%s", msg)
 	a.pushToast(msg, toast.Ok)
@@ -336,15 +339,6 @@ func (a *App) addTasksToQueueWithMode(s core.State, taskIDs []string, queueName 
 		return s
 	}
 	return a.openQueueDispatchWithPreset(s, queueName, a.Store.RootTaskID(queued[0]), queued, preset, orchestrator)
-}
-
-// queueTasksLabel names the tasks a queue verb acts on: the one task's
-// title, else their count.
-func (a *App) queueTasksLabel(taskIDs []string) string {
-	if len(taskIDs) == 1 {
-		return a.title(core.Ref{Kind: data.KindTask, ID: taskIDs[0]})
-	}
-	return fmt.Sprintf("%d tasks", len(taskIDs))
 }
 
 func formatEnqueueFeedback(title, queueName string, pos int, mode data.EnqueueMode, preset string) string {

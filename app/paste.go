@@ -403,6 +403,7 @@ func (a *App) isTreeAncestorOrSelf(candidate, descendant core.Ref, parentField s
 var nonCloneableTreeFields = map[string]bool{
 	"agentDispatchedAt":   true,
 	"agentDispatchedPane": true,
+	data.FieldQueueItem:   true,
 	"readAt":              true,
 	"baseCommit":          true,
 	"headCommit":          true,
@@ -798,6 +799,7 @@ func (a *App) enqueueTaskIntoNamedQueue(taskID, queueName string) error {
 		QueueName: queueName,
 		Mode:      data.EnqueueModeAdd,
 		ProjectID: projectID,
+		Group:     a.queueGroupSetting(),
 	}
 	_, _, err := a.Store.EnqueueTask(req, queueRec, User)
 	return err
