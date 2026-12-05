@@ -12,8 +12,9 @@ import (
 // withNounVerbs gives a command named after a noun (binding, harness, a
 // config-file collection) every verb of the generic noun command it does not
 // define itself: get, edit, star, archive, snooze, ... over the store, so a
-// noun with a command of its own keeps the verbs every noun has. Its own
-// verbs win, name and alias.
+// noun with a command of its own keeps the verbs every noun has, and the
+// composed verbs named after its kind (ui.tweak.load: mtm ui.tweak load).
+// Its own verbs win, name and alias.
 func withNounVerbs(cmd oden.Command, g globalOpts) oden.Command {
 	kind := cmd.Name
 	if resolved, ok := resolveNoun(kind); ok {
@@ -27,7 +28,8 @@ func withNounVerbs(cmd oden.Command, g globalOpts) oden.Command {
 		}
 	}
 	generic := buildNounCommand(nounSpec{name: cmd.Name, kind: kind}, g)
-	for _, c := range generic.Children {
+	children := append(generic.Children, nounVerbCommands(kind, g)...)
+	for _, c := range children {
 		if taken[c.Name] {
 			continue
 		}

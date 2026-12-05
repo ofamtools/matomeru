@@ -23,6 +23,10 @@ type Step struct {
 	// language), read just before the step runs; a step whose guard does not
 	// hold is skipped.
 	When string `json:"when,omitempty"`
+	// Target names the record the step acts on (a ref, "kind:id", or a
+	// "$..." value read like an arg, such as "$args.tweak"); empty acts on
+	// the composed verb's own target.
+	Target any `json:"target,omitempty"`
 }
 
 // Load reads verb records in registration order. New IDs absent from the order

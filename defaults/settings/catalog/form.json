@@ -298,7 +298,12 @@
     "explorer.nounsWidth",
     "explorer.nounsHeight",
     "explorer.stackBelow",
-    "explorer.countArchived"
+    "explorer.countArchived",
+    "tweak.enabled",
+    "tweak.defaultTarget",
+    "tweak.restoreLoaded",
+    "tweak.chromeBadge",
+    "tweak.panel"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

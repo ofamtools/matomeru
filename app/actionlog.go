@@ -46,7 +46,7 @@ type actionDispatch struct {
 // settled (recordActionLog), so the entry can name the change sets it wrote.
 func (a *App) executeAction(s core.State, c core.Command, fn core.Handler, d actionDispatch) (core.StepResult, *data.ActionLogEntry) {
 	previous := a.actionResult
-	a.actionResult = nil
+	a.actionResult = &actionLogResult{} // a failure reaches the caller even when nothing is logged
 	defer a.restoreActionResult(previous)
 
 	if !a.actionLogEnabled() || noisyAction(c.ID) {
