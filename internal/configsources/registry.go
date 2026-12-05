@@ -39,7 +39,8 @@ func (r *Registry) Lookup(name string) data.RecordWriter {
 }
 
 // Standard returns the writers of every config-file source over the config
-// directory dir: the harness file and each collection of Collections(dir).
+// directory dir: the harness file, each collection of Collections(dir) and
+// the node writer (node records write rules of the active tweak).
 func Standard(dir string, now func() time.Time) *Registry {
 	r := NewRegistry()
 	if dir == "" {
@@ -49,6 +50,7 @@ func Standard(dir string, now func() time.Time) *Registry {
 	for _, c := range Collections(dir, now) {
 		r.Register(c.Name, c)
 	}
+	r.Register(ViewSourceName, NewNodeWriter(dir, now))
 	return r
 }
 

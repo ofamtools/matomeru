@@ -1,0 +1,41 @@
+[
+  {
+    "name": "tweak.enabled",
+    "type": "bool",
+    "default": true,
+    "description": "apply the loaded tweaks to the screen; off draws the stock UI with no tweak applied (the tweaks stay loaded)"
+  },
+  {
+    "name": "tweak.defaultTarget",
+    "type": "string",
+    "default": "node",
+    "enum": [
+      "node",
+      "scope",
+      "kind"
+    ],
+    "description": "what a node edit's rule matches: node (this element only), scope (every element with its scope) or kind (every element of its kind), like Vim's :setlocal against :set"
+  },
+  {
+    "name": "tweak.restoreLoaded",
+    "type": "bool",
+    "default": true,
+    "description": "at startup, loaded tweaks apply their working rules; off applies their saved rules (savedRules)"
+  },
+  {
+    "name": "tweak.chromeBadge",
+    "type": "bool",
+    "default": true,
+    "description": "show the tweaks +N badge in the chrome while N loaded tweaks have unpublished edits"
+  },
+  {
+    "name": "tweak.panel",
+    "type": "string",
+    "default": "modal",
+    "enum": [
+      "modal",
+      "pinned"
+    ],
+    "description": "how the inspector of a screen element takes the keys: modal (the inspector takes the keys while it is open) or pinned (a docked region that follows the focus while the page keeps its keys)"
+  }
+]

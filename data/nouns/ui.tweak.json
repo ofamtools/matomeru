@@ -1,0 +1,148 @@
+{
+  "kind": "ui.tweak",
+  "title": "Tweak",
+  "plural": "Tweaks",
+  "icon": "✎",
+  "recordSource": "ui.tweak",
+  "fields": [
+    {
+      "name": "rules",
+      "type": "list",
+      "description": "the working override rules (ochazuke ui.OverrideRule as JSON: id or when, set and unset JSON paths, parent and index moves, source); every node edit changes them at once"
+    },
+    {
+      "name": "savedRules",
+      "type": "list",
+      "description": "the rules as last published (ui.tweak.publish); ui.tweak.discard sets rules back to them"
+    },
+    {
+      "name": "loaded",
+      "type": "bool",
+      "description": "applied to the screen, over the presenter's output, in loadedAt order"
+    },
+    {
+      "name": "loadedAt",
+      "type": "string",
+      "showFormat": "time",
+      "description": "when it was loaded: loaded tweaks apply in this order, later wins"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "description": "the active tweak (tweaks.json's default): node edits write their rules here; ui.tweak.activate makes a tweak the active one"
+    },
+    {
+      "name": "dirty",
+      "type": "bool",
+      "description": "rules differ from savedRules; served from the file, not written"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "the task the tweak belongs to"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "notes kept in the file",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "disabled",
+      "type": "bool",
+      "description": "archived: archive sets it"
+    },
+    {
+      "name": "builtIn",
+      "type": "bool",
+      "description": "one of the built-ins (there are none); derived, not written"
+    },
+    {
+      "name": "overrides",
+      "type": "bool",
+      "description": "a built-in the user's file changes; derived, not written"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where it is defined: user-config; derived, not written"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file that defines it (tweaks.json); derived, not written"
+    }
+  ],
+  "defaultColumns": [
+    "loaded",
+    "active",
+    "dirty",
+    "loadedAt",
+    "task"
+  ],
+  "summaryField": "id",
+  "uniqueFields": [
+    "id"
+  ],
+  "badgeRules": [
+    {
+      "when": "fields.active == true",
+      "text": "active",
+      "tone": "accent"
+    },
+    {
+      "when": "fields.loaded == true",
+      "text": "loaded",
+      "tone": "info"
+    },
+    {
+      "when": "fields.dirty == true",
+      "text": "+",
+      "tone": "warning"
+    },
+    {
+      "when": "fields.disabled == true",
+      "text": "disabled",
+      "tone": "muted"
+    }
+  ],
+  "styleRules": [
+    {
+      "when": "fields.disabled == true",
+      "target": "row",
+      "tone": "row.muted"
+    },
+    {
+      "when": "fields.loaded != true",
+      "target": "row",
+      "tone": "row.muted"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "position": 396
+}

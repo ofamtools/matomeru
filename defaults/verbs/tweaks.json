@@ -1,0 +1,206 @@
+[
+  {
+    "id": "ui.tweak.load",
+    "description": "Load a tweak: apply its rules to the screen, over the presenter's output and every tweak loaded before it (record.prop.set loaded, loadedAt)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": [
+          "ui.tweak"
+        ],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, pass the tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "ui.tweak",
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "loaded",
+          "value": true
+        }
+      },
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "loadedAt",
+          "value": "$now"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.tweak.unload",
+    "description": "Unload a tweak: its rules stop applying to the screen (record.prop.set loaded false)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": [
+          "ui.tweak"
+        ],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, pass the tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "ui.tweak",
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "loaded",
+          "value": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.tweak.publish",
+    "description": "Publish a tweak: its working rules become its saved rules, like Vim's :w (record.prop.set savedRules to the tweak's rules)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": [
+          "ui.tweak"
+        ],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, pass the tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "ui.tweak",
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "savedRules",
+          "value": "$args.tweak.rules"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.tweak.discard",
+    "description": "Discard a tweak's edits: its working rules go back to its saved rules, like Vim's :e! (record.prop.set rules to savedRules; u brings the edits back)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": [
+          "ui.tweak"
+        ],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, pass the tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "ui.tweak",
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "rules",
+          "value": "$args.tweak.savedRules"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.tweak.activate",
+    "description": "Make a tweak the active one: node edits write their rules into it (record.prop.set active, tweaks.json's default)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": [
+          "ui.tweak"
+        ],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, pass the tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "ui.tweak",
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.set",
+        "target": "$args.tweak",
+        "args": {
+          "prop": "active",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "node.reset",
+    "description": "Reset a screen element: remove every path the active tweak sets on it, so it draws as the presenter builds it (record.prop.clear tweakedFields)",
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": [
+        "node"
+      ]
+    },
+    "composedOf": [
+      {
+        "verb": "record.prop.clear",
+        "args": {
+          "prop": "tweakedFields"
+        }
+      }
+    ]
+  }
+]

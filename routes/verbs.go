@@ -3,7 +3,9 @@ package routes
 import (
 	"slices"
 	"strings"
+	"time"
 
+	"ofam.dev/matomeru/data"
 	verbdefaults "ofam.dev/matomeru/defaults/verbs"
 	"ofam.dev/ochazuke/core"
 )
@@ -90,7 +92,15 @@ func StepArgs(step VerbStep, facts map[string]any, call map[string]any) map[stri
 // an over argument runs on), "$subject.id" and "$subject.kind". A name with
 // no value reads as "".
 func StepArgsFor(step VerbStep, facts map[string]any, call map[string]any, subject *core.Ref) map[string]any {
-	out, _ := InterpolateArgs(step.Args, orNone(facts), orNone(call), subject).(map[string]any)
+	return StepArgsWith(step, facts, call, subject, nil)
+}
+
+// StepArgsWith is StepArgsFor with a reader of record properties, so a step
+// arg may also read "$subject.<property>" (or "$target.<property>"): any
+// property of the subject record, and "$args.<name>.<property>": any
+// property of the record a ref-valued arg names.
+func StepArgsWith(step VerbStep, facts map[string]any, call map[string]any, subject *core.Ref, props PropReader) map[string]any {
+	out, _ := InterpolateArgsWith(step.Args, orNone(facts), orNone(call), subject, props).(map[string]any)
 	if out == nil {
 		out = map[string]any{}
 	}
@@ -100,16 +110,49 @@ func StepArgsFor(step VerbStep, facts map[string]any, call map[string]any, subje
 	return out
 }
 
+// StepTarget is the record a step acts on when its target names one (a ref,
+// "kind:id", "$args.<name>", ...), read like its args; false leaves the
+// command's own target.
+func StepTarget(step VerbStep, facts, call map[string]any, subject *core.Ref, props PropReader) (core.Ref, bool) {
+	if step.Target == nil {
+		return core.Ref{}, false
+	}
+	return oneRef(InterpolateArgsWith(step.Target, orNone(facts), orNone(call), subject, props))
+}
+
+// oneRef reads one record reference: a ref, its {kind, id} form or
+// "kind:id" text.
+func oneRef(v any) (core.Ref, bool) {
+	refs, err := data.ParseRefs(v)
+	if err != nil || len(refs) != 1 || refs[0].ID == "" {
+		return core.Ref{}, false
+	}
+	return refs[0], true
+}
+
+// PropReader returns a property of a record (any property, universal ones
+// included); false when the record or the property is not there.
+type PropReader func(ref core.Ref, prop string) (any, bool)
+
+// Now is the clock "$now" reads.
+var Now = time.Now
+
 // InterpolateArgs reads the "$..." strings of v, inside maps and lists too,
 // through ochazuke's one interpolator (core.Interpolate, which also reads
 // binding args): "$facts.<k>" from facts, "$args.<name>" from call,
-// "$subject", "$target", "$subject.id" and "$subject.kind" from subject. A
-// group the caller passes nil for (no facts, no call args) leaves its names
-// for a later reader, as every name it does not know (the over argument's
-// "$selection") stays.
+// "$subject", "$target", "$subject.id" and "$subject.kind" from subject, and
+// "$now" (the time, RFC 3339). A group the caller passes nil for (no facts,
+// no call args) leaves its names for a later reader, as every name it does
+// not know (the over argument's "$selection") stays.
 func InterpolateArgs(v any, facts, call map[string]any, subject *core.Ref) any {
+	return InterpolateArgsWith(v, facts, call, subject, nil)
+}
+
+// InterpolateArgsWith is InterpolateArgs with a property reader for
+// "$subject.<property>", "$target.<property>" and "$args.<name>.<property>".
+func InterpolateArgsWith(v any, facts, call map[string]any, subject *core.Ref, props PropReader) any {
 	return core.Interpolate(v, func(name string) (any, bool) {
-		return stepValue(name, facts, call, subject)
+		return stepValue(name, facts, call, subject, props)
 	})
 }
 
@@ -117,6 +160,11 @@ func InterpolateArgs(v any, facts, call map[string]any, subject *core.Ref) any {
 // the call leaves the param missing or empty; a default's own "$..."
 // references read like a step arg's (InterpolateArgs).
 func WithDefaults(params []core.ParamSpec, call, facts map[string]any, subject *core.Ref) map[string]any {
+	return WithDefaultsWith(params, call, facts, subject, nil)
+}
+
+// WithDefaultsWith is WithDefaults with a property reader (InterpolateArgsWith).
+func WithDefaultsWith(params []core.ParamSpec, call, facts map[string]any, subject *core.Ref, props PropReader) map[string]any {
 	out := make(map[string]any, len(call)+len(params))
 	for k, v := range call {
 		out[k] = v
@@ -128,7 +176,7 @@ func WithDefaults(params []core.ParamSpec, call, facts map[string]any, subject *
 		if v, ok := out[p.Name]; ok && v != nil && v != "" {
 			continue
 		}
-		out[p.Name] = InterpolateArgs(p.Default, orNone(facts), orNone(call), subject)
+		out[p.Name] = InterpolateArgsWith(p.Default, orNone(facts), orNone(call), subject, props)
 	}
 	return out
 }
@@ -144,7 +192,7 @@ func orNone(m map[string]any) map[string]any {
 
 // stepValue reads one "$..." step arg; ok is false for a name it does not
 // know (a later reader, such as the over argument's "$selection", reads it).
-func stepValue(name string, facts, call map[string]any, subject *core.Ref) (any, bool) {
+func stepValue(name string, facts, call map[string]any, subject *core.Ref, props PropReader) (any, bool) {
 	orEmpty := func(v any) any {
 		if v == nil {
 			return ""
@@ -155,7 +203,15 @@ func stepValue(name string, facts, call map[string]any, subject *core.Ref) (any,
 		return orEmpty(facts[fact]), facts != nil
 	}
 	if arg, ok := strings.CutPrefix(name, "$args."); ok {
-		return orEmpty(call[arg]), call != nil
+		if v, has := call[arg]; has || call == nil {
+			return orEmpty(v), call != nil
+		}
+		if argName, prop, dotted := strings.Cut(arg, "."); dotted {
+			if ref, isRef := oneRef(call[argName]); isRef {
+				return orEmpty(readProp(props, ref, prop)), true
+			}
+		}
+		return "", true
 	}
 	switch name {
 	case "$subject", "$target":
@@ -163,16 +219,35 @@ func stepValue(name string, facts, call map[string]any, subject *core.Ref) (any,
 			return "", true
 		}
 		return map[string]any{"kind": subject.Kind, "id": subject.ID}, true
-	case "$subject.id":
+	case "$subject.id", "$target.id":
 		if subject == nil {
 			return "", true
 		}
 		return subject.ID, true
-	case "$subject.kind":
+	case "$subject.kind", "$target.kind":
 		if subject == nil {
 			return "", true
 		}
 		return subject.Kind, true
+	case "$now":
+		return Now().UTC().Format(time.RFC3339Nano), true
+	}
+	for _, prefix := range []string{"$subject.", "$target."} {
+		if prop, ok := strings.CutPrefix(name, prefix); ok {
+			if subject == nil {
+				return "", true
+			}
+			return orEmpty(readProp(props, *subject, prop)), true
+		}
 	}
 	return nil, false
+}
+
+// readProp reads prop of ref through props (nil reads nothing).
+func readProp(props PropReader, ref core.Ref, prop string) any {
+	if props == nil || ref.ID == "" {
+		return nil
+	}
+	v, _ := props(ref, prop)
+	return v
 }

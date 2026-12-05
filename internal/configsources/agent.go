@@ -25,8 +25,9 @@ const ModelKind = "model"
 
 // Collections returns the config-file collections served as nouns over the
 // config directory dir: agent profiles and roles (agent_profiles.json),
-// prompt segments (prompt_segments.json) and themes (themes.json, with the
-// theme in use in settings.json). They read the catalogs through the
+// prompt segments (prompt_segments.json), themes (themes.json, with the
+// theme in use in settings.json) and the saved sets of UI changes
+// (tweaks.json). They read the catalogs through the
 // loaders every dispatcher uses, so an edit is what `mtm agent profiles` and
 // `mtm agent compose` see next.
 func Collections(dir string, now func() time.Time) []Collection {
@@ -77,6 +78,7 @@ func Collections(dir string, now func() time.Time) []Collection {
 			Now:        now,
 		},
 		themeCollection(dir, now),
+		tweakCollection(dir, now),
 	}
 }
 

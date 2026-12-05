@@ -25,7 +25,9 @@ import (
 func mtmConfigCollectionCommands() []oden.Command {
 	var out []oden.Command
 	for _, c := range configsources.Collections("", nil) {
-		out = append(out, configCollectionCommand(c.Name, c.Category))
+		cmd := configCollectionCommand(c.Name, c.Category)
+		cmd.Aliases = c.CommandAliases
+		out = append(out, cmd)
 	}
 	return out
 }

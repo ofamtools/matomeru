@@ -75,6 +75,12 @@ type Collection struct {
 	Objects []string
 	// Category groups the collection's CLI command ("Agents" when empty).
 	Category string
+	// CommandAliases are other names of the collection's CLI command
+	// (`mtm tweak` for ui.tweak).
+	CommandAliases []string
+	// Derived are served fields the loader computes from the entry (a
+	// tweak's dirty); like source and builtIn they are never written.
+	Derived []string
 	// Aliases are older top-level keys folded into newer ones on write
 	// (newer wins per id): roleNudges -> roles.
 	Aliases map[string]string
@@ -287,6 +293,9 @@ func (c Collection) set(file, entry, base map[string]any, id, k string, v any, h
 			delete(file, FieldDefault)
 		}
 		return nil
+	}
+	if slices.Contains(c.Derived, k) {
+		return fmt.Errorf("%s is derived and is not written", k)
 	}
 	if field, key, ok := c.objectKey(k); ok {
 		return c.setObjectKey(entry, base, field, key, v, has)
