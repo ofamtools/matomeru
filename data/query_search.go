@@ -503,10 +503,12 @@ func searchTerms(text string) []string {
 // a search clause or group level reads them: one map per record, in recs'
 // order, of query values a tree node's Fields can hold. It is how a view
 // that draws records of several nouns groups and filters them by the same
-// names global search uses.
+// names global search uses. A reference reads as one label (its target's
+// title, else its ID), so a record tagged a is in one "a" group, not three.
 func (s *Store) QueryValues(recs []Record, fields []string) []map[string]any {
 	d := loadSearchDefaults()
 	q := newRecordQuery(s, d.PathDepth, d.Aliases)
+	q.labels = true
 	q.prefetch(recs, fields)
 	out := make([]map[string]any, len(recs))
 	for i, rec := range recs {

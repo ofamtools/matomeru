@@ -27,9 +27,10 @@
         "enum": [
           "table",
           "tree",
-          "archived"
+          "archived",
+          "rich"
         ],
-        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page"
+        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page; rich: its Rich view (any template page with a <view>:{kind} route opens the same way)"
       }
     ],
     "composedOf": [
@@ -183,9 +184,10 @@
         "enum": [
           "table",
           "tree",
-          "archived"
+          "archived",
+          "rich"
         ],
-        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page"
+        "description": "table or tree: the layout of a noun with a hierarchy; archived: its archived page; rich: its Rich view (any template page with a <view>:{kind} route opens the same way)"
       },
       {
         "name": "scope",

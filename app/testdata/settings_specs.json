@@ -916,6 +916,68 @@
     "description": "Zero-Field Group mode shows each field chip's type and how many records hold a value in it (from the store's tallies); off, the chips are the field names alone"
   },
   {
+    "name": "rich.guideStyle",
+    "type": "string",
+    "default": "bar",
+    "enum": [
+      "bar",
+      "branch",
+      "none"
+    ],
+    "description": "the Rich view's left guides: bar (one rail per section, in its section's tone), branch (the tree's ├─ └─ guides) or none"
+  },
+  {
+    "name": "rich.branchTones",
+    "type": "list",
+    "default": [
+      "rich.heading.1",
+      "heading.2",
+      "heading.3",
+      "heading.4",
+      "heading.5",
+      "heading.6"
+    ],
+    "description": "the Rich view's section styles by depth: a section heading at depth d draws in the d-th tone (the last one past the end); the first is inverted and bold; an empty list keeps the tree's own row styles"
+  },
+  {
+    "name": "rich.branchGlyphs",
+    "type": "list",
+    "default": [],
+    "description": "a glyph before each Rich view section heading by depth (the last one past the end), in place of the group icon; empty: the group icon"
+  },
+  {
+    "name": "rich.gaps",
+    "type": "bool",
+    "default": true,
+    "description": "a blank line between the Rich view's sections; off packs them"
+  },
+  {
+    "name": "rich.emptySections",
+    "type": "string",
+    "default": "skip",
+    "enum": [
+      "skip",
+      "show"
+    ],
+    "description": "a section the Rich view's query lists by value (@group:tag=A|C|G) that holds no record: skip leaves it out, show draws its heading"
+  },
+  {
+    "name": "rich.saveGrouping",
+    "type": "bool",
+    "default": true,
+    "description": "a Zero-Field edit of the Rich view (b, g z) is written back to the page as its query, so it survives a restart (a template page is first recorded as a page of its own); off keeps the edit for this session"
+  },
+  {
+    "name": "rich.surface",
+    "type": "string",
+    "default": "tree",
+    "enum": [
+      "tree",
+      "markdown"
+    ],
+    "description": "how the Rich view draws: tree (rows you move through and act on) or markdown (one read-only document, sections as headings)"
+  },
+  {
     "name": "input.clipboardAttachments",
     "type": "bool",
     "default": true,

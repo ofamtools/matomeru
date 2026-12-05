@@ -387,7 +387,7 @@ func (p PageDefinition) PropWarnings() []string {
 		case n.Kind == ui.KindTable && n.Props["noun"] != nil:
 			keys = []string{"noun", "columns", "query", "layout", "rows", "selected", "offset", "selectedCol", "visualFrom", "visualTo",
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
-		case n.Kind == ui.KindTree && n.Props["noun"] != nil:
+		case IsBoundTree(n):
 			keys = slices.Clone(PageTreePropKeys)
 		case selectionHost(n.Kind) && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
 			keys = []string{"summaryOf", "selectionOf", "selectionView", "selectionRoute", "showLayout", "showLayoutSetting"}

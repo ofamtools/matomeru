@@ -1,6 +1,7 @@
 package data
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,6 +47,10 @@ type recordQuery struct {
 	statuses  map[string]map[core.Ref]bool // workspace status field -> refs it is on for
 	served    map[string]bool              // kinds a record source serves
 	dirs      map[string]map[string]string // noun -> relation kind -> direction
+	// labels makes a reference read as one label (its target's title, else
+	// its ID), the value a group row shows; a query reads every form
+	// (kind:id, id, title) so a clause matches any of them.
+	labels bool
 }
 
 // relationIndex is every relation of one kind, by each end.
@@ -254,6 +259,10 @@ func (b *valueBuilder) addTime(t time.Time) {
 }
 
 func (b *valueBuilder) addRef(q *recordQuery, ref core.Ref) {
+	if q.labels {
+		b.addText(cmp.Or(q.title(ref), ref.ID))
+		return
+	}
 	b.addText(RefText(ref))
 	b.addText(ref.ID)
 	if !b.ownOnly {

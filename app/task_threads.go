@@ -385,9 +385,15 @@ func (a *App) handleLeafTaskFoldThread(tm *tree.Model, treeID string, isWork boo
 }
 
 // focusedTaskAndNote resolves the focused task ID (and optional inline/focused
-// note ID) from any active task tree (including workTable, outlineTree, and
-// projectOutlineTree) or from the subject ref.
+// note ID) from a ref the command names (a key row's {ref: $facts.pageRef},
+// when no target is given), any active task tree (including workTable,
+// outlineTree, and projectOutlineTree) or the subject ref.
 func (a *App) focusedTaskAndNote(s core.State, c core.Command) (taskID, noteID string, ok bool) {
+	if ref, named := a.noteAboutRef(c); named && c.Target == nil {
+		if tid, nid, found := a.taskOfRecord(ref); found {
+			return tid, nid, true
+		}
+	}
 	if tm, kind, treeID, _, active := a.activeTree(s); active && kind == data.KindTask {
 		a.syncTreeModel(tm, kind, treeID)
 		if row, has := tm.Focused(); has && !row.Draft && row.ID != "" {
@@ -400,10 +406,18 @@ func (a *App) focusedTaskAndNote(s core.State, c core.Command) (taskID, noteID s
 	if !hasSub || ref.ID == "" {
 		return "", "", false
 	}
+	return a.taskOfRecord(ref)
+}
+
+// taskOfRecord is the task a record answers as: a task itself; one rule for
+// every other record: its task reference, else its about task.
+func (a *App) taskOfRecord(ref core.Ref) (taskID, noteID string, ok bool) {
+	if ref.ID == "" {
+		return "", "", false
+	}
 	if ref.Kind == data.KindTask {
 		return ref.ID, "", true
 	}
-	// One rule for every record: its task reference, else its about task.
 	if rec, err := a.Store.Get(ref); err == nil && rec != nil {
 		if tRef, hasTask := rec.RefField("task"); hasTask && tRef.Kind == data.KindTask && tRef.ID != "" {
 			return tRef.ID, ref.ID, true
@@ -646,17 +660,7 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 					a.fail("relate note about "+data.RefText(about), err)
 				}
 			}
-			if a.trees != nil {
-				if a.trees.expandedThreads == nil {
-					a.trees.expandedThreads = map[string]bool{}
-				}
-				if a.inlineNoteThreadsEnabled() {
-					a.trees.expandedThreads[taskID] = true
-				}
-				if a.trees.folded[data.KindTask] != nil {
-					delete(a.trees.folded[data.KindTask], taskID)
-				}
-			}
+			a.openTaskThread(taskID)
 			a.afterModal(func(st core.State) core.State {
 				if tm, kind, treeID, isWork, active := a.activeTree(st); active && kind == data.KindTask {
 					delete(tm.Folded, taskID)
@@ -677,6 +681,23 @@ func (a *App) taskNoteReply(s core.State, c core.Command) core.StepResult {
 
 	a.say("reply to %s · ctrl+s appends note · ctrl+v/f attach · @file @ctx @agent $skill /cmd", taskTitle)
 	return core.Next(a.pushModal(s, cm))
+}
+
+// openTaskThread unfolds taskID's row and, with inline note threads on,
+// opens its thread, so a new note shows where it was written.
+func (a *App) openTaskThread(taskID string) {
+	if a.trees == nil {
+		return
+	}
+	if a.trees.expandedThreads == nil {
+		a.trees.expandedThreads = map[string]bool{}
+	}
+	if a.inlineNoteThreadsEnabled() {
+		a.trees.expandedThreads[taskID] = true
+	}
+	if a.trees.folded[data.KindTask] != nil {
+		delete(a.trees.folded[data.KindTask], taskID)
+	}
 }
 
 // noteAboutRef reads the optional ref param of task.note.reply.

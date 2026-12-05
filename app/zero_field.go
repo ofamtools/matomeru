@@ -112,7 +112,7 @@ func (a *App) openZeroFieldModalFor(s core.State, startMode string, tbl *table.M
 	var fields []data.QueryFieldDef
 	if tbl == nil {
 		t, _ := a.queryTree(tableID)
-		kind, records, fields = t.kind, t.records, a.queryFieldDefs(t.kind, tableID, nil)
+		kind, records, fields = t.kind, t.records, t.defs
 	} else {
 		records, fields = a.zeroFieldSource(tableID, kind, tbl)
 	}
@@ -391,6 +391,7 @@ func (a *App) applyQuerySpec(tableID string, q data.QuerySpec) {
 	delete(a.nav.recCacheKeys, tableID) // the rows depend on the filter: rebuild them
 	a.invalidateProjectTableCache(tableID)
 	a.viewMemo.gen++
+	a.persistBoundTreeQuery(tableID)
 	tbl := a.nav.tables[tableID]
 	if tbl == nil {
 		return

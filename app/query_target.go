@@ -43,26 +43,41 @@ const (
 	queryTargetAlias = "table"
 )
 
-// queryTreeTarget is a record tree a query can act on: its noun, every
-// record it holds before any filter (each answering its relations and
-// root), each record's field values, and the field set as ochazuke query
-// fields (query_tree_fields.go).
+// queryTreeTarget is a record tree a query can act on: its noun ("" for a
+// tree of several nouns), every record it holds before any filter (each
+// answering its relations and root), each record's field values, the field
+// set Zero-Field offers (defs) and as ochazuke query fields (lib)
+// (query_tree_fields.go). A sourced tree's rows are already a query's
+// matches in its order (a bound tree with a query, rich_view.go): the tree
+// itself draws only the query's group levels, in placement (or the
+// query.treeGroupPlacement settings).
 type queryTreeTarget struct {
-	kind    string
-	records []data.Record
-	values  map[string]map[string]any
-	lib     []query.FieldDef
+	kind      string
+	records   []data.Record
+	values    map[string]map[string]any
+	defs      []data.QueryFieldDef
+	lib       []query.FieldDef
+	sourced   bool
+	placement string
 }
 
 // noteQueryTree registers treeID as a query target over nodes (unfiltered).
 func (a *App) noteQueryTree(treeID, kind string, nodes []data.TreeNode) {
-	if a == nil || a.trees == nil || treeID == "" || kind == "" {
+	if kind == "" {
+		return
+	}
+	a.setQueryTree(treeID, a.queryTreeFields(kind, data.TreeRecords(nodes)))
+}
+
+// setQueryTree registers treeID as the query target t.
+func (a *App) setQueryTree(treeID string, t queryTreeTarget) {
+	if a == nil || a.trees == nil || treeID == "" {
 		return
 	}
 	if a.trees.queryTrees == nil {
 		a.trees.queryTrees = map[string]queryTreeTarget{}
 	}
-	a.trees.queryTrees[treeID] = a.queryTreeFields(kind, data.TreeRecords(nodes))
+	a.trees.queryTrees[treeID] = t
 }
 
 func (a *App) queryTree(id string) (queryTreeTarget, bool) {
