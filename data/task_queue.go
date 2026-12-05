@@ -44,6 +44,9 @@ type AgentQueueItem struct {
 	Context        []Record     `json:"context,omitempty"`
 	ProjectContext []Record     `json:"projectContext,omitempty"`
 	Attachments    []Attachment `json:"attachments,omitempty"`
+	// Outline is every task the item carries, the lead first, when tasks go
+	// with the lead (see queue_item.go); empty for a task alone.
+	Outline []QueueOutlineRow `json:"outline,omitempty"`
 }
 
 // AppendTaskNoteInput describes an append-only note added to a task's thread.
@@ -156,12 +159,14 @@ func (s *Store) QueryAgentQueue(filter AgentQueueFilter) ([]AgentQueueItem, erro
 	// IncludeSubtree is explicitly true).
 	includeSubtree := filter.IncludeSubtree || projectID != ""
 
+	members := queueItemMembersByLead(allRes.Items, byID)
+
 	var matched []Record
 	for _, rec := range allRes.Items {
 		if rec.IsArchived() {
 			continue
 		}
-		if !isAgentQueueCandidate(rec) {
+		if !isQueueItemCandidate(rec, byID) {
 			continue
 		}
 		if !matchesAgentQueueStatus(effectiveAgentStatus(rec), statusFilter) {
@@ -188,6 +193,7 @@ func (s *Store) QueryAgentQueue(filter AgentQueueFilter) ([]AgentQueueItem, erro
 			ProjectTitle: projTitle,
 			AncestorPath: ancPath,
 			Attachments:  mergeTaskAttachments(rec, notes),
+			Outline:      queueItemOutline(rec, members[rec.ID]),
 		}
 		if filter.IncludeNotes && len(notes) > 0 {
 			item.Notes = slices.Clone(notes)
@@ -230,6 +236,13 @@ func (s *Store) QueryAgentQueue(filter AgentQueueFilter) ([]AgentQueueItem, erro
 // agents may pick up (ideas never are).
 func isAgentQueueCandidate(rec Record) bool {
 	return isAgentFlaggedTask(rec) && CanAutoDispatch(rec)
+}
+
+// isQueueItemCandidate reports whether rec is a queue item of its own: an
+// agent queue candidate that goes with no live lead.
+func isQueueItemCandidate(rec Record, byID map[string]Record) bool {
+	_, goesWith := queueItemLead(rec, byID)
+	return !goesWith && isAgentQueueCandidate(rec)
 }
 
 func isAgentFlaggedTask(rec Record) bool {
@@ -418,17 +431,30 @@ func (s *Store) SetTaskAgentFlag(taskRef core.Ref, forAgent bool, status string,
 		return Record{}, err
 	}
 
+	fields := agentFlagFields(forAgent, status, assignee)
+	summary := fmt.Sprintf("agent flag %s: %s", RefText(taskRef), Text(fields["agentStatus"]))
+	if fields["agentStatus"] == AgentStatusNone {
+		return s.leaveQueue(taskRef, fields, summary, actor)
+	}
+	rec, _, err := s.Patch(PatchInput{Ref: taskRef, Fields: fields, Summary: summary}, actor)
+	if err != nil {
+		return Record{}, err
+	}
+	return *rec, nil
+}
+
+// agentFlagFields are the fields SetTaskAgentFlag writes for forAgent,
+// status and assignee, by the canonical transition rules.
+func agentFlagFields(forAgent bool, status, assignee string) map[string]any {
 	switch status {
 	case AgentStatusQueued, AgentStatusWorking, AgentStatusNeedsYou, AgentStatusDone:
 		forAgent = true
 	case "", AgentStatusNone:
+		status = AgentStatusNone
 		if forAgent {
 			status = AgentStatusQueued
-		} else {
-			status = AgentStatusNone
 		}
 	}
-
 	fields := map[string]any{
 		"forAgent":    forAgent,
 		"agentStatus": status,
@@ -440,11 +466,23 @@ func (s *Store) SetTaskAgentFlag(taskRef core.Ref, forAgent bool, status string,
 	if assignee != "" {
 		fields["agentAssignee"] = assignee
 	}
-	rec, _, err := s.Patch(PatchInput{
-		Ref:     taskRef,
-		Fields:  fields,
-		Summary: fmt.Sprintf("agent flag %s: %s", RefText(taskRef), status),
-	}, actor)
+	return fields
+}
+
+// leaveQueue takes a task out of the agent queue and out of the item it
+// led or went with: every task that went with it is released in the same
+// change set.
+func (s *Store) leaveQueue(taskRef core.Ref, fields map[string]any, summary string, actor core.Actor) (Record, error) {
+	fields[FieldQueueItem] = nil
+	release, err := s.queueItemReleasePatches(taskRef.ID)
+	if err != nil {
+		return Record{}, err
+	}
+	patches := append([]PatchInput{{Ref: taskRef, Fields: fields}}, release...)
+	if _, err := s.PatchMany(patches, "patch", summary, actor); err != nil {
+		return Record{}, err
+	}
+	rec, err := s.Get(taskRef)
 	if err != nil {
 		return Record{}, err
 	}
@@ -452,8 +490,9 @@ func (s *Store) SetTaskAgentFlag(taskRef core.Ref, forAgent bool, status string,
 }
 
 // MarkTasksDispatched stamps agentDispatchedAt (and agentDispatchedPane when
-// paneID is non-empty) on the given task IDs in one atomic batch, ignoring
-// empty or duplicate IDs, and returns the count of tasks stamped.
+// paneID is non-empty) on the given task IDs and every task that goes with
+// them as queue items, in one atomic batch, ignoring empty or duplicate IDs,
+// and returns the count of tasks stamped.
 func (s *Store) MarkTasksDispatched(taskIDs []string, paneID string, at time.Time, actor core.Actor) (int, error) {
 	if len(taskIDs) == 0 {
 		return 0, nil
@@ -463,6 +502,11 @@ func (s *Store) MarkTasksDispatched(taskIDs []string, paneID string, at time.Tim
 	}
 	stamp := at.UTC().Format(TimeFormat)
 	paneID = strings.TrimSpace(paneID)
+	// A queue item is stamped whole: its lead and every task that goes with it.
+	taskIDs, err := s.expandQueueItems(taskIDs)
+	if err != nil {
+		return 0, err
+	}
 
 	seen := make(map[string]bool, len(taskIDs))
 	patches := make([]PatchInput, 0, len(taskIDs))
@@ -678,6 +722,7 @@ func FormatAgentQueuePrompt(items []AgentQueueItem, extraPrompt string) string {
 		} else if item.ProjectTitle != "" {
 			fmt.Fprintf(&b, "- **Project:** %s\n", item.ProjectTitle)
 		}
+		writeQueueItemOutline(&b, item)
 
 		if desc := strings.TrimSpace(item.Task.Text("description")); desc != "" {
 			b.WriteString("\n### Description\n")
@@ -760,4 +805,28 @@ func FormatAgentQueuePrompt(items []AgentQueueItem, extraPrompt string) string {
 	b.WriteString("- Post thread updates with: `mtm mcp call task.note '{\"task\":\"<task-id>\",\"body\":\"...\",\"authorKind\":\"agent\"}'`\n")
 	b.WriteString("- Update agent status (`working`, `needs_you`, `done`) with: `mtm mcp call task.flag_agent '{\"task\":\"<task-id>\",\"agentStatus\":\"working|needs_you|done\"}'`\n")
 	return b.String()
+}
+
+// writeQueueItemOutline writes the tasks an item carries as an indented
+// outline (ids, titles, readiness and work status), so one prompt hands the
+// agent the whole tree.
+func writeQueueItemOutline(b *strings.Builder, item AgentQueueItem) {
+	if len(item.Outline) == 0 {
+		return
+	}
+	fmt.Fprintf(b, "- **Tasks in this item:** %d (this task and %d more, outlined below)\n", item.Extra()+1, item.Extra())
+	b.WriteString("\n### Outline\n")
+	for _, row := range item.Outline {
+		title := strings.TrimSpace(row.Task.Text("title"))
+		if title == "" {
+			title = "(untitled)"
+		}
+		fmt.Fprintf(b, "%s- `task:%s` %s", strings.Repeat("  ", row.Depth), row.Task.ID, title)
+		for _, field := range []string{FieldReadiness, "workStatus"} {
+			if v := strings.TrimSpace(row.Task.Text(field)); v != "" {
+				fmt.Fprintf(b, " · %s", v)
+			}
+		}
+		b.WriteString("\n")
+	}
 }

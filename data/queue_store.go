@@ -117,14 +117,19 @@ func (s *Store) EnsureNamedQueue(name, projectID string, fields map[string]any, 
 
 // AddTaskToQueue puts a task in a named queue and flags it queued for agent
 // pickup, in one change set. queue may be nil for a queue without a record.
+// The task is an item alone: tasks that went with it before are released.
 func (s *Store) AddTaskToQueue(taskID, queueName string, queue *Record, actor core.Actor) (*Record, error) {
-	taskID = strings.TrimSpace(taskID)
-	if taskID == "" {
-		return nil, errors.New("data: task ID is required")
-	}
-	if err := s.guardAgentFlag(core.Ref{Kind: KindTask, ID: taskID}); err != nil {
-		return nil, err
-	}
+	fields := queueFields(queueName, queue)
+	return s.QueueItem(QueueItemRequest{
+		Lead:       strings.TrimSpace(taskID),
+		LeadFields: fields,
+		Summary:    "queue task:" + strings.TrimSpace(taskID) + " in " + Text(fields[FieldQueueName]),
+	}, actor)
+}
+
+// queueFields is the queue state a task takes when it is queued in
+// queueName (or the queue record, which wins).
+func queueFields(queueName string, queue *Record) map[string]any {
 	fields := map[string]any{
 		FieldQueueName:        NormalizeQueueName(queueName),
 		FieldQueue:            nil,
@@ -137,22 +142,27 @@ func (s *Store) AddTaskToQueue(taskID, queueName string, queue *Record, actor co
 		fields[FieldQueue] = queue.Ref()
 		fields[FieldQueueName] = NormalizeQueueName(queue.Text("title"))
 	}
-	rec, _, err := s.Patch(PatchInput{
-		Ref:     core.Ref{Kind: KindTask, ID: taskID},
-		Fields:  fields,
-		Summary: "queue task:" + taskID + " in " + Text(fields[FieldQueueName]),
-	}, actor)
-	return rec, err
+	return fields
 }
 
-// EnqueueTask adds req.TaskID to req.QueueName and returns the patched task
-// record together with its 1-based position within that queue.
+// EnqueueTask adds req.TaskID to req.QueueName as one item and returns the
+// patched task record together with its 1-based position within that queue.
+// req.With (other roots) and req.Group say what goes with the task: the
+// roots and, unless the group is QueueGroupTask (or unset), every root's
+// subtree.
 func (s *Store) EnqueueTask(req EnqueueRequest, queue *Record, actor core.Actor) (*Record, int, error) {
 	queueName := NormalizeQueueName(req.QueueName)
 	if queue != nil && queue.ID != "" {
 		queueName = NormalizeQueueName(queue.Text("title"))
 	}
-	rec, err := s.AddTaskToQueue(req.TaskID, queueName, queue, actor)
+	group := NormalizeQueueGroup(req.Group)
+	rec, err := s.QueueItem(QueueItemRequest{
+		Lead:       strings.TrimSpace(req.TaskID),
+		LeadFields: queueFields(queueName, queue),
+		With:       req.With,
+		Subtree:    group == QueueGroupOne || group == QueueGroupEach,
+		Summary:    "queue task:" + strings.TrimSpace(req.TaskID) + " in " + queueName,
+	}, actor)
 	if err != nil {
 		return nil, 0, err
 	}

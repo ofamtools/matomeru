@@ -99,15 +99,17 @@ func TestSelectionShapeRootsAndFlat(t *testing.T) {
 		t.Fatalf("mark + range (flat: the range) = %v, want [P P1]", got)
 	}
 
-	// w over that selection queues the two roots only and clears the range.
+	// w over that selection queues the two roots as ONE item led by P, with
+	// their subtrees (queue.groupSelection one), and clears the range.
 	d.Keys("w")
 	if tm.VisualActive {
 		t.Fatal("w left the visual range on")
 	}
-	for name, want := range map[string]bool{"P": true, "P1": false, "P1a": false, "Q": true} {
+	for _, name := range []string{"P", "P1", "P1a", "Q"} {
 		rec, _ := a.Store.Get(recs[name].Ref())
-		if got := rec.Bool("forAgent"); got != want {
-			t.Fatalf("after w: %s forAgent = %v, want %v (status %q)", name, got, want, a.Status())
+		lead, member := rec.RefField(data.FieldQueueItem)
+		if !rec.Bool("forAgent") || member != (name != "P") || (member && lead.ID != recs["P"].ID) {
+			t.Fatalf("after w: %s forAgent %v queueItem %v (status %q)", name, rec.Bool("forAgent"), lead, a.Status())
 		}
 	}
 }

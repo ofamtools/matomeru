@@ -215,6 +215,11 @@ type EnqueueRequest struct {
 	Harness   string      `json:"harness,omitempty"`
 	CWD       string      `json:"cwd,omitempty"`
 	ProjectID string      `json:"projectId,omitempty"`
+	// With are the other roots that go in the same item as TaskID.
+	With []string `json:"with,omitempty"`
+	// Group is what the item carries: QueueGroupOne or QueueGroupEach add
+	// every root's subtree; QueueGroupTask or "" queue the roots alone.
+	Group string `json:"group,omitempty"`
 }
 
 // QueueEntry is the pure domain representation of one open item in a named queue.
@@ -240,6 +245,8 @@ type QueueEntry struct {
 	AttentionPaneID     string `json:"attentionPaneId,omitempty"`
 	AttentionPageID     string `json:"attentionPageId,omitempty"`
 	AttentionQuestionID string `json:"attentionQuestionId,omitempty"`
+	// Extra is how many tasks go with this item's lead (the "+N").
+	Extra int `json:"extra,omitempty"`
 }
 
 // QueueAttentionTarget identifies the exact pane, question page, or record
@@ -493,6 +500,7 @@ func buildSingleQueueEntry(in queueEntriesInput, idx int, item AgentQueueItem, s
 		ProjectID:    item.ProjectID,
 		ProjectTitle: projTitle,
 		Dispatched:   strings.TrimSpace(item.Task.Text("agentDispatchedAt")) != "",
+		Extra:        item.Extra(),
 	}
 	if v, ok := item.Task.Value("order"); ok {
 		if n, isNum := number(v); isNum {

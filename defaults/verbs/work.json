@@ -35,6 +35,16 @@
         "description": "optional harness/model preset for dispatch"
       },
       {
+        "name": "group",
+        "type": "string",
+        "enum": [
+          "one",
+          "each",
+          "task"
+        ],
+        "description": "what the roots make: one (all of them with their subtrees as ONE queue item), each (one item per root with its subtree) or task (one item per task, nothing under it); omitted reads queue.groupSelection"
+      },
+      {
         "name": "selection",
         "type": "string",
         "enum": [

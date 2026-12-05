@@ -47,6 +47,7 @@ type QueueItemRow struct {
 	NeedsAttention  bool
 	AttentionReason string
 	Flags           RowFlags // the task's flags, drawn in the left flag gutter
+	Extra           int      // tasks that go with this item's lead, drawn as "+N"
 }
 
 // QueueWatcherRow is one agent pane and how it watches the queues.
@@ -559,7 +560,11 @@ func queueItemRows(items []QueueItemRow, groupBy string) (columns []any, rows []
 		} else if item.Dispatched && status == data.AgentStatusQueued {
 			status = "dispatched"
 		}
-		cells := []any{item.Title, status, item.Priority, item.Project, item.Lane, item.Agent}
+		title := item.Title
+		if item.Extra > 0 {
+			title = fmt.Sprintf("%s +%d", title, item.Extra)
+		}
+		cells := []any{title, status, item.Priority, item.Project, item.Lane, item.Agent}
 		if groupBy != QueueGroupNone {
 			group := QueueGroupKey(item, groupBy)
 			shown := group

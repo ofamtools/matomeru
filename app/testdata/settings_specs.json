@@ -1722,6 +1722,17 @@
     "description": "prompt segment every queue dispatch is composed with when its queue names none (queue_orchestration: orchestrate the batch, group related tasks before dispatching subagents); blank sends the handoff as it is"
   },
   {
+    "name": "queue.groupSelection",
+    "type": "string",
+    "default": "one",
+    "enum": [
+      "one",
+      "each",
+      "task"
+    ],
+    "description": "what one queue submission (g Q, w) makes: one (every selected root with its subtree is ONE item, led by the first root), each (one item per root, each with its subtree), or task (one item per selected task with nothing under it, the behaviour before tree items); a binding row's group arg wins over this"
+  },
+  {
     "name": "ui.unifiedWorkNav",
     "type": "bool",
     "default": true,
