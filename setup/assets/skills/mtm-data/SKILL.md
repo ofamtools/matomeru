@@ -37,7 +37,9 @@ mtm task list --q 'status:open about>2'                  # one noun, the same en
 mtm mcp call data.query '{"q":"kind:task about.priority:P1","limit":20}'
 ```
 
-`mtm search` flags: `--kinds a,b`, `--limit N` (0 the default 200, -1 every match), `--archived`, `--project ID`, `--mode substring|fuzzy|regex`.
+`mtm search` flags: `--kinds a,b`, `--limit N` (0 the default 200, -1 every match), `--archived`, `--project ID`, `--mode substring|fuzzy|regex`, `--query search.query:ID` (run a saved query).
+
+Saved queries are `search.query` records (`queryText`, `kinds`, `includeArchived`, `project`, `sort`, `limit`): `s` in the search picker's normal mode saves the open search; `o` on one runs it in the picker; `mtm query list`, `mtm search --query search.query:ID [more words]`, `data.query {"saved":"search.query:ID"}`. A saved query is a collection whose members are its results (read fresh), so any verb runs over them: `over: "search.query:ID"`, and a List can hold it.
 
 `data.query` arguments, all optional:
 

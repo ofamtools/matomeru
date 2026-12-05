@@ -17,10 +17,19 @@ import (
 // record's relation of that name. The built-in Pinned and Marked lists are
 // the workspace's pinned and marked relations this way, so pinning a record
 // adds it to Pinned and adding a record to Pinned pins it.
+//
+// QueryField, when the noun names it and a record sets it, makes that
+// record's members the results of the query text it holds (SavedSearch):
+// its Relation rows are the hits, read fresh, so a saved query is a
+// collection every verb runs over and its Show page lists the results.
+// QueryOptions names the fields that hold the query's options, by the
+// option's name: kinds, includeArchived, project, sort, limit.
 type CollectionSpec struct {
-	Relation            string `json:"relation"`
-	SourceField         string `json:"sourceField,omitempty"`
-	SourceRelationField string `json:"sourceRelationField,omitempty"`
+	Relation            string            `json:"relation"`
+	SourceField         string            `json:"sourceField,omitempty"`
+	SourceRelationField string            `json:"sourceRelationField,omitempty"`
+	QueryField          string            `json:"queryField,omitempty"`
+	QueryOptions        map[string]string `json:"queryOptions,omitempty"`
 }
 
 // CollectionOf returns the collection declaration of ref's noun.
@@ -82,6 +91,9 @@ func (s *Store) relatedVia(from core.Ref, kind string, src core.Ref, srcKind str
 func (s *Store) sourcedRelated(ref core.Ref, relKind string, dir RelationDir) ([]Relation, bool, error) {
 	if dir != Outgoing {
 		return nil, false, nil
+	}
+	if rels, ok, err := s.queryRelated(ref, relKind); ok {
+		return rels, true, err
 	}
 	src, srcKind, ok := s.memberEdge(ref, relKind)
 	if !ok {

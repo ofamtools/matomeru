@@ -425,5 +425,35 @@
     "meta": {
       "internal": true
     }
+  },
+  {
+    "id": "search.query.save",
+    "description": "Save the open search as a saved query record: its query text, scope (archived, current project) and nouns (record.new kind=search.query, named after its text; rename it later)",
+    "tags": ["editing"],
+    "composedOf": [
+      {
+        "verb": "record.new",
+        "args": {
+          "kind": "search.query",
+          "submit": true,
+          "defaults": {
+            "title": "$facts.query",
+            "queryText": "$facts.query",
+            "includeArchived": "$facts.includeArchived",
+            "project": "$facts.searchProject",
+            "kinds": "$facts.searchKinds",
+            "openRoute": "$facts.searchRoute"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "search.query.open",
+    "description": "Run the focused saved query in the search picker, starting from its text and options (route.open pick=records with source); \" in the picker turns it into a page tab",
+    "meta": {"kinds": ["search.query"]},
+    "composedOf": [
+      {"verb": "route.open", "args": {"pick": "records", "source": "$subject"}}
+    ]
   }
 ]

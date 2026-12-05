@@ -1,6 +1,7 @@
 package mcpui
 
 import (
+	"fmt"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -13,6 +14,7 @@ import (
 // run (data.Store.SearchText).
 type QueryArgs struct {
 	Q               string    `json:"q,omitempty"`
+	Saved           string    `json:"saved,omitempty"`
 	Project         string    `json:"project,omitempty"`
 	Kind            string    `json:"kind,omitempty"`
 	Query           string    `json:"query,omitempty"`
@@ -43,7 +45,7 @@ type QueryResult struct {
 // Query is data.query; a kind a record source serves lists as it serves it
 // now (QueryCurrent). With q the search engine answers (search).
 func (d *DataTools) Query(args QueryArgs) (*QueryResult, error) {
-	if strings.TrimSpace(args.Q) != "" {
+	if strings.TrimSpace(args.Q) != "" || strings.TrimSpace(args.Saved) != "" {
 		return d.search(args)
 	}
 	res, err := d.store.QueryCurrent(data.Query{
@@ -68,6 +70,18 @@ func (d *DataTools) Query(args QueryArgs) (*QueryResult, error) {
 // includeArchived scope it, and offset and limit page the hits.
 func (d *DataTools) search(args QueryArgs) (*QueryResult, error) {
 	words := []string{args.Q}
+	var saved data.SearchOptions
+	if strings.TrimSpace(args.Saved) != "" {
+		refs, err := data.ParseRefs(args.Saved)
+		if err != nil || len(refs) != 1 {
+			return nil, fmt.Errorf("saved %q: write one record as kind:id", args.Saved)
+		}
+		text, opt, ok := d.store.SavedSearch(refs[0])
+		if !ok {
+			return nil, fmt.Errorf("saved %s: no saved query there (a record of a noun whose collection names a query field, with query text)", args.Saved)
+		}
+		words, saved = []string{text, args.Q}, opt
+	}
 	add := func(on bool, clause string) {
 		if on {
 			words = append(words, clause)
@@ -100,7 +114,9 @@ func (d *DataTools) search(args QueryArgs) (*QueryResult, error) {
 	if mode := traits.MatchMode(args.MatchMode); spec.Text.Mode == "" && mode != "" && mode != traits.MatchSubstring {
 		spec.Text.Mode = mode
 	}
-	opt := data.SearchOptions{IncludeArchived: args.IncludeArchived, Limit: -1}
+	opt := saved
+	opt.IncludeArchived = opt.IncludeArchived || args.IncludeArchived
+	opt.Limit = -1
 	if args.Kind != "" {
 		opt.Kinds = []string{args.Kind}
 	}

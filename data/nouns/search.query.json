@@ -1,0 +1,106 @@
+{
+  "kind": "search.query",
+  "title": "Saved query",
+  "plural": "Saved queries",
+  "icon": "⌕",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "description": "the query's name (saving from the search picker names it after its text)"
+    },
+    {
+      "name": "queryText",
+      "type": "string",
+      "showFormat": "code",
+      "description": "the global search this record keeps (the syntax of & global search, mtm search and MCP data.query; opening the record runs it in the search picker, and its Results are the records it finds now, so any verb runs over them with over query:ID): words, field clauses (status:open, priority=P1, updatedAt:7d), #tag, related-record paths (about.priority:P1), counts (about>2), ( a | b ), @sort:-updatedAt; a newline is a space"
+    },
+    {
+      "name": "kinds",
+      "type": "list",
+      "description": "only these nouns (empty: every noun); a kind: clause in the text narrows too"
+    },
+    {
+      "name": "includeArchived",
+      "type": "bool",
+      "description": "read archived records too (a query naming archiveStatus reads them either way)"
+    },
+    {
+      "name": "project",
+      "type": "ref",
+      "refKinds": ["task"],
+      "description": "only records of this project (its root task): the search picker's current-project scope"
+    },
+    {
+      "name": "sort",
+      "type": "string",
+      "description": "order of the results when the text names no @sort, as @sort writes it (-updatedAt, title, +priority,-due)"
+    },
+    {
+      "name": "limit",
+      "type": "int",
+      "description": "most results to keep (0: every match for Results and over; the picker and mtm search keep their own limit)"
+    },
+    {
+      "name": "openRoute",
+      "type": "string",
+      "description": "the route enter opens a result at in the search picker (empty: its kind's default route), as search.global's openRoute"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "what the query is for"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "queryText",
+    "kinds",
+    "includeArchived",
+    "project"
+  ],
+  "summaryField": "title",
+  "position": 395,
+  "relations": [
+    {
+      "kind": "result",
+      "title": "Results",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "collection": {
+    "relation": "result",
+    "queryField": "queryText",
+    "queryOptions": {
+      "kinds": "kinds",
+      "includeArchived": "includeArchived",
+      "project": "project",
+      "sort": "sort",
+      "limit": "limit",
+      "openRoute": "openRoute",
+      "title": "title"
+    }
+  }
+}

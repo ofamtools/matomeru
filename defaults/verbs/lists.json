@@ -104,11 +104,11 @@
   },
   {
     "id": "list.run",
-    "description": "Run any verb on each member of the focused list: pick the verb, fill its arguments, and it runs once per direct member (over; collections.over.depth opens nested lists); one u undoes the whole run",
+    "description": "Run any verb on each member of the focused list (or each result of the focused saved query): pick the verb, fill its arguments, and it runs once per direct member (over; collections.over.depth opens nested lists); one u undoes the whole run",
     "params": [
       {"name": "start", "type": "string", "default": "verbs", "description": "Start at this noun kind's verbs (verbs: every verb)"}
     ],
-    "meta": {"kinds": ["list"]},
+    "meta": {"kinds": ["list", "search.query"]},
     "composedOf": [
       {"verb": "picker.picker", "args": {"start": "verbs", "args": {"over": "$subject"}}}
     ]

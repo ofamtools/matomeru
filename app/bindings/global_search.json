@@ -1,5 +1,10 @@
 [
   {"mode": "global", "keys": ["&"], "command": "search.global", "hint": "search every record"},
   {"mode": "picker", "keys": ["a"], "command": "modal.option.toggle", "args": {"option": "includeArchived"}, "when": "\"includeArchived\" in facts.options", "hint": "toggle archived"},
-  {"mode": "picker", "keys": ["p"], "command": "modal.option.toggle", "args": {"option": "currentProject"}, "when": "\"currentProject\" in facts.options", "hint": "toggle current project"}
+  {"mode": "picker", "keys": ["p"], "command": "modal.option.toggle", "args": {"option": "currentProject"}, "when": "\"currentProject\" in facts.options", "hint": "toggle current project"},
+  {"mode": "picker", "keys": ["s"], "command": "search.query.save", "when": "facts.querySavable", "hint": "save as query"},
+  {"mode": "normal", "scope": "search.query", "keys": ["o"], "command": "search.query.open", "hint": "run saved query"},
+  {"mode": "record-page", "scope": "search.query", "keys": ["o"], "command": "search.query.open", "hint": "run saved query"},
+  {"mode": "normal", "scope": "search.query", "keys": ["g", "|"], "command": "list.run", "hint": "run a verb on each result"},
+  {"mode": "record-page", "scope": "search.query", "keys": ["g", "|"], "command": "list.run", "hint": "run a verb on each result"}
 ]
