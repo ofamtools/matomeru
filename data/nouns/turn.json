@@ -1,0 +1,182 @@
+{
+  "kind": "turn",
+  "title": "Turn",
+  "plural": "Turns",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "concise first-line summary of the prompt"
+    },
+    {
+      "name": "prompt",
+      "type": "string",
+      "description": "what the agent was asked",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "response",
+      "type": "string",
+      "description": "what the agent answered",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "summary",
+      "type": "string",
+      "description": "short account of the turn",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "turnStatus",
+      "type": "string",
+      "default": "running",
+      "enum": [
+        "running",
+        "done",
+        "needs_input",
+        "interrupted"
+      ],
+      "description": "where the turn stands"
+    },
+    {
+      "name": "sequence",
+      "type": "int",
+      "description": "1-based turn number within its pane"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane the turn ran in"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the pane worked on"
+    },
+    {
+      "name": "lane",
+      "type": "ref",
+      "refKinds": [
+        "lane"
+      ],
+      "description": "lane the pane had claimed"
+    },
+    {
+      "name": "harness",
+      "type": "string",
+      "description": "agent harness that ran the turn"
+    },
+    {
+      "name": "agentModel",
+      "type": "string",
+      "description": "model the agent ran",
+      "refKinds": [
+        "model"
+      ]
+    },
+    {
+      "name": "sessionId",
+      "type": "string",
+      "description": "harness session the turn belongs to"
+    },
+    {
+      "name": "startedAt",
+      "type": "string",
+      "description": "when the prompt arrived"
+    },
+    {
+      "name": "endedAt",
+      "type": "string",
+      "description": "when the agent came to rest"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "turnStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "running",
+          "label": "Running",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "needs_input",
+          "label": "Needs input",
+          "tone": "state.needs-input",
+          "rowTone": "row.attention",
+          "icon": "?",
+          "iconTone": "state.needs-input",
+          "position": 1,
+          "open": true
+        },
+        {
+          "name": "done",
+          "label": "Done",
+          "tone": "state.done.dim",
+          "rowTone": "row.dim",
+          "icon": "✓",
+          "iconTone": "state.done.dim",
+          "position": 2,
+          "ends": true
+        },
+        {
+          "name": "interrupted",
+          "label": "Interrupted",
+          "tone": "state.cancelled",
+          "rowTone": "row.cancelled",
+          "icon": "✕",
+          "iconTone": "state.cancelled",
+          "position": 3,
+          "ends": true
+        }
+      ],
+      "default": "running",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "sequence",
+    "title",
+    "turnStatus",
+    "pane",
+    "task",
+    "createdAt"
+  ],
+  "relations": [
+    {
+      "kind": "spawnedBy",
+      "title": "Spawned on this turn",
+      "direction": "incoming"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 397,
+  "showTimeline": true
+}

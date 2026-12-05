@@ -27,6 +27,8 @@ func (s *Server) indexHookEvent(ev HookEvent) {
 	if s.cfg.Store == nil {
 		return
 	}
+	s.beginTurn(ev)
+	defer s.endTurn(ev)
 	transcriptPath := extractTranscriptPath(ev.Payload)
 	sessionID := extractSessionID(ev.Payload)
 	final := ""
@@ -139,6 +141,7 @@ func (s *Server) upsertHookDocument(filePath, paneID, taskID string, actor core.
 			To:   docRef,
 		}, actor)
 	}
+	s.linkToActiveTurn(docRef, paneID, actor)
 }
 
 func (s *Server) upsertHookContext(item extractedContext, paneID, taskID string, actor core.Actor) {
@@ -228,6 +231,7 @@ func (s *Server) upsertHookContext(item extractedContext, paneID, taskID string,
 			To:   ctxRef,
 		}, actor)
 	}
+	s.linkToActiveTurn(ctxRef, paneID, actor)
 }
 
 func markdownTitle(filePath string) string {
