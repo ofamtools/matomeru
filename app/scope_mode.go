@@ -140,15 +140,7 @@ func (a *App) recordRootProjectID(rec data.Record) string {
 	if a == nil || a.Store == nil {
 		return ""
 	}
-	if data.IsTaskKind(rec.Kind) {
-		return a.Store.RootProjectID(rec.ID)
-	}
-	for _, field := range []string{"project", "task"} {
-		if ref, ok := rec.RefField(field); ok && data.IsTaskRef(ref) {
-			return a.Store.RootProjectID(ref.ID)
-		}
-	}
-	return ""
+	return a.Store.RecordRootProjectID(rec)
 }
 
 // --- Command handlers ----------------------------------------------------------

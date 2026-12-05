@@ -160,40 +160,6 @@ func parseFieldAssignments(schema data.Schema, pairs []string) (map[string]any, 
 	return fields, nil
 }
 
-func filterByFields(recs []data.Record, pairs []string) ([]data.Record, error) {
-	if len(pairs) == 0 {
-		return recs, nil
-	}
-	type cond struct{ key, val string }
-	conds := make([]cond, 0, len(pairs))
-	for _, kv := range pairs {
-		k, v, ok := strings.Cut(kv, "=")
-		if !ok || k == "" {
-			return nil, fmt.Errorf("--field %s: write it as name=value", kv)
-		}
-		conds = append(conds, cond{k, v})
-	}
-	out := make([]data.Record, 0, len(recs))
-	for _, rec := range recs {
-		ok := true
-		for _, c := range conds {
-			got := rec.Text(c.key)
-			if got == c.val {
-				continue
-			}
-			if ref, isRef := rec.RefField(c.key); isRef && (ref.ID == c.val || data.RefText(ref) == c.val) {
-				continue
-			}
-			ok = false
-			break
-		}
-		if ok {
-			out = append(out, rec)
-		}
-	}
-	return out, nil
-}
-
 func parseSnoozeWhen(s string, now time.Time) (time.Time, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -299,14 +265,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 	noun := spec.name
 	kind := spec.kind
 
-	listParams := []oden.Parameter{
-		{Name: "query", Type: "string", Description: "Filter query string"},
-		{Name: "mode", Type: "string", Default: "substring", Enum: []string{"substring", "fuzzy", "regex"}, Description: "Query match mode"},
-		{Name: "field", Type: "string", Repeatable: true, Description: "Filter by field value (name=value)"},
-		{Name: "archived", Type: "bool", Description: "Include archived records"},
-		{Name: "starred", Type: "bool", Description: "Show only starred records"},
-		paramFormat,
-	}
+	listParams := recordListParams()
 	formatOnly := []oden.Parameter{paramFormat}
 	overParams := []oden.Parameter{paramOver, paramOverDepth, paramFormat}
 	createParams := []oden.Parameter{
@@ -362,7 +321,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 		{
 			Name:       "list",
 			Summary:    fmt.Sprintf("list %s records", noun),
-			Usage:      "[--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]",
+			Usage:      "[--q QUERY] [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]",
 			Parameters: listParams,
 			Handle: func(c *oden.Ctx) error {
 				p, err := c.Parse(listParams)
@@ -370,7 +329,7 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 					return err
 				}
 				if len(p.Positional()) != 0 {
-					return fmt.Errorf("usage: mtm %s list [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]", noun)
+					return fmt.Errorf("usage: mtm %s list [--q QUERY] [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]", noun)
 				}
 				store, err := openStoreWithSeed(g)
 				if err != nil {

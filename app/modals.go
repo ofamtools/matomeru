@@ -177,6 +177,15 @@ func (a *App) topPicker() *modal.PickerModal {
 	return m
 }
 
+// PickerItems are the rows the top modal's picker lists now, in order (nil
+// when the top modal is no picker): what a person sees, for any reader.
+func (a *App) PickerItems() []picker.Item {
+	if m := a.topPicker(); m != nil {
+		return m.Model().Filtered()
+	}
+	return nil
+}
+
 // recordFormModal wraps modal.FormModal with record metadata for create/edit forms.
 type recordFormModal struct {
 	*modal.FormModal

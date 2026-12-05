@@ -279,26 +279,11 @@ func (a *App) runGlobalSearch(req globalSearchRequest) (data.SearchResult, error
 	if spec.Text.Mode == "" && req.mode != "" && req.mode != traits.MatchSubstring {
 		spec.Text.Mode = req.mode
 	}
-	opt := data.SearchOptions{IncludeArchived: req.archived, Limit: req.limit}
-	if req.limit <= 0 || req.project != "" {
-		opt.Limit = -1 // every match: the project narrows first, the limit cuts after
+	opt := data.SearchOptions{IncludeArchived: req.archived, Limit: req.limit, Project: req.project}
+	if req.limit <= 0 {
+		opt.Limit = -1 // every match
 	}
-	res, err := a.Store.Search(spec, opt)
-	if err != nil || req.project == "" {
-		return res, err
-	}
-	kept := res.Hits[:0]
-	for _, h := range res.Hits {
-		if a.recordRootProjectID(h.Record) == req.project {
-			kept = append(kept, h)
-		}
-	}
-	res.Total = len(kept)
-	if req.limit > 0 && len(kept) > req.limit {
-		kept = kept[:req.limit]
-	}
-	res.Hits = kept
-	return res, nil
+	return a.Store.Search(spec, opt)
 }
 
 // globalSearchItems are the picker rows of hits, the same for every noun:
