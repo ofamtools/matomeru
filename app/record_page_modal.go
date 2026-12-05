@@ -52,7 +52,7 @@ func (a *App) recordPageAt(ref core.Ref, focus string, w, pct int) ui.ViewNode {
 		opts.Width = max(20, w*pct/100-4)
 	}
 	opts.Layout = a.hostShowLayout("", SetIndexPaneLayout, opts.Layout)
-	opts = a.hostShowOptions(opts)
+	opts = a.hostRelationOptions(a.hostShowOptions(opts), ref)
 	return a.showPageWith(ref, focus, opts)
 }
 
@@ -153,6 +153,9 @@ func (a *App) openRecordPageWith(s core.State, target core.Ref, field string, la
 		OnCommand: func(cmd core.Command, focusID string) modal.Result {
 			if delta, ok := showRegionDelta[cmd.ID]; ok {
 				return a.recordPageRegionJump(*ref, focusID, delta)
+			}
+			if cmd.ID == CmdShowFoldToggle {
+				return a.recordPageRelationFold(*ref, cmd, focusID)
 			}
 			return a.recordPageCellMove(*ref, cmd, focusID)
 		},

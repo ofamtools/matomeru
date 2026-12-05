@@ -247,6 +247,8 @@
     "index.paneLayout",
     "index.paneTitleLines",
     "index.paneWrapFields",
+    "index.paneRelationRows",
+    "index.paneRelationCards",
     "ui.builtinCustomActions",
     "ui.finalViewDimAncestors",
     "ui.openShowInTab",

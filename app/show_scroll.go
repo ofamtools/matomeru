@@ -55,7 +55,15 @@ func (a *App) setShowFold(s core.State, action string) core.StepResult {
 // showFoldToggle is show.fold.toggle: it shows or hides the record page's
 // empty fields, record columns and empty relation sections together; its
 // "to" argument (show, compact) sets the mode instead of toggling.
+// On a relation row (or a record under one) it folds that row instead
+// (show_relation_folds.go).
 func (a *App) showFoldToggle(s core.State, c core.Command) core.StepResult {
+	if res, ok := a.modalHandled(s, c); ok {
+		return res // the record page modal folds its own relation rows and moves its own focus
+	}
+	if next, ok := a.relationFoldInFocus(s, c.Arg("to")); ok {
+		return core.Next(next)
+	}
 	return a.setShowEmpty(s, c.Arg("to"))
 }
 

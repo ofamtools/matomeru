@@ -2,5 +2,11 @@
   {"mode": "normal", "scope": "index", "keys": ["n"], "command": "record.new", "args": {"kind": "$facts.nounKind"}, "when": "facts.nounKind != null && !facts.hasFilter && !facts.hasSearch", "hint": "new"},
   {"mode": "normal", "scope": "index", "keys": ["g", "t"], "command": "work.layout.toggle"},
   {"mode": "normal", "scope": "index.detail", "keys": ["esc"], "command": "motion.left", "args": {"cells": false}, "when": "!facts.visualActive && !(facts.markedCount > 0) && !facts.hasSearch", "hint": "back to list"},
-  {"mode": "normal", "scope": "index.detail", "keys": ["n"], "command": "record.new.here", "args": {"kind": "$facts.nounKind"}, "when": "!facts.hasFilter && !facts.hasSearch", "hint": "new here"}
+  {"mode": "normal", "scope": "index.detail", "keys": ["n"], "command": "record.new.here", "args": {"kind": "$facts.nounKind"}, "when": "!facts.hasFilter && !facts.hasSearch", "hint": "new here"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["l"], "command": "show.fold.toggle", "args": {"to": "open"}, "when": "facts.relationRow && facts.folded", "hint": "unfold relation"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["right"], "command": "show.fold.toggle", "args": {"to": "open"}, "when": "facts.relationRow && facts.folded", "hint": "unfold relation"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["h"], "command": "show.fold.toggle", "args": {"to": "close"}, "when": "facts.relationRow && facts.expanded || facts.relationCard", "hint": "fold relation"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["left"], "command": "show.fold.toggle", "args": {"to": "close"}, "when": "facts.relationRow && facts.expanded || facts.relationCard", "hint": "fold relation"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["space"], "command": "show.fold.toggle", "when": "facts.relationRow", "hint": "fold/unfold relation"},
+  {"mode": "normal", "scope": "show.relation", "keys": ["enter"], "command": "show.fold.toggle", "when": "facts.relationRow", "hint": "fold/unfold relation"}
 ]

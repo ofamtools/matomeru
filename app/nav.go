@@ -44,8 +44,9 @@ type NavController struct {
 	knownProps    knownPropsCache      // noun kind -> the props its stored records hold (column_candidates.go)
 	presets       *table.PresetStore
 	activePreset  map[string]string
-	showEmptyMode string // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
-	cellCol       int    // the record page cell column j and k keep (views.CellColValue to start)
+	showEmptyMode string          // the session's show-empty mode (show.fold.toggle); "" follows the show.empty setting
+	relationFolds map[string]bool // the unfolded relation rows of record pages, by relationFoldKey (show_relation_folds.go)
+	cellCol       int             // the record page cell column j and k keep (views.CellColValue to start)
 	showArchived  bool
 	history       []historyEntry
 	histPos       int

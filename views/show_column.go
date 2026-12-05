@@ -40,14 +40,16 @@ func showViewColumn(snap data.ShowSnapshot, sections []section, focusID string, 
 	summary := headerSummary(schema, rec, renderedFields, opts, ledgerPropsLists(schema))
 	omitted := propsOmitted(renderedFields, headerFields(schema, opts))
 
-	regions := []ui.ViewNode{ledgerPropsRegion(snap, opts, omitted, true, "", now)}
+	regions := []ui.ViewNode{ledgerPropsRegion(snap, sections, opts, omitted, true, "", now)}
 	for _, cp := range contentNodes {
 		regions = append(regions, text("", "", ""), ledgerContentRegion(cp, 0, opts, true))
 	}
 	if schema.ShowTimeline {
 		regions = append(regions, text("", "", ""), cutRows(ledgerTimelineRegion(snap.Timeline, 0, opts, true), width))
 	}
-	regions = append(regions, columnRelationsRegion(sections, opts, width, now)...)
+	if !opts.RelationRows {
+		regions = append(regions, columnRelationsRegion(sections, opts, width, now)...)
+	}
 
 	related := ui.ViewNode{
 		ID:       "show.related",

@@ -211,6 +211,7 @@ func refSurfaces(t *testing.T, a *App, p refProp, target core.Ref, label string)
 			if p.relation != "" {
 				_, _, _ = a.Store.Relate(data.RelateInput{From: rec.Ref(), Kind: p.relation, To: target}, User)
 			}
+			unfoldRelations(t, a, rec.Ref()) // a relation's records show when its row is unfolded
 			page := plainRender(a, a.recordPage(rec.Ref(), "", 200), "", 200, 400)
 			got["show"] = drawnAs(page, label, target)
 			if strings.HasPrefix(got["show"], "kind:id") || strings.HasPrefix(got["show"], "bare id") {
