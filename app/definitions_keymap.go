@@ -3,7 +3,6 @@ package app
 import (
 	"encoding/json"
 	"fmt"
-	"hash/fnv"
 	"strings"
 	"sync"
 
@@ -11,6 +10,7 @@ import (
 	"ofam.dev/matomeru/data"
 	verbdefaults "ofam.dev/matomeru/defaults/verbs"
 	"ofam.dev/matomeru/ext"
+	"ofam.dev/matomeru/internal/configsources"
 	"ofam.dev/matomeru/routes"
 	"ofam.dev/ochazuke/core"
 )
@@ -207,7 +207,10 @@ func (l bindingLayers) of(row core.Binding) (string, string) {
 // first, as the keymap reads them, then each row of bindings.json the keymap
 // left out (active false), with the verb it runs, its mode and the record
 // its scope names (verb_links.go). A row that runs a command no registry
-// knows is dangling.
+// knows is dangling. A row of bindings.json that names its record id
+// (configsources.BindingRowID) is served under it; when the id is a row's
+// of another layer, it is that row overridden: the row it replaces is its
+// default and is not listed again.
 func (a *App) bindingDefinitions() []definition {
 	layers := a.bindingLayers()
 	links := a.keymapLinks()
@@ -215,58 +218,87 @@ func (a *App) bindingDefinitions() []definition {
 	for _, info := range ActionsOf(nil, a.bind.specs) {
 		known[info.ID] = true
 	}
-	seen := map[string]int{}
-	out := make([]definition, 0, len(a.bind.bindings))
-	add := func(row core.Binding, source, definedIn string, active bool) {
-		base := bindingID(source, row)
-		id := base
-		if n := seen[base]; n > 0 {
-			id = fmt.Sprintf("%s-%d", base, n+1)
-		}
-		seen[base]++
-		fields := bindingFields(row)
-		fields["active"] = active
-		fields["dangling"] = row.Command != "" && !known[row.Command]
-		out = append(out, definition{ID: id, Fields: fields, Source: source, DefinedIn: definedIn,
-			Relations: links.bindingRelations(core.Ref{Kind: kindBinding, ID: id}, row)})
-	}
+	rows := make([]servedRow, 0, len(a.bind.bindings))
 	for _, row := range a.bind.bindings {
 		source, definedIn := layers.of(row)
-		add(row, source, definedIn, true)
+		rows = append(rows, servedRow{row: row, source: source, definedIn: definedIn, active: true})
 	}
 	kept := rowCounts(a.bind.userBindings)
 	for _, row := range a.bind.userBindingsRaw {
 		if !take(kept, rowKey(row)) {
-			add(row, data.ProvenanceUserConfig, layers.userFile, false)
+			rows = append(rows, servedRow{row: row, source: data.ProvenanceUserConfig, definedIn: layers.userFile})
 		}
+	}
+	named := a.nameRows(rows)
+	out := make([]definition, 0, len(rows))
+	for _, r := range rows {
+		if _, replaced := named.overridden[r.id]; replaced && r.source != data.ProvenanceUserConfig {
+			continue
+		}
+		fields := configsources.BindingFields(r.row)
+		fields["active"] = r.active
+		fields["dangling"] = r.row.Command != "" && !known[r.row.Command]
+		if base, ok := named.overridden[r.id]; ok {
+			fields[configsources.FieldDefault] = configsources.BindingFields(base)
+			fields[configsources.FieldOverrides] = true
+		}
+		out = append(out, definition{ID: r.id, Fields: fields, Source: r.source, DefinedIn: r.definedIn,
+			Relations: links.bindingRelations(core.Ref{Kind: kindBinding, ID: r.id}, r.row)})
 	}
 	return out
 }
 
-// bindingID is a short hash of what makes a row the row it is (its layer,
-// mode, scope, keys, guard and what it runs), not its hint: a row has no
-// natural id, and a note on it stays with it while those stay the same.
-func bindingID(source string, b core.Binding) string {
-	b.Hint = ""
-	h := fnv.New64a()
-	h.Write([]byte(source + "\x00" + rowKey(b)))
-	return fmt.Sprintf("%016x", h.Sum64())[:12]
+// servedRow is one row of the keymap as a binding record: where it comes
+// from, whether the keymap reads it, and the record id it is served as.
+type servedRow struct {
+	row               core.Binding
+	source, definedIn string
+	active            bool
+	id                string
 }
 
-func bindingFields(b core.Binding) map[string]any {
-	key := strings.Join(b.Keys, " ")
-	if key == "" {
-		key = "‹" + b.Class + "›"
+// namedRows are the rows of other layers that a row of bindings.json
+// replaces, by the id it names.
+type namedRows struct {
+	overridden map[string]core.Binding
+}
+
+// nameRows gives each row its record id: the id its bindings.json row
+// names, else a hash of the row (configsources.BindingID; the second
+// identical row "-2").
+func (a *App) nameRows(rows []servedRow) namedRows {
+	byRow := map[string][]string{}
+	ids := map[string]bool{}
+	if a.opts.ConfigDir != "" {
+		named := configsources.BindingRowIDs(a.configPath(bindingsFileName))
+		for i, row := range a.bind.userBindingsRaw {
+			if i < len(named) && named[i] != "" {
+				byRow[rowKey(row)] = append(byRow[rowKey(row)], named[i])
+				ids[named[i]] = true
+			}
+		}
 	}
-	fields := map[string]any{
-		"key": key, "class": b.Class, "verb": refValue(kindVerb, b.Command), "mode": refValue(kindMode, b.Mode),
-		"scope": b.Scope, "when": b.When, "as": b.As, "widget": b.Widget, "args": b.Args, "hint": b.Hint,
-		"unbind": b.Unbind, "phase": b.Phase, "layer": b.Layer,
+	seen := map[string]int{}
+	for i := range rows {
+		r := &rows[i]
+		if key := rowKey(r.row); r.source == data.ProvenanceUserConfig && len(byRow[key]) > 0 {
+			r.id, byRow[key] = byRow[key][0], byRow[key][1:]
+			continue
+		}
+		base := configsources.BindingID(r.source, r.row)
+		r.id = base
+		if n := seen[base]; n > 0 {
+			r.id = fmt.Sprintf("%s-%d", base, n+1)
+		}
+		seen[base]++
 	}
-	if name, ok := strings.CutPrefix(b.Scope, traitScopePrefix); ok {
-		fields["trait"] = refValue(kindTrait, name)
+	out := namedRows{overridden: map[string]core.Binding{}}
+	for _, r := range rows {
+		if r.source != data.ProvenanceUserConfig && ids[r.id] {
+			out.overridden[r.id] = r.row
+		}
 	}
-	return fields
+	return out
 }
 
 // modeDefinitions lists the modes with the mode each falls back to and how

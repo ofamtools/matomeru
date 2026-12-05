@@ -59,6 +59,30 @@ func (r *Registry) Attached(key any, mk func() any) any {
 	return v
 }
 
+// Base returns the noun kind as the registry had it before the layer laid
+// its override and extend keys over it: a built-in (or an extension's)
+// definition. A noun the layer adds itself, or one the registry does not
+// have, has none.
+func (l *SchemaOverlayLayer) Base(kind string) (Schema, bool) {
+	r := l.reg
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if slices.ContainsFunc(l.current.Nouns, func(s Schema) bool { return s.Kind == kind }) {
+		return Schema{}, false
+	}
+	if b, ok := l.bases[kind]; ok {
+		return b, true
+	}
+	s, ok := r.byKey[kind]
+	if !ok {
+		return Schema{}, false
+	}
+	if extra := len(l.current.Extend[kind]); extra > 0 && extra <= len(s.Fields) {
+		s.Fields = slices.Clone(s.Fields[:len(s.Fields)-extra])
+	}
+	return s, true
+}
+
 // Replace validates the complete update before calling persist. Readers then
 // see the new registry in one step. If persist fails, they keep the old one.
 func (l *SchemaOverlayLayer) Replace(next SchemaOverlay, persist func() error) error {

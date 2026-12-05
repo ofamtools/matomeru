@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/ochazuke/core"
 )
 
 // Registry maps record source names (a noun file's recordSource) to writers.
@@ -65,14 +66,45 @@ func (r *Registry) WithSettingDefaults(defaults func(name string) any) *Registry
 	return r
 }
 
-// Install registers Standard(dir) and the noun records' writer over the
-// store's registry (Nouns: schemas.json) as store's writers, so its writes
-// of a served kind change that kind's file. It returns the registry.
+// Install registers as store's writers: Standard(dir); the noun and field
+// records' writers over the store's registry (Nouns, and Fields through it:
+// schemas.json); and the definition writers (DefinitionLayers:
+// settings.json, bindings.json, routes.json, reading the built-ins from
+// what store serves). A write of a served kind then changes that kind's
+// file. It returns the registry.
 func Install(store *data.Store, dir string) *Registry {
 	r := Standard(dir, time.Now)
 	if dir != "" {
-		r.Register(NounsSourceName, NewNouns(dir, store.Registry()))
+		nouns := NewNouns(dir, store.Registry())
+		r.Register(NounsSourceName, nouns)
+		r.Register(FieldsSourceName, Fields{Nouns: nouns})
+		for _, d := range DefinitionLayers(dir, servedBy(store), time.Now) {
+			r.Register(d.Name, d)
+		}
 	}
 	store.SetRecordWriters(r.Lookup)
 	return r
+}
+
+// OnDefinitionWrite runs fn with the record source name after each write of
+// a definition writer (DefinitionLayers), so a running app reloads the file.
+// It returns r.
+func (r *Registry) OnDefinitionWrite(fn func(source string)) *Registry {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for name, w := range r.writers {
+		if d, ok := w.(Definitions); ok {
+			d.Changed = fn
+			r.writers[name] = d
+		}
+	}
+	return r
+}
+
+// servedBy reads what store's sources serve, with no shadow laid over it.
+func servedBy(store *data.Store) Served {
+	return func(kind, id string) (map[string]any, bool) {
+		rec, ok := store.ServedRaw(core.Ref{Kind: kind, ID: id})
+		return rec.Fields, ok
+	}
 }

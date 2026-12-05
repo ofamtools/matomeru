@@ -15,6 +15,28 @@ type ExternalRawReader interface {
 	ExternalRaw(kind, id string) (Record, bool)
 }
 
+// ServedRaw returns the record ref names as its source serves it (no shadow
+// laid over it), when the installed reader holds one: what a record writer
+// reads the served layers from.
+func (s *Store) ServedRaw(ref core.Ref) (Record, bool) { return s.servedRaw(ref) }
+
+// WriteOpen reports whether a write's transaction is open: a reader that
+// would read the store to load its sources answers nothing then (a read of
+// the store waits for the write, which waits for the reader).
+func (s *Store) WriteOpen() bool { return s.writeOpen.Load() }
+
+// readServed reads, before a write opens, the served record of each change
+// that goes through a record writer (OpSource): a writer reads what its
+// source serves while it writes, and a reader that loads its sources on the
+// first read (the CLI's) must not load them inside the write.
+func (s *Store) readServed(changes []FieldChange) {
+	for _, ch := range changes {
+		if ch.Op == OpSource {
+			s.servedRaw(ch.Ref)
+		}
+	}
+}
+
 // servedRaw returns the record ref names as its source serves it, when the
 // installed reader holds one.
 func (s *Store) servedRaw(ref core.Ref) (Record, bool) {

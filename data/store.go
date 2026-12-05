@@ -108,6 +108,7 @@ type Store struct {
 	lastWrittenRev atomic.Int64
 	external       atomic.Pointer[externalReaderBox] // see store_external.go
 	writers        atomic.Pointer[recordWritersBox]  // see store_writers.go
+	writeOpen      atomic.Bool                       // a write's transaction is open (WriteOpen)
 	autoLinkOff    atomic.Bool                       // see link_rules.go
 	// orderingChoices is the ordering name picked per kind (ordering.go).
 	orderingChoices atomic.Pointer[map[string]string]
@@ -695,6 +696,8 @@ func (t *txn) applyUnrelate(ch FieldChange) error {
 func (s *Store) write(actor core.Actor, action, summary string, undoOf int64, check bool, build func(t *txn) error) (*ChangeSet, error) {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
+	s.writeOpen.Store(true)
+	defer s.writeOpen.Store(false)
 
 	now := time.Now().UTC().Round(0)
 	if !now.After(s.last) {
@@ -1215,6 +1218,7 @@ func invert(changes []FieldChange) []FieldChange {
 
 func (s *Store) revert(action string, target *ChangeSet, actor core.Actor) (*ChangeSet, error) {
 	summary := fmt.Sprintf("%s #%d: %s", action, target.Number, target.Summary)
+	s.readServed(target.Changes)
 	return s.write(actor, action, summary, target.Number, true, func(t *txn) error {
 		for _, ch := range invert(target.Changes) {
 			if err := t.apply(ch); err != nil {

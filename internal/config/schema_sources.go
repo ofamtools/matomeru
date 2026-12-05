@@ -24,6 +24,10 @@ func SchemaSourceFor(dir string, reg *data.Registry) *SchemaSource {
 // Registry is the registry the source keeps in step with the file.
 func (s *SchemaSource) Registry() *data.Registry { return s.layer.Registry() }
 
+// Base is the noun kind before schemas.json changed it
+// (data.SchemaOverlayLayer.Base).
+func (s *SchemaSource) Base(kind string) (data.Schema, bool) { return s.layer.Base(kind) }
+
 // Dir is the configuration directory holding schemas.json.
 func (s *SchemaSource) Dir() string { return s.dir }
 
