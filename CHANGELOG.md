@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Tools can report into the run log.** Every command mtm starts gets `MTM_RUN_ID` (the run record that records it), so a tool that logs its own verbs adds to that run instead of writing a second one. Runs gain a `path` field (`o` opens it) and a Subjects relation (the records a run was about). `mtm NOUN relate ID REL TARGET...` takes several targets in one call. The runner keeps `os/exec`'s implicit `PWD=<dir>` now that it always sets the environment. First user: o-df, whose every verb (CLI, TUI, `mtm o df`, actions) appears on the Runs page (`3`) with full output, status, path and the culprits it named.
+
 ## v1.91.0
 
 - **No more lag under a stream of writes.** Every store write (a context sighting, pane telemetry, another process) used to re-resolve the page catalog, which changed the cache key of every page-bound table, so the open index (the Context index: ~28k records, ~1.5 s to build) was rebuilt on every write and on every key after one; with about one sighting write a second the app came to a halt. The page catalog now re-reads only when page records change, and a record table is kept while later change sets touch none of the nouns it reads (its own, the nouns its reference cells name, tasks under project scope), no relation and no undo.
