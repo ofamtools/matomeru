@@ -52,10 +52,14 @@ func Standard(dir string, now func() time.Time) *Registry {
 	return r
 }
 
-// Install registers Standard(dir) as store's writers, so its writes of a
-// served kind change that kind's file. It returns the registry.
+// Install registers Standard(dir) and the noun records' writer over the
+// store's registry (Nouns: schemas.json) as store's writers, so its writes
+// of a served kind change that kind's file. It returns the registry.
 func Install(store *data.Store, dir string) *Registry {
 	r := Standard(dir, time.Now)
+	if dir != "" {
+		r.Register(NounsSourceName, NewNouns(dir, store.Registry()))
+	}
 	store.SetRecordWriters(r.Lookup)
 	return r
 }

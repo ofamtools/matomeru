@@ -200,6 +200,7 @@ func TestTableColumnsFlagsSetting(t *testing.T) {
 // and the rich header is a setting.
 func TestNounIndexOpen(t *testing.T) {
 	a, d := columnsApp(t, filepath.Join(t.TempDir(), "mtm-cfg"))
+	declareContractNoun(t, a) // a user noun from schemas.json is among them
 	for _, schema := range a.Store.Registry().List() {
 		run(d, CmdNounsPick, map[string]any{"kind": schema.Kind})
 		if want := "index:" + schema.Kind; a.State().ActivePage != want {

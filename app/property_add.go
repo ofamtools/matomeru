@@ -158,7 +158,7 @@ func (a *App) declareProp(p propAdd) error {
 	if !p.target.hasRef && p.raw != "" {
 		decl["default"] = p.value.Value
 	}
-	msg, err := RunSchemaCommand(a.schemaSource, core.Command{ID: CmdSchemaPropAdd, Args: decl})
+	msg, err := RunSchemaCommand(a.Store, a.schemaSource, core.Command{ID: CmdSchemaPropAdd, Args: decl})
 	if err == nil {
 		a.say("%s", msg)
 	}

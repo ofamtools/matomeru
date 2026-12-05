@@ -603,6 +603,10 @@ func (a *App) createRecordFromValues(kind string, about *core.Ref, values map[st
 	}
 
 	rec, cs, err := a.Store.Create(data.CreateInput{Kind: kind, Fields: fields}, User)
+	if ref, exists := existingRef(err); exists {
+		a.say("%s exists already: nothing was written", a.existsText(ref))
+		return nil, false
+	}
 	if err != nil {
 		a.fail("create "+kind, err)
 		return nil, false

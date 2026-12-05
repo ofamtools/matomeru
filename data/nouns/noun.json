@@ -86,6 +86,11 @@
       "description": "natural keys of the noun"
     },
     {
+      "name": "idFields",
+      "type": "list",
+      "description": "fields whose first value a create sets names a new record's ID when the create gives none, written to the first of them (normalized: lower case, runs of other characters than a-z, 0-9, '.', '_' and '-' become one '-'); creating an ID a record already has writes nothing and names that record"
+    },
+    {
       "name": "uniqueScope",
       "type": "string",
       "description": "reference field a unique value is unique within"
@@ -253,6 +258,10 @@
     }
   ],
   "summaryField": "kind",
+  "idFields": [
+    "kind",
+    "title"
+  ],
   "icon": "◇",
   "position": 300,
   "recordSource": "registry:nouns"

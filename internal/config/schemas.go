@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"ofam.dev/matomeru/data"
 	oconfig "ofam.dev/ochazuke/config"
@@ -29,8 +30,13 @@ type CustomStatusColSpec = data.StatusColumn
 type CustomNounSpec = data.Schema
 
 type SchemaOverlayFile struct {
-	Nouns  []CustomNounSpec             `json:"nouns,omitempty"`
-	Extend map[string][]CustomFieldSpec `json:"extend,omitempty"`
+	Nouns []CustomNounSpec `json:"nouns,omitempty"`
+	// Override changes keys of a built-in or extension noun by kind (its
+	// title, icon, relations, fields...), spelled as a noun file spells them;
+	// a key here replaces the noun's own. Editing such a noun's record writes
+	// it (configsources.Nouns).
+	Override map[string]map[string]any    `json:"override,omitempty"`
+	Extend   map[string][]CustomFieldSpec `json:"extend,omitempty"`
 	// FieldOrder overrides a registered noun's field order by kind: the
 	// record page, the edit form and the index's default columns follow it.
 	FieldOrder map[string][]string `json:"fieldOrder,omitempty"`
@@ -107,6 +113,11 @@ func ValidateSchemas(cfg SchemaOverlayFile) []string {
 			problems = append(problems, "field order noun kind is empty")
 		}
 	}
+	for _, kind := range slices.Sorted(maps.Keys(cfg.Override)) {
+		if strings.TrimSpace(kind) == "" {
+			problems = append(problems, "override noun kind is empty")
+		}
+	}
 	return problems
 }
 
@@ -121,7 +132,7 @@ func validateSchemas(cfg SchemaOverlayFile) error {
 }
 
 func (cfg SchemaOverlayFile) overlay() data.SchemaOverlay {
-	overlay := data.SchemaOverlay{Extend: make(map[string][]data.FieldSpec, len(cfg.Extend)), FieldOrder: cfg.FieldOrder}
+	overlay := data.SchemaOverlay{Extend: make(map[string][]data.FieldSpec, len(cfg.Extend)), FieldOrder: cfg.FieldOrder, Override: cfg.Override}
 	for kind, fields := range cfg.Extend {
 		overlay.Extend[kind] = data.NormalizeSchema(data.Schema{Kind: kind, Fields: fields}).Fields
 	}
@@ -185,6 +196,11 @@ type SchemaSource struct {
 	layer   *data.SchemaOverlayLayer
 	mu      sync.Mutex
 	applied []byte
+
+	statMu   sync.Mutex // RefreshIfChanged's last look at the file
+	statSeen bool
+	statMod  time.Time
+	statSize int64
 }
 
 func NewSchemaSource(dir string, reg *data.Registry) *SchemaSource {
@@ -209,6 +225,15 @@ func (s *SchemaSource) Refresh() error {
 // Update reads the latest overlay under the file lock and publishes it to disk
 // and the registry only after validation succeeds.
 func (s *SchemaSource) Update(edit func(*SchemaOverlayFile)) error {
+	return s.UpdateErr(func(cfg *SchemaOverlayFile) error {
+		edit(cfg)
+		return nil
+	})
+}
+
+// UpdateErr is Update with an edit that can fail: an error leaves the file
+// and the registry as they were.
+func (s *SchemaSource) UpdateErr(edit func(*SchemaOverlayFile) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return withSchemasLock(s.dir, func() error {
@@ -216,7 +241,9 @@ func (s *SchemaSource) Update(edit func(*SchemaOverlayFile)) error {
 		if err != nil {
 			return err
 		}
-		edit(&cfg)
+		if err := edit(&cfg); err != nil {
+			return err
+		}
 		payload, err := encodeSchemas(cfg)
 		if err != nil {
 			return err

@@ -216,8 +216,10 @@ func rowTitle(a *App, id string, hit, miss core.Ref) string {
 
 // Every registered noun's index list runs the same filter script with the
 // same keys; a noun the script cannot run on must be listed with its reason.
+// A user noun from schemas.json is among them.
 func TestFilterScriptOnEveryNounList(t *testing.T) {
 	a, _ := demo(t)
+	declareContractNoun(t, a)
 	var kinds []string
 	for _, s := range a.Store.Registry().List() {
 		kinds = append(kinds, s.Kind)
@@ -227,6 +229,7 @@ func TestFilterScriptOnEveryNounList(t *testing.T) {
 	for _, kind := range kinds {
 		t.Run(kind, func(t *testing.T) {
 			a, d := demo(t)
+			declareContractNoun(t, a)
 			ft, ok := seedFilterTarget(t, a, d, kind)
 			reason, listed := filterScriptExcused[kind]
 			switch {

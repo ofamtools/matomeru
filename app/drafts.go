@@ -293,8 +293,9 @@ func (a *App) submitForm(rf *recordFormModal, values map[string]any) bool {
 	}
 
 	if rf.ref == nil {
-		rec, ok := a.createFromSubmission(sub, rf.about)
-		if !ok {
+		rec, err := a.createFromSubmission(sub, rf.about)
+		if err != nil {
+			a.noteExisting(rf, values, err)
 			return false
 		}
 		a.clearSubmittedDraft(fm, rf.draftKey)
@@ -364,12 +365,15 @@ func (a *App) reportFormSave(schema data.Schema, rec data.Record, cs *data.Chang
 // links any InForm relations. Every
 // failure after the create is reported; the record stays, so the form still
 // closes. The managed file is synced after the record is committed.
-func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*data.Record, bool) {
+func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*data.Record, error) {
 	in := sub.CreateInput()
 	rec, cs, err := a.Store.Create(in, User)
+	if _, exists := existingRef(err); exists {
+		return nil, err // the form names the record (noteExisting)
+	}
 	if err != nil {
 		a.fail("create "+in.Kind, err)
-		return nil, false
+		return nil, err
 	}
 	ref := rec.Ref()
 	a.markOwnerCreated(ref)
@@ -386,10 +390,10 @@ func (a *App) createFromSubmission(sub data.FormSubmission, about *core.Ref) (*d
 	what := fmt.Sprintf("created %s %q", strings.ToLower(sub.Schema.Title), views.Title(sub.Schema, *rec))
 	if err := errors.Join(errs...); err != nil {
 		a.fail(what, err)
-		return rec, true
+		return rec, nil
 	}
 	a.wrote(what, cs, nil)
-	return rec, true
+	return rec, nil
 }
 
 // afterPaneCreated opens the pane just created from the form, once the modal

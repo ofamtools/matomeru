@@ -188,6 +188,8 @@ type recordFormModal struct {
 	hiddenDefaults map[string]any
 	choices        map[string][]string
 	excludeChoices map[string][]string
+	existing       *core.Ref      // the record a submit named that exists (noteExisting)
+	existingValues map[string]any // the values that submit carried
 }
 
 type recordFormOptions struct {
@@ -388,12 +390,7 @@ func (a *App) newRecordFormModalWith(kind string, ref, about *core.Ref, fm *form
 		OnPickPath:     a.formPickPath(func() *modal.FormModal { return mod }),
 		OnPickRef:      a.formPickRef(func() *modal.FormModal { return mod }),
 		OnDraftDiscard: a.formDraftDiscard(rf.draftKey),
-		OnSubmit: func(values map[string]any) modal.Result {
-			if a.submitForm(rf, values) {
-				return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
-			}
-			return modal.Result{Handled: true}
-		},
+		OnSubmit:       a.recordFormSubmit(rf),
 		OnClose: a.formCancelDraftClose(func() *form.Model { return mod.Model() }, rf.draftKey),
 	})
 	rf.FormModal = mod

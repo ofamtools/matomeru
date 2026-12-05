@@ -339,6 +339,13 @@ type Schema struct {
 	UniqueFields []string `json:"uniqueFields,omitempty"`
 	UniqueScope  string   `json:"uniqueScope,omitempty"`
 
+	// IDFields name the fields whose first value a create sets is a new
+	// record's ID when the create gives none (a noun record's kind, else its
+	// title): the value is normalized (NormalizeID) and written to the first
+	// of them, and a create of an ID a record already has writes nothing and
+	// answers ExistsError with that record's ref.
+	IDFields []string `json:"idFields,omitempty"`
+
 	// Declarative presenter and hierarchy metadata.
 	ShowTimeline bool           `json:"showTimeline,omitempty"`
 	UnreadField  string         `json:"unreadField,omitempty"`
@@ -504,6 +511,9 @@ type Registry struct {
 	order []string
 	rev   int64
 	enums enumSources
+
+	attachMu sync.Mutex
+	attached map[any]any // Attached's values
 }
 
 // NewRegistry returns an empty registry.
