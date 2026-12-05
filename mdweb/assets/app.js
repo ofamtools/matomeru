@@ -858,6 +858,7 @@
     if (liveSource && typeof data.source === 'string') liveSource.textContent = data.source;
     updateChecklistChip(data.stats);
     setSyncState('ok', 'Synced · ' + String(state.revision || '').slice(0, 7));
+    docBody.dispatchEvent(new CustomEvent('md-live:rendered'));
 
     if (preserveFocus && activeId) {
       const next = docBody.querySelector('[data-widget-id="' + CSS.escape(activeId) + '"]');

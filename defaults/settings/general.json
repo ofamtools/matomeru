@@ -30,6 +30,12 @@
     "description": "automatically refresh registered Markdown web index sources (applies when starting the server)"
   },
   {
+    "name": "web.md.sideBySide",
+    "type": "bool",
+    "default": true,
+    "description": "Markdown web pages offer side-by-side comparison: link and table-column checkboxes that open same-size frames with proportional scroll sync (applies when starting the server)"
+  },
+  {
     "name": "startSpace",
     "type": "string",
     "default": "projects",

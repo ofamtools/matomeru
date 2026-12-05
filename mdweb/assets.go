@@ -13,6 +13,9 @@ var AppCSS []byte
 //go:embed assets/app.js
 var AppJS []byte
 
+//go:embed assets/side_by_side.js
+var SideBySideJS []byte
+
 //go:embed assets/index.js
 var IndexJS []byte
 
@@ -40,6 +43,12 @@ func init() {
 			data:         AppJS,
 			contentType:  "application/javascript; charset=utf-8",
 			etag:         computeETag(AppJS),
+			cacheControl: "public, max-age=300, must-revalidate",
+		},
+		"side_by_side.js": {
+			data:         SideBySideJS,
+			contentType:  "application/javascript; charset=utf-8",
+			etag:         computeETag(SideBySideJS),
 			cacheControl: "public, max-age=300, must-revalidate",
 		},
 		"index.js": {

@@ -21,6 +21,18 @@ func WebTailscaleAccess(dir string) bool {
 	return settingBool(dir, SetWebTailscaleAccess, true)
 }
 
+// SetWebMDSideBySide is the settings.json key for the Markdown web view's
+// side-by-side comparison: link and table-column checkboxes and the iframe
+// lightbox they open. It defaults to true; false serves pages without it. It
+// is read when the web server starts.
+const SetWebMDSideBySide = "web.md.sideBySide"
+
+// WebMDSideBySide reads SetWebMDSideBySide from dir's settings.json, with the
+// same fallbacks as WebTailscaleAccess: anything but a boolean gives true.
+func WebMDSideBySide(dir string) bool {
+	return settingBool(dir, SetWebMDSideBySide, true)
+}
+
 // settingBool reads one boolean key of dir's settings.json, or def.
 func settingBool(dir, key string, def bool) bool {
 	if dir == "" {
