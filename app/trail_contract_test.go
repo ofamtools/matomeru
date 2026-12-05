@@ -114,7 +114,7 @@ var opensItsOwnPage = []string{
 	"focus.center.open", "focus.project.open", "help.open", "idea.open", "input.picker.open", "inspect.open",
 	"jobs.open", "notedeck.open", "outline.open", "palette.open", "path.open", "project.context.open",
 	"project.page.open", "project.tab.open", "query.zerofield.open", "queue.open", "reminders.alert.open",
-	"reminders.open", "session.sandbox.open", "sessions.open", "sessions.pane.open", "settings.open",
+	"reminders.open", "search.query.open", "session.sandbox.open", "sessions.open", "sessions.pane.open", "settings.open",
 	"shell.open", "web.open", "work.extra.open",
 }
 
