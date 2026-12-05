@@ -1,11 +1,11 @@
 [
   {"id": "interface", "title": "Interface", "prefixes": ["ui.", "tree."], "keys": ["maxFPS", "mouse"]},
   {"id": "keys", "title": "Keys", "prefixes": ["hints.", "input.", "yank.", "paste.", "undo."]},
-  {"id": "navigation", "title": "Navigation", "prefixes": ["nav.", "focus.", "routes.", "explorer.", "page.", "pages."], "keys": ["startSpace"]},
+  {"id": "navigation", "title": "Navigation", "prefixes": ["nav.", "focus.", "routes.", "explorer.", "page.", "pages.", "node."], "keys": ["startSpace"]},
   {"id": "panes", "title": "Panes", "prefixes": ["panes.", "terminal.", "agent.", "agents."]},
   {"id": "projects", "title": "Projects", "prefixes": ["projects.", "project.", "context.", "repo.", "lineage."]},
   {"id": "work", "title": "Work", "prefixes": ["work.", "queue.", "refiner.", "tasks.", "dailyOutline."], "keys": ["snoozeHours"]},
-  {"id": "records", "title": "Records", "prefixes": ["show.", "edit.", "index.", "relations.", "collections.", "fields.", "properties.", "table.", "tables.", "verbs.", "threads.", "questions.", "sessions.", "runs.", "files.", "attachments."], "keys": ["showArchived"]},
+  {"id": "records", "title": "Records", "prefixes": ["show.", "edit.", "index.", "relations.", "collections.", "fields.", "properties.", "table.", "tables.", "verbs.", "threads.", "questions.", "sessions.", "runs.", "files.", "attachments.", "duplicate."], "keys": ["showArchived"]},
   {"id": "forms", "title": "Forms", "prefixes": ["form.", "settings.", "modal.", "refPicker.", "confirm."]},
   {"id": "outline", "title": "Outline", "prefixes": ["outline."]},
   {"id": "search", "title": "Search", "prefixes": ["search.", "filter.", "query.", "tools."]},

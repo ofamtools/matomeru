@@ -393,7 +393,7 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 				"by":         by,
 			}),
 		},
-	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by)), append(append(dataGitSyncToolSpecs(by), undoToolSpecs(by)...), propToolSpecs(by)...)...)...)
+	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by), dataDuplicateToolSpec(by)), append(append(dataGitSyncToolSpecs(by), undoToolSpecs(by)...), propToolSpecs(by)...)...)...)
 }
 
 // --- dispatch -------------------------------------------------------------------
@@ -540,6 +540,11 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		var args RetypeArgs
 		if err = decodeArgs(rawArgs, &args); err == nil {
 			out, err = d.Retype(agentActor(actor, args.By), args)
+		}
+	case ToolDuplicate:
+		var args DuplicateArgs
+		if err = decodeArgs(rawArgs, &args); err == nil {
+			out, err = d.Duplicate(agentActor(actor, args.By), args)
 		}
 	case ToolUndo, ToolRedo:
 		out, err = d.callUndoTool(actor, toolName, rawArgs)

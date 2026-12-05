@@ -1,0 +1,109 @@
+{
+  "kind": "register",
+  "title": "Register",
+  "plural": "Registers",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "the register's one-character name: \" (last yank or delete), 0 (last yank), a-z, - (small delete), + (clipboard), * (selection), % (focused record), / (last filter), : (last command), . (last insert)"
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "description": "the register's text; setting it sets the register, clearing every property empties it"
+    },
+    {
+      "name": "valueKind",
+      "type": "string",
+      "description": "what the value is: text, code, path, refs, field"
+    },
+    {
+      "name": "linewise",
+      "type": "bool",
+      "description": "the text is whole lines"
+    },
+    {
+      "name": "yankedField",
+      "type": "string",
+      "description": "the field a yank picked (title, markdown, ...)"
+    },
+    {
+      "name": "cut",
+      "type": "bool",
+      "description": "the value was cut (a paste moves it) rather than copied"
+    },
+    {
+      "name": "origin",
+      "type": "string",
+      "description": "the scope or screen the value came from"
+    },
+    {
+      "name": "meta",
+      "type": "object",
+      "description": "extra payload the value carries"
+    },
+    {
+      "name": "refCount",
+      "type": "int",
+      "description": "how many records the value refers to (its holds relations)"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the record comes from (D3 provenance): builtin, or runtime for what lives in this session"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file or Go package that declares it"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "value",
+    "valueKind",
+    "refCount",
+    "origin"
+  ],
+  "relations": [
+    {
+      "kind": "holds",
+      "title": "Holds",
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "value",
+  "icon": "⎘",
+  "position": 362,
+  "recordSource": "registry:registers"
+}

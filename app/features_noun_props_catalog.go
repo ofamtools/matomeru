@@ -146,12 +146,6 @@ var featuresDeclaredNounProps = map[string][]views.FeaturesPropRow{
 		nprop("badges", "list", "Fields shown as badges"),
 		nprop("layout", "string", "Layout variant of the record detail"),
 	},
-	"register": {
-		nprop("name", "string", "Register name a yank is stored under"),
-		nprop("text", "string", "Exactly what was copied"),
-		nprop("format", "enum", "What the text is: a field, ref, id, json or markdown"),
-		nprop("source", "ref", "Record the text was copied from"),
-	},
 	"daemon": {
 		nprop("pid", "int", "Process id"),
 		nprop("version", "string", "Version the daemon runs"),

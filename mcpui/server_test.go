@@ -175,7 +175,7 @@ func TestServeStdioSession(t *testing.T) {
 		ToolWorkIdeaMark, ToolWorkIdeaPromote, ToolWorkMarkReviewed,
 		ToolRefinerRun, ToolRefinerPropose, ToolRefinerApprove, ToolRefinerApproveQueue, ToolRefinerLeaveRaw, ToolRefinerDeny,
 		ToolSchemas, ToolQuery, ToolGet, ToolRelated,
-		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolRelationMove, ToolInheritFrom, ToolDeriveLinks, ToolRetype, ToolBranchSync, ToolPRSync, ToolBranchDedupe, ToolUndo, ToolRedo,
+		ToolTaskTree, ToolHistory, ToolCreateNote, ToolRecordAgentInput, ToolSuggestCommand, ToolCreateDocument, ToolAddContext, ToolLogQA, ToolCreate, ToolUpdate, ToolRelate, ToolUnrelate, ToolRelationMove, ToolInheritFrom, ToolDeriveLinks, ToolRetype, ToolDuplicate, ToolBranchSync, ToolPRSync, ToolBranchDedupe, ToolUndo, ToolRedo,
 		ToolPropSet, ToolPropToggle, ToolPropCycle,
 		ToolTriageIngest, ToolTriageEvaluate, ToolPaneSearch, ToolPaneSpawn, ToolPaneSnapshot, ToolPaneSend, ToolPaneStatus, ToolPaneClose, ToolPaneDeprecate, ToolPaneUndeprecate, ToolPaneHandoffRefresh, ToolPaneRotate,
 		ToolAgentSend, ToolAgentInbox, ToolAgentAck, ToolAgentReply,
@@ -300,7 +300,7 @@ func TestDataToolSpecsMatchRealParams(t *testing.T) {
 		ToolTaskTree: TaskTreeArgs{}, ToolHistory: HistoryArgs{}, ToolCreateNote: CreateNoteArgs{}, ToolRecordAgentInput: RecordAgentInputArgs{},
 		ToolSuggestCommand: SuggestCommandArgs{}, ToolCreateDocument: CreateDocumentArgs{}, ToolAddContext: AddContextArgs{},
 		ToolLogQA: LogQAArgs{}, ToolCreate: CreateRecordArgs{}, ToolUpdate: UpdateRecordArgs{},
-		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{}, ToolRelationMove: RelationMoveArgs{}, ToolInheritFrom: InheritFromArgs{}, ToolDeriveLinks: DeriveLinksArgs{}, ToolRetype: RetypeArgs{}, ToolBranchSync: GitSyncArgs{}, ToolPRSync: GitSyncArgs{}, ToolBranchDedupe: GitSyncArgs{},
+		ToolRelate: RelateArgs{}, ToolUnrelate: RelateArgs{}, ToolRelationMove: RelationMoveArgs{}, ToolInheritFrom: InheritFromArgs{}, ToolDeriveLinks: DeriveLinksArgs{}, ToolRetype: RetypeArgs{}, ToolDuplicate: DuplicateArgs{}, ToolBranchSync: GitSyncArgs{}, ToolPRSync: GitSyncArgs{}, ToolBranchDedupe: GitSyncArgs{},
 		ToolUndo: UndoArgs{}, ToolRedo: RedoArgs{},
 		ToolPropSet: PropSetArgs{}, ToolPropToggle: PropToggleArgs{}, ToolPropCycle: PropCycleArgs{},
 	}

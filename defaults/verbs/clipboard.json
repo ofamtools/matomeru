@@ -58,6 +58,9 @@
   },
   {
     "id": "yank.pick",
+    "tags": [
+      "standard"
+    ],
     "description": "Yank from the focused record: pick any of its values, each shown as it will be copied",
     "meta": {
       "record": true
@@ -65,9 +68,24 @@
   },
   {
     "id": "yank.primary",
+    "tags": [
+      "standard"
+    ],
     "description": "Yank the focused record's main value (its title, URL or file) at once",
     "meta": {
       "record": true
     }
+  },
+  {
+    "id": "registers.open",
+    "description": "Open the registers: every register that holds something (\"\" the last yank or delete, 0 the last yank, a-z, + the clipboard, % the focused record, / the last filter, : the last command), as records, like Vim's :registers",
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "kind": "register"
+        }
+      }
+    ]
   }
 ]

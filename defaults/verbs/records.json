@@ -26,7 +26,8 @@
       }
     ],
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true
@@ -184,6 +185,9 @@
   },
   {
     "id": "record.open",
+    "tags": [
+      "standard"
+    ],
     "description": "Open the focused record's Show page",
     "meta": {
       "record": true
@@ -193,7 +197,8 @@
     "id": "record.edit",
     "description": "Edit the focused record: open its record page in a modal (the page the index right pane draws), focused on the focused field, or the edit form (setting edit.surface). Optional args: surface (page or form), field (the field to focus), start (true: start typing in it)",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true
@@ -257,7 +262,8 @@
     "id": "record.star",
     "description": "Star the focused record: record.prop.set {prop: starStatus, value: starred}; pass prop and value to set another property",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -277,7 +283,8 @@
     "id": "record.unstar",
     "description": "Unstar the focused record: record.prop.set {prop: starStatus, value: unstarred}; pass prop and value to set another property",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -331,7 +338,8 @@
       }
     ],
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true
@@ -520,6 +528,9 @@
   },
   {
     "id": "record.relation.toggle",
+    "tags": [
+      "standard"
+    ],
     "description": "Relate or unrelate two records by one relation kind (from -relation-> to): state on relates (last among its siblings), off unrelates, toggle flips; without from, relation and to it acts on the focused relation section row's relation",
     "params": [
       {
@@ -636,7 +647,8 @@
     "id": "record.archive",
     "description": "Archive the focused record",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -647,7 +659,8 @@
     "id": "record.restore",
     "description": "Restore the focused record",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -658,7 +671,8 @@
     "id": "record.snooze",
     "description": "Snooze the focused record",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -669,7 +683,8 @@
     "id": "record.unsnooze",
     "description": "Unsnooze the focused record",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true,
@@ -793,7 +808,8 @@
     "id": "record.assign",
     "description": "Move the focused record to a task (a task: under another task, or to the root)",
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true
@@ -816,7 +832,8 @@
       }
     ],
     "tags": [
-      "editing"
+      "editing",
+      "standard"
     ],
     "meta": {
       "record": true
@@ -824,6 +841,130 @@
     "enumSources": {
       "kind": "nounKinds"
     }
+  },
+  {
+    "id": "record.duplicate",
+    "description": "Copy the focused record (or the selection, or ref) into a new record of the same noun: its values and, by relations (default: the setting duplicate.relations), its relations. One change set per record; u undoes",
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "description": "ID of the copy, for one record (default: a new ID, or <id>-copy for a noun whose ID is one of its fields)"
+      },
+      {
+        "name": "relations",
+        "type": "string",
+        "enum": [
+          "outgoing",
+          "all",
+          "none"
+        ],
+        "description": "Relations the copy gets: outgoing (the ones the record points from), all (both directions) or none (default: the setting duplicate.relations)"
+      },
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to copy (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.delete",
+    "description": "Delete the focused record (or the selection, or ref) with its relations, each in its own change set; u brings the last one back",
+    "params": [
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Record to delete (defaults to the focused record or the selection)"
+      }
+    ],
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "record.inspect",
+    "description": "Inspect the focused record: its record page with every property and relation, edited in place (record.edit {surface: page})",
+    "tags": [
+      "standard"
+    ],
+    "meta": {
+      "record": true
+    },
+    "composedOf": [
+      {"verb": "record.edit", "args": {"surface": "page"}}
+    ]
+  },
+  {
+    "id": "record.pin",
+    "description": "Pin the focused record: record.prop.set {prop: pinStatus, value: pinned}",
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.pinStatus != \"pinned\""
+    },
+    "composedOf": [
+      {"verb": "record.prop.set", "args": {"prop": "pinStatus", "value": "pinned"}}
+    ]
+  },
+  {
+    "id": "record.unpin",
+    "description": "Unpin the focused record: record.prop.set {prop: pinStatus, value: unpinned}",
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.pinStatus == \"pinned\""
+    },
+    "composedOf": [
+      {"verb": "record.prop.set", "args": {"prop": "pinStatus", "value": "unpinned"}}
+    ]
+  },
+  {
+    "id": "record.mark",
+    "description": "Mark the focused record: record.prop.set {prop: markStatus, value: marked}",
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.markStatus != \"marked\""
+    },
+    "composedOf": [
+      {"verb": "record.prop.set", "args": {"prop": "markStatus", "value": "marked"}}
+    ]
+  },
+  {
+    "id": "record.unmark",
+    "description": "Unmark the focused record: record.prop.set {prop: markStatus, value: unmarked}",
+    "tags": [
+      "editing",
+      "standard"
+    ],
+    "meta": {
+      "record": true,
+      "when": "facts.markStatus == \"marked\""
+    },
+    "composedOf": [
+      {"verb": "record.prop.set", "args": {"prop": "markStatus", "value": "unmarked"}}
+    ]
   },
   {
     "id": "schedule.pause",

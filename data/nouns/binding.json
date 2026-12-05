@@ -154,7 +154,10 @@
       "kind": "scopedTo",
       "title": "Scope",
       "direction": "outgoing",
-      "repeat": true
+      "repeat": true,
+      "targetKinds": [
+        "scope"
+      ]
     },
     {
       "kind": "about",

@@ -21,6 +21,14 @@
       "description": "verbs the trait contributes"
     },
     {
+      "name": "scope",
+      "type": "ref",
+      "refKinds": [
+        "scope"
+      ],
+      "description": "the scope the trait's rows work in (trait.<name>)"
+    },
+    {
       "name": "facts",
       "type": "list",
       "description": "Facts the trait exposes to bindings"
@@ -56,6 +64,25 @@
   ],
   "relations": [
     {
+      "kind": "has",
+      "title": "Carried by",
+      "targetKinds": [
+        "component",
+        "node"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "names",
+      "title": "Scope",
+      "targetKinds": [
+        "scope"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
       "kind": "about",
       "title": "Notes",
       "targetKinds": [
@@ -79,5 +106,6 @@
   ],
   "summaryField": "name",
   "icon": "⚑",
-  "position": 330
+  "position": 330,
+  "recordSource": "registry:traits"
 }

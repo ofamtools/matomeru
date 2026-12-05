@@ -60,17 +60,23 @@ func (a *App) nounCount(kind, scheme string) int {
 }
 
 // servedGeneration moves when a sourced noun's records were read again: the
-// part of the nouns' stamp that follows served counts. Registries are left
-// out, since their own listing moves it.
+// part of the nouns' stamp that follows served counts. A registry's source
+// (every definition source but the nouns' own) is asked for its revision,
+// so a registry that follows the screen (nodes, scopes) or the session
+// (registers) moves the nouns' counts with it.
 func (a *App) servedGeneration() (sum uint64) {
-	if a.ext.readCache == nil || a.Store == nil {
+	if a.Store == nil {
 		return 0
 	}
+	own := a.ext.recordSources[definitionSourcePrefix+"nouns"]
 	for _, schema := range a.Store.Registry().List() {
-		if _, src := a.recordSourceFor(schema.Kind); src != nil {
-			if _, isDef := src.(*definitionSource); !isDef {
-				sum += a.ext.readCache.Generation(schema.Kind)
-			}
+		_, src := a.recordSourceFor(schema.Kind)
+		switch def, isDef := src.(*definitionSource); {
+		case src == nil || src == own:
+		case isDef:
+			sum += uint64(def.Revision(schema.Kind))
+		case a.ext.readCache != nil:
+			sum += a.ext.readCache.Generation(schema.Kind)
 		}
 	}
 	return sum

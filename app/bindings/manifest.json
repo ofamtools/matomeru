@@ -2,6 +2,7 @@
   {"file": "field_edit.json"},
   {"file": "relation_order.json"},
   {"file": "lists.json"},
+  {"file": "standard_actions.json"},
   {"file": "core.json"},
   {"file": "terminal.json"},
   {"file": "filter.json"},

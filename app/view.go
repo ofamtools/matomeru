@@ -36,8 +36,15 @@ func clip(s string, w int) string {
 }
 
 // View builds the whole screen for a state. It is rebuilt only when the
-// state or the app's data changed since the last call.
+// state or the app's data changed since the last call. The tree it returns
+// is the one the node noun serves (node_source.go).
 func (a *App) View(s core.State) ui.ViewNode {
+	root := a.view(s)
+	a.noteDrawn(root, s.ActiveFrame().FocusID)
+	return root
+}
+
+func (a *App) view(s core.State) ui.ViewNode {
 	a.syncLiveView(s)
 	a.configureViewports() // heights from the last frame's layout
 	defer a.syncShownPanes(s)

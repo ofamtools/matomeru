@@ -56,3 +56,19 @@ func TestServedConfigFileCLI(t *testing.T) {
 		t.Fatalf("mtm agent.profile get = %s (%v)", out, err)
 	}
 }
+
+// The concept nouns list through the generic noun CLI with no records
+// created: scopes, traits and components always; registers and nodes are
+// empty where no TUI runs (nodes read the tree a TUI exported).
+func TestServedConceptNounsCLI(t *testing.T) {
+	servedCLI(t)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	for _, noun := range []string{"scope", "trait", "component"} {
+		if recs := cliRecords(t, noun, "list", "--format", "json"); len(recs) == 0 {
+			t.Errorf("mtm %s list: no records", noun)
+		}
+	}
+	for _, noun := range []string{"register", "node"} {
+		cliRecords(t, noun, "list", "--format", "json")
+	}
+}

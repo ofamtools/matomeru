@@ -1,0 +1,221 @@
+{
+  "kind": "node",
+  "title": "Node",
+  "plural": "Nodes",
+  "fields": [
+    {
+      "name": "kind",
+      "type": "string",
+      "description": "the node's view kind (table, tree, form, text, ...), or item for a row, entry or field inside one"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "the node's title"
+    },
+    {
+      "name": "scope",
+      "type": "string",
+      "description": "the node's own scope (its scopedBy relation names the scope record)"
+    },
+    {
+      "name": "traits",
+      "type": "list",
+      "description": "the traits the node declares"
+    },
+    {
+      "name": "effectiveTraits",
+      "type": "list",
+      "description": "the traits the node carries: declared, its kind's defaults and its trait frames (its has relations)"
+    },
+    {
+      "name": "facts",
+      "type": "object",
+      "description": "the facts the node exposes to bindings"
+    },
+    {
+      "name": "focusable",
+      "type": "bool",
+      "description": "the focus can land on the node"
+    },
+    {
+      "name": "focused",
+      "type": "bool",
+      "description": "the node has the focus"
+    },
+    {
+      "name": "onFocusPath",
+      "type": "bool",
+      "description": "the focus is the node or inside it"
+    },
+    {
+      "name": "rect",
+      "type": "object",
+      "description": "where the node was drawn: x, y, w, h"
+    },
+    {
+      "name": "props",
+      "type": "object",
+      "description": "the node's kind-specific payload"
+    },
+    {
+      "name": "filter",
+      "type": "object",
+      "description": "the node's filter spec"
+    },
+    {
+      "name": "tone",
+      "type": "string",
+      "description": "the node's tone token"
+    },
+    {
+      "name": "badges",
+      "type": "list",
+      "description": "the node's badges"
+    },
+    {
+      "name": "actions",
+      "type": "list",
+      "description": "the action hints the node shows"
+    },
+    {
+      "name": "box",
+      "type": "object",
+      "description": "the node's layout constraints"
+    },
+    {
+      "name": "depth",
+      "type": "int",
+      "description": "how deep the node is drawn"
+    },
+    {
+      "name": "order",
+      "type": "int",
+      "description": "the node's place in drawing order (focus order follows it)"
+    },
+    {
+      "name": "index",
+      "type": "int",
+      "description": "an item's place among its node's items"
+    },
+    {
+      "name": "childCount",
+      "type": "int",
+      "description": "how many nodes are drawn in it"
+    },
+    {
+      "name": "path",
+      "type": "string",
+      "description": "the node's path in the tree, when its ID is synthetic"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the record comes from: runtime (this TUI's screen)"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "the Go package that draws it, or the export file it was read from"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "owner and agent notes about it",
+      "showFormat": "markdown"
+    }
+  ],
+  "defaultColumns": [
+    "kind",
+    "scope",
+    "title",
+    "focused"
+  ],
+  "relations": [
+    {
+      "kind": "contains",
+      "title": "Contains",
+      "targetKinds": [
+        "node"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "in",
+      "title": "In",
+      "targetKinds": [
+        "node"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "shows",
+      "title": "Shows",
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "isA",
+      "title": "Component",
+      "targetKinds": [
+        "component"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "has",
+      "title": "Traits",
+      "targetKinds": [
+        "trait"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "scopedBy",
+      "title": "Scope",
+      "targetKinds": [
+        "scope"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "firesHere",
+      "title": "Keys here",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "icon": "▣",
+  "position": 366,
+  "recordSource": "registry:view"
+}
