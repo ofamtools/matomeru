@@ -127,6 +127,8 @@
     "project.homeDashboard",
     "panes.compactTopArea",
     "filter.inPlaceTree",
+    "filter.previewOnType",
+    "filter.backspaceLeavesEmpty",
     "query.treeGroupPlacement",
     "query.zeroFieldValueChipLimit",
     "query.zeroFieldFieldInfo",

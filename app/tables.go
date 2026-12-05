@@ -319,6 +319,7 @@ func (a *App) filterStart(s core.State, _ core.Command) core.StepResult {
 	a.nav.filterSpec = spec
 	a.nav.filterModes.Push(curMode)
 	a.filterRegistry().BeginEdit(id, curMode)
+	a.beginFilterPreview(s, id, f)
 	a.say("type to filter · enter keeps · esc cancels · ctrl+x clears · tab changes the match mode")
 	a.viewMemo.gen++
 	return core.Next(withMode(s, ModeFilter))
@@ -379,11 +380,13 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 		}
 		a.nav.filterTarget = ""
 		a.nav.filterSpec = nil
+		a.endFilterPreview(f, false)
 		a.say("")
 		return a.finishFilterEdit(withMode(s, retMode), id)
 	case CmdFilterClear:
 		a.filterRegistry().ClearFilter(id)
 		a.nav.filterLine.Set("")
+		a.emptyFilterPreview()
 		if a.Engine.Mode(s) != ModeFilter {
 			a.nav.filterTarget = ""
 			a.nav.filterSpec = nil
@@ -391,6 +394,7 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 		}
 		return a.finishFilterEdit(s, id)
 	case CmdFilterAccept:
+		a.endFilterPreview(f, true)
 		if f != nil {
 			if q := f.FilterQuery(); q != "" {
 				a.nav.Registers.SetSpecial(core.RegSearch, q)
@@ -410,7 +414,7 @@ func (a *App) filterEdit(s core.State, c core.Command) core.StepResult {
 		a.nav.filterLine.Sync(f.FilterQuery())
 		a.editFilterLine(c)
 		f.Filter(a.nav.filterLine.Value(), f.FilterMode())
-		return a.finishFilterEdit(s, id)
+		return a.finishFilterTyping(s, id)
 	}
 	return core.Next(s)
 }

@@ -73,6 +73,7 @@ func (a *App) viewKey(s core.State) string {
 	var b strings.Builder
 	b.WriteString(a.tabsMemoKey(s))
 	fmt.Fprintf(&b, "|cg:%d|og:%d|st:%s|", a.viewMemo.chromeGen, a.viewMemo.overlayGen, a.status)
+	b.WriteString(a.filterPreviewViewKey(s))
 	for _, m := range s.Modals {
 		fmt.Fprintf(&b, "%s:%s:%s|", m.ID, m.FocusID, m.Mode)
 	}
@@ -198,9 +199,13 @@ func (a *App) tabsMemoKey(s core.State) string {
 
 func (a *App) filterMemoKey(s core.State) string {
 	var b strings.Builder
-	if f, fid := a.activeFilterableNoBuild(s); f != nil && (f.IsFiltered() || a.Engine.Mode(s) == ModeFilter) {
+	// A previewed filter changes the chrome alone (filterPreviewViewKey): the
+	// page reads the filter the surface has.
+	f, fid := a.activeFilterableNoBuild(s)
+	f, previewing := appliedFilterable(f)
+	if f != nil && (f.IsFiltered() || a.Engine.Mode(s) == ModeFilter) {
 		fmt.Fprintf(&b, "|flt:%s:%q:%s", fid, f.FilterQuery(), f.FilterMode())
-		if a.Engine.Mode(s) == ModeFilter {
+		if a.Engine.Mode(s) == ModeFilter && !previewing {
 			fmt.Fprintf(&b, ":%d:%t", a.nav.filterLine.Cursor, a.filterBarBottomLeftEnabled())
 		}
 	}
@@ -353,6 +358,7 @@ func (a *App) build(s core.State) ui.ViewNode {
 	applyTreeGuides(&root, a.cfg.Settings.Bool(SetTreeGuides, true))
 	a.applySplitRatios(&root)
 	a.applyPageSearchHighlights(&root)
+	a.applyFilterPreviewHighlights(s, &root)
 	if a.focusHintsActive() {
 		if style := a.focusHintsStyle(); style == FocusHintsInline || style == FocusHintsBoth {
 			applyFocusHintBadges(&root, a.panes.hints.session, a.panes.hints.painted)

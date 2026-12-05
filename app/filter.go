@@ -397,6 +397,9 @@ func formatFilterErrorLabel(errMsg string) string {
 
 func filterBarHints(f traits.Filterable) string {
 	hints := "    enter keep · esc cancel · ctrl+x clear · tab mode"
+	if _, preview := f.(interface{ Apply() bool }); preview {
+		hints = "    enter apply · esc cancel · ctrl+x clear · tab mode"
+	}
 	if _, hasFields := f.(traits.FieldFilterable); hasFields {
 		hints += " · ctrl+t field"
 	}
@@ -567,10 +570,11 @@ func (a *App) resolveFilterTarget(s core.State, root *ui.ViewNode, targetID stri
 func (a *App) activeFilterTarget(s core.State, root *ui.ViewNode) (traits.Filterable, *ui.FilterSpec, string) {
 	if a.nav != nil && a.nav.filterTarget != "" {
 		if f, spec, id := a.resolveFilterTarget(s, root, a.nav.filterTarget, root == nil); f != nil {
-			return f, spec, id
+			return a.previewOf(s, f, id), spec, id
 		}
 	}
-	return a.resolveFilterTarget(s, root, "", root == nil)
+	f, spec, id := a.resolveFilterTarget(s, root, "", root == nil)
+	return a.previewOf(s, f, id), spec, id
 }
 
 // activeFilterableNoBuild resolves the active Filterable without triggering
@@ -578,11 +582,11 @@ func (a *App) activeFilterTarget(s core.State, root *ui.ViewNode) (traits.Filter
 func (a *App) activeFilterableNoBuild(s core.State) (traits.Filterable, string) {
 	if a.nav != nil && a.nav.filterTarget != "" {
 		if f, _, id := a.resolveFilterTarget(s, nil, a.nav.filterTarget, false); f != nil {
-			return f, id
+			return a.previewOf(s, f, id), id
 		}
 	}
 	f, _, id := a.resolveFilterTarget(s, nil, "", false)
-	return f, id
+	return a.previewOf(s, f, id), id
 }
 
 func findFilterOwner(n ui.ViewNode, filterID string) *ui.ViewNode {

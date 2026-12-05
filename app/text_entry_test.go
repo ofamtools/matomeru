@@ -134,7 +134,10 @@ func typedInputs() []typedInput {
 			a.cfg.userSettings[SetWorkTasksLayout] = WorkTasksLayoutTable
 			a.reloadSettings()
 			d.Keys("2", "/")
-		}, func(a *App) (string, int) { return a.nav.tables[workTable].Query, a.nav.filterLine.Cursor }},
+		}, func(a *App) (string, int) {
+			f, _ := a.activeFilterable(a.State()) // the typed line: a preview until enter
+			return f.FilterQuery(), a.nav.filterLine.Cursor
+		}},
 		{"form text field", ModeFormEdit, func(t *testing.T, a *App, d *Driver) {
 			d.Keys("2", "n", "i")
 		}, func(a *App) (string, int) {

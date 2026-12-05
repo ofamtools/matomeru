@@ -247,9 +247,10 @@ func TestWorkTreeSlashFilterInitializesTable(t *testing.T) {
 		t.Fatalf("/ in 2 Work tree did not enter ModeFilter: mode=%q", a.Mode())
 	}
 	d.Type("Pane rail")
+	d.Keys("enter") // a typed filter narrows the list on enter
 	tbl := a.nav.tables[workTable]
 	if tbl == nil {
-		t.Fatal("typing in / on 2 Work tree did not initialize work.table")
+		t.Fatal("/ and enter on 2 Work tree did not initialize work.table")
 	}
 	if tbl.Query != "Pane rail" {
 		t.Fatalf("work.table query = %q, want %q", tbl.Query, "Pane rail")
@@ -261,9 +262,9 @@ func TestWorkTreeSlashFilterInitializesTable(t *testing.T) {
 		t.Fatal("expected matching filtered rows for 'Pane rail'")
 	}
 
-	// Esc clears filter and returns cleanly to the tree view.
-	d.Keys("esc")
+	// Clearing the filter returns cleanly to the tree view.
+	d.Keys("/", "ctrl+x", "enter")
 	if a.Mode() != ModeNormal || tbl.Query != "" || !a.inIndexTree(a.State()) {
-		t.Fatalf("esc after / filter: mode=%q query=%q inWorkTree=%v", a.Mode(), tbl.Query, a.inIndexTree(a.State()))
+		t.Fatalf("clearing the / filter: mode=%q query=%q inWorkTree=%v", a.Mode(), tbl.Query, a.inIndexTree(a.State()))
 	}
 }

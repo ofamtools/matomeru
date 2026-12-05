@@ -266,28 +266,35 @@ func TestListsWorkOnAnyField(t *testing.T) {
 	a.reloadSettings()
 	d.Keys("/", "tab", "tab")
 	d.Type("wave 5[ab]: ")
+	d.Keys("enter") // a typed filter narrows the list on enter
 	if got := len(a.nav.tables[workTable].Filtered()); got != 2 || a.nav.tables[workTable].MatchMode != "regex" {
 		t.Fatalf("regex filter matched %d rows in mode %s", got, a.nav.tables[workTable].MatchMode)
 	}
 	// One field: the regex is anchored to that field's text.
-	d.Keys("ctrl+x", "alt+t") // ctrl+t transposes (readline); alt+t cycles the filter field
+	d.Keys("/", "ctrl+x", "alt+t") // ctrl+t transposes (readline); alt+t cycles the filter field
 	d.Type("^tier [01]")
+	d.Keys("enter")
 	if got := len(a.nav.tables[workTable].Filtered()); got != 2 || a.nav.tables[workTable].FilterField != "title" {
 		t.Fatalf("regex on %s matched %d rows", a.nav.tables[workTable].FilterField, got)
 	}
-	d.Keys("ctrl+x")
+	d.Keys("/", "ctrl+x")
 	d.Type("[")
-	if a.nav.tables[workTable].Filtered(); a.nav.tables[workTable].FilterErr == "" || !strings.Contains(d.Frame(), "invalid regex") {
+	if !strings.Contains(d.Frame(), "invalid regex") {
+		t.Fatal("an invalid regex is not reported as it is typed")
+	}
+	d.Keys("enter")
+	if a.nav.tables[workTable].Filtered(); a.nav.tables[workTable].FilterErr == "" {
 		t.Fatal("an invalid regex is not reported")
 	}
-	d.Keys("esc")
+	d.Keys("/", "ctrl+x", "enter")
 	pick("sprint", "f")
 	d.Keys("/")
 	d.Type("s4")
+	d.Keys("enter")
 	if tbl := a.nav.tables[workTable]; tbl.FilterField != "sprint" || len(tbl.Filtered()) != 1 {
 		t.Fatalf("f filters on %q: %d rows", tbl.FilterField, len(tbl.Filtered()))
 	}
-	d.Keys("esc")
+	d.Keys("/", "ctrl+x", "enter")
 	// The pane's pages filter too.
 	d.Keys("1", "l", "/")
 	d.Type("arch")

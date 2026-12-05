@@ -135,6 +135,7 @@ func TestQueryResultPageMotionsAndFilter(t *testing.T) {
 		t.Fatalf("/: mode %q, want the filter bar", a.Mode())
 	}
 	d.Type("item-07")
+	d.Keys("enter") // a typed filter narrows the list on enter
 	frame := d.Frame()
 	t.Logf("after / item-07:\n%s", frame)
 	if !strings.Contains(frame, "item-070") || strings.Contains(frame, "item-001") || strings.Contains(frame, "item-130") {

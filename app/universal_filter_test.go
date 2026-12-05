@@ -672,8 +672,12 @@ func TestEveryCollectionUsesTraitFilter(t *testing.T) {
 		if a.Mode() != returnMode {
 			t.Fatalf("[%s] esc after filter returned mode=%q, want %q", label, a.Mode(), returnMode)
 		}
-		if fBefore.FilterQuery() != "" {
-			t.Fatalf("[%s] esc did not cancel query: got %q", label, fBefore.FilterQuery())
+		// fBefore was the typed line while the filter was a preview: read
+		// the surface's own filter from here on.
+		_, fid := a.activeFilterable(a.State())
+		fBefore = a.filterableForID(fid)
+		if fBefore == nil || fBefore.FilterQuery() != "" {
+			t.Fatalf("[%s] esc did not cancel query: %v", label, fBefore)
 		}
 		d.Keys("/")
 		d.Type("a")
