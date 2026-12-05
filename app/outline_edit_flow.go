@@ -113,19 +113,11 @@ func (a *App) outlineEditSpill(tm *tree.Model, meta *treeEditMeta, dir int) bool
 	if ed == nil {
 		return false
 	}
-	emptyDraft := ed.Kind != tree.EditRename && strings.TrimSpace(ed.Value()) == ""
-	anchor := ""
-	if emptyDraft {
-		// Saving an empty draft makes nothing; the spill starts from its anchor.
-		anchor = draftAnchor(ed)
-	}
-	// An empty draft sits beside its anchor: up from a draft below lands on
-	// the anchor itself, down from a draft above does too.
-	landOnAnchor := emptyDraft && ((dir < 0 && ed.Kind == tree.EditAddBelow) || (dir > 0 && ed.Kind == tree.EditAddAbove))
+	anchor, landOnAnchor := spillAnchor(ed, dir)
 	if a.outlineEditNeighbor(tm, ed, dir, landOnAnchor) == "" {
 		return false
 	}
-	kind, treeID, isWork, ret := meta.kind, a.editTreeID(meta), meta.isWorkTree, meta.returnMode
+	at := spillEdit{kind: meta.kind, treeID: a.editTreeID(meta), isWork: meta.isWorkTree, ret: meta.returnMode}
 	if _, ok := a.runOutlineEditCommitOrFeatures(); !ok {
 		return false
 	}
@@ -136,11 +128,35 @@ func (a *App) outlineEditSpill(tm *tree.Model, meta *treeEditMeta, dir int) bool
 	if !landOnAnchor {
 		target = neighborRecordRow(tm, tm.SelectedID, dir)
 	}
-	if target == "" || !revealTreeRecord(tm, target) || !a.runTreeStartEdit(tm, kind, treeID, isWork, ret, dir < 0) {
-		// Nothing editable there: edit the task the motion came from again.
-		a.runTreeStartEdit(tm, kind, treeID, isWork, ret, dir > 0)
-	}
+	a.startSpillEdit(tm, at, target, dir)
 	return true
+}
+
+// spillEdit is where a spill goes on editing once the edit is saved.
+type spillEdit struct {
+	kind, treeID, ret string
+	isWork            bool
+}
+
+// spillAnchor reads an empty draft: saving it makes nothing, so the spill
+// starts from its anchor; up from a draft below its anchor (down from one
+// above) lands on the anchor itself.
+func spillAnchor(ed *tree.EditState, dir int) (anchor string, landOnAnchor bool) {
+	if ed.Kind == tree.EditRename || strings.TrimSpace(ed.Value()) != "" {
+		return "", false
+	}
+	landOnAnchor = (dir < 0 && ed.Kind == tree.EditAddBelow) || (dir > 0 && ed.Kind == tree.EditAddAbove)
+	return draftAnchor(ed), landOnAnchor
+}
+
+// startSpillEdit edits target (cursor at its end going back, at its start
+// going on); when target cannot be edited it edits the task the motion came
+// from again.
+func (a *App) startSpillEdit(tm *tree.Model, at spillEdit, target string, dir int) {
+	if target != "" && revealTreeRecord(tm, target) && a.runTreeStartEdit(tm, at.kind, at.treeID, at.isWork, at.ret, dir < 0) {
+		return
+	}
+	a.runTreeStartEdit(tm, at.kind, at.treeID, at.isWork, at.ret, dir > 0)
 }
 
 // outlineEditNeighbor is the record row a spill would land on, judged before
