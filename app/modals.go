@@ -391,7 +391,7 @@ func (a *App) newRecordFormModalWith(kind string, ref, about *core.Ref, fm *form
 		OnPickRef:      a.formPickRef(func() *modal.FormModal { return mod }),
 		OnDraftDiscard: a.formDraftDiscard(rf.draftKey),
 		OnSubmit:       a.recordFormSubmit(rf),
-		OnClose: a.formCancelDraftClose(func() *form.Model { return mod.Model() }, rf.draftKey),
+		OnClose:        a.formCancelDraftClose(func() *form.Model { return mod.Model() }, rf.draftKey),
 	})
 	rf.FormModal = mod
 	return rf
