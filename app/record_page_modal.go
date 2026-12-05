@@ -1,6 +1,8 @@
 package app
 
 import (
+	"cmp"
+
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/modal"
@@ -36,13 +38,18 @@ const (
 // recordPage is ref's record page as the modal draws it: what the index
 // pane draws (showPageWith, setting index.paneLayout), fitted to the modal.
 func (a *App) recordPage(ref core.Ref, focus string, w int) ui.ViewNode {
+	return a.recordPageAt(ref, focus, w, recordPageWidthPct)
+}
+
+// recordPageAt is recordPage fitted to a modal pct percent of w wide.
+func (a *App) recordPageAt(ref core.Ref, focus string, w, pct int) ui.ViewNode {
 	if w <= 0 && a.Shell != nil {
 		w = a.Shell.W
 	}
 	opts := a.showOptionsFor(ref)
 	opts.RelatedScrollOffset, opts.PropsScrollOffset = nil, nil
 	if w > 0 {
-		opts.Width = max(20, w*recordPageWidthPct/100-4)
+		opts.Width = max(20, w*pct/100-4)
 	}
 	opts.Layout = a.hostShowLayout("", SetIndexPaneLayout, opts.Layout)
 	opts = a.hostShowOptions(opts)
@@ -85,8 +92,25 @@ func (a *App) focusedField(s core.State) (field, row string) {
 // focus moves and close; every other verb runs on the focused row through
 // the app's handlers, as on the Show tab.
 func (a *App) openRecordPage(s core.State, target core.Ref, field string) core.State {
+	return a.openRecordPageWith(s, target, field, recordPageLayout{})
+}
+
+// recordPageLayout is how a record page modal is placed and framed: the
+// record page's own centred size when zero (record.edit), or the
+// inspector's placement, anchor, size and subject strip (record.inspect).
+type recordPageLayout struct {
+	Placement, AnchorID string
+	WidthPct, HeightPct int
+	Wrap                func(page ui.ViewNode) ui.ViewNode // the subject strip around the page
+	inspector           bool
+}
+
+// openRecordPageWith is openRecordPage placed and framed by lay.
+func (a *App) openRecordPageWith(s core.State, target core.Ref, field string, lay recordPageLayout) core.State {
 	ref := &target // the modal follows the record when its ID or kind changes (followRecord)
 	a.nav.recordPageRef = ref
+	a.insp.open = lay.inspector
+	widthPct, heightPct := cmp.Or(lay.WidthPct, recordPageWidthPct), cmp.Or(lay.HeightPct, recordPageHeightPct)
 	focus := showHeader
 	if field != "" {
 		page := a.recordPage(*ref, showHeader, 0)
@@ -113,12 +137,18 @@ func (a *App) openRecordPage(s core.State, target core.Ref, field string) core.S
 			}
 			return ref.Kind + " " + ref.ID
 		},
-		WidthPct:     recordPageWidthPct,
-		HeightPct:    recordPageHeightPct,
+		WidthPct:     widthPct,
+		HeightPct:    heightPct,
+		Placement:    lay.Placement,
+		AnchorID:     lay.AnchorID,
 		Ref:          ref,
 		InitialFocus: focus,
 		Render: func(w, _ int, focusID string) []ui.ViewNode {
-			return []ui.ViewNode{a.recordPage(*ref, focusID, w)}
+			page := a.recordPageAt(*ref, focusID, w, widthPct)
+			if lay.Wrap != nil {
+				page = lay.Wrap(page)
+			}
+			return []ui.ViewNode{page}
 		},
 		OnCommand: func(cmd core.Command, focusID string) modal.Result {
 			if delta, ok := showRegionDelta[cmd.ID]; ok {

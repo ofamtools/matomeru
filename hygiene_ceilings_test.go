@@ -466,6 +466,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/insert_picker.go":           3,
 	"app/jobs.go":                    6,
 	"app/lane_bars.go":               3,
+	"app/inspector.go":               2, // record.inspect, inspect.subject.step: the subject chain at the focus and the docked record page on it (inspector plan M5); next/prev and every key are data
 	"app/modal_library.go":           2,
 	"app/needs_me.go":                2,
 	"app/note_deck.go":               2,

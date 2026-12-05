@@ -22,6 +22,7 @@ func (a *App) registerRecordSources() {
 	a.registerDefinitionSources()
 	a.registerConfigCollections()
 	writers := configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault)
+	a.installNodeBase(writers)
 	a.registerDatabaseSources(writers)
 	a.registerRegisterWriter(writers)
 }

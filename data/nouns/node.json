@@ -109,6 +109,12 @@
       "description": "the node's path in the tree, when its ID is synthetic"
     },
     {
+      "name": "tweak",
+      "type": "ref",
+      "refKinds": ["ui.tweak"],
+      "description": "the tweak an edit of the node writes to (the active tweak, else working, which the first edit creates); the draft keys on the node's page act on it"
+    },
+    {
       "name": "source",
       "type": "string",
       "description": "where the record comes from: runtime (this TUI's screen)"

@@ -306,7 +306,11 @@
     "tweak.defaultTarget",
     "tweak.restoreLoaded",
     "tweak.chromeBadge",
-    "tweak.panel"
+    "tweak.panel",
+    "inspect.subject",
+    "inspect.subjectStrip",
+    "inspect.placement",
+    "inspect.widthPct"
   ],
   "enumSources": {
     "ui.theme": "themePresets"

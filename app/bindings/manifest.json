@@ -17,6 +17,7 @@
   {"file": "inspect.json"},
   {"file": "outline.json"},
   {"file": "record_page.json"},
+  {"file": "inspector.json"},
   {"file": "commandline.json"},
   {"file": "hints.json"},
   {"file": "composer.json"},

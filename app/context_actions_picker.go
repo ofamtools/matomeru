@@ -91,26 +91,11 @@ func (a *App) contextActionsOpen(s core.State, c core.Command) core.StepResult {
 }
 
 // contextActionChain is the records of the context chain, innermost first:
-// the command's subject, then the subject of every enclosing frame.
+// the command's subject, then the subject of every enclosing frame. It is
+// the inspector's subject chain (inspector_subjects.go) filtered to its
+// records.
 func (a *App) contextActionChain(s core.State, c core.Command) []core.Ref {
-	var chain []core.Ref
-	seen := map[core.Ref]bool{}
-	add := func(ref core.Ref) {
-		if ref.ID == "" || seen[ref] {
-			return
-		}
-		seen[ref] = true
-		chain = append(chain, ref)
-	}
-	if ref, ok := a.subject(s, c); ok {
-		add(ref)
-	}
-	for _, f := range ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, a.Shell.AppFacts(s)) {
-		if f.Subject != nil {
-			add(*f.Subject)
-		}
-	}
-	return chain
+	return subjectRefs(a.subjectChain(s, c, ""), subjectRoleRecord)
 }
 
 // contextDirectRelations lists the records one step from ref: the values of

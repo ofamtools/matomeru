@@ -32,7 +32,11 @@ func (a *App) runComposedVerb(s core.State, c core.Command, v routes.Verb) core.
 		subject = &ref
 	}
 	props := a.storeProps()
-	call := routes.WithDefaultsWith(v.Params, c.Args, a.composedFacts(s), subject, props)
+	// A call arg the keymap left as a reference ("$subject.tweak" in a
+	// binding row) is read like a step arg, so a key row can pass any
+	// property of the record it runs on.
+	callArgs, _ := routes.InterpolateArgsWith(c.Args, a.composedFacts(s), nil, subject, props).(map[string]any)
+	call := routes.WithDefaultsWith(v.Params, callArgs, a.composedFacts(s), subject, props)
 	for _, step := range v.ComposedOf {
 		facts := a.composedFacts(s)
 		args := routes.StepArgsWith(step, facts, call, subject, props)

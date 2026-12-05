@@ -2097,5 +2097,41 @@
       "pinned"
     ],
     "description": "how the inspector of a screen element takes the keys: modal (the inspector takes the keys while it is open) or pinned (a docked region that follows the focus while the page keeps its keys)"
+  },
+  {
+    "name": "inspect.subject",
+    "type": "string",
+    "default": "record",
+    "enum": [
+      "record",
+      "node"
+    ],
+    "description": "what record.inspect opens on: record (the nearest record of the subject chain, else the screen element) or node (the screen element under the focus); the chain strip steps to the others"
+  },
+  {
+    "name": "inspect.subjectStrip",
+    "type": "bool",
+    "default": true,
+    "description": "the inspector draws the subject chain (referenced record, field, record, item, node, component, traits, outer frames) as a strip of tabs above the page, the current subject active; off draws the page alone (( and ) still step along the chain)"
+  },
+  {
+    "name": "inspect.placement",
+    "type": "string",
+    "default": "opposite",
+    "enum": [
+      "opposite",
+      "center",
+      "left",
+      "right",
+      "top",
+      "bottom"
+    ],
+    "description": "where the inspector opens: opposite (docked on the side away from the inspected element, so it stays visible), center (the record page's centred modal), or docked against the left, right, top or bottom edge"
+  },
+  {
+    "name": "inspect.widthPct",
+    "type": "int",
+    "default": 40,
+    "description": "the inspector's share of the screen, in percent, when it is docked: its width on the left or right (and opposite), its height on the top or bottom"
   }
 ]

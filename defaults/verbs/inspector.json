@@ -1,0 +1,63 @@
+[
+  {
+    "id": "record.inspect",
+    "description": "Inspect what is under the focus: work out the subject chain there (the referenced record and its field, the record, the item, the screen element, its component and traits, then the outer frames) and open the record page of one of them, docked by inspect.placement, with the chain as a strip of tabs; ( and ) step along it. Every property and relation edits in place; an edit of a screen element writes an override rule into the active tweak and shows on the next frame (u undoes it). Optional args: ref (inspect this record, any noun; a node record inspects that element), target (a node ID to inspect instead of the focus), subject (record or node: overrides inspect.subject), placement (overrides inspect.placement). From the CLI (mtm do record.inspect kind:id) the status line lists the chain",
+    "params": [
+      {"name": "ref", "type": "ref", "description": "the record to inspect (any noun; a node record inspects that screen element); default: the focus"},
+      {"name": "target", "type": "string", "description": "a node ID to inspect instead of the focused node"},
+      {"name": "subject", "type": "string", "enum": ["record", "node"], "description": "which chain entry to open on (default: setting inspect.subject)"},
+      {"name": "placement", "type": "string", "enum": ["opposite", "center", "left", "right", "top", "bottom"], "description": "where the inspector opens (default: setting inspect.placement)"}
+    ],
+    "tags": [
+      "standard"
+    ],
+    "meta": {
+      "record": true
+    }
+  },
+  {
+    "id": "inspect.subject.step",
+    "description": "Step the open inspector along its subject chain: by 1 to the next (outer) subject, by -1 to the previous (inner) one; it wraps at the ends",
+    "params": [
+      {"name": "by", "type": "int", "default": 1, "description": "how many chain entries to step (negative steps back)"}
+    ]
+  },
+  {
+    "id": "inspect.subject.next",
+    "description": "Inspect the next (outer) subject of the chain (inspect.subject.step by 1)",
+    "composedOf": [
+      {"verb": "inspect.subject.step", "args": {"by": 1}}
+    ]
+  },
+  {
+    "id": "inspect.subject.prev",
+    "description": "Inspect the previous (inner) subject of the chain (inspect.subject.step by -1)",
+    "composedOf": [
+      {"verb": "inspect.subject.step", "args": {"by": -1}}
+    ]
+  },
+  {
+    "id": "ui.tweak.toggle",
+    "description": "Load a tweak when it is unloaded, unload it when it is loaded (record.prop.toggle loaded, then loadedAt to now so a load applies over the tweaks loaded before it)",
+    "params": [
+      {
+        "name": "tweak",
+        "type": "ref",
+        "refKinds": ["ui.tweak"],
+        "default": "$subject",
+        "description": "the tweak it acts on (default: the record the verb runs on; from a node, its tweak property, the active tweak)"
+      }
+    ],
+    "tags": [
+      "editing"
+    ],
+    "meta": {
+      "record": true,
+      "kinds": ["ui.tweak", "node"]
+    },
+    "composedOf": [
+      {"verb": "record.prop.toggle", "target": "$args.tweak", "args": {"prop": "loaded"}},
+      {"verb": "record.prop.set", "target": "$args.tweak", "args": {"prop": "loadedAt", "value": "$now"}}
+    ]
+  }
+]
