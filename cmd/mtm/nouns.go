@@ -41,6 +41,8 @@ var nounSpecs = []nounSpec{
 	{name: "queue", aliases: []string{"queues"}, kind: data.KindQueue, summary: "manage named agent queues"},
 	{name: "repo", aliases: []string{"repos"}, kind: data.KindRepo, summary: "manage tracked git repositories"},
 	{name: "branch", aliases: []string{"branches"}, kind: data.KindBranch, summary: "manage git branches (sync reads each repo's local branches)"},
+	{name: "remote", aliases: []string{"remotes"}, kind: data.KindRemote, summary: "manage git remotes of tracked repositories"},
+	{name: "service", aliases: []string{"services"}, kind: data.KindService, summary: "manage started local services (check probes whether each is running)"},
 	{name: "pr", aliases: []string{"prs"}, kind: data.KindPR, summary: "manage pull requests (sync reads gh pr list per GitHub repo)"},
 	{name: "capture", aliases: []string{"captures"}, kind: data.KindCapture, summary: "manage captured dictation and composed prompts"},
 	{name: "message", aliases: []string{"messages", "msg"}, kind: data.KindMessage, summary: "inter-agent mailbox: send, inbox, ack and reply"},
@@ -96,6 +98,10 @@ var nounAliases = map[string]string{
 	"branches":            data.KindBranch,
 	"pr":                  data.KindPR,
 	"prs":                 data.KindPR,
+	"remote":              data.KindRemote,
+	"remotes":             data.KindRemote,
+	"service":             data.KindService,
+	"services":            data.KindService,
 	"capture":             data.KindCapture,
 	"captures":            data.KindCapture,
 	"message":             data.KindMessage,
@@ -627,6 +633,10 @@ func buildNounCommand(spec nounSpec, g globalOpts) oden.Command {
 
 	if kind == data.KindRepo {
 		children = append(children, mtmRepoCommands(g)...)
+	}
+
+	if kind == data.KindService {
+		children = append(children, mtmServiceCommands(g)...)
 	}
 
 	if kind == data.KindBranch || kind == data.KindPR {

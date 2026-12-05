@@ -46,6 +46,9 @@ func TestConfigureAgents_CreatePreserveAndIdempotent(t *testing.T) {
 			"mtm mcp serve",
 			"ofam-wave-release",
 			"neon-handoff",
+			"scannable-output",
+			"report-and-guide",
+			"mtm-graph-map",
 		} {
 			if !strings.Contains(content, want) {
 				t.Errorf("%s missing %q", a.Path, want)
@@ -1336,12 +1339,15 @@ func TestSetupDryRunAndCheck(t *testing.T) {
 // order discovery returns them.
 var wantEmbeddedSkillNames = []string{
 	"mtm-data",
+	"mtm-graph-map",
 	"mtm-lanes",
 	"mtm-orchestrate",
 	"mtm-triage",
 	"mtm-ui",
 	"neon-handoff",
 	"ofam-wave-release",
+	"report-and-guide",
+	"scannable-output",
 }
 
 func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {

@@ -321,6 +321,7 @@ func (s *Server) Start(ctx context.Context) error {
 	s.unixLn = unixLn
 	s.callbacks.start(s.ctx, &s.wg)
 	s.queueWatch.start(s.ctx, &s.wg)
+	newServiceProbe(s.cfg.Store).start(s.ctx, &s.wg)
 
 	// Restore inherited panes, PTY sessions, and telemetry before serving.
 	if handoff != nil {
