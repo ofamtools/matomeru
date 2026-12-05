@@ -29,9 +29,17 @@ func (a *App) bindSelectionOf(node *ui.ViewNode, props mtmconfig.PagePanelProps,
 	if !ok || row.Ref == nil {
 		return
 	}
-	if rec, err := a.Store.GetCurrent(*row.Ref); err == nil {
-		a.bindSelection(node, props, *rec, b.focus, b.inner[node.ID].W)
+	rec, err := a.Store.GetCurrent(*row.Ref)
+	if err != nil {
+		return
 	}
+	if props.SelectionView == mtmconfig.SelectionViewRoute && a.bindSelectionRoute(node, props, *rec, b) {
+		return
+	}
+	if props.SelectionView == mtmconfig.SelectionViewRoute {
+		props.SelectionView = mtmconfig.SelectionViewShow // a route that opens no data page: the record's Show page
+	}
+	a.bindSelection(node, props, *rec, b.focus, b.inner[node.ID].W)
 }
 
 // bindSelection fills a selectionOf panel with rec, its table's focused

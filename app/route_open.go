@@ -273,12 +273,17 @@ func (a *App) routeContext(ref core.Ref) (routeContext, error) {
 	if err != nil {
 		return routeContext{}, err
 	}
-	projectID := a.recordRootProjectID(*rec)
-	rc := routeContext{rec: *rec, subj: routes.Subject{Rec: *rec, ProjectID: projectID, ProjectFocusRefused: a.focusAccess(projectID).Locked,
-		Settings: a.settingsMap(), Related: a.routeRelated(ref)}}
+	return a.routeContextOf(*rec), nil
+}
+
+// routeContextOf is the route context of a record already read.
+func (a *App) routeContextOf(rec data.Record) routeContext {
+	projectID := a.recordRootProjectID(rec)
+	rc := routeContext{rec: rec, subj: routes.Subject{Rec: rec, ProjectID: projectID, ProjectFocusRefused: a.focusAccess(projectID).Locked,
+		Settings: a.settingsMap(), Related: a.routeRelated(rec.Ref())}}
 	rc.facts = routes.RecordFacts(a.schema(rec.Kind), rc.subj)
 	rc.routes = a.routeSet().For(rec.Kind)
-	return rc, nil
+	return rc
 }
 
 // routeRelated lists, per relation kind, the stored and unarchived records

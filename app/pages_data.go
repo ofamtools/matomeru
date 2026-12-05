@@ -37,6 +37,7 @@ type pageData struct {
 	revision   int64
 	valid      bool
 	generation uint64
+	drawing    bool // a page that composes pages is being drawn to find the index the focus is in
 }
 
 func (a *App) initPageData() {
@@ -258,7 +259,17 @@ func (a *App) renderDataPage(route string, s core.State) (ui.ViewNode, bool) {
 			return ui.ViewNode{}, false
 		}
 	}
-	b := pageBinding{tables: map[string]*table.Model{}, trees: map[string]ui.ViewNode{}, focus: s.Pages[route].FocusID, inner: s.Layout.InnerRects}
+	root := a.bindDataPage(page, pageBinding{focus: s.Pages[route].FocusID, inner: s.Layout.InnerRects})
+	a.bindPageTrees(&root)
+	a.hydratePageRefCards(&root)
+	return root, true
+}
+
+// bindDataPage binds page's tree with b's focus, inner rects and depth (the
+// number of pages it is composed inside), and the page's own bound tables,
+// trees and the tables whose cursor a route panel follows.
+func (a *App) bindDataPage(page mtmconfig.PageDefinition, b pageBinding) ui.ViewNode {
+	b.tables, b.trees, b.drives = map[string]*table.Model{}, map[string]ui.ViewNode{}, map[string]bool{}
 	walkPageNodes(page.Root, func(n ui.ViewNode) {
 		if props, bound, _ := mtmconfig.BoundPageTable(n); bound {
 			b.tables[n.ID] = a.records(n.ID, props.Noun)
@@ -266,31 +277,38 @@ func (a *App) renderDataPage(route string, s core.State) (ui.ViewNode, bool) {
 				b.trees[n.ID] = a.indexTreeView(n.ID, kind, n.ID+".tree")
 			}
 		}
+		if n.Props["selectionView"] == mtmconfig.SelectionViewRoute {
+			if of, _ := n.Props["selectionOf"].(string); of != "" {
+				b.drives[of] = true
+			}
+		}
 	})
-	root := a.bindPageNode(page.Root, b)
-	a.bindPageTrees(&root)
-	a.hydratePageRefCards(&root)
-	return root, true
+	return a.bindPageNode(page.Root, b)
 }
 
 // pageBinding is what a data page's bound widgets draw: each bound table's
 // records, the tree of each noun index that shows as one, and the page's
 // focus (what a selection panel's Show page says "enter" opens), and each
 // node's inner rect last frame (the width a selection panel's Show page fits).
+// drives holds the tables whose cursor a route panel follows; depth counts
+// the pages this one is composed inside.
 type pageBinding struct {
 	tables map[string]*table.Model
 	trees  map[string]ui.ViewNode
+	drives map[string]bool
 	focus  string
 	inner  map[string]layout.Rect
+	depth  int
 }
 
 func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
+	a.applyPageSettingProps(&node, b.inner)
 	if panel, ok := b.trees[node.ID]; ok {
-		return indexTreeSlot(node, panel)
+		return withDrivesFact(indexTreeSlot(node, panel), b.drives[node.ID])
 	}
 	tables := b.tables
 	if tbl := tables[node.ID]; tbl != nil {
-		return projectPageTable(node, tbl, a.kindOfTable(node.ID))
+		return withDrivesFact(projectPageTable(node, tbl, a.kindOfTable(node.ID)), b.drives[node.ID])
 	}
 	node.Children = slices.Clone(node.Children)
 	for i, child := range node.Children {
@@ -306,6 +324,7 @@ func (a *App) bindPageNode(node ui.ViewNode, b pageBinding) ui.ViewNode {
 		node.Facts = mergePageValues(node.Facts, index.Facts)
 		node.Actions = append(slices.Clone(node.Actions), index.Actions...)
 	}
+	node = withDrivesFact(node, b.drives[props.SummaryOf]) // the summary panel's keys read its list's facts
 	if tbl := tables[props.SelectionOf]; tbl != nil && a.Store != nil {
 		a.bindSelectionOf(&node, props, tbl, b)
 	}

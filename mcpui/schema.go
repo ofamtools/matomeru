@@ -41,7 +41,7 @@ func nodeSchema(desc string) props {
 			"ratio":     props{"type": "number", "description": "fraction allocated to the first split child"},
 			"gap":       props{"type": "integer", "description": "space between children"},
 			"unread":    flag("highlight as unread"),
-			"props":     props{"type": "object", "description": "kind-specific payload. A bound table uses noun and columns. A panel can reference that table by node ID using summaryOf or selectionOf; a selectionOf panel draws the focused record as a summary or, with selectionView \"show\", as its full Show page."},
+			"props":     props{"type": "object", "description": "kind-specific payload. A bound table uses noun and columns. A panel can reference that table by node ID using summaryOf or selectionOf; a selectionOf panel (or vstack) draws the focused record as a summary, with selectionView \"show\" as its full Show page, or with selectionView \"route\" the page its selectionRoute opens for that record (any page composes into a region). A prop named <prop>Setting sets <prop> from that setting; a split with stackBelow lays out as rows under that width."},
 			"children":  props{"type": "array", "items": props{"type": "object"}},
 		},
 	}

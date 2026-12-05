@@ -1,0 +1,45 @@
+{
+  "id": "explorer",
+  "slug": "explorer",
+  "title": "Explorer",
+  "pageKind": "template",
+  "routes": [
+    {"pattern": "explorer", "title": "Explorer"}
+  ],
+  "root": {
+    "id": "explorer/regions",
+    "kind": "split",
+    "ratio": 0.24,
+    "gap": 1,
+    "props": {"ratioSetting": "explorer.nounsWidth", "stackBelowSetting": "explorer.stackBelow", "stackRatio": 0.4, "stackRatioSetting": "explorer.nounsHeight"},
+    "children": [
+      {
+        "id": "explorer/nouns",
+        "kind": "panel",
+        "scope": "index",
+        "title": "Nouns",
+        "facts": {"nounKind": "noun", "focusRegion": true, "enterFocusesPage": true},
+        "border": true,
+        "props": {"summaryOf": "explorer/nouns.table", "trail": [{"label": "Explorer", "command": "explorer.open"}]},
+        "children": [
+          {
+            "id": "explorer/nouns.table",
+            "kind": "table",
+            "focusable": true,
+            "traits": ["nav", "scroll", "filter", "select"],
+            "props": {"noun": "noun", "query": {"archiveStatus": ""}, "layout": "hierarchy",
+              "columns": [{"key": "plural", "title": "Noun"}, {"key": "recordCount", "title": "Recs", "width": 5, "align": "right"}, {"key": "archivedCount", "title": "Arch", "width": 4, "align": "right"}]}
+          }
+        ]
+      },
+      {
+        "id": "explorer/records",
+        "kind": "vstack",
+        "props": {"selectionOf": "explorer/nouns.table", "selectionView": "route", "selectionRoute": "records", "selectionRouteSetting": "explorer.detail", "showLayoutSetting": "index.paneLayout"},
+        "children": [
+          {"kind": "text", "tone": "muted", "props": {"text": "Nothing is selected."}}
+        ]
+      }
+    ]
+  }
+}

@@ -73,6 +73,16 @@ func trailAppSurfaces() []trailAppSurface {
 				return ""
 			}
 		}},
+		{name: "Explorer regions to a record", verbs: []string{"explorer.open"}, open: func(t *testing.T) (*App, *Driver, func() string) {
+			a, d := explorerAt(t, 160, 45, nil, "widgets")
+			d.Keys("enter", "l") // the records region, then the record region: Explorer › Widgets › record
+			return a, d, func() string {
+				if ref, ok := a.shownInFocus(a.State()); ok {
+					return a.title(ref)
+				}
+				return ""
+			}
+		}},
 	}
 }
 

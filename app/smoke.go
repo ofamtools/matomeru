@@ -676,12 +676,26 @@ func (k *smoke) answerArchivePrompt(mode string, alreadyArchived bool) {
 }
 
 // has2 is has without the report: for checks that a text is absent.
-// exploreNouns presses g n and checks the Explorer: the nouns page, with
-// every noun's record and archived counts.
+// exploreNouns presses g n and walks the Explorer's three regions: the
+// nouns with their counts, the selected noun's records, the selected record.
 func (k *smoke) exploreNouns(a *App) {
 	k.Keys("g", "n")
 	k.settle(a) // the nouns are read from their registry in the background
-	k.check("g n opens the Explorer: every noun with its record and archived counts", a.Modal() == "" && a.Space() == "index:noun" && k.has("Nouns", "Record", "Archiv", "Task", "Lane"))
+	k.check("g n opens the Explorer: every noun with its record and archived counts", a.Modal() == "" && a.Space() == "explorer" && k.has("Nouns", "Recs", "Arch", "Tasks", "Lanes"))
+	k.selectRowOnPage(a, data.RefText(core.Ref{Kind: "noun", ID: data.KindLane}))
+	k.check("the records region follows the nouns: Lanes", k.has("Explorer › Lanes", "Matomeru v2 Step 2"))
+	nouns, _, _ := a.pageIndexTable(a.Space())
+	lanes, _, _ := a.pageIndexTable("index:" + data.KindLane)
+	k.Keys("enter")
+	k.check("enter moves into the records region", a.Space() == "explorer" && a.Focus() == lanes)
+	k.Keys("ctrl+w", "l")
+	k.check("ctrl+w l moves into the record region; the trail shows the three levels",
+		k.showsInFocus(a, data.KindLane) && k.has("Explorer › Lanes › "))
+	k.keep("Explorer regions")
+	k.Keys("ctrl+w", "h")
+	k.check("back to the records", a.Focus() == lanes)
+	k.Keys("ctrl+w", "h")
+	k.check("back to the nouns, still on the Explorer", a.Space() == "explorer" && a.Focus() == nouns)
 }
 
 // settle waits for background reads and draws what they brought.
@@ -701,10 +715,10 @@ func (k *smoke) openNounFromExplorer(a *App, kind string) {
 }
 
 // openNounRecords selects the noun's row on the Explorer and opens its
-// records with enter.
+// records page: route.open, what @ runs (the noun's default route).
 func (k *smoke) openNounRecords(a *App, kind string) {
 	k.selectRowOnPage(a, data.RefText(core.Ref{Kind: "noun", ID: kind}))
-	k.Keys("enter")
+	k.Send(core.CommandEvent{Command: core.Command{ID: CmdRouteOpen, Source: "smoke", Actor: User}})
 }
 
 // inspectModesFromPicker uses the noun picker, which lists the Actions and
@@ -746,7 +760,14 @@ func (k *smoke) selectRowOnPage(a *App, ref string) {
 	if tbl != nil {
 		selectRow(tbl, ref)
 		a.viewMemo.gen++
+		k.Send(wakeMsg()) // draw the selection: a region following it re-targets
 	}
+}
+
+// showsInFocus reports whether the focus is on a Show page of a record of kind.
+func (k *smoke) showsInFocus(a *App, kind string) bool {
+	ref, ok := a.shownInFocus(a.State())
+	return ok && ref.Kind == kind
 }
 
 func (k *smoke) has2(part string) bool { return strings.Contains(k.Frame(), part) }

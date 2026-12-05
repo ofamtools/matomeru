@@ -62,7 +62,7 @@ m picks a task for the focused record: a task moves under it, a note or a run is
 
 Keys: `g n`
 
-Every noun has an index: lanes, notes, documents, schedules, runs. Pick one; enter, e, n and A work the same on all of them.
+The Explorer: every noun on the left, the selected noun's records in the middle, the selected record on the right. enter or l moves right, h back; @ opens a noun's records page. e, n and A work the same on every noun.
 
 ## 11. Filter, sort and group on any field
 

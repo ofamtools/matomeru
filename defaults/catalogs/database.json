@@ -47,6 +47,45 @@
       }
     },
     {
+      "id": "database.open.store",
+      "description": "Open the store this app runs on (its own SQLite file) as a database: database.open with the store's path. It stays read-only while database.openOwnReadOnly is on",
+      "params": [
+        {
+          "name": "readOnly",
+          "type": "string",
+          "enum": [
+            "",
+            "true",
+            "false"
+          ],
+          "description": "open read-only (true) or writable (false); empty keeps the record's setting"
+        }
+      ],
+      "exec": {
+        "argv": [
+          "{{binary}}",
+          "database",
+          "open",
+          "{{dataPath}}",
+          "--read-only={{readOnly}}"
+        ],
+        "env": {
+          "MTM_CONFIG_DIR": "{{configDir}}",
+          "MTM_DB": "{{dataPath}}"
+        },
+        "title": "open database {{dataPath}}",
+        "refreshKinds": [
+          "database",
+          "db.table",
+          "db.column",
+          "db.row"
+        ]
+      },
+      "feedback": {
+        "success": "Opened the store {{dataPath}} · g n → Databases"
+      }
+    },
+    {
       "id": "db.table.page_next",
       "description": "Serve the table's next rows window (database.pageSize rows); on a row, its table's. slide moves by rows instead (N rows, Np pages, end), clamped to the table",
       "kinds": [

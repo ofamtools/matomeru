@@ -262,14 +262,17 @@ func (a *App) workTasksLayout() string {
 // page's) while it shows its noun's hierarchy as a tree: the noun resolves to
 // tree layout, no modal is open, Work is not showing a record, and no table
 // filter, sort or group is active.
-func (a *App) indexTree(s core.State) (id, kind string, ok bool) {
+func (a *App) indexTree(s core.State) (id, kind string, ok bool) { return a.indexTreeIn(s, nil) }
+
+// indexTreeIn is indexTree on the drawn page root (nil: drawn when needed).
+func (a *App) indexTreeIn(s core.State, root *ui.ViewNode) (id, kind string, ok bool) {
 	if a.Modal() != "" {
 		return "", "", false
 	}
 	if _, showing := a.workShowing(); showing && s.ActivePage == SpaceWork {
 		return "", "", false
 	}
-	id, kind, ok = a.pageIndexTable(s.ActivePage)
+	id, kind, ok = a.activeIndexTable(s, root)
 	if !ok || !a.tableShowsTree(id, kind) {
 		return "", "", false
 	}

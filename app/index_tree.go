@@ -30,6 +30,58 @@ func (a *App) pageIndexTable(pageID string) (id, kind string, ok bool) {
 	return sp.table, a.kindOfTable(sp.table), true
 }
 
+// activeIndexTable is the noun index of the active page the keys act on:
+// on a page that composes other pages (a route panel), the index nearest
+// the focus (the one the focused region belongs to); else the page's own.
+// root is the drawn page when the caller has it (nil: drawn here; while the
+// page is being drawn, the page's own index).
+func (a *App) activeIndexTable(s core.State, root *ui.ViewNode) (id, kind string, ok bool) {
+	var page mtmconfig.PageDefinition
+	found := false
+	if a.pageData != nil {
+		page, found = a.pageData.pages[s.ActivePage] // an open template page is registered here
+	}
+	if found && composesPages(page.Root) && (root != nil || !a.pageData.drawing) {
+		if root == nil {
+			a.pageData.drawing = true
+			view := a.View(s)
+			a.pageData.drawing = false
+			root = &view
+		}
+		for _, f := range ui.ContextChain(*root, s.ActiveFrame().FocusID, nil) {
+			if id, ok := a.nearestIndexTable(root.ByID(f.NodeID)); ok {
+				return id, a.kindOfTable(id), true
+			}
+		}
+	}
+	return a.pageIndexTable(s.ActivePage)
+}
+
+// nearestIndexTable is the first noun index table in n's subtree.
+func (a *App) nearestIndexTable(n *ui.ViewNode) (string, bool) {
+	if n == nil {
+		return "", false
+	}
+	if props, bound := a.configuredTable(n.ID); bound && props.Layout == mtmconfig.TableLayoutHierarchy {
+		return n.ID, true
+	}
+	for i := range n.Children {
+		if id, ok := a.nearestIndexTable(&n.Children[i]); ok {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+// composesPages reports whether a page tree holds a route panel.
+func composesPages(root ui.ViewNode) bool {
+	found := false
+	walkPageNodes(root, func(n ui.ViewNode) {
+		found = found || n.Props["selectionView"] == mtmconfig.SelectionViewRoute
+	})
+	return found
+}
+
 // pageSpace is a page's space definition: a space, an authored page or a
 // template instance.
 func (a *App) pageSpace(pageID string) (spaceDef, bool) {
@@ -167,7 +219,7 @@ func (a *App) indexTreeMove(id, kind string, c core.Command) {
 // workLayoutToggle flips the page's noun index between tree and table layout
 // for hierarchical nouns (g t), keeping the focused record across the switch.
 func (a *App) workLayoutToggle(s core.State, _ core.Command) core.StepResult {
-	id, kind, ok := a.pageIndexTable(s.ActivePage)
+	id, kind, ok := a.activeIndexTable(s, nil)
 	if !ok {
 		a.say("this page has no noun index to switch between tree and table")
 		return core.Next(s)
@@ -240,7 +292,7 @@ func workNounLabel(schema data.Schema, kind string) string {
 // page's noun index while it shows as a tree, the project outline, the
 // Features trees and the project section trees. Each syncs its model from
 // the store, moves it and keeps its folds; column moves are left to the page.
-func (a *App) registerTreeTargets(s core.State, _ ui.ViewNode, reg *traits.TargetRegistry) {
+func (a *App) registerTreeTargets(s core.State, root ui.ViewNode, reg *traits.TargetRegistry) {
 	register := func(id string, move func(s core.State, c core.Command) bool) {
 		reg.Register(id, a.stateTarget(func(s core.State, c core.Command) (core.StepResult, bool) {
 			if horizontal(c) || !move(s, c) {
@@ -250,7 +302,7 @@ func (a *App) registerTreeTargets(s core.State, _ ui.ViewNode, reg *traits.Targe
 			return core.Next(s), true
 		}))
 	}
-	if id, kind, ok := a.indexTree(s); ok {
+	if id, kind, ok := a.indexTreeIn(s, &root); ok {
 		register(id, func(_ core.State, c core.Command) bool { a.indexTreeMove(id, kind, c); return true })
 	}
 	register(projectOutlineTree, func(s core.State, c core.Command) bool {

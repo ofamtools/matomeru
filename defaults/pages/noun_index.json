@@ -13,8 +13,9 @@
     "ratio": 0.55,
     "gap": 1,
     "props": {
+      "ratioSetting": "index.listWidth",
       "trail": [
-        {"label": "Explorer", "command": "route.open", "args": {"route": "explorer"}},
+        {"label": "Explorer", "command": "explorer.open"},
         {"label": "{{title}}", "command": "focus.to", "args": {"id": "{{route}}/noun.table"}}
       ]
     },

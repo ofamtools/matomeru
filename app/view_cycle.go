@@ -214,7 +214,7 @@ func (a *App) applyWorkTableIndexMode(s core.State, id, kind, nounLabel, presetN
 // cycleWorkIndexView cycles the page's noun index through tree, table and
 // its presets (a flat noun: its presets).
 func (a *App) cycleWorkIndexView(s core.State, c core.Command, dir int) core.StepResult {
-	id, kind, ok := a.pageIndexTable(s.ActivePage)
+	id, kind, ok := a.activeIndexTable(s, nil)
 	if !ok {
 		return core.Next(s)
 	}
