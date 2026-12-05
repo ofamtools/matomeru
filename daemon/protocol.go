@@ -289,6 +289,11 @@ type PaneTelemetry struct {
 	// Usage is the pane's model and context usage: what its hooks report,
 	// completed from its session transcript when they send no tokens.
 	Usage *data.UsageSnapshot `json:"usage,omitempty"`
+	// ActiveTurnID is the id of the turn record of the prompt the pane is
+	// working on; ActiveTurnPrompt is that prompt, sanitized, so a repeated
+	// prompt event does not start a second turn. Both survive an upgrade.
+	ActiveTurnID     string `json:"activeTurnId,omitempty"`
+	ActiveTurnPrompt string `json:"activeTurnPrompt,omitempty"`
 }
 
 // PendingApproval is an active PermissionRequest awaiting allow/deny resolution.

@@ -57,6 +57,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 		_, _ = mcpui.LoadContextRules(DefaultConfigDir(), s.cfg.Store.Registry())
 	}
 	box.RefreshSchemas = s.cfg.RefreshSchemas
+	box.ActiveTurn = s.ActiveTurn
 	if box.PaneSearch != nil {
 		box.PaneSearch.LiveData = s.paneSearchLiveData
 	}

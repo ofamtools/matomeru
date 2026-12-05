@@ -73,6 +73,10 @@ type Toolbox struct {
 	Tasks        *TaskTools
 	Context      *ContextTools
 	Getenv       func(string) string
+	// ActiveTurn returns the id of a pane's active turn record ("" for none);
+	// a record a create tool makes for that pane links to it (spawnedBy).
+	// Nil links nothing.
+	ActiveTurn func(paneID string) string
 	// RefreshSchemas may refresh the registry before a call in a long-lived process.
 	RefreshSchemas func() error
 }
@@ -259,8 +263,18 @@ func (b *Toolbox) configDir(getenv func(string) string) string {
 	return agentcfg.ConfigDir(getenv)
 }
 
-// Call runs one tool by name with JSON arguments.
+// Call runs one tool by name with JSON arguments. A record a create tool
+// makes links to the active turn of its pane (linkCreatedToTurn).
 func (b *Toolbox) Call(ctx context.Context, actor core.Actor, name string, raw json.RawMessage) (any, error) {
+	out, err := b.dispatch(ctx, actor, name, raw)
+	if err == nil {
+		b.linkCreatedToTurn(ctx, actor, name, raw, out)
+	}
+	return out, err
+}
+
+// dispatch runs one tool by name with JSON arguments.
+func (b *Toolbox) dispatch(ctx context.Context, actor core.Actor, name string, raw json.RawMessage) (any, error) {
 	if name == "config.defaults" || name == "config.sources" {
 		return b.callConfigAccess(name, raw, b.envFunc(ctx))
 	}
