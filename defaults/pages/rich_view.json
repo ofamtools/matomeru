@@ -1,0 +1,45 @@
+{
+  "id": "rich.view",
+  "slug": "rich.view",
+  "title": "Rich view",
+  "pageKind": "template",
+  "routes": [
+    {"pattern": "rich", "params": {"kind": "", "query": "@group:kind"}, "title": "Rich view"},
+    {"pattern": "rich:{kind}", "params": {"query": ""}, "title": "{{schema.plural}} · Rich"}
+  ],
+  "root": {
+    "id": "{{route}}/rich.panel",
+    "kind": "panel",
+    "scope": "rich",
+    "title": "{{title}}",
+    "border": true,
+    "facts": {"focusRegion": true},
+    "props": {
+      "trail": [
+        {"label": "Explorer", "command": "explorer.open"},
+        {"label": "{{title}}", "command": "focus.to", "args": {"id": "{{route}}/rich.tree"}}
+      ]
+    },
+    "children": [
+      {
+        "id": "{{route}}/rich.tree",
+        "kind": "tree",
+        "focusable": true,
+        "traits": ["nav", "scroll", "filter", "select", "fold"],
+        "props": {
+          "noun": "{{kind}}",
+          "query": "{{query}}",
+          "groupPlacement": "root",
+          "guideStyleSetting": "rich.guideStyle",
+          "branchTonesSetting": "rich.branchTones",
+          "branchGlyphsSetting": "rich.branchGlyphs",
+          "gapBranchesSetting": "rich.gaps",
+          "emptyGroupsSetting": "rich.emptySections",
+          "surfaceSetting": "rich.surface",
+          "saveQuerySetting": "rich.saveGrouping",
+          "exportBranches": "headings"
+        }
+      }
+    ]
+  }
+}

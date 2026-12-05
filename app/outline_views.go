@@ -346,8 +346,8 @@ func (a *App) outlineViewBadgesFor(treeID string, tm *tree.Model) []ui.Badge {
 		if keys := q.SortKeys(); len(keys) > 0 {
 			text = strings.TrimSpace(text + " ↕" + keys[0].Field)
 		}
-		if q.GroupBy != "" {
-			text = strings.TrimSpace(text + " " + tree.GroupIcon + q.GroupBy)
+		if g := q.GroupText(); g != "" {
+			text = strings.TrimSpace(text + " " + tree.GroupIcon + g)
 		}
 		badges = append(badges, ui.Badge{Text: text, Tone: "accent"})
 	}
@@ -392,7 +392,7 @@ func (a *App) outlineViewSyncSuffix(treeID string) string {
 	}
 	if a.treeQueryActive(treeID) {
 		q := a.zeroFieldSpecs[treeID]
-		out += fmt.Sprintf("|query:%s|sort:%v|dim:%v", q.FilterSummary(), q.SortKeys(), a.finalViewDimAncestorsEnabled())
+		out += fmt.Sprintf("|query:%s|group:%s|sort:%v|dim:%v", q.FilterSummary(), q.GroupText(), q.SortKeys(), a.finalViewDimAncestorsEnabled())
 	}
 	return out
 }

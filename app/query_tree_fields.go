@@ -45,6 +45,7 @@ func (a *App) queryTreeFields(kind string, records []data.Record) queryTreeTarge
 		kind:    kind,
 		records: records,
 		values:  values,
+		defs:    defs,
 		lib:     data.LibraryFieldDefs(defs, records, labels.Value),
 	}
 }
@@ -73,15 +74,26 @@ func (a *App) fillTreeQueryFields(treeID string, nodes []tree.Node) {
 // treeGroupPlacement is treeID's group placement: its own
 // query.treeGroupPlacement.<id> setting, else query.treeGroupPlacement.
 func (a *App) treeGroupPlacement(treeID string) string {
-	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
-		return tree.GroupPlaceParent
+	def := tree.GroupPlaceParent
+	if t, ok := a.queryTree(treeID); ok && t.placement != "" {
+		def = t.placement
+	} else if a != nil && a.cfg != nil && a.cfg.Settings != nil {
+		def = a.cfg.Settings.String(SetQueryTreeGroupPlacement, def)
 	}
-	return a.cfg.Settings.String(setQueryTreeGroupPlacementPage+treeID, a.cfg.Settings.String(SetQueryTreeGroupPlacement, tree.GroupPlaceParent))
+	if a == nil || a.cfg == nil || a.cfg.Settings == nil {
+		return def
+	}
+	return a.cfg.Settings.String(setQueryTreeGroupPlacementPage+treeID, def)
 }
 
 // treeLibrarySpec is the spec treeID's tree draws: its applied Zero-Field
-// query when trees honour queries (filter.inPlaceTree), else none.
+// query when trees honour queries (filter.inPlaceTree), else none. A
+// sourced tree's rows already are the query's matches in order, so it
+// draws only the query's group levels.
 func (a *App) treeLibrarySpec(treeID string) query.Spec {
+	if t, ok := a.queryTree(treeID); ok && t.sourced {
+		return query.Spec{Group: a.sourcedTreeSpec(treeID).Group}
+	}
 	if !a.inPlaceTreeFilterEnabled() || a.zeroFieldSpecs == nil {
 		return query.Spec{}
 	}

@@ -66,19 +66,20 @@ func (m *zeroFieldModal) FocusID() string {
 	return views.ZeroFieldID
 }
 
-// valueOptions is every distinct value of the selected filter field.
+// valueOptions is every distinct value of the draft's value field: the
+// selected filter field, or the focused group level's field.
 func (m *zeroFieldModal) valueOptions() []data.QueryOption {
 	if !m.draft.ShowsValues() {
 		return nil
 	}
-	return data.FieldOptionsResolved(m.schema, m.draft.SelectedField, m.records, m.labels.Refs(), 0)
+	return data.FieldOptionsResolved(m.schema, m.draft.ValueField(), m.records, m.labels.Refs(), 0)
 }
 
 // valueSearch is the selected field's value search, or nil when its values
 // are chips: a field has one when it holds more values than the chip limit,
 // or when "/" asked for it. Its marks always mirror the draft.
 func (m *zeroFieldModal) valueSearch() *picker.Model {
-	field, opts := m.draft.SelectedField, m.valueOptions()
+	field, opts := m.draft.ValueField(), m.valueOptions()
 	vs := &m.search
 	if vs.field != field {
 		*vs = zeroFieldValueSearch{field: field}
@@ -133,7 +134,7 @@ func (m *zeroFieldModal) searchView() (*ui.ViewNode, string) {
 	node := pm.View(views.ZeroFieldValuesID)
 	info := fmt.Sprintf("%d of %d values", len(pm.Filtered()), len(pm.Items))
 	if n := len(pm.Marked); n > 0 {
-		info += fmt.Sprintf(" · %d in filter", n)
+		info += fmt.Sprintf(" · %d in %s", n, m.draft.Mode)
 	}
 	return &node, info
 }
@@ -177,9 +178,10 @@ func (m *zeroFieldModal) searchCommand(c core.Command) modal.Result {
 }
 
 // focusSearchAfter focuses the value search when the action just run
-// selected a filter field that has one.
+// selected a filter field that has one. A group level's values wait for
+// "/", so picking levels one after another never lands in the search.
 func (m *zeroFieldModal) focusSearchAfter(c zeroFieldCommand) {
-	if c.Verb == zfVerbField && m.draft.SelectedField == c.Arg && m.valueSearch() != nil {
+	if c.Verb == zfVerbField && m.draft.Mode == data.QueryModeFilter && m.draft.SelectedField == c.Arg && m.valueSearch() != nil {
 		m.search.active = true
 		m.flash = fmt.Sprintf("%s: type to search %d values · enter toggles · esc back to chips", c.Arg, len(m.search.pm.Items))
 	}
@@ -198,14 +200,14 @@ var zeroFieldInputOps = map[string]func(m *zeroFieldModal) modal.Result{
 func (m *zeroFieldModal) searchFocus() modal.Result {
 	m.pending = ""
 	if !m.draft.ShowsValues() {
-		m.flash = "select a filter field first, then / searches its values"
+		m.flash = "select a filter field or a group level first, then / searches its values"
 		return handled()
 	}
 	m.valueSearch() // settle the search on the selected field
 	m.search.asked = true
 	if m.valueSearch() == nil {
 		m.search.asked = false
-		m.flash = m.draft.SelectedField + " has no values to search"
+		m.flash = m.draft.ValueField() + " has no values to search"
 		return handled()
 	}
 	m.search.active = true

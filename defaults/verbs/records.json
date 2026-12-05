@@ -1261,7 +1261,24 @@
   },
   {
     "id": "task.note.reply",
-    "description": "Compose and append a rich note reply to the focused task's thread",
+    "description": "Compose and append a rich note reply to the focused task's thread; the focused record answers as its task when it has a task reference",
+    "params": [
+      {
+        "name": "ref",
+        "type": "ref",
+        "description": "Optional record the note is about (a page, a lane): the note is related about it"
+      },
+      {
+        "name": "send",
+        "type": "string",
+        "enum": [
+          "off",
+          "live",
+          "pick"
+        ],
+        "description": "Deliver the note to the thread's agent: off saves only, live sends to the live agent pane, pick opens the target picker (default: the notes.sendToAgent setting)"
+      }
+    ],
     "tags": [
       "editing"
     ],

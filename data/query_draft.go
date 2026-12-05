@@ -20,12 +20,16 @@ type QueryDraft struct {
 	InvertNext    bool   // the next clause is negated
 	PendingOp     string // the join of the next operand: AND or OR
 	SortTarget    string // SortTargetRecords | SortTargetGroups
+	// GroupLevel is the focused group level (1-based; 0 none): the level
+	// "<" and ">" move, whose values Group mode offers, and whose order Sort
+	// mode cycles when it orders groups.
+	GroupLevel int
 }
 
 // NewQueryDraft starts a draft of q in mode, selecting the first field of
 // fields that offers fixed options (or the first field).
 func NewQueryDraft(mode string, q QuerySpec, fields []QueryFieldDef) QueryDraft {
-	d := QueryDraft{Query: q.Clone(), PendingOp: ExprOpAnd, SortTarget: SortTargetRecords}
+	d := QueryDraft{Query: q.Clone(), PendingOp: ExprOpAnd, SortTarget: SortTargetRecords, GroupLevel: len(q.Groups)}
 	for _, fd := range fields {
 		if len(fd.Options) > 0 {
 			d.SelectedField = fd.Name
@@ -54,7 +58,52 @@ func (d *QueryDraft) SetMode(mode string) {
 
 // SupportsGroupSort reports whether the query groups, so Sort mode can
 // order the groups as well as the records.
-func (d QueryDraft) SupportsGroupSort() bool { return d.Query.GroupBy != "" }
+func (d QueryDraft) SupportsGroupSort() bool { return len(d.Query.Groups) > 0 }
+
+// focusedGroup is the focused group level, nil when there is none.
+func (d *QueryDraft) focusedGroup() *GroupKey {
+	if d.GroupLevel < 1 || d.GroupLevel > len(d.Query.Groups) {
+		return nil
+	}
+	return &d.Query.Groups[d.GroupLevel-1]
+}
+
+// FocusedGroupField is the field of the focused group level, "" when none.
+func (d QueryDraft) FocusedGroupField() string {
+	if g := d.focusedGroup(); g != nil {
+		return g.Field
+	}
+	return ""
+}
+
+// ValueField is the field whose values the draft offers: Filter mode's
+// selected field, or the focused group level's field in Group mode (its
+// values become the level's listed groups).
+func (d QueryDraft) ValueField() string {
+	if d.Mode == QueryModeGroup {
+		return d.FocusedGroupField()
+	}
+	return d.SelectedField
+}
+
+// CanMoveGroup reports whether the focused level can move by delta (-1
+// earlier, +1 later).
+func (d QueryDraft) CanMoveGroup(delta int) bool {
+	to := d.GroupLevel + delta
+	return d.focusedGroup() != nil && to >= 1 && to <= len(d.Query.Groups)
+}
+
+// MoveGroup moves the focused level earlier (delta -1) or later (+1); the
+// focus moves with it.
+func (d *QueryDraft) MoveGroup(delta int) {
+	if !d.CanMoveGroup(delta) {
+		return
+	}
+	gs := cloneGroups(d.Query.Groups)
+	i, j := d.GroupLevel-1, d.GroupLevel-1+delta
+	gs[i], gs[j] = gs[j], gs[i]
+	d.Query.Groups, d.GroupLevel = gs, j+1
+}
 
 // SortingGroups reports whether Sort mode is ordering the groups.
 func (d QueryDraft) SortingGroups() bool {
@@ -73,14 +122,26 @@ func (d *QueryDraft) ToggleSortTarget() {
 // GroupSortBy is the field the groups are ordered by, "" when they keep
 // their natural order.
 func (d QueryDraft) GroupSortBy() string {
-	if d.Query.GroupSortDir == "" {
+	if d.GroupSortDir() == "" {
 		return ""
 	}
-	return d.Query.GroupBy
+	return d.sortGroup().Field
 }
 
-// GroupSortDir is the groups' order: "asc", "desc" or "".
-func (d QueryDraft) GroupSortDir() string { return d.Query.GroupSortDir }
+// GroupSortDir is the order of the focused level's groups (the first
+// level's when none is focused): "asc", "desc" or "".
+func (d QueryDraft) GroupSortDir() string { return d.sortGroup().Dir }
+
+// sortGroup is the level Sort mode orders: the focused one, else the first.
+func (d QueryDraft) sortGroup() GroupKey {
+	if g := d.focusedGroup(); g != nil {
+		return *g
+	}
+	if len(d.Query.Groups) > 0 {
+		return d.Query.Groups[0]
+	}
+	return GroupKey{}
+}
 
 // ShowsField reports whether the current mode offers fd. Every mode offers
 // every field: Filter, Group and Sort show one field list with the same hint
@@ -93,7 +154,7 @@ func (d QueryDraft) ShowsField(QueryFieldDef) bool { return true }
 func (d QueryDraft) FieldActive(fd QueryFieldDef) bool {
 	switch {
 	case d.Mode == QueryModeGroup:
-		return fd.Name == d.Query.GroupBy
+		return d.Query.GroupIndex(fd.Name) > 0
 	case d.SortingGroups():
 		return d.GroupSortBy() == fd.Name
 	case d.Mode == QueryModeSort:
@@ -102,21 +163,24 @@ func (d QueryDraft) FieldActive(fd QueryFieldDef) bool {
 	return fd.Name == d.SelectedField
 }
 
-// ShowsValues reports whether the draft offers values: only Filter mode,
-// with a field selected.
+// ShowsValues reports whether the draft offers values: Filter mode with a
+// field selected, or Group mode with a level focused.
 func (d QueryDraft) ShowsValues() bool {
-	return d.Mode == QueryModeFilter && d.SelectedField != ""
+	return (d.Mode == QueryModeFilter || d.Mode == QueryModeGroup) && d.ValueField() != ""
 }
 
 // SelectField picks field the way the current mode means: Filter selects
-// it for its values, Group toggles grouping by it, Sort cycles asc, desc,
-// off (for the records, or for the groups).
+// it for its values; Group adds it as the last level, focuses a level that
+// is not focused, or removes the focused one; Sort cycles asc, desc, off
+// (for the records, or for a group level's groups).
 func (d *QueryDraft) SelectField(field string) {
 	switch {
 	case d.Mode == QueryModeGroup:
 		d.toggleGroup(field)
-	case d.SortingGroups() && field == d.Query.GroupBy:
-		d.Query.GroupSortDir = nextSortDir(d.Query.GroupSortDir)
+	case d.SortingGroups() && d.Query.GroupIndex(field) > 0:
+		d.GroupLevel = d.Query.GroupIndex(field)
+		g := d.focusedGroup()
+		g.Dir = nextSortDir(g.Dir)
 	case d.Mode == QueryModeSort:
 		// Any other field sorts the records, so every field chip does
 		// something in Sort mode whichever target it was on.
@@ -149,17 +213,38 @@ func nextSortDir(dir string) string {
 	return ""
 }
 
+// toggleGroup is gmtm's ordered level pick, by hint key: a new field is
+// added as the last level and focused, a level that is not focused gets the
+// focus, and the focused level is removed.
 func (d *QueryDraft) toggleGroup(field string) {
-	if d.Query.GroupBy == field {
-		d.ClearGroup()
-		return
+	at := d.Query.GroupIndex(field)
+	switch {
+	case at == 0:
+		d.Query.Groups = append(cloneGroups(d.Query.Groups), GroupKey{Field: field})
+		d.GroupLevel = len(d.Query.Groups)
+	case at != d.GroupLevel:
+		d.GroupLevel = at
+	default:
+		d.Query.Groups = slices.Delete(cloneGroups(d.Query.Groups), at-1, at)
+		d.GroupLevel = min(at, len(d.Query.Groups))
+		if len(d.Query.Groups) == 0 {
+			d.ClearGroup()
+		}
 	}
-	d.Query.GroupBy, d.Query.GroupSortDir = field, ""
 }
 
-// ActiveValues are the values the filter's clauses on field hold.
+// ActiveValues are the values the draft holds for field: the filter's
+// clauses on it, or in Group mode the listed values of its level.
 func (d QueryDraft) ActiveValues(field string) map[string]bool {
 	out := map[string]bool{}
+	if d.Mode == QueryModeGroup {
+		if at := d.Query.GroupIndex(field); at > 0 {
+			for _, v := range d.Query.Groups[at-1].Values {
+				out[v] = true
+			}
+		}
+		return out
+	}
 	for _, tok := range d.Query.Tokens {
 		if tok.Kind == ExprTokenClause && tok.Field == field {
 			for _, v := range tok.Values {
@@ -174,6 +259,10 @@ func (d QueryDraft) ActiveValues(field string) map[string]bool {
 // it, into the trailing clause on the field (any(A, C, E)), or as a new
 // clause joined by the pending operator.
 func (d *QueryDraft) ToggleValue(value string) {
+	if d.Mode == QueryModeGroup {
+		d.toggleGroupValue(value)
+		return
+	}
 	field := d.SelectedField
 	if field == "" || value == "" {
 		return
@@ -187,6 +276,20 @@ func (d *QueryDraft) ToggleValue(value string) {
 	}
 	d.appendOperand(ExprToken{Kind: ExprTokenClause, Field: field, Values: []string{value}, All: d.QuantAll, Invert: d.InvertNext})
 	d.InvertNext = false
+}
+
+// toggleGroupValue lists value on the focused level (after the values
+// already listed), or takes it off.
+func (d *QueryDraft) toggleGroupValue(value string) {
+	g := d.focusedGroup()
+	if g == nil || value == "" {
+		return
+	}
+	if i := slices.Index(g.Values, value); i >= 0 {
+		g.Values = slices.Delete(slices.Clone(g.Values), i, i+1)
+		return
+	}
+	g.Values = append(slices.Clone(g.Values), value)
 }
 
 func (d *QueryDraft) removeValue(field, value string) bool {
@@ -296,13 +399,17 @@ func (d *QueryDraft) ClearFilter() {
 
 // ClearGroup stops grouping, and so ordering groups.
 func (d *QueryDraft) ClearGroup() {
-	d.Query.GroupBy, d.Query.GroupSortDir = "", ""
+	d.Query.Groups, d.GroupLevel = nil, 0
 	d.SortTarget = SortTargetRecords
 }
 
 // ClearSort restores the default order of records and groups.
 func (d *QueryDraft) ClearSort() {
-	d.Query.SortBy, d.Query.SortDir, d.Query.GroupSortDir = "", "", ""
+	d.Query.SortBy, d.Query.SortDir = "", ""
+	d.Query.Groups = cloneGroups(d.Query.Groups)
+	for i := range d.Query.Groups {
+		d.Query.Groups[i].Dir = ""
+	}
 }
 
 // RemoveClause removes the i-th clause (from 0) and whatever it leaves
@@ -325,7 +432,7 @@ func (d *QueryDraft) RemoveClause(i int) {
 // Reset clears filter, group and sort and the editing state, keeping the
 // mode and selected field.
 func (d *QueryDraft) Reset() {
-	d.Query = QuerySpec{}
+	d.Query, d.GroupLevel = QuerySpec{}, 0
 	d.QuantAll, d.InvertNext = false, false
 	d.PendingOp, d.SortTarget = ExprOpAnd, SortTargetRecords
 }

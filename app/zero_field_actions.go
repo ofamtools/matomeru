@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -14,7 +15,8 @@ import (
 // a letter, so every chip a draft shows is reachable by its hint:
 //
 //	single  f g s (mode)  a A (any/all)  & | ! (and/or/not)  [ ] (group)
-//	        T (sort target)  R (reset)  S (save preset)  values: zfValueHints
+//	        T (sort target)  R (reset)  S (save preset)  < > (move group level)
+//	        values: zfValueHints
 //	fields  letters only, shortest prefix-free (zfHintKeys; hints.fieldLabels=chord
 //	        restores the e<label> chord)
 //	chords
@@ -36,6 +38,7 @@ const (
 	zfRowMode    = "mode"
 	zfRowCombine = "combine"
 	zfRowTarget  = "target"
+	zfRowLevel   = "level"
 	zfRowField   = "field"
 	zfRowValue   = "value"
 	zfRowPreset  = "preset"
@@ -52,6 +55,7 @@ const (
 	zfVerbOpen    = "open"
 	zfVerbClose   = "close"
 	zfVerbTarget  = "target"
+	zfVerbLevel   = "level"
 	zfVerbField   = "field"
 	zfVerbValue   = "value"
 	zfVerbPreset  = "preset"
@@ -99,6 +103,7 @@ var zeroFieldVerbs = map[string]zeroFieldVerb{
 	zfVerbOpen:   func(m *zeroFieldModal, _ zeroFieldCommand) modal.Result { m.draft.OpenParen(); return handled() },
 	zfVerbClose:  func(m *zeroFieldModal, _ zeroFieldCommand) modal.Result { m.draft.CloseParen(); return handled() },
 	zfVerbTarget: func(m *zeroFieldModal, _ zeroFieldCommand) modal.Result { m.draft.ToggleSortTarget(); return handled() },
+	zfVerbLevel:  func(m *zeroFieldModal, c zeroFieldCommand) modal.Result { m.draft.MoveGroup(c.Index); return handled() },
 	zfVerbField:  func(m *zeroFieldModal, c zeroFieldCommand) modal.Result { m.draft.SelectField(c.Arg); return handled() },
 	zfVerbValue:  func(m *zeroFieldModal, c zeroFieldCommand) modal.Result { m.draft.ToggleValue(c.Arg); return handled() },
 	zfVerbRemove: func(m *zeroFieldModal, c zeroFieldCommand) modal.Result {
@@ -172,6 +177,7 @@ func (m *zeroFieldModal) actions() []zeroFieldAction {
 	rows = append(rows, m.modeActions()...)
 	rows = append(rows, m.combineActions()...)
 	rows = append(rows, m.targetActions()...)
+	rows = append(rows, m.levelActions()...)
 	rows = append(rows, m.fieldActions()...)
 	rows = append(rows, m.valueActions()...)
 	rows = append(rows, m.presetActions()...)
@@ -250,7 +256,7 @@ func (m *zeroFieldModal) fieldActions() []zeroFieldAction {
 		if !m.draft.ShowsField(fd) {
 			continue
 		}
-		rows = append(rows, zeroFieldAction{Keys: labels[i], Label: fd.Label + m.sortArrow(fd), Row: zfRowField,
+		rows = append(rows, zeroFieldAction{Keys: labels[i], Label: m.groupLevelMark(fd) + fd.Label + m.sortArrow(fd) + m.fieldInfo(fd), Row: zfRowField,
 			Active: m.draft.FieldActive(fd), HasClause: hasClause[fd.Name], ActiveTone: tone, Cmd: zeroFieldCommand{Verb: zfVerbField, Arg: fd.Name}})
 	}
 	return rows
@@ -288,7 +294,7 @@ func (m *zeroFieldModal) valueActions() []zeroFieldAction {
 	if len(opts) == 0 || m.valueSearch() != nil {
 		return nil
 	}
-	active := m.draft.ActiveValues(m.draft.SelectedField)
+	active := m.draft.ActiveValues(m.draft.ValueField())
 	rows := make([]zeroFieldAction, 0, len(opts))
 	_, keys := m.zfHintKeys(len(m.fields), len(opts))
 	for i, opt := range opts {
@@ -317,7 +323,7 @@ func (m *zeroFieldModal) removeActions() []zeroFieldAction {
 	for _, sec := range []struct {
 		key, arg string
 		set      bool
-	}{{"f", zfClearFilter, len(q.Tokens) > 0}, {"g", zfClearGroup, q.GroupBy != ""}, {"s", zfClearSort, q.SortBy != "" || q.GroupSortDir != ""}} {
+	}{{"f", zfClearFilter, len(q.Tokens) > 0}, {"g", zfClearGroup, len(q.Groups) > 0}, {"s", zfClearSort, q.SortBy != "" || slices.ContainsFunc(q.Groups, func(g data.GroupKey) bool { return g.Dir != "" })}} {
 		if sec.set {
 			rows = append(rows, zeroFieldAction{Keys: zfChordRemove + sec.key, Label: "clear " + sec.arg, Row: zfRowRemove,
 				Cmd: zeroFieldCommand{Verb: zfVerbClear, Arg: sec.arg}})

@@ -217,6 +217,7 @@ const (
 	SetTasksShowNoteIndicators         = "tasks.showNoteIndicators"
 	SetTasksInlineNoteThreads          = "tasks.inlineNoteThreads"
 	SetTasksLockThreadEdits            = "tasks.lockThreadEdits"
+	SetNotesSendToAgent                = "notes.sendToAgent"
 	SetProjectWorkspaceInPanes         = "project.workspaceInPanes"
 	SetProjectOutlineAsPage            = "project.outlineAsPage"
 	SetProjectNavSections              = "project.navSections"

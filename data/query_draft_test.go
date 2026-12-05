@@ -1,6 +1,7 @@
 package data
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -179,7 +180,7 @@ func TestQueryDraftGroupAndSortTransitions(t *testing.T) {
 		t.Fatalf("sort keys = %+v", keys)
 	}
 	d.ClearGroup()
-	if d.Query.GroupSortDir != "" || d.SortingGroups() || len(d.Query.SortKeys()) != 1 {
+	if len(d.Query.Groups) != 0 || d.SortingGroups() || len(d.Query.SortKeys()) != 1 {
 		t.Fatalf("clearing the group keeps its order: %+v", d.Query)
 	}
 }
@@ -231,5 +232,60 @@ func TestClauseLabelsNameReferencesByTheirChip(t *testing.T) {
 	}
 	if got := labels.Value("title", "a:b"); got != "a:b" {
 		t.Fatalf("a non-reference value is renamed: %q", got)
+	}
+}
+
+// TestQueryDraftGroupLevels builds the owner's kind › tag[A,C,G] grouping
+// in Group mode: levels in order, a focused level that moves with < and >,
+// its listed values, removal, the library form, and the old single groupBy
+// loading as the first level.
+func TestQueryDraftGroupLevels(t *testing.T) {
+	_, fields := draftTask(t)
+	d := NewQueryDraft(QueryModeGroup, QuerySpec{}, fields)
+	d.SelectField("tag")
+	d.SelectField("kind")
+	if got := d.Query.GroupText(); got != "tag › kind" || d.GroupLevel != 2 {
+		t.Fatalf("levels = %q, focus %d", got, d.GroupLevel)
+	}
+	d.MoveGroup(-1)
+	if got := d.Query.GroupText(); got != "kind › tag" || d.GroupLevel != 1 || d.CanMoveGroup(-1) {
+		t.Fatalf("< moved to %q, focus %d", got, d.GroupLevel)
+	}
+	d.SelectField("tag") // a level that is not focused takes the focus
+	if d.GroupLevel != 2 || d.ValueField() != "tag" || !d.ShowsValues() {
+		t.Fatalf("focus = %d, value field %q", d.GroupLevel, d.ValueField())
+	}
+	for _, v := range []string{"A", "C", "G", "C"} {
+		d.ToggleValue(v)
+	}
+	d.ToggleValue("C")
+	if got := d.Query.GroupText(); got != "kind › tag[A|G|C]" {
+		t.Fatalf("listed values = %q", got)
+	}
+	if active := d.ActiveValues("tag"); !active["A"] || !active["C"] || len(active) != 3 || len(d.Query.Tokens) != 0 {
+		t.Fatalf("group values reached the filter or were lost: %v %+v", active, d.Query.Tokens)
+	}
+	lib := d.Query.Library()
+	if len(lib.Group) != 2 || lib.Group[1].Field != "tag" || !slices.Equal(lib.Group[1].Values, []string{"A", "G", "C"}) {
+		t.Fatalf("library groups = %+v", lib.Group)
+	}
+	if back := QuerySpecFromLibrary(lib); back.GroupText() != d.Query.GroupText() {
+		t.Fatalf("library round trip = %q", back.GroupText())
+	}
+	d.SelectField("tag") // the focused level is removed
+	if got := d.Query.GroupText(); got != "kind" || d.GroupLevel != 1 {
+		t.Fatalf("after removal %q, focus %d", got, d.GroupLevel)
+	}
+
+	var old QuerySpec
+	if err := json.Unmarshal([]byte(`{"groupBy":"workStatus","groupSortDir":"desc","sortBy":"title"}`), &old); err != nil {
+		t.Fatal(err)
+	}
+	if old.GroupField() != "workStatus" || old.Groups[0].Dir != "desc" || old.SortBy != "title" {
+		t.Fatalf("old groupBy preset loads as %+v", old)
+	}
+	b, _ := json.Marshal(old)
+	if strings.Contains(string(b), "groupBy") || !strings.Contains(string(b), `"groups"`) {
+		t.Fatalf("a query writes %s", b)
 	}
 }

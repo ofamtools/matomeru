@@ -73,6 +73,7 @@ type ZeroFieldViewSpec struct {
 	ModeChips       []ZeroFieldChip
 	CombinatorChips []ZeroFieldChip
 	TargetChips     []ZeroFieldChip // Sort mode: records or groups
+	LevelChips      []ZeroFieldChip // Group mode: move the focused level
 	FieldChips      []ZeroFieldChip
 	ValueChips      []ZeroFieldChip
 	PresetChips     []ZeroFieldChip
@@ -111,6 +112,7 @@ func ZeroFieldModalView(spec ZeroFieldViewSpec) ui.ViewNode {
 	w.row("MODE", spec.ModeChips)
 	w.row("COMBINE", spec.CombinatorChips)
 	w.row("TARGET", spec.TargetChips)
+	w.row("LEVEL", spec.LevelChips)
 	w.grid("FIELDS", spec.FieldChips)
 	valueLabel := clipText(nonEmptyStr(spec.SelectedField, "VALUES"), zeroFieldLabelW-1)
 	w.grid(valueLabel, spec.ValueChips)

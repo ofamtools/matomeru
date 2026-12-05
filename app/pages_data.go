@@ -33,11 +33,13 @@ type pageData struct {
 	instances  map[string]bool // template routes opened so far, re-expanded on refresh
 	tables     map[string]mtmconfig.PageTableProps
 	trees      map[string]*pageTree
-	warnings   map[string]bool
-	revision   int64
-	valid      bool
-	generation uint64
-	drawing    bool // a page that composes pages is being drawn to find the index the focus is in
+	// storedPages are the IDs of the pages that are ui.page records.
+	storedPages map[string]bool
+	warnings    map[string]bool
+	revision    int64
+	valid       bool
+	generation  uint64
+	drawing     bool // a page that composes pages is being drawn to find the index the focus is in
 }
 
 func (a *App) initPageData() {
@@ -65,7 +67,12 @@ func (a *App) refreshPageData() {
 	for _, binary := range slices.Sorted(maps.Keys(catalog.extensions)) {
 		extensions = append(extensions, catalog.extensions[binary]...)
 	}
-	definitions, err := catalog.files.Resolve(extensions, a.storedAppPages())
+	stored := a.storedAppPages()
+	catalog.storedPages = map[string]bool{}
+	for _, page := range stored {
+		catalog.storedPages[page.ID] = true
+	}
+	definitions, err := catalog.files.Resolve(extensions, stored)
 	if err != nil {
 		a.pageWarning(err.Error())
 	}
@@ -260,7 +267,8 @@ func (a *App) renderDataPage(route string, s core.State) (ui.ViewNode, bool) {
 		}
 	}
 	root := a.bindDataPage(page, pageBinding{focus: s.Pages[route].FocusID, inner: s.Layout.InnerRects})
-	a.bindPageTrees(&root)
+	a.bindPageTrees(&root, route)
+	a.addPageFacts(&root, page)
 	a.hydratePageRefCards(&root)
 	return root, true
 }

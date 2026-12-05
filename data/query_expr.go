@@ -53,13 +53,15 @@ type ExprToken struct {
 // QuerySpec is the pure serializable data representation of a unified
 // Filter + Group + Sort query for any noun.
 type QuerySpec struct {
-	Tokens  []ExprToken `json:"tokens,omitempty"`
-	GroupBy string      `json:"groupBy,omitempty"`
-	SortBy  string      `json:"sortBy,omitempty"`
-	SortDir string      `json:"sortDir,omitempty"` // "asc" | "desc"
-	// GroupSortDir orders the groups themselves by their GroupBy value
-	// ("asc" | "desc"), ahead of the record order SortBy gives inside each.
-	GroupSortDir string `json:"groupSortDir,omitempty"`
+	Tokens []ExprToken `json:"tokens,omitempty"`
+	// Groups are the group levels, outermost first (query_groups.go). A
+	// level's Dir orders its groups ("asc" | "desc", "" first-seen) ahead of
+	// the record order SortBy gives inside each; its Values, when set, are
+	// the values that get a group of their own, in that order. The old
+	// single groupBy / groupSortDir still load as the first level.
+	Groups  []GroupKey `json:"groups,omitempty"`
+	SortBy  string     `json:"sortBy,omitempty"`
+	SortDir string     `json:"sortDir,omitempty"` // "asc" | "desc"
 }
 
 // Clone is a deep copy of q: editing it never reaches q's tokens.
@@ -73,6 +75,7 @@ func (q QuerySpec) Clone() QuerySpec {
 	if len(out.Tokens) == 0 {
 		out.Tokens = nil
 	}
+	out.Groups = cloneGroups(q.Groups)
 	return out
 }
 
@@ -82,12 +85,14 @@ type QuerySortKey struct {
 	Desc  bool
 }
 
-// SortKeys is the query's ordering, outermost first: the groups' order
-// (when set) and then the records' order.
+// SortKeys is the query's ordering, outermost first: each group level's
+// order (when set) and then the records' order.
 func (q QuerySpec) SortKeys() []QuerySortKey {
 	var keys []QuerySortKey
-	if q.GroupBy != "" && q.GroupSortDir != "" {
-		keys = append(keys, QuerySortKey{Field: q.GroupBy, Desc: q.GroupSortDir == "desc"})
+	for _, g := range q.Groups {
+		if g.Field != "" && g.Dir != "" {
+			keys = append(keys, QuerySortKey{Field: g.Field, Desc: g.Dir == "desc"})
+		}
 	}
 	if q.SortBy != "" {
 		keys = append(keys, QuerySortKey{Field: q.SortBy, Desc: q.SortDir == "desc"})

@@ -398,20 +398,33 @@ func (a *App) threadsDispatch(s core.State, _ core.Command) core.StepResult {
 // sendThreadMessage delivers the owner's message noteID of thread taskID: to
 // the thread's pane when it is a live agent, else through the target picker.
 func (a *App) sendThreadMessage(s core.State, taskID, noteID, text string) core.State {
+	th, pane, live := a.liveThreadPane(taskID)
+	if th.TaskID == "" {
+		return s
+	}
+	th = th.WithoutMessage(noteID)
+	if live {
+		a.deliverThread(th, text, false, pane, false)
+		return s
+	}
+	return a.openThreadTargetPicker(s, th, text, fmt.Sprintf("Send %q to", th.Title))
+}
+
+// liveThreadPane finds thread taskID and its pane when that pane is a live
+// agent. A thread that cannot be read reports itself through a.fail and
+// comes back empty.
+func (a *App) liveThreadPane(taskID string) (data.AgentThread, data.Record, bool) {
 	th, ok, err := a.Store.AgentThreadByID(taskID)
 	if err != nil || !ok {
 		a.fail("send thread message", err)
-		return s
+		return data.AgentThread{}, data.Record{}, false
 	}
-	// The prompt carries the new message once, as the owner's reply.
-	th = th.WithoutMessage(noteID)
 	if th.PaneID != "" {
 		if pane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: th.PaneID}); err == nil && a.isLiveAgentPane(*pane) {
-			a.deliverThread(th, text, false, *pane, false)
-			return s
+			return th, *pane, true
 		}
 	}
-	return a.openThreadTargetPicker(s, th, text, fmt.Sprintf("Send %q to", th.Title))
+	return th, data.Record{}, false
 }
 
 // openThreadTargetPicker asks where the thread goes, with the one target

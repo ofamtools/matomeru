@@ -84,6 +84,24 @@ func nounPlural(schema data.Schema) string {
 	return schema.Kind
 }
 
+// isKindTemplateScheme reports whether a template page has the route
+// <scheme>:{kind}, so route.open {kind, view: scheme} opens that page of the
+// noun (index, archived, rich, or a user's template).
+func (a *App) isKindTemplateScheme(scheme string) bool {
+	if scheme == "" || a.pageData == nil {
+		return false
+	}
+	a.refreshPageData()
+	for _, tpl := range a.pageData.templates {
+		for _, r := range tpl.Routes {
+			if r.Pattern == scheme+":{"+templateVarKind+"}" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // templatePageTab is the unlisted top tab an open template page shows as.
 func (a *App) templatePageTab(id string) (topTabDef, bool) {
 	page, ok := a.templatePage(id)
@@ -133,8 +151,8 @@ func (a *App) openRouteIndex(s core.State, scheme, kind string, focus routeFocus
 func (a *App) nounsPick(s core.State, c core.Command) core.StepResult {
 	view := strings.TrimSpace(c.Arg("view"))
 	scheme := c.Arg("route")
-	if view == routes.ArchivedName {
-		scheme = routes.ArchivedName
+	if view == routes.ArchivedName || a.isKindTemplateScheme(view) {
+		scheme = view
 	}
 	if scheme == "" {
 		scheme = routeSchemeIndex

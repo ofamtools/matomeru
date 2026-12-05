@@ -1,0 +1,5 @@
+[
+  {"mode": "normal", "scope": "rich", "keys": ["b"], "command": "query.zerofield.open", "args": {"mode": "group"}, "when": "facts.queryTarget", "hint": "regroup"},
+  {"mode": "normal", "scope": "rich", "keys": ["r"], "command": "task.note.reply", "args": {"ref": "$facts.pageRef"}, "when": "facts.pageRef", "hint": "note to the page's agent"},
+  {"mode": "normal", "scope": "rich", "keys": ["R"], "command": "tree.fold.open.all", "when": "facts.isTree", "hint": "open every section"}
+]

@@ -292,8 +292,8 @@ func refOptions(field string, records []Record, label func(field, value string) 
 	return out
 }
 
-// Library is q as an ochazuke query spec: the same clause tokens, its group
-// as the one group key (GroupSortDir its direction) and its sort as the one
+// Library is q as an ochazuke query spec: the same clause tokens, every
+// group level (field, direction and listed values) and its sort as the one
 // sort key.
 func (q QuerySpec) Library() query.Spec {
 	var out query.Spec
@@ -303,8 +303,10 @@ func (q QuerySpec) Library() query.Spec {
 			All: tok.All, Invert: tok.Invert, Op: tok.Op,
 		})
 	}
-	if q.GroupBy != "" {
-		out.Group = []query.Key{{Field: q.GroupBy, Dir: q.GroupSortDir}}
+	for _, g := range q.Groups {
+		if g.Field != "" {
+			out.Group = append(out.Group, query.Key{Field: g.Field, Dir: g.Dir, Values: slices.Clone(g.Values)})
+		}
 	}
 	if q.SortBy != "" {
 		out.Sort = []query.Key{{Field: q.SortBy, Dir: cmpOr(q.SortDir, query.DirAsc)}}

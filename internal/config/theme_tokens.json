@@ -4,6 +4,9 @@
   // preset's roles (ochazuke ui/tokens.json), so every preset gives them its
   // own palette; a colour value here fails TestNoColourLiterals.
   "tones": {
+    // The Rich view's top-level section heading (rich.branchTones' first
+    // tone): inverted and bold, like a document title.
+    "rich.heading.1": {"fg": "accent", "bold": true, "reverse": true},
     // A pane over its context/prompt budget (agent.budgets max* thresholds).
     "budget.over.nav": {"fg": "surface", "bg": "error", "bold": true},
     "budget.over.border": {"fg": "error", "bg": "surface", "bold": true},

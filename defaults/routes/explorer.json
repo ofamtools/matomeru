@@ -8,5 +8,8 @@
    "description": "the noun's records: its index page (the noun's own definition is its show route)"},
   {"path": "noun.archivedRecords", "subjectKind": "noun", "name": "archivedRecords", "label": "Archived records",
    "pageTemplate": "archived:{{id}}", "when": "true", "priority": 20,
-   "description": "the noun's archived records: its archived index page"}
+   "description": "the noun's archived records: its archived index page"},
+  {"path": "noun.rich", "subjectKind": "noun", "name": "rich", "label": "Rich view",
+   "pageTemplate": "rich:{{id}}", "when": "true", "priority": 30,
+   "description": "the noun's records as nested, markdown-styled sections: its Rich view page (b regroups, r notes the page's agent)"}
 ]

@@ -46,6 +46,7 @@
   {"file": "actionlog.json"},
   {"file": "focus.json"},
   {"file": "noun_index.json"},
+  {"file": "rich_view.json"},
   {"file": "picker.json"},
   {"file": "routes.json"},
   {"file": "table_columns.json"},
