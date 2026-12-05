@@ -60,7 +60,7 @@ flowchart TD
   subgraph Entry["Action Handling (subsystems/action_handling/)"]
     IN["CLI / MCP / Keys / Hooks"] --> ACT["Resolved Action"]
   end
-  subgraph Sub["Subsystem (subsystems/name/)"]
+  subgraph Sub["Subsystem (subsystems/name.go + subsystems/name/)"]
     F["Facade (1-line delegation only)"]
     A["Adapter (high-level orchestration)"]
     M["Mid-level Value Objects & Aggregate"]
@@ -103,7 +103,7 @@ When naming a foundational aggregate, offer **8 to 12 candidate names** (verbs, 
 
 Every structural rule must pair with a deterministic test:
 
-- **Anatomy test:** Required files per subsystem folder (`facade`, `adapter`, `result`, `ops/`).
+- **Anatomy test:** Every subsystem has `subsystems/<name>.go` (the facade, never `facade.go`) alongside `subsystems/<name>/` (`adapters`, `result`, `ops/`).
 - **Facade purity AST test:** Exported facade methods only delegate in 1 to 2 statements.
 - **Leaf side-effect AST test:** Store writes and OS/network/exec imports allowed only in `ops/`.
 - **Action dispatch test:** Action catalog handlers route only through facades (ratcheted to zero legacy).
