@@ -282,6 +282,7 @@ func New(store *data.Store, opts Options) (*App, error) {
 	a.initToasts()
 	a.loadHandlers(opts.ConfigDir)
 	a.loadHarnesses(opts.ConfigDir)
+	a.loadEnumSources() // enumFrom values settle before anything lists the registry
 	theme := a.theme()
 	if err := a.rebuildKeymap(); err != nil {
 		if a.bind.Keymap == nil {

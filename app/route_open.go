@@ -243,7 +243,10 @@ func (a *App) appRoute(c core.Command) (routes.Route, bool) {
 	if _, given := c.Args["ref"]; given {
 		return routes.Route{}, false
 	}
-	return a.routeSet().Find(routes.AppKind, c.Arg("route"))
+	if r, ok := a.routeSet().Find(routes.AppKind, c.Arg("route")); ok {
+		return r, true
+	}
+	return a.routeSet().Find(routes.MenuKind, c.Arg("route"))
 }
 
 // routeSubject is the record to jump from: the ref argument (kind:id or
