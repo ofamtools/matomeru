@@ -20,6 +20,11 @@ type ExternalRawReader interface {
 // reads the served layers from.
 func (s *Store) ServedRaw(ref core.Ref) (Record, bool) { return s.servedRaw(ref) }
 
+// WriteOpen reports whether a write's transaction is open: a reader that
+// would read the store to load its sources answers nothing then (a read of
+// the store waits for the write, which waits for the reader).
+func (s *Store) WriteOpen() bool { return s.writeOpen.Load() }
+
 // readServed reads, before a write opens, the served record of each change
 // that goes through a record writer (OpSource): a writer reads what its
 // source serves while it writes, and a reader that loads its sources on the

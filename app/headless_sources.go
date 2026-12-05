@@ -80,6 +80,9 @@ func (h *headlessSources) ExternalRaw(kind, id string) (data.Record, bool) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if !h.built && h.store.WriteOpen() {
+		return data.Record{}, false // building the app reads the store, which waits for the open write
+	}
 	a := h.appLocked()
 	if a == nil {
 		return data.Record{}, false
