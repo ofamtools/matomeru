@@ -44,6 +44,7 @@ func Tools(router *Router, dataTools *DataTools) []ToolSpec {
 	out = append(out, configAccessToolSpecs()...)
 	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, dataTools.ToolSpecs()...)
+	out = append(out, mapToolSpecs()...)
 	out = append(out, NewTriageTools(nil).ToolSpecs()...)
 	out = append(out, NewPaneSearchTools(nil).ToolSpecs()...)
 	out = append(out, NewPaneTools(nil).ToolSpecs()...)
@@ -111,6 +112,7 @@ func (b *Toolbox) ToolSpecs() []ToolSpec {
 	out = append(out, NewWorkIdeaTools(nil).ToolSpecs()...)
 	out = append(out, refinerToolSpecs()...)
 	out = append(out, b.Data.ToolSpecs()...)
+	out = append(out, mapToolSpecs()...)
 	if b.Triage != nil {
 		out = append(out, b.Triage.ToolSpecs()...)
 	}
@@ -282,6 +284,8 @@ func (b *Toolbox) dispatch(ctx context.Context, actor core.Actor, name string, r
 	getenv := b.envFunc(ctx)
 	lanes := b.lanesFor(ctx, getenv)
 	switch {
+	case name == ToolMap:
+		return b.callMap(ctx, actor, raw, getenv)
 	case NewWorkIdeaTools(nil).HasTool(name):
 		return NewWorkIdeaTools(b.Data.store).Call(ctx, actor, name, raw)
 	case b.Data.HasTool(name):

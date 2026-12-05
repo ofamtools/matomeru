@@ -82,51 +82,19 @@ type ServiceCheckResult struct {
 // service marked errored stays errored until it answers again: the probe
 // only tells running from not running.
 func CheckServices(s *Store, filterID string, timeout time.Duration, actor core.Actor) ([]ServiceCheckResult, error) {
-	var recs []Record
-	if filterID = strings.TrimSpace(filterID); filterID != "" {
-		rec, err := s.Get(core.Ref{Kind: KindService, ID: filterID})
-		if err != nil {
-			return nil, err
-		}
-		recs = []Record{*rec}
-	} else {
-		res, err := s.Query(Query{Kind: KindService})
-		if err != nil {
-			return nil, err
-		}
-		recs = res.Items
+	filterID = strings.TrimSpace(filterID)
+	recs, err := serviceRecordsToCheck(s, filterID)
+	if err != nil {
+		return nil, err
 	}
 	results := make([]ServiceCheckResult, 0, len(recs))
 	var patches []PatchInput
 	for _, rec := range recs {
-		r := ServiceCheckResult{
-			ID:        rec.ID,
-			Name:      rec.Text("name"),
-			Host:      rec.Text("host"),
-			Port:      serviceInt(rec, "port"),
-			PID:       serviceInt(rec, "pid"),
-			URL:       rec.Text("url"),
-			Previous:  rec.Text(FieldServiceStatus),
-			CheckedAt: rec.Text(FieldServiceCheckedAt),
-		}
-		r.Status = r.Previous
-		probed, ok := ProbeServiceLiveness(r.Host, r.Port, r.PID, timeout)
-		r.Probeable = ok
-		if ok {
-			if probed == ServiceStatusRunning || r.Previous != ServiceStatusErrored {
-				r.Status = probed
-			}
-			r.Changed = r.Status != r.Previous
-			if r.Changed || filterID != "" {
-				r.CheckedAt = time.Now().UTC().Format(TimeFormat)
-				fields := map[string]any{FieldServiceCheckedAt: r.CheckedAt}
-				if r.Changed {
-					fields[FieldServiceStatus] = r.Status
-				}
-				patches = append(patches, PatchInput{Ref: rec.Ref(), Fields: fields})
-			}
-		}
+		r, patch := checkServiceRecord(rec, filterID != "", timeout)
 		results = append(results, r)
+		if patch != nil {
+			patches = append(patches, *patch)
+		}
 	}
 	if len(patches) > 0 {
 		if _, err := s.PatchMany(patches, "service.check", "service liveness check", actor); err != nil {
@@ -134,6 +102,53 @@ func CheckServices(s *Store, filterID string, timeout time.Duration, actor core.
 		}
 	}
 	return results, nil
+}
+
+func serviceRecordsToCheck(s *Store, filterID string) ([]Record, error) {
+	if filterID != "" {
+		rec, err := s.Get(core.Ref{Kind: KindService, ID: filterID})
+		if err != nil {
+			return nil, err
+		}
+		return []Record{*rec}, nil
+	}
+	res, err := s.Query(Query{Kind: KindService})
+	if err != nil {
+		return nil, err
+	}
+	return res.Items, nil
+}
+
+func checkServiceRecord(rec Record, stampUnchanged bool, timeout time.Duration) (ServiceCheckResult, *PatchInput) {
+	r := ServiceCheckResult{
+		ID:        rec.ID,
+		Name:      rec.Text("name"),
+		Host:      rec.Text("host"),
+		Port:      serviceInt(rec, "port"),
+		PID:       serviceInt(rec, "pid"),
+		URL:       rec.Text("url"),
+		Previous:  rec.Text(FieldServiceStatus),
+		CheckedAt: rec.Text(FieldServiceCheckedAt),
+	}
+	r.Status = r.Previous
+	probed, ok := ProbeServiceLiveness(r.Host, r.Port, r.PID, timeout)
+	r.Probeable = ok
+	if !ok {
+		return r, nil
+	}
+	if probed == ServiceStatusRunning || r.Previous != ServiceStatusErrored {
+		r.Status = probed
+	}
+	r.Changed = r.Status != r.Previous
+	if !r.Changed && !stampUnchanged {
+		return r, nil
+	}
+	r.CheckedAt = time.Now().UTC().Format(TimeFormat)
+	fields := map[string]any{FieldServiceCheckedAt: r.CheckedAt}
+	if r.Changed {
+		fields[FieldServiceStatus] = r.Status
+	}
+	return r, &PatchInput{Ref: rec.Ref(), Fields: fields}
 }
 
 // serviceInt reads a whole-number field however it is stored; 0 when unset.

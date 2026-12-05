@@ -54,7 +54,9 @@
         "worktree",
         "pane",
         "branch",
-        "pr"
+        "pr",
+        "remote",
+        "service"
       ],
       "direction": "incoming"
     },
