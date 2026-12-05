@@ -71,6 +71,12 @@
     "description": "milliseconds global search (&) waits after the last edit of its query line before it searches again (a newer edit drops the older search)"
   },
   {
+    "name": "search.global.multiline",
+    "type": "bool",
+    "default": true,
+    "description": "global search's (&) query line takes several lines: shift+enter adds a line break and the line grows to show every line (a line break is a space to the query); off: one line, a pasted line break shows as ↵"
+  },
+  {
     "name": "filter.inPlaceTree",
     "type": "bool",
     "default": true,
