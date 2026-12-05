@@ -1348,6 +1348,7 @@ var wantEmbeddedSkillNames = []string{
 	"ofam-wave-release",
 	"report-and-guide",
 	"scannable-output",
+	"subsystem-discovery",
 }
 
 func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {
