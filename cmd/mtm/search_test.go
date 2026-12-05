@@ -207,14 +207,15 @@ func TestSavedQueryFromPicker(t *testing.T) {
 	t.Cleanup(a.Close)
 	d := app.NewDriver(a, 140, 40)
 
-	d.Send(core.CommandEvent{Command: core.Command{ID: "search.global", Args: map[string]any{"query": "#zurgent"}}})
+	// A preset search as the kinds menu opens one (query, title, openRoute).
+	d.Send(core.CommandEvent{Command: core.Command{ID: "search.global", Args: map[string]any{"query": "#zurgent", "title": "Urgent", "openRoute": "show"}}})
 	d.Keys("esc", "a", "s") // normal mode, archived too, save
 	saved, err := store.Query(data.Query{Kind: "search.query"})
 	if err != nil || len(saved.Items) != 1 {
 		t.Fatalf("after s: %d saved queries (%v); status %q", len(saved.Items), err, a.Status())
 	}
 	q := saved.Items[0]
-	if q.Text("queryText") != "#zurgent" || !q.Bool("includeArchived") || q.Text("title") != "#zurgent" {
+	if q.Text("queryText") != "#zurgent" || !q.Bool("includeArchived") || q.Text("title") != "#zurgent" || q.Text("openRoute") != "show" {
 		t.Fatalf("saved query fields %v", q.Fields)
 	}
 	ref := data.RefText(q.Ref())
