@@ -27,7 +27,7 @@ mtm mcp call ui.create_page '{"pane":"'"$MTM_PANE_ID"'","title":"Report: <subjec
 ```sh
 mtm lane relate <LANE_ID> plan document:<DOC_ID>          # or MCP lane.attach {"lane","kind":"document","id","relation"}
 mtm mcp call data.relate '{"from":"document:<DOC_ID>","relation":"about","to":"task:<TASK_ID>"}'
-mtm mcp call data.relate '{"from":"turn:<TURN_ID>","relation":"created","to":"document:<DOC_ID>"}'   # when a turn record exists
+mtm mcp call data.relate '{"from":"document:<DOC_ID>","relation":"spawnedBy","to":"turn:<TURN_ID>"}'   # auto-linked by daemon when turn is active
 ```
 
 4. **Reply in chat** with at most 10 lines: a first line such as "**Report saved: <verdict>.** `document:<DOC_ID>`", then 3 to 5 bold-lead bullets (verdict, main gap, decision needed). The link is the `document:<DOC_ID>` ref, the file path, or the `mtm web url <file>` URL. Never paste the full report into chat.

@@ -13,7 +13,7 @@ Every piece of work is a graph anchored on a task. The daemon records what it ca
 | --- | --- | --- |
 | `task` | The owner's unit of work; the anchor | everything below |
 | `lane` | A piece of agent work | `task` (`track`), parent `lane`, `pane` (`claim`), `document` (`plan`), `branch`, `pr` |
-| `turn` | One prompt and its response in a pane | `pane`, `task`, `lane`, and what it made (`created`) |
+| `turn` | One prompt and its response in a pane | `pane`, `task`, `lane`, and what it spawned (`spawnedBy`) |
 | `pane` | A live terminal or agent session | `task`, `lane`, `worktree` |
 | `document` / `ui.page` | Reports, specs, guides, dossiers | `task`, `lane`, `turn` |
 | `question` | A decision (`ui.ask`) or Q&A (`data.log_qa`) | `task`, `pane`, `turn` |
@@ -90,7 +90,7 @@ mtm lane relate <LANE_ID> claim pane:$MTM_PANE_ID
 mtm lane relate <LANE_ID> plan document:<DOC_ID>
 mtm mcp call data.relate '{"from":"document:<DOC_ID>","relation":"about","to":"task:<TASK_ID>"}'
 mtm mcp call data.add_context '{"value":"owner/repo#123","contextKind":"pr","title":"<what it is>"}'
-mtm service create --title "docs preview" --field url=http://localhost:8080 --field port=8080 --field pid=<PID>   # check flags: mtm service --help
+mtm service create --field name="docs preview" --field url=http://localhost:8080 --field port=8080 --field pid=<PID>   # check flags: mtm service --help
 ```
 
 ## Zero-orphan checklist
