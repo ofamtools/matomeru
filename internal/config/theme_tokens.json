@@ -23,6 +23,15 @@
     "work.mark.raw": {"fg": "error"},
     "work.mark.idea": {"fg": "magenta"},
     "work.mark.ready": {"fg": "muted"},
+    // The cells of a task row's lane strip (views/lane_strip.go): one
+    // background per lane status group.
+    "lane.cell.neutral": {"fg": "surface", "bg": "muted"},
+    "lane.cell.planned": {"fg": "surface", "bg": "info"},
+    "lane.cell.running": {"fg": "surface", "bg": "accent", "bold": true},
+    "lane.cell.review": {"fg": "surface", "bg": "magenta", "bold": true},
+    "lane.cell.done": {"fg": "surface", "bg": "success"},
+    "lane.cell.parked": {"fg": "surface", "bg": "warning"},
+    "lane.cell.cancelled": {"fg": "surface", "bg": "error", "dim": true},
     // The code viewer's highlight colours (views/code_viewer_state.go): the
     // highlighted lines' code, on the focus background.
     "code.highlight.amber": {"fg": "warning", "bg": "surface.focus"},
