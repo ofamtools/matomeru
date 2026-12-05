@@ -1,0 +1,131 @@
+{
+  "kind": "scope",
+  "title": "Scope",
+  "plural": "Scopes",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "the scope string a binding row, a view node or a trait frame names (index, show, task, trait.filter, app, ...)"
+    },
+    {
+      "name": "class",
+      "type": "enum",
+      "enum": [
+        "app",
+        "noun",
+        "route",
+        "trait",
+        "view"
+      ],
+      "description": "what the scope names: the app frame, a noun, a route, a trait, or a view region"
+    },
+    {
+      "name": "bindingCount",
+      "type": "int",
+      "description": "how many binding rows work in the scope"
+    },
+    {
+      "name": "nodeCount",
+      "type": "int",
+      "description": "how many drawn nodes set the scope (their own or a trait frame)"
+    },
+    {
+      "name": "drawn",
+      "type": "bool",
+      "description": "a node on the screen sets the scope now"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "where the record comes from (D3 provenance): builtin, or runtime for what lives in this session"
+    },
+    {
+      "name": "definedIn",
+      "type": "path",
+      "description": "file or Go package that declares it"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "showFormat": "markdown",
+      "description": "owner and agent notes about it"
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "class",
+    "bindingCount",
+    "nodeCount"
+  ],
+  "relations": [
+    {
+      "kind": "scopedTo",
+      "title": "Bindings",
+      "targetKinds": [
+        "binding"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "scopedBy",
+      "title": "Nodes",
+      "targetKinds": [
+        "node"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "names",
+      "title": "Names",
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "within",
+      "title": "Inside",
+      "targetKinds": [
+        "scope"
+      ],
+      "direction": "outgoing",
+      "repeat": true
+    },
+    {
+      "kind": "within",
+      "title": "Scopes inside",
+      "targetKinds": [
+        "scope"
+      ],
+      "direction": "incoming",
+      "repeat": true
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "icon": "◎",
+  "position": 364,
+  "recordSource": "registry:scopes"
+}

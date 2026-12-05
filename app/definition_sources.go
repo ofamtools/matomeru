@@ -282,4 +282,8 @@ func (a *App) registerDefinitionSources() {
 	a.registerSchemaDefinitions()
 	a.registerKeymapDefinitions()
 	a.registerConfigDefinitions()
+	a.registerRegisterDefinitions()
+	a.registerScopeDefinitions()
+	a.registerViewDefinitions()
+	a.registerUIConceptDefinitions()
 }

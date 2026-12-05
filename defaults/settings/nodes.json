@@ -1,0 +1,8 @@
+[
+  {
+    "name": "node.exportLive",
+    "type": "bool",
+    "default": true,
+    "description": "the TUI writes the tree it draws to <dataDir>/view/<session>.json (debounced by page.exportDebounceMs), so mtm node list, MCP data.query {kind: node} and agents see the screen the owner sees (off: only the TUI itself serves node records)"
+  }
+]

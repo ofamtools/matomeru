@@ -83,7 +83,11 @@
       },
       {
         "name": "scope",
-        "type": "string"
+        "type": "ref",
+      "refKinds": [
+        "scope"
+      ],
+      "description": "the scope the preset applies to (default: the kind of the table it is saved from)"
       }
     ]
   },

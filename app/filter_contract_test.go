@@ -20,6 +20,7 @@ var filterScriptExcused = map[string]string{
 	"db.column": "served from an opened SQLite file; the demo opens none (TestFilterScriptOnAServedNounList runs the script on db.row)",
 	"db.row":    "served from an opened SQLite file; the demo opens none (TestFilterScriptOnAServedNounList runs the script on it)",
 	"db.table":  "served from an opened SQLite file; the demo opens none (TestFilterScriptOnAServedNounList runs the script on db.row)",
+	"register":  "the session's register bank; the demo yanks nothing (TestRegisterSourceAndWriter lists it; the list filters like every other)",
 }
 
 // filterTarget is one list the script runs on: its id, the row the title,

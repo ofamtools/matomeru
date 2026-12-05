@@ -194,6 +194,7 @@ type App struct {
 	pendingState      []func(core.State) core.State
 	trees             *treeController
 	viewMemo          viewMemoState
+	drawn             drawnView // the last tree View returned, as the node noun serves it
 	pageData          *pageData
 	exports           pageExports
 	cfg               *ConfigController
@@ -672,6 +673,7 @@ func (a *App) register() {
 	a.registerContextualUndoHandlers()
 	a.registerChangeVerbs()
 	a.registerRecordRetype()
+	a.registerRecordDuplicateDelete()
 	a.handle(CmdRunRerun, a.rerun)
 	a.handle(CmdRunCancel, a.runCancel)
 	a.handle(CmdRunNew, a.runNew)

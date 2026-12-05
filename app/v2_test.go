@@ -258,7 +258,7 @@ func TestBindingEditor(t *testing.T) {
 	if a.Modal() != "bindings" || a.Mode() != ModeBindings || len(a.bind.bindEd.Filtered()) != len(a.baseBindings()) {
 		t.Fatalf("B: modal %q mode %s", a.Modal(), a.Mode())
 	}
-	filter("key:Z verb:record mode:normal", 3)      // snooze, unsnooze and z f (record.edit in the form)
+	filter("key:Z verb:record mode:normal", 5)      // snooze, unsnooze, z f (record.edit in the form), z d duplicate, z D delete
 	filter("mode:terminal-leader key:d", 1)         // detach
 	filter("verb:record.star mode:normal key:m", 1) // one primary binding
 	if frame := d.Frame(); !strings.Contains(frame, "same-key-diff-when") {

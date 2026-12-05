@@ -545,7 +545,7 @@ func (a *App) presetSaveCmd(s core.State, c core.Command) core.StepResult {
 	if kind == "" {
 		kind = data.PresetKindQuery
 	}
-	scope := strings.TrimSpace(c.Arg("scope"))
+	scope := strings.TrimSpace(refArgID(c, "scope", kindScope))
 	if name := strings.TrimSpace(c.Arg("name")); name != "" {
 		return a.saveGenericPreset(s, name, kind, scope)
 	}

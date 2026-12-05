@@ -21,7 +21,9 @@ func (a *App) registerRecordSources() {
 	a.registerActionSource()
 	a.registerDefinitionSources()
 	a.registerConfigCollections()
-	a.registerDatabaseSources(configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault))
+	writers := configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault)
+	a.registerDatabaseSources(writers)
+	a.registerRegisterWriter(writers)
 }
 
 // settingDefault is a setting's bundled default (defaults/settings).

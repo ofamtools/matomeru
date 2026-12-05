@@ -97,6 +97,8 @@ A lane's Show page leads with a timeline: the notes logged about it and its chan
 | `"/` | the last filter you kept |
 | `":` | the last command you ran from the palette |
 
+`g "` lists the registers as records (the `register` noun, like Vim's `:registers`): one per register that holds something, with its text and the records it holds. The generic verbs work on them: edit `value` to set a register, `z D` to empty it, `z d` with an `id` to copy it into another register; `u` undoes each.
+
 `q` and a letter records the keys you press into that letter; `q` stops. `@` and the letter replays them, and `@ @` replays the last one. A macro runs through the keymap, so it does what the keys do. Quit is `Q` (or `ctrl+c`).
 
 ### Opening things
@@ -136,6 +138,18 @@ On a signal, `R` opens a three-line form with a rule drafted from it. `enter` ma
 ```sh
 mtm inspect actions|bindings|modes|schemas|presentations [--json]
 ```
+
+The concepts the app runs on are nouns too, listed in `g n` and through `mtm <noun> list` and MCP `data.query` with no records created:
+
+| Noun | Serves | Relations |
+| --- | --- | --- |
+| `register` | each register that holds something | `holds` the records its value refers to |
+| `scope` | every scope string in use: binding rows, drawn nodes, trait frames, `app` | bindings `scopedTo` it; it `names` a noun, route or trait; `within` the scope it is drawn in |
+| `node` | every element on screen and every row, entry or field inside a list, tree, picker or form (the TUI exports the tree to `<dataDir>/view/<session>.json`, setting `node.exportLive`) | `contains`/`in`, `shows` its record, `isA` component, `has` trait, `scopedBy` scope, `firesHere` bindings |
+| `trait` | ochazuke's traits and every `trait.<name>` scope in use | components and nodes that `has` it |
+| `component` | each view kind of the kind table | `has` its default traits; nodes that are `isA` it |
+
+**Standard actions.** Every verb tagged `standard` in `defaults/verbs/*.json` takes a record of any noun: open, inspect, edit, set a property, yank, relate, add to list, tag, star, pin, mark, archive, snooze, `z d` duplicate (`duplicate.relations`: `outgoing`, `all`, `none`), retype, move, `z D` delete. Tag your own verb `standard` and it joins the set.
 
 ## Settings and bindings
 

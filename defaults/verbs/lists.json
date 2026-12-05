@@ -6,7 +6,7 @@
       {"name": "list", "type": "ref", "required": true, "refKinds": ["list"], "description": "The list to add to"},
       {"name": "to", "type": "ref", "description": "The record to add (default: the focused record)"}
     ],
-    "tags": ["editing"],
+    "tags": ["editing", "standard"],
     "meta": {"record": true},
     "composedOf": [
       {"verb": "record.relation.toggle", "args": {"relation": "member", "from": "$args.list", "to": "$subject", "state": "on"}}

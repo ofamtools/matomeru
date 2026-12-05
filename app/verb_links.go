@@ -18,7 +18,8 @@ import (
 //	binding -runs->     verb     the command a row runs
 //	binding -unbinds->  verb     the command an unbind row takes a key from
 //	binding -in->       mode     the mode a row works in (none is normal)
-//	binding -scopedTo-> noun|route  the record its scope names
+//	binding -scopedTo-> scope   the scope it works in (scope_source.go;
+//	                            the scope -names-> the noun or route)
 const (
 	relActsOn   = "actsOn"
 	relTakes    = "takes"
@@ -185,7 +186,7 @@ func (l keymapLinks) verbRelations(id string, sp core.CommandSpec, params []core
 }
 
 // bindingRelations are the relations of binding row ref: the verb it runs
-// (or unbinds), the mode it works in and the record its scope names.
+// (or unbinds), the mode it works in and its scope.
 func (l keymapLinks) bindingRelations(ref core.Ref, b core.Binding) []data.Relation {
 	var out []data.Relation
 	if b.Command != "" {
@@ -202,13 +203,13 @@ func (l keymapLinks) bindingRelations(ref core.Ref, b core.Binding) []data.Relat
 	if l.modes[mode] {
 		out = append(out, servedRelation(ref, relInMode, core.Ref{Kind: kindMode, ID: mode}, 0))
 	}
-	if to, ok := l.scopeRecord(b.Scope); ok {
-		out = append(out, servedRelation(ref, relScopedTo, to, 0))
+	if b.Scope != "" {
+		out = append(out, servedRelation(ref, relScopedTo, core.Ref{Kind: kindScope, ID: b.Scope}, 0))
 	}
 	return out
 }
 
-// scopeRecord is the record a binding scope names: a noun (by kind or
+// scopeRecord is the record a scope string names: a noun (by kind or
 // plural), else a route (by its key).
 func (l keymapLinks) scopeRecord(scope string) (core.Ref, bool) {
 	if kind, ok := l.noun(scope); ok {

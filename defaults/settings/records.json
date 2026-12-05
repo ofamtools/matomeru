@@ -194,6 +194,17 @@
     "description": "most direct relations listed under each context-chain item in the record actions (;) picker (1 to 50)"
   },
   {
+    "name": "duplicate.relations",
+    "type": "string",
+    "default": "outgoing",
+    "enum": [
+      "outgoing",
+      "all",
+      "none"
+    ],
+    "description": "relations record.duplicate (z d) copies when its relations argument is left out: outgoing (the ones the record points from: its project, tags, context), all (also notes about it and records linking to it) or none"
+  },
+  {
     "name": "undo.onLater",
     "type": "string",
     "default": "keep",

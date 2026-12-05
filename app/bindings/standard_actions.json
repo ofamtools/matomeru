@@ -1,0 +1,11 @@
+[
+  {"mode": "normal", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
+  {"mode": "outline", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
+  {"mode": "record-page", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
+  {"mode": "normal", "keys": ["z", "D"], "command": "record.delete", "hint": "delete"},
+  {"mode": "outline", "keys": ["z", "D"], "command": "record.delete", "hint": "delete"},
+  {"mode": "record-page", "keys": ["z", "D"], "command": "record.delete", "hint": "delete"},
+  {"mode": "normal", "keys": ["g", "\""], "command": "registers.open", "hint": "registers"},
+  {"mode": "outline", "keys": ["g", "\""], "command": "registers.open", "hint": "registers"},
+  {"mode": "record-page", "keys": ["g", "\""], "command": "registers.open", "hint": "registers"}
+]

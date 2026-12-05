@@ -109,15 +109,15 @@ func TestVerbActsOnAndTakesNouns(t *testing.T) {
 	}
 }
 
-// A row runs its verb, works in its mode and is scoped to the noun its
-// scope names; the verb's Show page lists it under Bound to; a row running
+// A row runs its verb, works in its mode and is scoped to its scope record
+// (which names the noun, scope_source_test.go); the verb's Show page lists it under Bound to; a row running
 // an unknown command is dangling; a verb no key reaches has no binding.
 func TestBindingRunsVerb(t *testing.T) {
 	a := linkApp(t, `{}`)
 	row := userRow(t, a, "app.about")
 	ref := row.Ref()
 	if got := relationEnds(t, a.Store, ref, "", data.Outgoing); !slices.Contains(got, "verb:app.about") ||
-		!slices.Contains(got, "mode:normal") || !slices.Contains(got, "noun:task") {
+		!slices.Contains(got, "mode:normal") || !slices.Contains(got, "scope:task") {
 		t.Errorf("binding %s relates to %v, want its verb, mode and scope", ref.ID, got)
 	}
 	if row.Text("dangling") != "false" {
