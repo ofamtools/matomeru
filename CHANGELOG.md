@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.126.0
 
 - **Noun index relations as field rows, border-collapsed cards & in-place edit.** Relations on the noun index record pane and record page modal now render as rows inside the field/value list (`NOUN (count)` for multi-valued relations, human-readable names for single references) with standard tree folding (`l`/`right` unfold, `h`/`left` fold via `show.fold.toggle`). Unfolded relations render related record cards inside one outer border with single collapsed divider lines between cards; fields edit and auto-save directly in place on the index pane. Opt-out settings: `index.paneRelationRows`, `index.paneRelationCards`.
 - **Outline inline-edit flow, `alt+enter` line break & `;` multi-selection.** Backspace on an empty new outline item removes it and resumes editing its origin task at the end (`outline.backspaceRemovesEmptyNew`); `esc`/`ctrl+c` land deterministically on the origin task; horizontal and vertical readline motions spill smoothly across adjacent tasks (`outline.editSpill`); `S` steps task status backward; `alt+enter` joins `shift+enter` for inline line breaks. Picking an action from the `;` record actions picker on a visually selected or marked item now applies to the entire selection (`targetIsExplicit`, shared by archive confirmation).
