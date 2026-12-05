@@ -195,7 +195,7 @@ func TestContextKindRowsOpen(t *testing.T) {
 	// A ref item picked in its list (the only one: its row above) opens
 	// the record it names.
 	d.Send(core.CommandEvent{Command: core.Command{ID: CmdSearchGlobal, Args: map[string]any{
-		"query": "kind:context contextKind=ref", "scope": "all", "route": "open"}, Actor: User}})
+		"query": "kind:context contextKind=ref", "scope": "all", "openRoute": "open"}, Actor: User}})
 	if got := len(globalSearchHits(t, a)); got != 1 {
 		t.Fatalf("ref items listed: %d, want 1", got)
 	}

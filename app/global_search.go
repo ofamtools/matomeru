@@ -79,7 +79,7 @@ type globalSearch struct {
 // query (the starting query), project (task:id the current-project scope
 // narrows to; search.global passes $facts.currentProject), scope (project:
 // start narrowed to the current project when there is one; all: every
-// project; empty: the setting), route (the route enter opens a record at),
+// project; empty: the setting), openRoute (the route enter opens a record at),
 // title (the picker's title).
 func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	g := &globalSearch{
@@ -98,7 +98,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	case globalSearchScopeAll:
 		g.inProj = false
 	}
-	g.route = c.Arg("route")
+	g.route = c.Arg("openRoute")
 	title := firstNonEmpty(c.Arg("title"), "Search")
 	pm := picker.New(title, nil)
 	pm.MatchMode = a.matchMode()

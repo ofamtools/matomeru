@@ -60,7 +60,7 @@
         "description": "pick=records: project starts narrowed to the current project (every project when there is none), all starts with every project; empty: the setting search.global.currentProject (p toggles it in the picker)"
       },
       {
-        "name": "route",
+        "name": "openRoute",
         "type": "string",
         "description": "the route enter opens the picked record at (empty: its kind's default route; open: a context item opened the way its kind's row says)"
       },
@@ -117,7 +117,7 @@
       {
         "name": "route",
         "type": "string",
-        "description": "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show); with pick=records, the route enter opens the picked record at"
+        "description": "route name or path to start at (defaults to routes.default.<kind>, then the kind's isDefault route, then show)"
       },
       {
         "name": "pick",
@@ -181,6 +181,11 @@
         "name": "key",
         "type": "string",
         "description": "pick=menu: open the group's route of this key at once (no menu)"
+      },
+      {
+        "name": "openRoute",
+        "type": "string",
+        "description": "pick=records: the route enter opens the picked record at (empty: its kind's default route; open: a context item opened the way its kind's row says)"
       }
     ]
   }
