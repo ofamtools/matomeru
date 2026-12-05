@@ -17,6 +17,9 @@ type Verb struct {
 	ID          string     `json:"id"`
 	ComposedOf  []VerbStep `json:"composedOf"`
 	Description string     `json:"description,omitempty"`
+	// Params are the verb's declared params: a default fills a call that
+	// leaves the param out (WithDefaults) before the steps run.
+	Params []core.ParamSpec `json:"params,omitempty"`
 	// DefinedIn is the file the verb is read from (defaults/verbs/<file>);
 	// Aliases stamps it.
 	DefinedIn string `json:"definedIn,omitempty"`
@@ -61,7 +64,7 @@ func Composed() ([]Verb, error) {
 	for _, v := range rows {
 		steps := slices.DeleteFunc(slices.Clone(v.ComposedOf), func(st VerbStep) bool { return strings.TrimSpace(st.Verb) == "" })
 		if len(steps) > 0 && strings.TrimSpace(v.ID) != "" {
-			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: steps, DefinedIn: "defaults/verbs/" + files[v.ID]})
+			out = append(out, Verb{ID: v.ID, Description: v.Description, ComposedOf: steps, Params: v.Params, DefinedIn: "defaults/verbs/" + files[v.ID]})
 		}
 	}
 	return out, nil
@@ -87,9 +90,9 @@ func StepArgs(step VerbStep, facts map[string]any, call map[string]any) map[stri
 // an over argument runs on), "$subject.id" and "$subject.kind". A name with
 // no value reads as "".
 func StepArgsFor(step VerbStep, facts map[string]any, call map[string]any, subject *core.Ref) map[string]any {
-	out := map[string]any{}
-	for k, val := range step.Args {
-		out[k] = interpolateStep(val, facts, call, subject)
+	out, _ := InterpolateArgs(step.Args, orNone(facts), orNone(call), subject).(map[string]any)
+	if out == nil {
+		out = map[string]any{}
 	}
 	for k, val := range call {
 		out[k] = val
@@ -97,33 +100,51 @@ func StepArgsFor(step VerbStep, facts map[string]any, call map[string]any, subje
 	return out
 }
 
-// interpolateStep reads the "$..." strings of a step arg, inside maps and
-// lists too.
-func interpolateStep(v any, facts, call map[string]any, subject *core.Ref) any {
-	switch x := v.(type) {
-	case string:
-		if strings.HasPrefix(x, "$") {
-			return stepValue(x, facts, call, subject)
-		}
-	case map[string]any:
-		out := make(map[string]any, len(x))
-		for k, e := range x {
-			out[k] = interpolateStep(e, facts, call, subject)
-		}
-		return out
-	case []any:
-		out := make([]any, len(x))
-		for i, e := range x {
-			out[i] = interpolateStep(e, facts, call, subject)
-		}
-		return out
-	}
-	return v
+// InterpolateArgs reads the "$..." strings of v, inside maps and lists too,
+// through ochazuke's one interpolator (core.Interpolate, which also reads
+// binding args): "$facts.<k>" from facts, "$args.<name>" from call,
+// "$subject", "$target", "$subject.id" and "$subject.kind" from subject. A
+// group the caller passes nil for (no facts, no call args) leaves its names
+// for a later reader, as every name it does not know (the over argument's
+// "$selection") stays.
+func InterpolateArgs(v any, facts, call map[string]any, subject *core.Ref) any {
+	return core.Interpolate(v, func(name string) (any, bool) {
+		return stepValue(name, facts, call, subject)
+	})
 }
 
-// stepValue reads one "$..." step arg; a name it does not know stays as it
-// is (a later reader, such as the over argument's "$selection", reads it).
-func stepValue(name string, facts, call map[string]any, subject *core.Ref) any {
+// WithDefaults is call with each declared param's default filled in where
+// the call leaves the param missing or empty; a default's own "$..."
+// references read like a step arg's (InterpolateArgs).
+func WithDefaults(params []core.ParamSpec, call, facts map[string]any, subject *core.Ref) map[string]any {
+	out := make(map[string]any, len(call)+len(params))
+	for k, v := range call {
+		out[k] = v
+	}
+	for _, p := range params {
+		if p.Default == nil {
+			continue
+		}
+		if v, ok := out[p.Name]; ok && v != nil && v != "" {
+			continue
+		}
+		out[p.Name] = InterpolateArgs(p.Default, orNone(facts), orNone(call), subject)
+	}
+	return out
+}
+
+// orNone is m, or an empty map for nil: every name of its group reads as
+// "" rather than staying for a later reader.
+func orNone(m map[string]any) map[string]any {
+	if m == nil {
+		return map[string]any{}
+	}
+	return m
+}
+
+// stepValue reads one "$..." step arg; ok is false for a name it does not
+// know (a later reader, such as the over argument's "$selection", reads it).
+func stepValue(name string, facts, call map[string]any, subject *core.Ref) (any, bool) {
 	orEmpty := func(v any) any {
 		if v == nil {
 			return ""
@@ -131,27 +152,27 @@ func stepValue(name string, facts, call map[string]any, subject *core.Ref) any {
 		return v
 	}
 	if fact, ok := strings.CutPrefix(name, "$facts."); ok {
-		return orEmpty(facts[fact])
+		return orEmpty(facts[fact]), facts != nil
 	}
 	if arg, ok := strings.CutPrefix(name, "$args."); ok {
-		return orEmpty(call[arg])
+		return orEmpty(call[arg]), call != nil
 	}
 	switch name {
 	case "$subject", "$target":
 		if subject == nil {
-			return ""
+			return "", true
 		}
-		return map[string]any{"kind": subject.Kind, "id": subject.ID}
+		return map[string]any{"kind": subject.Kind, "id": subject.ID}, true
 	case "$subject.id":
 		if subject == nil {
-			return ""
+			return "", true
 		}
-		return subject.ID
+		return subject.ID, true
 	case "$subject.kind":
 		if subject == nil {
-			return ""
+			return "", true
 		}
-		return subject.Kind
+		return subject.Kind, true
 	}
-	return name
+	return nil, false
 }

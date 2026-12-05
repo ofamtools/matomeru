@@ -55,7 +55,9 @@ type fieldTarget struct {
 
 func (a *App) registerFieldEditHandlers() {
 	a.handle(CmdRecordFieldEdit, a.recordFieldEdit)
-	a.handle(CmdRecordFieldToggle, a.recordFieldToggle)
+	for id, fn := range a.propVerbHandlers() { // prop_verbs.go; record.field.toggle is a composed row over record.prop.toggle
+		a.handle(id, fn)
+	}
 	a.handle(CmdRecordRelationEdit, a.recordRelationEdit)
 	a.handle(CmdFieldEditInsert, func(s core.State, c core.Command) core.StepResult {
 		return a.fieldEditInput(s, func(in *input.Model) {
@@ -147,27 +149,10 @@ func (a *App) recordFieldEdit(s core.State, _ core.Command) core.StepResult {
 	return a.startInlineEdit(s, t)
 }
 
-// recordFieldToggle toggles the focused two-state row (a bool property or a
-// badge-styled enum).
-func (a *App) recordFieldToggle(s core.State, _ core.Command) core.StepResult {
-	t, ok := a.focusedFieldTarget(s)
-	if !ok {
-		return core.Next(s)
-	}
-	return a.toggleField(s, t)
-}
-
+// toggleField toggles a two-state property (a bool, or an enum styled on
+// and off) through the generic toggle (record.prop.toggle).
 func (a *App) toggleField(s core.State, t fieldTarget) core.StepResult {
-	on, _ := t.facts["on"].(bool)
-	var next any = !on
-	if st := t.spec.Style; st != nil && st.Display == data.FieldDisplayBadge && st.On != "" {
-		next = st.On
-		if on {
-			next = nilIfEmpty(st.Off)
-		}
-	}
-	a.patchFieldRow(t.ref, t.field, t.row, next)
-	return core.Next(s)
+	return a.runPropOp(s, CmdRecordPropToggle, []core.Ref{t.ref}, data.PropOp{Op: data.PropToggle, Prop: t.field})
 }
 
 // pickEnumField opens the enum autocomplete picker over the page; a pick

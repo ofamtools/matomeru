@@ -175,9 +175,14 @@
   },
   {
     "id": "outline.status.cycle",
-    "description": "Cycle the selected task's workStatus",
+    "description": "Cycle the selected task's workStatus: record.prop.cycle with no prop (each record's primary status); pass prop to cycle another property",
     "tags": [
       "editing"
+    ],
+    "composedOf": [
+      {
+        "verb": "record.prop.cycle"
+      }
     ]
   },
   {

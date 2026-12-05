@@ -410,7 +410,7 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 				"by":         by,
 			}),
 		},
-	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by)), append(dataGitSyncToolSpecs(by), undoToolSpecs(by)...)...)...)
+	}, append(append(dataRelateToolSpecs(by), dataInheritToolSpec(by), dataDeriveLinksToolSpec(by), dataRetypeToolSpec(by)), append(append(dataGitSyncToolSpecs(by), undoToolSpecs(by)...), propToolSpecs(by)...)...)...)
 }
 
 // --- dispatch -------------------------------------------------------------------
@@ -560,6 +560,8 @@ func (d *DataTools) Call(ctx context.Context, actor core.Actor, toolName string,
 		}
 	case ToolUndo, ToolRedo:
 		out, err = d.callUndoTool(actor, toolName, rawArgs)
+	case ToolPropSet, ToolPropToggle, ToolPropCycle:
+		out, err = d.callPropTool(actor, toolName, rawArgs)
 	default:
 		return nil, fmt.Errorf("mcpui: unknown tool %q", toolName)
 	}

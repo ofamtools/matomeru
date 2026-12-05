@@ -47,7 +47,7 @@ type actionDispatch struct {
 func (a *App) executeAction(s core.State, c core.Command, fn core.Handler, d actionDispatch) (core.StepResult, *data.ActionLogEntry) {
 	previous := a.actionResult
 	a.actionResult = nil
-	defer func() { a.actionResult = previous }()
+	defer a.restoreActionResult(previous)
 
 	if !a.actionLogEnabled() || noisyAction(c.ID) {
 		return fn(s, c), nil
@@ -83,6 +83,16 @@ func (a *App) executeAction(s core.State, c core.Command, fn core.Handler, d act
 		}
 	}
 	return out, &entry
+}
+
+// restoreActionResult gives the command that ran this one its result back.
+// A command run inside another (a composed verb's step) that failed fails
+// the command that ran it too.
+func (a *App) restoreActionResult(previous *actionLogResult) {
+	if inner := a.actionResult; previous != nil && inner != nil && inner.failure != "" && previous.failure == "" {
+		previous.failure = inner.failure
+	}
+	a.actionResult = previous
 }
 
 // copyDispatchFields copies the mode, modal, arguments, count, targets and
