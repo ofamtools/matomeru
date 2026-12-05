@@ -226,7 +226,7 @@ func openStore(path string) (*data.Store, error) {
 	store, err := data.Open(path)
 	if err == nil {
 		// Served nouns' edits write their config files; db.row edits write their SQLite file.
-		writers := configsources.Install(store, configDir())
+		writers := configsources.Install(store, configDir()).WithSettingDefaults(func(name string) any { return app.DefaultSettings()[name] })
 		writers.Register(dbsource.SourceRows, dbsource.RowWriter{Source: cliDatabaseSource(store)})
 		store.SetAutoLink(cliAutoLink())
 		app.ServeSources(store, configDir()) // served nouns list and show as the TUI has them

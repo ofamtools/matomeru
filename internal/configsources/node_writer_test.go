@@ -161,16 +161,20 @@ func TestNodeWriterThroughStoreUndo(t *testing.T) {
 	}
 }
 
-// tweak.defaultTarget is read from settings.json, else its bundled default.
+// tweak.defaultTarget is read from settings.json, else the bundled
+// default the caller injects.
 func TestNodeWriterTargetSetting(t *testing.T) {
 	dir := t.TempDir()
-	if got := settingTarget(dir)(); got != TweakTargetNode {
-		t.Fatalf("default target = %q, want node", got)
+	w := Standard(dir, time.Now).WithSettingDefaults(func(name string) any {
+		return map[string]any{TweakTargetSetting: TweakTargetKind}[name]
+	}).Lookup(ViewSourceName).(NodeWriter)
+	if got := w.target(); got != TweakTargetKind {
+		t.Fatalf("default target = %q, want the injected kind", got)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"tweak.defaultTarget": "scope"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := settingTarget(dir)(); got != TweakTargetScope {
+	if got := w.target(); got != TweakTargetScope {
 		t.Fatalf("target with settings.json = %q, want scope", got)
 	}
 }

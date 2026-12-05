@@ -54,6 +54,17 @@ func Standard(dir string, now func() time.Time) *Registry {
 	return r
 }
 
+// WithSettingDefaults gives the writers that read a setting from
+// settings.json the bundled defaults (the caller's settings catalog), used
+// when the user's file does not set it. It returns r.
+func (r *Registry) WithSettingDefaults(defaults func(name string) any) *Registry {
+	if w, ok := r.Lookup(ViewSourceName).(NodeWriter); ok {
+		w.Defaults = defaults
+		r.Register(ViewSourceName, w)
+	}
+	return r
+}
+
 // Install registers Standard(dir) and the noun records' writer over the
 // store's registry (Nouns: schemas.json) as store's writers, so its writes
 // of a served kind change that kind's file. It returns the registry.
