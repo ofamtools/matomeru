@@ -163,6 +163,7 @@ func (s *Store) revertKeepingLater(action string, target *ChangeSet, actor core.
 		apply = append(apply, inv)
 	}
 	summary := fmt.Sprintf("%s #%d: %s", action, target.Number, target.Summary)
+	s.readServed(apply)
 	cs, err := s.write(actor, action, summary, target.Number, true, func(t *txn) error {
 		for _, c := range kept {
 			t.conflict(c)

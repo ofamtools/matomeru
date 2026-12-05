@@ -21,7 +21,8 @@ func (a *App) registerRecordSources() {
 	a.registerActionSource()
 	a.registerDefinitionSources()
 	a.registerConfigCollections()
-	writers := configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault)
+	writers := configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault).
+		OnDefinitionWrite(a.definitionWritten)
 	a.registerDatabaseSources(writers)
 	a.registerRegisterWriter(writers)
 }

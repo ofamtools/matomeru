@@ -1215,6 +1215,7 @@ func invert(changes []FieldChange) []FieldChange {
 
 func (s *Store) revert(action string, target *ChangeSet, actor core.Actor) (*ChangeSet, error) {
 	summary := fmt.Sprintf("%s #%d: %s", action, target.Number, target.Summary)
+	s.readServed(target.Changes)
 	return s.write(actor, action, summary, target.Number, true, func(t *txn) error {
 		for _, ch := range invert(target.Changes) {
 			if err := t.apply(ch); err != nil {

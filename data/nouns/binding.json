@@ -23,6 +23,16 @@
       "description": "the keymap reads it; false for a row of bindings.json the keymap left out (binding check names why)"
     },
     {
+      "name": "overrides",
+      "type": "bool",
+      "description": "a row of bindings.json replaces the built-in row with this id (its \"id\" key names it); default is the built-in row"
+    },
+    {
+      "name": "default",
+      "type": "object",
+      "description": "the built-in row this binding replaces, as its fields: unsetting a field or deleting the record restores it"
+    },
+    {
       "name": "dangling",
       "type": "bool",
       "description": "it runs a command no registry knows (no verb record)"

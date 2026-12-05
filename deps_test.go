@@ -193,7 +193,7 @@ var policies = map[string]policy{
 	// Record writers of served nouns over the user's config files, registered
 	// by record source name; shared by the app, the daemon and the CLI.
 	mod + "/internal/configsources": {
-		allow:      []string{mod + "/data", mod + "/harness", mod + "/internal/config", mod + "/internal/configfile", ochazuke + "/core"},
+		allow:      []string{mod + "/data", mod + "/harness", mod + "/internal/config", mod + "/internal/configfile", mod + "/routes", ochazuke + "/core", ochazuke + "/config"},
 		forbidDeps: noTea,
 	},
 	// Any SQLite file's tables, columns, rows and SQL: the driver, no UI.
