@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Noun index relations as field rows, border-collapsed cards & in-place edit.** Relations on the noun index record pane and record page modal now render as rows inside the field/value list (`NOUN (count)` for multi-valued relations, human-readable names for single references) with standard tree folding (`l`/`right` unfold, `h`/`left` fold via `show.fold.toggle`). Unfolded relations render related record cards inside one outer border with single collapsed divider lines between cards; fields edit and auto-save directly in place on the index pane. Opt-out settings: `index.paneRelationRows`, `index.paneRelationCards`.
+- **Outline inline-edit flow, `alt+enter` line break & `;` multi-selection.** Backspace on an empty new outline item removes it and resumes editing its origin task at the end (`outline.backspaceRemovesEmptyNew`); `esc`/`ctrl+c` land deterministically on the origin task; horizontal and vertical readline motions spill smoothly across adjacent tasks (`outline.editSpill`); `S` steps task status backward; `alt+enter` joins `shift+enter` for inline line breaks. Picking an action from the `;` record actions picker on a visually selected or marked item now applies to the entire selection (`targetIsExplicit`, shared by archive confirmation).
+- **Vim-search filter preview & empty-filter Backspace.** Typing a filter on a table or tree highlights matching rows in place (`match` theme token, zero per-keystroke page memo rebuilds) and narrows the list only on `enter` (`filter.previewOnType`). Pressing `backspace` on an empty filter line exits filter mode cleanly (`filter.backspaceLeavesEmpty`).
+
 ## v1.124.0
 
 - **Persisted agent turns & automatic provenance (`turn` noun).** Every prompt/response turn received by daemon hooks is now stored as a first-class `turn` record (`data/nouns/turn.json`, `mtm turn list|get|...`) with `sequence`, `prompt`, `response`, `summary`, `turnStatus` (`running`/`done`/`needs_input`/`interrupted`), and `pane`/`task`/`lane` refs. The daemon tracks `ActiveTurnID` per pane across upgrades and automatically links hook-indexed documents/context and MCP-created records (`data.create`, `create_note`, `create_document`, `suggest_command`, `add_context`, `log_qa`, `ui.create_page`, `ui.ask`, `lane.start`) back to the originating turn via `spawnedBy`.
