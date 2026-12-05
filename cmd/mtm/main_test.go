@@ -110,7 +110,7 @@ func TestRecordCommands(t *testing.T) {
 	}
 
 	for _, bad := range [][]string{
-		{"record", "list"}, {"record", "get", "task"}, {"record", "list", "task", "--mode", "exact"},
+		{"record", "get", "task"}, {"record", "list", "task", "--mode", "exact"},
 		{"record", "list", "task", "--mode", "regex", "--query", "["}, {"record", "create", "run", "--field", "exitCode=two"},
 		{"record", "frobnicate"}, {"record", "list", "task", "--format", "xml"}, {"--nope"},
 	} {

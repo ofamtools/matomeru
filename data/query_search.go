@@ -71,6 +71,10 @@ type SearchOptions struct {
 	PathDepth int
 	// Now is the time relative dates are read at (zero: the current time).
 	Now time.Time
+	// Project, when set, keeps only the records of that project: the root
+	// task ID RecordRootProjectID gives (a project's tasks, and records whose
+	// project or task is in it). It narrows before Limit cuts.
+	Project string
 }
 
 // SearchHit is one matching record with what a row draws: its ref (kind and
@@ -276,6 +280,9 @@ func (s *Store) search(spec query.Spec, opt SearchOptions, push bool) (SearchRes
 	q.prefetch(candidates, specFieldNames(spec))
 	run := searchRun{s: s, spec: spec, now: opt.Now, vocab: s.searchVocabulary(), defs: map[string][]query.FieldDef{}, compiled: map[string]query.Compiled{}}
 	matches := run.match(candidates, q, s.matchKinds(opt.Kinds), plan.includeArchived)
+	if opt.Project != "" {
+		matches = slices.DeleteFunc(matches, func(m searchMatch) bool { return s.RecordRootProjectID(m.rec) != opt.Project })
+	}
 	sortMatches(matches, slices.Concat(spec.SortKeys(), d.Order))
 	res.Total, res.TextErr = len(matches), run.textErr
 	if opt.Limit > 0 && len(matches) > opt.Limit {

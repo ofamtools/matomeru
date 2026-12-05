@@ -401,14 +401,7 @@ func mtmInspectCommand() oden.Command {
 }
 
 func mtmRecordCommand(g globalOpts) oden.Command {
-	listParams := []oden.Parameter{
-		{Name: "query", Type: "string", Description: "Filter query string"},
-		{Name: "mode", Type: "string", Default: "substring", Enum: []string{"substring", "fuzzy", "regex"}, Description: "Query match mode"},
-		{Name: "field", Type: "string", Repeatable: true, Description: "Filter by field value (name=value)"},
-		{Name: "archived", Type: "bool", Description: "Include archived records"},
-		{Name: "starred", Type: "bool", Description: "Show only starred records"},
-		paramFormat,
-	}
+	listParams := recordListParams()
 	getParams := []oden.Parameter{paramFormat}
 	createParams := []oden.Parameter{
 		{Name: "title", Type: "string", Description: "Record title"},
@@ -423,8 +416,8 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 		Children: []oden.Command{
 			{
 				Name:       "list",
-				Summary:    "list records of a given kind",
-				Usage:      "KIND [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]",
+				Summary:    "list records of a given kind, or of every kind",
+				Usage:      "[KIND] [--q QUERY] [--query Q] [--mode substring|fuzzy|regex] [--field k=v ...] [--archived] [--starred] [--format json|table]",
 				Parameters: listParams,
 				Handle: func(c *oden.Ctx) error {
 					p, err := c.Parse(listParams)
@@ -432,15 +425,19 @@ func mtmRecordCommand(g globalOpts) oden.Command {
 						return err
 					}
 					pos := p.Positional()
-					if len(pos) != 1 {
-						return errors.New("usage: mtm record list KIND [--query Q] [--mode substring|fuzzy|regex] [--archived] [--starred]")
+					if len(pos) > 1 {
+						return errors.New("usage: mtm record list [KIND] [--q QUERY] [--query Q] [--mode substring|fuzzy|regex] [--archived] [--starred]")
+					}
+					kind := ""
+					if len(pos) == 1 {
+						kind = pos[0]
 					}
 					store, err := openStoreWithSeed(g)
 					if err != nil {
 						return err
 					}
 					defer store.Close()
-					return recordListParsed(store, pos[0], p, c.Stdout)
+					return recordListParsed(store, kind, p, c.Stdout)
 				},
 			},
 			{
@@ -806,35 +803,6 @@ func printRecord(w io.Writer, store *data.Store, p oden.Parsed, rec *data.Record
 // id, the record as JSON with --json.
 func printWrote(w io.Writer, store *data.Store, p oden.Parsed, verb string, rec *data.Record) error {
 	return emit(w, p, rec, wroteView(store, verb, *rec))
-}
-
-func recordListParsed(store *data.Store, kind string, p oden.Parsed, w io.Writer) error {
-	mode := data.MatchMode(p.String("mode"))
-	switch mode {
-	case "":
-		mode = data.MatchSubstring
-	case data.MatchSubstring, data.MatchFuzzy, data.MatchRegex:
-	default:
-		return fmt.Errorf("--mode %s is not substring, fuzzy or regex", p.String("mode"))
-	}
-	res, err := store.QueryCurrent(data.Query{
-		Kind:            kind,
-		Query:           p.String("query"),
-		MatchMode:       mode,
-		IncludeArchived: p.Bool("archived"),
-		StarredOnly:     p.Bool("starred"),
-	})
-	if err != nil {
-		return err
-	}
-	if res.FilterErr != "" {
-		return fmt.Errorf("--query is not a regular expression: %s", res.FilterErr)
-	}
-	items, err := filterByFields(res.Items, p.Strings("field"))
-	if err != nil {
-		return err
-	}
-	return printRecords(w, store, kind, p, items)
 }
 
 // fieldValue reads a --field value as the schema's type for that field: a

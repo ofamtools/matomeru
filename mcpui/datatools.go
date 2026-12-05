@@ -76,26 +76,6 @@ type SchemasResult struct {
 	Schemas []data.Schema `json:"schemas"`
 }
 
-// QueryArgs are the arguments of data.query, mapped onto data.Query.
-type QueryArgs struct {
-	Kind            string    `json:"kind,omitempty"`
-	Query           string    `json:"query,omitempty"`
-	FilterField     string    `json:"filterField,omitempty"`
-	MatchMode       string    `json:"matchMode,omitempty"`
-	StarredOnly     bool      `json:"starredOnly,omitempty"`
-	PinnedOnly      bool      `json:"pinnedOnly,omitempty"`
-	MarkedOnly      bool      `json:"markedOnly,omitempty"`
-	Tag             string    `json:"tag,omitempty"`
-	IncludeArchived bool      `json:"includeArchived,omitempty"`
-	Parent          *core.Ref `json:"parent,omitempty"`
-	ParentField     string    `json:"parentField,omitempty"`
-	Roots           bool      `json:"roots,omitempty"`
-	Sort            string    `json:"sort,omitempty"`
-	SortDesc        bool      `json:"sortDesc,omitempty"`
-	Limit           int       `json:"limit,omitempty"`
-	Offset          int       `json:"offset,omitempty"`
-}
-
 // GetArgs are the arguments of data.get.
 type GetArgs struct {
 	Kind string `json:"kind"`
@@ -261,8 +241,10 @@ func (d *DataTools) ToolSpecs() []ToolSpec {
 		},
 		{
 			Name:        ToolQuery,
-			Description: "Query records of any kind. Returns {items, total, filterErr}; total counts every match before limit and offset.",
+			Description: "Query records of any kind. Returns {items, total, filterErr}; total counts every match before limit and offset. With q (the query text of global search and mtm search: words, kind:task, status:open, #tag, about.priority:P1, about>2, ( a | b ), @sort:-updatedAt) it also returns hits: each matching record's ref, title and the properties that matched.",
 			InputSchema: object([]string{}, props{
+				"q":               text("query text: plain words, field clauses (status:open, priority=P1, updatedAt:7d, due<2026-12-10), #tag, related-record paths (about.priority:P1), counts (about>2), ( a | b ), !clause, @sort:-updatedAt; the other arguments narrow it further"),
+				"project":         text("with q: only records of this project (task ID)"),
 				"kind":            text("record kind; omit for every kind"),
 				"query":           text("text to match, ignoring case"),
 				"filterField":     text("field to match query against; omit for every field"),
@@ -584,25 +566,6 @@ func (d *DataTools) Schemas(args SchemasArgs) (*SchemasResult, error) {
 		out.Schemas = append(out.Schemas, s)
 	}
 	return out, nil
-}
-
-// Query is data.query; a kind a record source serves lists as it serves it
-// now (QueryCurrent).
-func (d *DataTools) Query(args QueryArgs) (*data.QueryResult, error) {
-	res, err := d.store.QueryCurrent(data.Query{
-		Kind: args.Kind, Parent: args.Parent, ParentField: args.ParentField, Roots: args.Roots,
-		Query: args.Query, FilterField: args.FilterField, MatchMode: data.MatchMode(args.MatchMode),
-		IncludeArchived: args.IncludeArchived, StarredOnly: args.StarredOnly, PinnedOnly: args.PinnedOnly,
-		MarkedOnly: args.MarkedOnly, Tag: args.Tag,
-		SortField: args.Sort, SortDesc: args.SortDesc, Limit: args.Limit, Offset: args.Offset,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if res.Items == nil {
-		res.Items = []data.Record{}
-	}
-	return &res, nil
 }
 
 func needRef(kind, id string) (core.Ref, error) {

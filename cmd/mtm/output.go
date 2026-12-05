@@ -79,6 +79,9 @@ func recordProperties(store *data.Store, rec data.Record) oden.Object {
 // filters on. --columns names others; --columns all shows every property.
 func recordColumns(store *data.Store, kind string) []string {
 	cols := []string{data.ColID}
+	if kind == "" { // every noun's records: say which noun each is
+		cols = append(cols, data.ColRecordKind)
+	}
 	defaults := schemaOf(store, kind).DefaultColumns
 	if len(defaults) == 0 {
 		defaults = []string{"title"}
