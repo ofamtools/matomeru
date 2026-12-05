@@ -140,3 +140,38 @@ func TestBuildRecordMapArchived(t *testing.T) {
 		t.Fatalf("archived node %+v %v", n, ok)
 	}
 }
+
+func TestBuildRecordMapFollowsRefFieldsAndRelations(t *testing.T) {
+	s := openTest(t)
+	task := create(t, s, KindTask, map[string]any{"title": "History tracking"})
+	pane := create(t, s, KindPane, map[string]any{"title": "Retooling", "task": task.Ref()})
+	turn := create(t, s, KindTurn, map[string]any{"title": "Build turn tracking", "pane": pane.Ref(), "task": task.Ref(), "turnStatus": "running"})
+	doc := create(t, s, KindDocument, map[string]any{"title": "Design report", "task": task.Ref()})
+	if err := LinkToTurn(s, doc.Ref(), turn.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+	svc := create(t, s, KindService, map[string]any{"name": "docs dev", "turn": turn.Ref(), "pane": pane.Ref(), "serviceStatus": "running"})
+
+	// Starting from task: depth 2 reaches turn (via ref field), doc (via task ref & spawnedBy), pane, and service (via turn ref).
+	m, err := s.BuildRecordMap(task.Ref(), RecordMapOptions{Depth: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := mapRefs(m)
+	for _, want := range []core.Ref{task.Ref(), pane.Ref(), turn.Ref(), doc.Ref(), svc.Ref()} {
+		if !slices.Contains(refs, want) {
+			t.Fatalf("task map missing %s; got %v", want, refs)
+		}
+	}
+	// Starting from doc: depth 2 reaches turn (spawnedBy) and service (incoming ref on turn).
+	fromDoc, err := s.BuildRecordMap(doc.Ref(), RecordMapOptions{Depth: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := fromDoc.Node(turn.Ref()); !ok {
+		t.Fatalf("doc map missing originating turn %s: %+v", turn.Ref(), fromDoc.Nodes)
+	}
+	if _, ok := fromDoc.Node(svc.Ref()); !ok {
+		t.Fatalf("doc map missing sibling service %s via turn: %+v", svc.Ref(), fromDoc.Nodes)
+	}
+}

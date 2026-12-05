@@ -129,6 +129,19 @@ func recordMapVia(m data.RecordMap, n data.RecordMapNode) []string {
 	return out
 }
 
+type recordMapTreeChild struct {
+	edge  data.RecordMapEdge
+	other data.RecordMapNode
+	out   bool
+}
+
+type recordMapTreeWriter struct {
+	m     data.RecordMap
+	order map[core.Ref]int
+	shown map[core.Ref]bool
+	b     strings.Builder
+}
+
 // RecordMapTree is m as an indented text tree from its root. Each line
 // names the relation (→ when the parent points at the record, ← when the
 // record points at the parent), the record's kind:id, title and status. A
@@ -139,70 +152,74 @@ func RecordMapTree(m data.RecordMap) string {
 		order[n.Ref] = i
 	}
 	root, _ := m.Node(m.Root)
-	var b strings.Builder
-	b.WriteString(recordMapTreeLabel(root) + "\n")
-	shown := map[core.Ref]bool{m.Root: true}
-	type child struct {
-		edge  data.RecordMapEdge
-		other data.RecordMapNode
-		out   bool
+	w := recordMapTreeWriter{m: m, order: order, shown: map[core.Ref]bool{m.Root: true}}
+	w.b.WriteString(recordMapTreeLabel(root) + "\n")
+	w.walk(root, nil, "")
+	if m.Truncated {
+		fmt.Fprintf(&w.b, "… truncated at %d records\n", len(m.Nodes))
 	}
-	var walk func(at data.RecordMapNode, via *data.RecordMapEdge, prefix string)
-	walk = func(at data.RecordMapNode, via *data.RecordMapEdge, prefix string) {
-		var kids []child
-		for _, e := range m.Edges {
-			if via != nil && e == *via {
-				continue
-			}
-			var c child
-			switch at.Ref {
-			case e.From:
-				c = child{edge: e, out: true}
-				c.other, _ = m.Node(e.To)
-			case e.To:
-				c = child{edge: e}
-				c.other, _ = m.Node(e.From)
-			default:
-				continue
-			}
+	return w.b.String()
+}
+
+func (w *recordMapTreeWriter) children(at data.RecordMapNode, via *data.RecordMapEdge) []recordMapTreeChild {
+	var kids []recordMapTreeChild
+	for _, e := range w.m.Edges {
+		if via != nil && e == *via {
+			continue
+		}
+		if c, ok := w.edgeChild(at.Ref, e); ok {
 			kids = append(kids, c)
 		}
-		slices.SortStableFunc(kids, func(a, b child) int {
-			return cmp.Or(cmp.Compare(order[a.other.Ref], order[b.other.Ref]), cmp.Compare(a.edge.Kind, b.edge.Kind))
-		})
-		// A record is walked under the first parent one hop above it; every
-		// other mention is a back reference.
-		expand := make([]bool, len(kids))
-		for i, c := range kids {
-			if !shown[c.other.Ref] && c.other.Depth == at.Depth+1 {
-				shown[c.other.Ref] = true
-				expand[i] = true
-			}
-		}
-		for i, c := range kids {
-			branch, next := "├─ ", "│  "
-			if i == len(kids)-1 {
-				branch, next = "└─ ", "   "
-			}
-			arrow := "←"
-			if c.out {
-				arrow = "→"
-			}
-			line := prefix + branch + c.edge.Kind + " " + arrow + " " + recordMapTreeLabel(c.other)
-			if !expand[i] {
-				line = prefix + branch + c.edge.Kind + " " + arrow + " " + data.RefText(c.other.Ref) + " " + RecordMapBackRef
-			}
-			b.WriteString(line + "\n")
-			if expand[i] {
-				walk(c.other, &c.edge, prefix+next)
-			}
+	}
+	slices.SortStableFunc(kids, func(a, b recordMapTreeChild) int {
+		return cmp.Or(cmp.Compare(w.order[a.other.Ref], w.order[b.other.Ref]), cmp.Compare(a.edge.Kind, b.edge.Kind))
+	})
+	return kids
+}
+
+func (w *recordMapTreeWriter) edgeChild(at core.Ref, e data.RecordMapEdge) (recordMapTreeChild, bool) {
+	switch at {
+	case e.From:
+		other, _ := w.m.Node(e.To)
+		return recordMapTreeChild{edge: e, other: other, out: true}, true
+	case e.To:
+		other, _ := w.m.Node(e.From)
+		return recordMapTreeChild{edge: e, other: other}, true
+	default:
+		return recordMapTreeChild{}, false
+	}
+}
+
+func (w *recordMapTreeWriter) walk(at data.RecordMapNode, via *data.RecordMapEdge, prefix string) {
+	kids := w.children(at, via)
+	expand := make([]bool, len(kids))
+	for i, c := range kids {
+		if !w.shown[c.other.Ref] && c.other.Depth == at.Depth+1 {
+			w.shown[c.other.Ref] = true
+			expand[i] = true
 		}
 	}
-	walk(root, nil, "")
-	if m.Truncated {
-		fmt.Fprintf(&b, "… truncated at %d records\n", len(m.Nodes))
+	for i, c := range kids {
+		branch, next := "├─ ", "│  "
+		if i == len(kids)-1 {
+			branch, next = "└─ ", "   "
+		}
+		w.b.WriteString(prefix + branch + recordMapTreeEdgeLine(c, expand[i]) + "\n")
+		if expand[i] {
+			w.walk(c.other, &c.edge, prefix+next)
+		}
 	}
-	return b.String()
+}
+
+func recordMapTreeEdgeLine(c recordMapTreeChild, expanded bool) string {
+	arrow := "←"
+	if c.out {
+		arrow = "→"
+	}
+	if expanded {
+		return c.edge.Kind + " " + arrow + " " + recordMapTreeLabel(c.other)
+	}
+	return c.edge.Kind + " " + arrow + " " + data.RefText(c.other.Ref) + " " + RecordMapBackRef
 }
 
 // recordMapTreeLabel is a node on one tree line: kind:id, title, [status].

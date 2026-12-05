@@ -105,6 +105,22 @@ func mapRelationDir(dir string) (RelationDir, error) {
 	return Both, fmt.Errorf("data: map direction %q is not both, out or in", dir)
 }
 
+type mapEdgeKey struct {
+	from core.Ref
+	kind string
+	to   core.Ref
+}
+
+type recordMapBuilder struct {
+	store     *Store
+	opts      RecordMapOptions
+	dir       RelationDir
+	nodes     map[core.Ref]RecordMapNode
+	skipped   map[core.Ref]bool
+	edges     map[mapEdgeKey]RecordMapEdge
+	truncated bool
+}
+
 // BuildRecordMap walks the relations around root breadth first, up to
 // opts.Depth hops, the same way for every noun: each record it reaches is a
 // node once (cycles end there), each relation an edge once. A relation end
@@ -117,7 +133,6 @@ func (s *Store) BuildRecordMap(root core.Ref, opts RecordMapOptions) (RecordMap,
 		return RecordMap{}, err
 	}
 	dir, _ := mapRelationDir(opts.Direction)
-	out := RecordMap{Root: root, Depth: opts.Depth, Direction: opts.Direction}
 	rootNode, isRecord, err := s.mapNode(root, 0)
 	if err != nil {
 		return RecordMap{}, err
@@ -125,73 +140,154 @@ func (s *Store) BuildRecordMap(root core.Ref, opts RecordMapOptions) (RecordMap,
 	if !isRecord {
 		return RecordMap{}, fmt.Errorf("%w: %s", ErrNotFound, RefText(root))
 	}
-	nodes := map[core.Ref]RecordMapNode{root: rootNode}
-	skipped := map[core.Ref]bool{} // archived records left out
-	type edgeKey struct {
-		from core.Ref
-		kind string
-		to   core.Ref
+	b := recordMapBuilder{
+		store:   s,
+		opts:    opts,
+		dir:     dir,
+		nodes:   map[core.Ref]RecordMapNode{root: rootNode},
+		skipped: map[core.Ref]bool{},
+		edges:   map[mapEdgeKey]RecordMapEdge{},
 	}
-	edges := map[edgeKey]RecordMapEdge{}
 	frontier := []core.Ref{root}
-	for depth := 1; depth <= opts.Depth && len(frontier) > 0 && !out.Truncated; depth++ {
-		var next []core.Ref
-		for _, at := range frontier {
-			rels, err := s.Related(at, "", dir)
+	for depth := 1; depth <= opts.Depth && len(frontier) > 0 && !b.truncated; depth++ {
+		if frontier, err = b.expandFrontier(frontier, depth); err != nil {
+			return RecordMap{}, err
+		}
+	}
+	return b.finish(root), nil
+}
+
+func (b *recordMapBuilder) expandFrontier(frontier []core.Ref, depth int) ([]core.Ref, error) {
+	var next []core.Ref
+	for _, at := range frontier {
+		rels, err := b.store.mapEdges(at, b.dir, b.opts.IncludeArchived)
+		if err != nil {
+			return nil, err
+		}
+		for _, rel := range rels {
+			added, err := b.addRelation(at, rel, depth)
 			if err != nil {
-				return RecordMap{}, err
+				return nil, err
 			}
-			for _, rel := range rels {
-				other := rel.Other(at)
-				if skipped[other] {
-					continue
-				}
-				if _, seen := nodes[other]; !seen {
-					if len(nodes) >= opts.MaxNodes {
-						out.Truncated = true
-						continue
-					}
-					node, isRecord, err := s.mapNode(other, depth)
-					if err != nil {
-						return RecordMap{}, err
-					}
-					if node.Archived && !opts.IncludeArchived {
-						skipped[other] = true
-						continue
-					}
-					nodes[other] = node
-					if isRecord {
-						next = append(next, other)
-					}
-				}
-				key := edgeKey{rel.From, rel.Kind, rel.To}
-				if _, seen := edges[key]; seen {
-					continue
-				}
-				way := MapDirOut
-				if rel.From != at {
-					way = MapDirIn
-				}
-				edges[key] = RecordMapEdge{From: rel.From, Kind: rel.Kind, To: rel.To, Direction: way}
+			if added != nil {
+				next = append(next, *added)
 			}
 		}
-		frontier = next
 	}
-	for _, n := range nodes {
+	return next, nil
+}
+
+func (b *recordMapBuilder) addRelation(at core.Ref, rel Relation, depth int) (*core.Ref, error) {
+	other := rel.Other(at)
+	if b.skipped[other] {
+		return nil, nil
+	}
+	var walkNext *core.Ref
+	if _, seen := b.nodes[other]; !seen {
+		if len(b.nodes) >= b.opts.MaxNodes {
+			b.truncated = true
+			return nil, nil
+		}
+		node, isRecord, err := b.store.mapNode(other, depth)
+		if err != nil {
+			return nil, err
+		}
+		if node.Archived && !b.opts.IncludeArchived {
+			b.skipped[other] = true
+			return nil, nil
+		}
+		b.nodes[other] = node
+		if isRecord {
+			walkNext = &other
+		}
+	}
+	key := mapEdgeKey{rel.From, rel.Kind, rel.To}
+	if _, seen := b.edges[key]; !seen {
+		way := MapDirOut
+		if rel.From != at {
+			way = MapDirIn
+		}
+		b.edges[key] = RecordMapEdge{From: rel.From, Kind: rel.Kind, To: rel.To, Direction: way}
+	}
+	return walkNext, nil
+}
+
+func (b *recordMapBuilder) finish(root core.Ref) RecordMap {
+	out := RecordMap{Root: root, Depth: b.opts.Depth, Direction: b.opts.Direction, Truncated: b.truncated}
+	for _, n := range b.nodes {
 		out.Nodes = append(out.Nodes, n)
 	}
-	slices.SortFunc(out.Nodes, func(a, b RecordMapNode) int {
-		return cmp.Or(cmp.Compare(a.Depth, b.Depth), cmp.Compare(a.Ref.Kind, b.Ref.Kind),
-			cmp.Compare(a.Title, b.Title), cmp.Compare(a.Ref.ID, b.Ref.ID))
+	slices.SortFunc(out.Nodes, func(x, y RecordMapNode) int {
+		return cmp.Or(cmp.Compare(x.Depth, y.Depth), cmp.Compare(x.Ref.Kind, y.Ref.Kind),
+			cmp.Compare(x.Title, y.Title), cmp.Compare(x.Ref.ID, y.Ref.ID))
 	})
-	for _, e := range edges {
+	for _, e := range b.edges {
 		out.Edges = append(out.Edges, e)
 	}
-	slices.SortFunc(out.Edges, func(a, b RecordMapEdge) int {
-		return cmp.Or(cmp.Compare(RefText(a.From), RefText(b.From)), cmp.Compare(a.Kind, b.Kind),
-			cmp.Compare(RefText(a.To), RefText(b.To)))
+	slices.SortFunc(out.Edges, func(x, y RecordMapEdge) int {
+		return cmp.Or(cmp.Compare(RefText(x.From), RefText(y.From)), cmp.Compare(x.Kind, y.Kind),
+			cmp.Compare(RefText(x.To), RefText(y.To)))
 	})
-	return out, nil
+	return out
+}
+
+// mapEdges combines explicit relations on at with ref-field links (outgoing
+// ref fields on at, and incoming ref fields on any schema that can point at
+// at.Kind), so ref-backed nouns like turn, service and remote traverse in the
+// same generic walk as relation-backed edges.
+func (s *Store) mapEdges(at core.Ref, dir RelationDir, includeArchived bool) ([]Relation, error) {
+	rels, err := s.Related(at, "", dir)
+	if err != nil {
+		return nil, err
+	}
+	if dir == Outgoing || dir == Both {
+		rels = append(rels, s.outgoingRefEdges(at)...)
+	}
+	if dir == Incoming || dir == Both {
+		rels = append(rels, s.incomingRefEdges(at, includeArchived)...)
+	}
+	return rels, nil
+}
+
+func (s *Store) outgoingRefEdges(at core.Ref) []Relation {
+	rec, err := s.GetCurrent(at)
+	if err != nil {
+		return nil
+	}
+	var out []Relation
+	for _, field := range s.Registry().schemaOrBare(rec.Kind).RefFieldNames() {
+		if target, ok := rec.RefField(field); ok && target.Kind != "" && target.ID != "" && target != at {
+			out = append(out, Relation{From: at, Kind: field, To: target})
+		}
+	}
+	return out
+}
+
+func (s *Store) incomingRefEdges(at core.Ref, includeArchived bool) []Relation {
+	var out []Relation
+	for _, sc := range s.Registry().List() {
+		out = append(out, s.incomingRefEdgesForSchema(sc, at, includeArchived)...)
+	}
+	return out
+}
+
+func (s *Store) incomingRefEdgesForSchema(sc Schema, at core.Ref, includeArchived bool) []Relation {
+	var out []Relation
+	for _, f := range sc.Fields {
+		if f.Type != core.ParamRef || (len(f.RefKinds) > 0 && !slices.Contains(f.RefKinds, at.Kind)) {
+			continue
+		}
+		res, err := s.Query(Query{Kind: sc.Kind, Parent: &at, ParentField: f.Name, IncludeArchived: includeArchived})
+		if err != nil {
+			continue
+		}
+		for _, rec := range res.Items {
+			if rec.Ref() != at {
+				out = append(out, Relation{From: rec.Ref(), Kind: f.Name, To: at})
+			}
+		}
+	}
+	return out
 }
 
 // mapNode is ref's node: its title as its noun presents it (else its ID)
