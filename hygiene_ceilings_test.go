@@ -310,7 +310,7 @@ var cyclomaticCeilings = map[string]int{
 	"app/selection.go:(App).outlineBatchIndent":                                 15,
 	"app/selection.go:(App).outlineBatchOutdent":                                19,
 	"app/selection.go:(App).smartGroupHL":                                       19,
-	"app/selection.go:(App).targetRefs":                                         19,
+	"app/selection.go:(App).targetRefs":                                         17,
 	"app/sessions_desk.go:(App).sessionsSnapshot":                               15,
 	"app/settings.go:(App).commitSetting":                                       26,
 	"app/settings.go:(App).loadConfig":                                          17,

@@ -80,6 +80,8 @@
     "ui.wrapInputs",
     "ui.wrapOutline",
     "outline.enterNewline",
+    "outline.backspaceRemovesEmptyNew",
+    "outline.editSpill",
     "outline.markdown",
     "outline.startCollapsed",
     "ui.cardBorderStyle",

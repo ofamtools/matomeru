@@ -350,9 +350,7 @@ func (a *App) readlineCommand(s core.State, c core.Command) core.StepResult {
 		return res
 	}
 	if a.Engine.Mode(s) == ModeOutlineEdit {
-		if tm, _, ok := a.activeEditTree(); ok {
-			tm.HandleEditCommand(c)
-		}
+		a.outlineEditReadline(c)
 	}
 	return core.Next(s)
 }
