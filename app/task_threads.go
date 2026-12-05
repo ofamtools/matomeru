@@ -439,42 +439,20 @@ func (a *App) taskAgentToggle(s core.State, c core.Command) core.StepResult {
 		a.say("no task selected")
 		return core.Next(s)
 	}
-	recs := make([]data.Record, 0, len(taskIDs))
-	nextForAgent := false
-	for _, id := range taskIDs {
-		rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: id})
-		if err != nil || rec == nil {
-			a.fail("agent toggle", err)
-			return core.Next(s)
-		}
-		curStatus := strings.TrimSpace(rec.Text("agentStatus"))
-		if !rec.Bool("forAgent") && (curStatus == "" || curStatus == data.AgentStatusNone) {
-			nextForAgent = true
-		}
-		recs = append(recs, *rec)
+	nextForAgent, err := a.anyTaskOffAgentQueue(taskIDs)
+	if err != nil {
+		a.fail("agent toggle", err)
+		return core.Next(s)
 	}
 	nextStatus := data.AgentStatusQueued
 	if !nextForAgent {
 		nextStatus = data.AgentStatusNone
 	}
-	var title string
-	changed := 0
-	for _, rec := range recs {
-		updated, err := a.Store.SetTaskAgentFlag(rec.Ref(), nextForAgent, nextStatus, "", User)
-		if err != nil {
-			a.fail("agent toggle", err)
-			continue
-		}
-		changed++
-		title = fmt.Sprintf("%q", views.Title(a.schema(data.KindTask), updated))
-	}
+	title, changed := a.setTasksAgentFlag(taskIDs, nextForAgent, nextStatus, "agent toggle")
 	if changed == 0 {
 		return core.Next(s)
 	}
 	a.invalidateQueueViews()
-	if changed > 1 {
-		title = fmt.Sprintf("%d tasks", changed)
-	}
 	if nextForAgent {
 		msg := fmt.Sprintf("Queued %s for agent pickup", title)
 		a.say("%s", msg)
@@ -485,6 +463,43 @@ func (a *App) taskAgentToggle(s core.State, c core.Command) core.StepResult {
 		a.pushToast(msg, toast.Info)
 	}
 	return core.Next(s)
+}
+
+// anyTaskOffAgentQueue reports whether any of taskIDs is not queued for
+// agent pickup.
+func (a *App) anyTaskOffAgentQueue(taskIDs []string) (bool, error) {
+	for _, id := range taskIDs {
+		rec, err := a.Store.Get(core.Ref{Kind: data.KindTask, ID: id})
+		if err != nil {
+			return false, err
+		}
+		cur := strings.TrimSpace(rec.Text("agentStatus"))
+		if !rec.Bool("forAgent") && (cur == "" || cur == data.AgentStatusNone) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// setTasksAgentFlag sets forAgent and status on each of taskIDs and returns
+// a label for the status line (the one task's quoted title, else a count)
+// and how many changed.
+func (a *App) setTasksAgentFlag(taskIDs []string, forAgent bool, status, what string) (string, int) {
+	var title string
+	changed := 0
+	for _, id := range taskIDs {
+		updated, err := a.Store.SetTaskAgentFlag(core.Ref{Kind: data.KindTask, ID: id}, forAgent, status, "", User)
+		if err != nil {
+			a.fail(what, err)
+			continue
+		}
+		changed++
+		title = fmt.Sprintf("%q", views.Title(a.schema(data.KindTask), updated))
+	}
+	if changed > 1 {
+		title = fmt.Sprintf("%d tasks", changed)
+	}
+	return title, changed
 }
 
 // taskAgentStatus sets (or, with no status arg, cycles) the agent status of
@@ -515,22 +530,9 @@ func (a *App) taskAgentStatus(s core.State, c core.Command) core.StepResult {
 		nextStatus = agentStatusCycleOrder[(idx+1)%len(agentStatusCycleOrder)]
 	}
 	forAgent := nextStatus != data.AgentStatusNone
-	var title string
-	changed := 0
-	for _, id := range taskIDs {
-		updated, err := a.Store.SetTaskAgentFlag(core.Ref{Kind: data.KindTask, ID: id}, forAgent, nextStatus, "", User)
-		if err != nil {
-			a.fail("agent status", err)
-			continue
-		}
-		changed++
-		title = views.Title(a.schema(data.KindTask), updated)
-	}
+	title, changed := a.setTasksAgentFlag(taskIDs, forAgent, nextStatus, "agent status")
 	if changed == 0 {
 		return core.Next(s)
-	}
-	if changed > 1 {
-		title = fmt.Sprintf("%d tasks", changed)
 	}
 	msg := fmt.Sprintf("%s · agentStatus -> %s", title, nextStatus)
 	a.say("%s", msg)

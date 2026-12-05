@@ -80,11 +80,11 @@ func treeSelectionRootRefs(tm *tree.Model, kind string) []core.Ref {
 }
 
 // selectedRefsOfKind is the records of kind a verb acts on: the records of
-// that kind in the selection read in the verb's shape, else the focused
-// subject when it is one (an explicit target counts as the subject).
-func (a *App) selectedRefsOfKind(s core.State, c core.Command, kind string) []core.Ref {
+// that kind in the selection read in the verb's shape (fromSel true; the
+// visual range is cleared), else the focused subject when it is one (an
+// explicit target counts as the subject).
+func (a *App) selectedRefsOfKind(s core.State, c core.Command, kind string) (out []core.Ref, fromSel bool) {
 	refs, fromSel := a.targetRefs(s, c)
-	var out []core.Ref
 	for _, ref := range refs {
 		if ref.Kind == kind && ref.ID != "" {
 			out = append(out, ref)
@@ -93,7 +93,7 @@ func (a *App) selectedRefsOfKind(s core.State, c core.Command, kind string) []co
 	if fromSel && len(out) > 0 {
 		a.clearActiveVisual(s)
 	}
-	return out
+	return out, fromSel
 }
 
 // selectedTaskIDs is the tasks a work verb acts on: its task arg, else the
@@ -103,17 +103,12 @@ func (a *App) selectedTaskIDs(s core.State, c core.Command) []string {
 	if id := refArgID(c, "task", data.KindTask); id != "" {
 		return []string{id}
 	}
-	if refs, fromSel := a.targetRefs(s, c); fromSel {
-		var ids []string
-		for _, ref := range refs {
-			if ref.Kind == data.KindTask && ref.ID != "" {
-				ids = append(ids, ref.ID)
-			}
+	if refs, fromSel := a.selectedRefsOfKind(s, c, data.KindTask); fromSel && len(refs) > 0 {
+		ids := make([]string, len(refs))
+		for i, ref := range refs {
+			ids[i] = ref.ID
 		}
-		if len(ids) > 0 {
-			a.clearActiveVisual(s)
-			return ids
-		}
+		return ids
 	}
 	if id, ok := a.resolveFocusedTaskID(s, c); ok {
 		return []string{id}

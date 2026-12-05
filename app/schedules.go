@@ -12,7 +12,7 @@ import (
 
 // schedulePause pauses the selected schedules, else the focused one.
 func (a *App) schedulePause(s core.State, c core.Command) core.StepResult {
-	refs := a.selectedRefsOfKind(s, c, data.KindSchedule)
+	refs, _ := a.selectedRefsOfKind(s, c, data.KindSchedule)
 	if len(refs) == 0 {
 		a.say("no schedule here to pause")
 		return core.Next(s)
@@ -46,7 +46,7 @@ func (a *App) schedulePauseOne(ref core.Ref) {
 
 // scheduleResume resumes the selected schedules, else the focused one.
 func (a *App) scheduleResume(s core.State, c core.Command) core.StepResult {
-	refs := a.selectedRefsOfKind(s, c, data.KindSchedule)
+	refs, _ := a.selectedRefsOfKind(s, c, data.KindSchedule)
 	if len(refs) == 0 {
 		a.say("no schedule here to resume")
 		return core.Next(s)

@@ -185,21 +185,8 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 		if syncable {
 			a.syncTreeModel(tm, kind, treeID)
 		}
-		roots := a.selectionShape(c) == SelectionShapeRoots
-		if roots {
-			if refs := treeSelectionRootRefs(tm, kind); len(refs) > 0 {
-				return refs, true
-			}
-		}
-		if !roots && tm.VisualActive {
-			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.VisualIDs())); len(refs) > 0 {
-				return refs, true
-			}
-		}
-		if !roots && len(tm.Marked) > 0 {
-			if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.MarkedIDs())); len(refs) > 0 {
-				return refs, true
-			}
+		if refs := a.treeTargetRefs(tm, kind, c); len(refs) > 0 {
+			return refs, true
 		}
 	}
 	if tbl, _, ok := a.activeSelectionTable(s); ok {
@@ -230,6 +217,24 @@ func (a *App) targetRefs(s core.State, c core.Command) ([]core.Ref, bool) {
 		return []core.Ref{ref}, false
 	}
 	return nil, false
+}
+
+// treeTargetRefs reads tm's selection in c's shape: roots (marks and
+// visual range together, top-most rows), else flat (the visual range, else
+// the marks). Nil when nothing is selected.
+func (a *App) treeTargetRefs(tm *tree.Model, kind string, c core.Command) []core.Ref {
+	if a.selectionShape(c) == SelectionShapeRoots {
+		return treeSelectionRootRefs(tm, kind)
+	}
+	if tm.VisualActive {
+		if refs := treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.VisualIDs())); len(refs) > 0 {
+			return refs
+		}
+	}
+	if len(tm.Marked) > 0 {
+		return treeRefsForIDs(tm.Nodes, kind, treeRecordIDs(tm, tm.MarkedIDs()))
+	}
+	return nil
 }
 
 // --- batch record assignment ----------------------------------------------------
