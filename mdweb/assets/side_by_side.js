@@ -18,7 +18,6 @@
   const progressEl = $('sbs-progress');
 
   const ECHO_WINDOW_MS = 120;
-  const ECHO_TOLERANCE_PX = 2;
 
   // ---- Selection state (kept in memory only; the .md file is never touched)
   const colSel = new Map(); // table index -> Set of checked column indexes
@@ -196,6 +195,8 @@
   function enhanceLinks() {
     const seen = new Map();
     for (const a of navLinks(docBody)) {
+      // A header link's column already has its column checkbox.
+      if (a.closest('thead')) continue;
       const href = a.getAttribute('href');
       const nth = seen.get(href) || 0;
       seen.set(href, nth + 1);
@@ -255,6 +256,8 @@
   // ---- Lightbox
   let panes = [];
   let syncOn = true;
+  let currentRatio = 0; // last scroll progress, 0..1
+  let lastSource = null; // the pane the user last scrolled
   let rowCtx = null; // { table, row } when opened from a table row
 
   function openRow(table, row) {
@@ -302,6 +305,7 @@
   function clearPanes() {
     panes.forEach(detach);
     panes = [];
+    lastSource = null;
     grid.textContent = '';
   }
 
@@ -325,14 +329,17 @@
     const title = make('span', 'sbs-pane-title', frame.title);
     title.title = frame.src;
     const badge = make('span', 'sbs-pane-badge', 'Loading');
-    const reload = make('button', 'mini-btn sbs-pane-reload', 'Reload');
-    const open = make('a', 'mini-btn sbs-pane-open', 'Open');
+    // Icon labels keep the title readable with many panes open.
+    const reload = make('button', 'mini-btn sbs-pane-reload', '↻');
+    const open = make('a', 'mini-btn sbs-pane-open', '↗');
     open.href = frame.src;
     open.target = '_blank';
     open.rel = 'noopener';
-    open.title = 'Open in new tab';
-    const remove = make('button', 'mini-btn sbs-pane-remove', 'Remove');
-    remove.title = 'Remove this pane';
+    const remove = make('button', 'mini-btn sbs-pane-remove', '×');
+    for (const [el, label] of [[reload, 'Reload'], [open, 'Open in new tab'], [remove, 'Remove pane']]) {
+      el.title = label;
+      el.setAttribute('aria-label', label);
+    }
     head.append(title, badge, reload, open, remove);
     const wrap = make('div', 'sbs-frame-wrap');
     const iframe = make('iframe', 'sbs-iframe');
@@ -374,6 +381,7 @@
   // document access and is left alone, marked in its badge.
   function attach(pane) {
     detach(pane);
+    if (lastSource === pane) lastSource = null; // a reloaded frame rejoins like any other
     let win = null;
     let doc = null;
     try {
@@ -394,14 +402,30 @@
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
       doc.addEventListener(type, () => (pane.ignoreUntil = 0), { passive: true, capture: true });
     }
+    // Grabbing the scrollbar thumb reaches the window as a mousedown.
+    win.addEventListener('mousedown', () => (pane.ignoreUntil = 0), { passive: true, capture: true });
     win.addEventListener('keydown', onKey);
     const RO = win.ResizeObserver || window.ResizeObserver;
     if (RO) {
-      pane.observer = new RO(() => refreshBadges());
+      pane.observer = new RO(() => {
+        refreshBadges();
+        realign(pane);
+      });
       pane.observer.observe(doc.documentElement);
       if (doc.body) pane.observer.observe(doc.body);
     }
     refreshBadges();
+    realign(pane);
+  }
+
+  // realign puts a frame back at the shared progress: when it loads after the
+  // others have moved, and when its height changes (late images, diagrams).
+  // The frame the user is scrolling is left alone.
+  function realign(pane) {
+    const m = metrics(pane);
+    if (!syncOn || !m || pane === lastSource || currentRatio <= 0) return;
+    const target = currentRatio * m.maxY;
+    if (Math.abs(m.se.scrollTop - target) > 1) scrollPane(pane, m, target);
   }
 
   function metrics(pane) {
@@ -435,12 +459,16 @@
     const m = metrics(pane);
     if (!m) return;
     const top = m.se.scrollTop;
-    if (performance.now() < pane.ignoreUntil && Math.abs(top - pane.expectedTop) <= ECHO_TOLERANCE_PX) return;
+    // A frame that was just scrolled by sync is not a source until its echo
+    // window ends or real input arrives in it (see attach).
+    if (performance.now() < pane.ignoreUntil) return;
+    lastSource = pane;
     if (syncOn) setProgress(syncFrom(pane, m));
     else setProgress(m.maxY > 0 ? Math.min(1, Math.max(0, top / m.maxY)) : 0);
   }
 
   function setProgress(ratio) {
+    currentRatio = ratio;
     progressEl.textContent = Math.round(ratio * 100) + '%';
   }
 
