@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -31,6 +32,10 @@ const (
 
 // RelRerunOf relates a run to the run it repeats.
 const RelRerunOf = "rerunOf"
+
+// EnvRunID is the environment variable every started command gets: the ID
+// of the run record that records it.
+const EnvRunID = "MTM_RUN_ID"
 
 // Defaults for Options left zero.
 const (
@@ -153,9 +158,19 @@ func (r *Runner) Start(ctx context.Context, spec StartSpec) (*data.Record, error
 		cmd = exec.CommandContext(runCtx, "/bin/sh", "-c", spec.Command)
 	}
 	cmd.Dir = spec.Dir
-	if len(spec.Env) > 0 {
-		cmd.Env = append(os.Environ(), spec.Env...)
+	// EnvRunID tells the command which run records it: a tool that logs its
+	// own runs adds to this record instead of writing a second one.
+	// os/exec adds PWD=Dir only when Env is nil; with no env of the spec's
+	// own, keep that, so the command sees the same logical directory.
+	env := append(os.Environ(), spec.Env...)
+	if len(spec.Env) == 0 && spec.Dir != "" {
+		pwd := spec.Dir
+		if abs, err := filepath.Abs(pwd); err == nil {
+			pwd = abs
+		}
+		env = append(env, "PWD="+pwd)
 	}
+	cmd.Env = append(env, EnvRunID+"="+rec.ID)
 	out := &tailBuffer{max: r.opts.MaxOutputBytes}
 	cmd.Stdout, cmd.Stderr = out, out
 	killGroup(cmd)
