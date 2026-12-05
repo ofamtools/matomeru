@@ -1,0 +1,279 @@
+{
+  "kind": "service",
+  "title": "Service",
+  "plural": "Services",
+  "icon": "◍",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "human label, such as \"docs dev server\""
+    },
+    {
+      "name": "serviceStatus",
+      "type": "string",
+      "default": "running",
+      "enum": [
+        "running",
+        "stopped",
+        "errored"
+      ],
+      "description": "whether the service answers now (the daemon's liveness probe keeps it in step)"
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "description": "address the service is reached at, such as http://127.0.0.1:3000"
+    },
+    {
+      "name": "host",
+      "type": "string",
+      "default": "127.0.0.1",
+      "description": "host the liveness probe dials"
+    },
+    {
+      "name": "port",
+      "type": "int",
+      "description": "TCP port the liveness probe dials"
+    },
+    {
+      "name": "pid",
+      "type": "int",
+      "description": "process ID the liveness probe signals when there is no port"
+    },
+    {
+      "name": "command",
+      "type": "string",
+      "showFormat": "code",
+      "description": "command that started the service"
+    },
+    {
+      "name": "cwd",
+      "type": "path",
+      "description": "directory the service was started in"
+    },
+    {
+      "name": "pane",
+      "type": "ref",
+      "refKinds": [
+        "pane"
+      ],
+      "description": "pane the service was started from"
+    },
+    {
+      "name": "turn",
+      "type": "ref",
+      "refKinds": [
+        "turn"
+      ],
+      "description": "agent turn that started the service"
+    },
+    {
+      "name": "task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ],
+      "description": "task the service belongs to"
+    },
+    {
+      "name": "lane",
+      "type": "ref",
+      "refKinds": [
+        "lane"
+      ],
+      "description": "lane the service belongs to"
+    },
+    {
+      "name": "repo",
+      "type": "ref",
+      "refKinds": [
+        "repo"
+      ],
+      "description": "repository the service runs from"
+    },
+    {
+      "name": "worktree",
+      "type": "ref",
+      "refKinds": [
+        "worktree"
+      ],
+      "description": "worktree the service runs from"
+    },
+    {
+      "name": "startedAt",
+      "type": "string",
+      "description": "when the service was started"
+    },
+    {
+      "name": "checkedAt",
+      "type": "string",
+      "description": "when the liveness probe last looked"
+    }
+  ],
+  "statusColumns": [
+    {
+      "name": "serviceStatus",
+      "title": "Status",
+      "values": [
+        {
+          "name": "running",
+          "label": "Running",
+          "tone": "state.working",
+          "rowTone": "row.active",
+          "icon": "▶",
+          "iconTone": "state.working",
+          "position": 0,
+          "starts": true,
+          "open": true
+        },
+        {
+          "name": "stopped",
+          "label": "Stopped",
+          "tone": "muted",
+          "rowTone": "row.muted",
+          "icon": "■",
+          "iconTone": "muted",
+          "position": 1,
+          "ends": true
+        },
+        {
+          "name": "errored",
+          "label": "Errored",
+          "tone": "state.errored",
+          "rowTone": "row.error",
+          "icon": "✕",
+          "iconTone": "state.errored",
+          "position": 2,
+          "open": true
+        }
+      ],
+      "default": "running",
+      "primaryRowStyle": true
+    }
+  ],
+  "defaultColumns": [
+    "name",
+    "serviceStatus",
+    "url",
+    "port",
+    "pid",
+    "pane"
+  ],
+  "relations": [
+    {
+      "kind": "pane",
+      "title": "Pane",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "pane",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "task",
+      "title": "Task",
+      "targetKinds": [
+        "task"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "task",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "lane",
+      "title": "Lane",
+      "targetKinds": [
+        "lane"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "lane",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "repo",
+      "title": "Repo",
+      "targetKinds": [
+        "repo"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "repo",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "worktree",
+      "title": "Worktree",
+      "targetKinds": [
+        "worktree"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "worktree",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "turn",
+      "title": "Turn",
+      "targetKinds": [
+        "turn"
+      ],
+      "direction": "outgoing",
+      "linkFrom": [
+        {
+          "field": "turn",
+          "match": "id",
+          "extract": "[^:]+$"
+        }
+      ]
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "name",
+  "position": 189
+}
