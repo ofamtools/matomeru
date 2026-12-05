@@ -278,6 +278,7 @@
     "routes.menuCounts",
     "extensions.showCatalogDiagnostics",
     "web.md.autoRefresh",
+    "web.md.sideBySide",
     "agent.autoHandoff",
     "agent.handoffHarness",
     "agent.handoffEveryTurns",

@@ -19,6 +19,9 @@ type PageRenderOptions struct {
 	BasePath   string
 	AssetQuery string
 	PairedHTML string
+	// DisableSideBySide leaves out the side-by-side lightbox and its script
+	// (settings.json "web.md.sideBySide": false).
+	DisableSideBySide bool
 }
 
 var (
@@ -447,7 +450,9 @@ func RenderFullPage(opts PageRenderOptions) string {
 		Revision string        `json:"revision"`
 		Stats    DocumentStats `json:"stats"`
 		BasePath string        `json:"basePath"`
-	}{ir.File, ir.Revision, ir.Stats, base})
+		// SideBySide is false when web.md.sideBySide is off.
+		SideBySide bool `json:"sideBySide"`
+	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide})
 
 	shellClass := "shell"
 	if tocHTML != "" {
@@ -457,6 +462,11 @@ func RenderFullPage(opts PageRenderOptions) string {
 	mermaidScript := ""
 	if ir.Stats.MermaidCount > 0 {
 		mermaidScript = fmt.Sprintf(`<script src="%s/static/beautiful-mermaid.js%s"></script>`+"\n", base, query)
+	}
+	sideBySideBox, sideBySideScript := "", ""
+	if !opts.DisableSideBySide {
+		sideBySideBox = sideBySideLightboxHTML
+		sideBySideScript = fmt.Sprintf(`<script src="%s/static/side_by_side.js%s"></script>`+"\n", base, query)
 	}
 	pairedHTMLLink := ""
 	if opts.PairedHTML != "" {
@@ -536,18 +546,42 @@ func RenderFullPage(opts PageRenderOptions) string {
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+%s<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>window.__MD_LIVE__ = %s;</script>
 %s<script src="%s/static/app.js%s"></script>
-</body>
+%s</body>
 </html>`,
 		escapeHTML(ir.Title), base, query, escapeHTML(base), escapeHTML(opts.RootLabel),
 		escapeHTML(base), pairedHTMLLink,
 		fileOpts.String(), renderStatChips(ir.Stats), escapeHTML(shortRevision(ir.Revision)),
 		shellClass, tocHTML, bodyHTML, escapeHTML(opts.Source),
-		bootstrap, mermaidScript, base, query)
+		sideBySideBox, bootstrap, mermaidScript, base, query, sideBySideScript)
 }
+
+// sideBySideLightboxHTML is the overlay side_by_side.js fills with one
+// same-size iframe per compared link.
+const sideBySideLightboxHTML = `<div class="lightbox sbs-lightbox" id="sbs-lightbox" hidden role="dialog" aria-modal="true" aria-label="Side-by-side comparison">
+  <div class="lb-bar sbs-bar">
+    <div class="lb-left">
+      <span class="lb-title" id="sbs-title">Side-by-Side</span>
+      <span class="lb-meta sbs-pill" id="sbs-count">0 frames</span>
+      <button type="button" class="mini-btn" id="sbs-prev" hidden title="Previous row with links">Prev</button>
+      <button type="button" class="mini-btn" id="sbs-next" hidden title="Next row with links">Next</button>
+    </div>
+    <div class="lb-right">
+      <button type="button" class="mini-btn is-active" id="sbs-sync" aria-pressed="true" title="Toggle proportional scroll sync (S)">Sync Scroll: On</button>
+      <span class="lb-meta sbs-pill" id="sbs-progress" title="Scroll progress">0%</span>
+      <button type="button" class="mini-btn" id="sbs-top" title="Scroll every frame to the top">Top</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button type="button" class="mini-btn" id="sbs-reload" title="Reload every frame">Reload</button>
+      <button type="button" class="mini-btn" id="sbs-close" title="Close (Esc)">Close</button>
+    </div>
+  </div>
+  <div class="sbs-grid" id="sbs-grid"></div>
+</div>
+
+`
 
 // RenderIndexPage renders the landing page shown when no ?file= is active yet.
 func RenderIndexPage(basePath, rootLabel string, files []string) string {

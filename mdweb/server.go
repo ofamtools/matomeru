@@ -23,6 +23,8 @@ type Config struct {
 	IndexPath         string
 	// IndexRefreshInterval polls registered index sources. Zero disables it.
 	IndexRefreshInterval time.Duration
+	// DisableSideBySide serves pages without the side-by-side lightbox.
+	DisableSideBySide bool
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
@@ -582,7 +584,7 @@ func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, RenderFullPage(PageRenderOptions{
 		IR: doc.ir, Source: doc.source, Files: h.filesForDocument(doc),
 		RootLabel: h.rootLabel(), BasePath: h.basePath,
-		PairedHTML: h.pairedHTMLForDoc(doc.absPath),
+		PairedHTML: h.pairedHTMLForDoc(doc.absPath), DisableSideBySide: h.cfg.DisableSideBySide,
 	}))
 }
 

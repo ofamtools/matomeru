@@ -535,3 +535,42 @@ func TestOptInLiveControlsAndLazyMermaidScript(t *testing.T) {
 		t.Errorf("plain markdown page without mermaid blocks should not eagerly load beautiful-mermaid.js")
 	}
 }
+
+func TestSideBySideLightboxAndOptOut(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "plain.md"), "# Plain Doc\n\n[other](other.md)\n")
+	view := func(cfg Config) string {
+		h := NewHandler(cfg)
+		defer h.Close()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/view?file=plain.md", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /view?file=plain.md: status=%d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+
+	on := view(Config{RootDir: root})
+	for _, want := range []string{`id="sbs-lightbox"`, `/static/side_by_side.js`, `"sideBySide":true`} {
+		if !strings.Contains(on, want) {
+			t.Errorf("default page: want %q", want)
+		}
+	}
+	off := view(Config{RootDir: root, DisableSideBySide: true})
+	for _, banned := range []string{`id="sbs-lightbox"`, `/static/side_by_side.js`} {
+		if strings.Contains(off, banned) {
+			t.Errorf("DisableSideBySide page: unexpected %q", banned)
+		}
+	}
+	if !strings.Contains(off, `"sideBySide":false`) {
+		t.Error(`DisableSideBySide page: want "sideBySide":false in the bootstrap`)
+	}
+
+	h := NewHandler(Config{RootDir: root})
+	defer h.Close()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/static/side_by_side.js", nil))
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/javascript") || rec.Header().Get("ETag") == "" {
+		t.Errorf("GET /static/side_by_side.js: status=%d type=%q etag=%q", rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("ETag"))
+	}
+}

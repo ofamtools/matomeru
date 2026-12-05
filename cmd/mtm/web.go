@@ -18,6 +18,7 @@ import (
 
 	"ofam.dev/matomeru/app"
 	"ofam.dev/matomeru/daemon"
+	iconfig "ofam.dev/matomeru/internal/config"
 	"ofam.dev/matomeru/mdweb"
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/oden"
@@ -189,7 +190,7 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	if err != nil {
 		return fmt.Errorf("stat %q: %w", absTarget, err)
 	}
-	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath}
+	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath, DisableSideBySide: !iconfig.WebMDSideBySide(configDir())}
 	if webMDAutoRefresh(configDir()) {
 		cfg.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
 	}

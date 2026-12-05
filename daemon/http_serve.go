@@ -87,6 +87,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 		BasePath:          "/md",
 		AllowAnyLocalFile: true,
 		IndexPath:         webIndexPath,
+		DisableSideBySide: s.cfg.DisableWebSideBySide,
 	}
 	if !s.cfg.DisableWebIndexAutoRefresh {
 		webConfig.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval

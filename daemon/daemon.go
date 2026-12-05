@@ -88,6 +88,9 @@ type Config struct {
 	DetectTailscaleIP func() net.IP
 	// DisableWebIndexAutoRefresh leaves /md index refresh under manual control.
 	DisableWebIndexAutoRefresh bool
+	// DisableWebSideBySide serves /md pages without the side-by-side lightbox
+	// (settings.json "web.md.sideBySide": false).
+	DisableWebSideBySide bool
 	// ConfigDir holds settings.json, read for the rolling pane handoff
 	// settings (agent.autoHandoff and friends). Empty uses their defaults.
 	ConfigDir string
