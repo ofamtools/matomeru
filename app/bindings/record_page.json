@@ -81,5 +81,11 @@
   {"mode": "record-page", "scope": "task", "keys": ["R"], "command": "refiner.run", "when": "!facts.workHeader && !facts.workExtra"},
   {"mode": "record-page", "keys": ["g","k"], "command": "code.open", "when": "facts.hasCodeLocation", "hint": "view in code"},
   {"mode": "record-page", "scope": "show", "keys": ["p"], "command": "paste.after", "hint": "paste / relate"},
-  {"mode": "record-page", "scope": "show", "keys": ["g","p"], "command": "paste.into"}
+  {"mode": "record-page", "scope": "show", "keys": ["g","p"], "command": "paste.into"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["l"], "command": "show.fold.toggle", "args": {"to": "open"}, "when": "facts.relationRow && facts.folded", "hint": "unfold relation"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["right"], "command": "show.fold.toggle", "args": {"to": "open"}, "when": "facts.relationRow && facts.folded", "hint": "unfold relation"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["h"], "command": "show.fold.toggle", "args": {"to": "close"}, "when": "facts.relationRow && facts.expanded || facts.relationCard", "hint": "fold relation"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["left"], "command": "show.fold.toggle", "args": {"to": "close"}, "when": "facts.relationRow && facts.expanded || facts.relationCard", "hint": "fold relation"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["space"], "command": "show.fold.toggle", "when": "facts.relationRow", "hint": "fold/unfold relation"},
+  {"mode": "record-page", "scope": "show.relation", "keys": ["enter"], "command": "show.fold.toggle", "when": "facts.relationRow", "hint": "fold/unfold relation"}
 ]

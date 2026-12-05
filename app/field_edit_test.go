@@ -163,10 +163,10 @@ func TestRecordPageRefPickerAndRelations(t *testing.T) {
 	if i < 0 {
 		t.Fatal("no split_from section on the task page")
 	}
-	focusRecordPageRow(t, a, d, "show.sec."+snap.Sections[i].Key)
+	focusRecordPageRow(t, a, d, "show.rel."+snap.Sections[i].Key) // the relation's row in the field list
 	d.Keys("+")
 	if a.Modal() != recordFieldRefModalID {
-		t.Fatalf("+ on the relation section opened %q", a.Modal())
+		t.Fatalf("+ on the relation row opened %q", a.Modal())
 	}
 	selectPickerItemByID(a.topPicker().Model(), other.ID)
 	d.Keys("enter")

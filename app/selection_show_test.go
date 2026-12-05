@@ -187,7 +187,9 @@ func TestIndexSelectionPaneSummarySetting(t *testing.T) {
 // line with one rule line between records; the e modal draws the same.
 // index.paneLayout=show gives the Show tab's layout (here classic) back.
 func TestIndexPaneColumnLayout(t *testing.T) {
-	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false, SetShowLayout: views.ShowLayoutClassic})
+	// The separate relation sections (index.paneRelationRows off; the relation
+	// rows are show_relation_folds_test.go's).
+	a, d := newRouteApp(t, map[string]any{SetOutlineStartCollapsed: false, SetShowLayout: views.ShowLayoutClassic, SetIndexPaneRelationRows: false})
 	parent := mkRec(t, a, data.KindLane, map[string]any{"title": "Parent lane"})
 	for _, title := range []string{"Child one", "Child two", "Child three"} {
 		mkRec(t, a, data.KindLane, map[string]any{"title": title, "parentLane": parent.Ref()})
@@ -276,7 +278,7 @@ func TestRecordPageFullWithLegacyShowSettings(t *testing.T) {
 	if !slices.ContainsFunc(showNodeIDs(&view, ""), func(id string) bool {
 		n := view.ByID(id)
 		e, _ := n.Facts["empty"].(bool)
-		return e && strings.HasPrefix(id, "show.sec.")
+		return e && (strings.HasPrefix(id, "show.sec.") || strings.HasPrefix(id, "show.rel.")) // a section line, or a relation row
 	}) {
 		t.Fatalf("no zero-count relation lines:\n%s", ui.ExportMarkdown(view))
 	}

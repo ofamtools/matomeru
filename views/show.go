@@ -171,6 +171,18 @@ type ShowOptions struct {
 	// "(missing task)" for a dead one, and never kind:id. false keeps the
 	// raw reference text.
 	DeclarativePresentations bool
+	// RelationRows draws each relation section as one more Props row
+	// ("NOUN (count)", folding like a tree row) instead of a separate
+	// Connections region (setting index.paneRelationRows; false keeps the
+	// Connections region).
+	RelationRows bool
+	// ExpandedRelations are the relation rows that are unfolded, by section
+	// key; their records follow the row.
+	ExpandedRelations map[string]bool
+	// RelationCards draws an unfolded relation's records as cards in one
+	// bordered block with one rule between cards (setting
+	// index.paneRelationCards); false draws one line per record.
+	RelationCards bool
 }
 
 // refPresentation is a field link's resolved presentation, or the missing

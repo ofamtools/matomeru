@@ -88,6 +88,7 @@ func motionSurfaces() []motionSurface {
 		}},
 		{name: "record page", open: func(t *testing.T) (*App, *Driver) {
 			a, d, _, tid := explorerFixture(t, 40)
+			setAppSetting(a, SetIndexPaneRelationRows, false) // the 40-row section makes the page scroll
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")
 			return a, d

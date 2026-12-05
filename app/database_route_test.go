@@ -123,6 +123,7 @@ func TestShowSectionFilterSetting(t *testing.T) {
 		t.Run(fmt.Sprintf("sectionFilter=%v", on), func(t *testing.T) {
 			a, d, _, tid := explorerFixture(t, 30)
 			a.cfg.userSettings[SetShowSectionFilter] = on
+			a.cfg.userSettings[SetIndexPaneRelationRows] = false // the Rows section, not a relation row
 			a.reloadSettings()
 			ref := core.Ref{Kind: dbsource.KindTable, ID: tid}
 			a.Shell.State = a.openRecordPage(a.State(), ref, "")

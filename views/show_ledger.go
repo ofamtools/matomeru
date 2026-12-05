@@ -213,7 +213,9 @@ func entrySummaryCols(schema data.Schema, rec *data.Record, now time.Time) strin
 // ledgerPropsRegion builds the borderless Props region (region 1) with
 // focusable scalar, path, and reference tokens carrying truthful copy facts.
 // heading is the stacked layout's heading row ("" draws none).
-func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[string]bool, stacked bool, heading string, now time.Time) ui.ViewNode {
+// With opts.RelationRows the relation sections follow the properties as rows
+// of the same list (relationRows).
+func ledgerPropsRegion(snap data.ShowSnapshot, sections []section, opts ShowOptions, omitted map[string]bool, stacked bool, heading string, now time.Time) ui.ViewNode {
 	schema, rec := snap.Schema, snap.Record
 
 	mw := opts.marginWidth()
@@ -342,6 +344,7 @@ func ledgerPropsRegion(snap data.ShowSnapshot, opts ShowOptions, omitted map[str
 		})
 	}
 	rows = fieldCellRows(rows, rec.Kind, runeLen(prefixForEmpty(stacked, mw))+labelColumn, opts.CellFocus)
+	rows = append(rows, relationRows(sections, opts, prefixForEmpty(stacked, mw), now)...)
 
 	if len(rows) == 0 {
 		rows = append(rows, text("show.props.empty", prefixFor()+"—", "muted"))
@@ -733,7 +736,7 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 	// 1. Props (without the fields the header already shows)
 	summary := headerSummary(schema, rec, renderedFields, opts, ledgerPropsLists(schema))
 	omitted := propsOmitted(renderedFields, headerFields(schema, opts))
-	regions = append(regions, ledgerPropsRegion(snap, opts, omitted, stacked || classic, "1 PROPS", now))
+	regions = append(regions, ledgerPropsRegion(snap, sections, opts, omitted, stacked || classic, "1 PROPS", now))
 	regionIndex = append(regionIndex, fmt.Sprintf("%d Props", regionNum))
 	regionNum++
 
@@ -753,11 +756,13 @@ func showViewLedger(snap data.ShowSnapshot, sections []section, focusID string, 
 		regionNum++
 	}
 
-	// 4. Connections (1-line rows + collapsed empty fold)
-	regions = append(regions, text("", "", ""))
-	regions = append(regions, ledgerConnectionsRegion(sections, regionNum, opts, stacked, now))
-	regionIndex = append(regionIndex, fmt.Sprintf("%d Connections", regionNum))
-	regionNum++
+	// 4. Connections (1-line rows + collapsed empty fold), unless the
+	// relations are Props rows
+	if !opts.RelationRows {
+		regions = append(regions, text("", "", ""))
+		regions = append(regions, ledgerConnectionsRegion(sections, regionNum, opts, stacked, now))
+		regionIndex = append(regionIndex, fmt.Sprintf("%d Connections", regionNum))
+	}
 
 	// Subtle end marker
 	regions = append(regions, text("", "", ""))

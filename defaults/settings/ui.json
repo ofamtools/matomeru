@@ -692,6 +692,18 @@
     "description": "in an index page's right pane and the record page modal (e), a long text field's value wraps under its label instead of being cut with … (off: one line each)"
   },
   {
+    "name": "index.paneRelationRows",
+    "type": "bool",
+    "default": true,
+    "description": "in an index page's right pane and the record page modal (e), each relation is one more row of the field list (\"notes (3)\", l unfolds, h folds) instead of a separate relations section (off: the relations section)"
+  },
+  {
+    "name": "index.paneRelationCards",
+    "type": "bool",
+    "default": true,
+    "description": "an unfolded relation row in an index page's right pane and the record page modal (e) shows its records as cards in one bordered block, one rule between cards (off: one line per record)"
+  },
+  {
     "name": "ui.builtinCustomActions",
     "type": "bool",
     "default": true,
