@@ -369,7 +369,7 @@ func (a *App) byPaneCacheKey(ws projectWorkspaceData, pc *ProjectController, tre
 		sortedTrueKeys(pc.expandedNodes[ws.projectKey]),
 		a.navUnreadCutoff.UnixNano(),
 		a.archiveAnimCacheKey(),
-	) + a.orderTiersKey(SetPanesOrder)
+	) + a.orderTiersKey(SetPanesOrder) + a.taskLaneStripCacheKey()
 }
 
 func cloneByPaneSectionsWithFocus(src []views.ProjectNavSection, activeKey, focusID, lockedFocus, openPage string) []views.ProjectNavSection {

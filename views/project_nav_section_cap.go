@@ -19,9 +19,19 @@ const ProjectNavSectionMorePrefix = "project.nav.section.more."
 // section's child rows: the first row is the section's top edge and the last
 // row its bottom edge, whether or not the section is capped.
 func markProjectNavSectionEdges(rows []ui.ViewNode) {
-	last := len(rows) - 1
+	// A row's sub-line (a task's lane strip) is not a row to stop on.
+	first, last := -1, -1
 	for i := range rows {
-		rows[i].Facts["atTop"] = i == 0
+		if rows[i].Facts["navSubLine"] == true {
+			continue
+		}
+		if first < 0 {
+			first = i
+		}
+		last = i
+	}
+	for i := range rows {
+		rows[i].Facts["atTop"] = i == first
 		rows[i].Facts["atBottom"] = i == last
 	}
 }

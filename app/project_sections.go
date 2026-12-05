@@ -268,7 +268,7 @@ func (a *App) buildProjectNavItems(defs []projectNavDef, ws projectWorkspaceData
 		sortedTrueKeys(pc.expandedNodes[ws.projectKey]),
 		a.navUnreadCutoff.UnixNano(),
 		a.archiveAnimCacheKey(),
-	)
+	) + a.taskLaneStripCacheKey()
 	if hit, ok := a.cachedProjectNavSections(pc, ws, navKey, paneTelFP, activeKey, focusID, lockedFocus, openPage, treeEnabled, allowPeek, compact); ok {
 		return hit
 	}

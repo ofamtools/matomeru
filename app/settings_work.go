@@ -21,6 +21,7 @@ const (
 	SetWorkIdeasShowPromoted  = "work.ideasShowPromoted"
 	SetWorkNavLanes           = "work.navLanes"
 	SetWorkShowExtraViews     = "work.showExtraViews"
+	SetWorkTaskLaneStrip      = "work.taskLaneStrip"
 	SetRefinerAutoAccept      = agentcfg.RefinerAutoAcceptKey
 	SetRefinerAgentProfile    = agentcfg.RefinerAgentProfileKey
 	SetRefinerPromptSegment   = agentcfg.RefinerPromptSegmentKey
@@ -57,6 +58,9 @@ func (a *App) workText(name, def string) string {
 func (a *App) unifiedWorkNavEnabled() bool { return a.workFlag(SetUnifiedWorkNav, true) }
 
 func (a *App) workNavLanes() bool { return a.workFlag(SetWorkNavLanes, true) }
+
+// workTaskLaneStripEnabled reports whether task rows draw their lane strip.
+func (a *App) workTaskLaneStripEnabled() bool { return a.workFlag(SetWorkTaskLaneStrip, true) }
 
 func (a *App) workShowExtraViews() bool { return a.workFlag(SetWorkShowExtraViews, true) }
 

@@ -1866,6 +1866,12 @@
     "description": "keep the Lanes entry and its lane rows (unread dots, progress, mark-read, previews) in the Project Portal nav beside the unified Work entry"
   },
   {
+    "name": "work.taskLaneStrip",
+    "type": "bool",
+    "default": true,
+    "description": "draw a line under each task row with one block of status-coloured cells per top-level lane of the task: a cell for the lane and one more for each lane below it"
+  },
+  {
     "name": "work.showExtraViews",
     "type": "bool",
     "default": true,

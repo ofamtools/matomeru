@@ -335,6 +335,7 @@ func (a *App) projectTreeNavNodes(ws projectWorkspaceData, secKey, kind string, 
 				Expanded:   nodeExpanded,
 				Children:   children,
 				Facts:      a.projectNavRecordFacts(schema, rec),
+				SubLine:    views.TaskLaneStripRuns(a.laneStripLanes(ref)),
 			}
 			if kind == data.KindLane {
 				applyLaneNavPresentation(nd, a.projectNavLaneProgressBarEnabled(), &node)

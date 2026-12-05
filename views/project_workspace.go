@@ -38,6 +38,7 @@ type ProjectNavNode struct {
 	Dim         bool   // true: dim label/icon/bar for completed/inactive items while preserving unread dot tone
 	UnreadTone  string // optional tone for the left-gutter ● indicator (default "warning")
 	ProgressBar []ui.InlineRun
+	SubLine     []ui.InlineRun // a second, non-focusable line under the row, at the label column (a task's lane strip)
 	Ref         *core.Ref
 	Unread      bool
 	Peeked      bool
@@ -669,6 +670,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 			b.write(" ", "")
 			focusedBody.WriteString(icon + " ")
 		}
+		labelCol := b.runes
 		appendNavProgressBar(&b, &focusedBody, child.ProgressBar, child.Dim)
 
 		b.write(child.Label, navChildLabelTone(child, unreadDotOnly))
@@ -751,6 +753,7 @@ func appendProjectNavChildren(dst []ui.ViewNode, children []ProjectNavNode, dept
 		}
 		applyNodeRowToken(&row)
 		dst = append(dst, row)
+		dst = appendProjectNavSubLine(dst, child, depth, labelCol)
 		if len(child.Children) > 0 {
 			dst = appendProjectNavChildren(dst, child.Children, depth+1, unreadDotOnly, flagCols)
 		}
@@ -766,4 +769,34 @@ func addMissingFacts(facts, extra map[string]any) {
 			facts[k] = v
 		}
 	}
+}
+
+// ProjectNavSubLineSuffix ends the ID of the line under a nav row that has a
+// SubLine.
+const ProjectNavSubLineSuffix = ".subline"
+
+// appendProjectNavSubLine adds the non-focusable line under a nav row that
+// has a SubLine: its runs, indented to the row's label column.
+func appendProjectNavSubLine(dst []ui.ViewNode, child ProjectNavNode, depth, labelCol int) []ui.ViewNode {
+	if len(child.SubLine) == 0 {
+		return dst
+	}
+	var b navSpanBuilder
+	b.write(strings.Repeat(" ", labelCol), "")
+	for _, run := range child.SubLine {
+		b.write(run.Text, run.Tone)
+	}
+	props := map[string]any{"text": b.sb.String()}
+	if len(b.spans) > 0 {
+		props["spans"] = b.spans
+	}
+	return append(dst, ui.ViewNode{
+		ID:        ProjectNavNodePrefix + child.Section + "." + child.ID + ProjectNavSubLineSuffix,
+		Kind:      ui.KindText,
+		Scope:     ScopeProjectNav,
+		Focusable: false,
+		Box:       layout.Constraints{FixedH: 1},
+		Props:     props,
+		Facts:     map[string]any{"section": child.Section, "navSubLine": true, "navNodeId": child.ID, "navDepth": depth},
+	})
 }
