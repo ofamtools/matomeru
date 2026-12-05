@@ -21,8 +21,11 @@ func (a *App) registerRecordSources() {
 	a.registerActionSource()
 	a.registerDefinitionSources()
 	a.registerConfigCollections()
-	a.registerDatabaseSources(configsources.Install(a.Store, a.opts.ConfigDir))
+	a.registerDatabaseSources(configsources.Install(a.Store, a.opts.ConfigDir).WithSettingDefaults(settingDefault))
 }
+
+// settingDefault is a setting's bundled default (defaults/settings).
+func settingDefault(name string) any { return DefaultSettings()[name] }
 
 // registerConfigCollections serves each config-file collection
 // (configsources.Collections) as the records of the noun it names.

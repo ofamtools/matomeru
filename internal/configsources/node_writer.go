@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	settingdefaults "ofam.dev/matomeru/defaults/settings"
 	"ofam.dev/matomeru/internal/config"
 )
 
@@ -52,8 +51,14 @@ const (
 // tweakedFields keeps only the paths it lists (clearing it resets the node).
 type NodeWriter struct {
 	Tweaks Collection
-	// Target returns TweakTargetSetting's value (TweakTargetNode when nil).
+	// Target returns TweakTargetSetting's value; nil reads it from
+	// SettingsPath, else from Defaults (TweakTargetNode when neither has it).
 	Target func() string
+	// SettingsPath is the user's settings.json.
+	SettingsPath string
+	// Defaults returns a setting's bundled default (the caller's settings
+	// catalog, defaults/settings); see Registry.WithSettingDefaults.
+	Defaults func(name string) any
 	// Base returns the node's fields as the presenter builds them, before
 	// any tweak (nil, or not found: no fields, so every value is a change).
 	Base func(id string) (map[string]any, bool)
@@ -63,26 +68,27 @@ type NodeWriter struct {
 // NewNodeWriter is the node writer over the config directory dir: the
 // tweaks collection there, and the target setting from settings.json.
 func NewNodeWriter(dir string, now func() time.Time) NodeWriter {
-	return NodeWriter{Tweaks: tweakCollection(dir, now), Target: settingTarget(dir), Now: now}
+	return NodeWriter{Tweaks: tweakCollection(dir, now), SettingsPath: config.SettingsPath(dir), Now: now}
 }
 
-// settingTarget reads TweakTargetSetting from settings.json, else its
-// bundled default.
-func settingTarget(dir string) func() string {
-	return func() string {
-		s := map[string]any{}
-		if err := config.ReadJSONC(config.SettingsPath(dir), &s); err == nil {
-			if v, ok := s[TweakTargetSetting].(string); ok && v != "" {
-				return v
-			}
-		}
-		if cat, err := settingdefaults.Load(); err == nil {
-			if v, ok := cat.Default(TweakTargetSetting).(string); ok {
-				return v
-			}
-		}
-		return TweakTargetNode
+// target is TweakTargetSetting's value: Target, else settings.json, else
+// the bundled default the caller gave.
+func (w NodeWriter) target() string {
+	if w.Target != nil {
+		return w.Target()
 	}
+	s := map[string]any{}
+	if w.SettingsPath != "" && config.ReadJSONC(w.SettingsPath, &s) == nil {
+		if v, ok := s[TweakTargetSetting].(string); ok && v != "" {
+			return v
+		}
+	}
+	if w.Defaults != nil {
+		if v, ok := w.Defaults(TweakTargetSetting).(string); ok && v != "" {
+			return v
+		}
+	}
+	return TweakTargetNode
 }
 
 // ArchiveField keeps a node's archive on the store's shadow.
@@ -214,11 +220,7 @@ func (k ruleKey) rule() map[string]any {
 }
 
 func (w NodeWriter) ruleKey(id string, base map[string]any) ruleKey {
-	target := TweakTargetNode
-	if w.Target != nil {
-		target = w.Target()
-	}
-	switch target {
+	switch w.target() {
 	case TweakTargetScope:
 		if s, _ := base["scope"].(string); s != "" {
 			return ruleKey{when: fmt.Sprintf("node.scope == %q", s)}
