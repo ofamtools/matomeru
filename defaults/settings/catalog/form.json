@@ -61,6 +61,7 @@
     "search.global.limit",
     "search.global.currentProject",
     "search.global.delayMs",
+    "search.global.multiline",
     "session.uxNotes",
     "panes.pageLockScroll",
     "panes.interactiveCanvas",

@@ -34,6 +34,7 @@ const (
 	SetSearchGlobalLimit           = "search.global.limit"
 	SetSearchGlobalCurrentProject  = "search.global.currentProject"
 	SetSearchGlobalDelayMs         = "search.global.delayMs"
+	SetSearchGlobalMultiline       = "search.global.multiline"
 
 	// The options the search picker states (facts.options) and
 	// modal.option.toggle turns on and off.
@@ -119,6 +120,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	pm := picker.New(title, nil)
 	pm.MatchMode = a.matchMode()
 	pm.Placeholder = globalSearchPlaceholder
+	pm.Multiline = a.settingBoolOr(SetSearchGlobalMultiline, true) // shift+enter adds a line
 	pm.Source = &picker.QuerySource{Changed: g.changed}
 	g.pm = pm
 	var mod *modal.PickerModal
@@ -153,7 +155,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 		},
 	})
 	pm.SetQuery(start) // the first search runs now, so the picker opens with rows
-	a.say("type a query · enter open · esc then a archived · p current project · s save as query · \" into a tab")
+	a.say("type a query · enter open · esc then a archived · p current project · \" into a tab")
 	return core.Next(a.pushModal(s, mod))
 }
 

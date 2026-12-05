@@ -242,6 +242,40 @@ func TestGlobalSearchCurrentProject(t *testing.T) {
 	}
 }
 
+// search.global.multiline: shift+enter starts a new line of the query (a
+// space to the query) and the picker draws each line; off, the key adds
+// nothing and a pasted line break shows as ↵.
+func TestGlobalSearchMultiline(t *testing.T) {
+	for _, on := range []bool{true, false} {
+		a, d := demo(t)
+		names := globalSearchFixture(t, a)
+		setSettingForTest(t, a, SetSearchGlobalMultiline, on)
+		d.Keys("&")
+		d.Type("zephyr")
+		d.Keys("shift+enter")
+		d.Type("kind:note")
+		pm := a.activePicker(globalSearchModalID).Model()
+		if on {
+			if pm.Query != "zephyr\nkind:note" || !slices.Equal(globalSearchHits(t, a), refsOf(names, "note")) {
+				t.Fatalf("multiline: query %q hits %v", pm.Query, globalSearchHits(t, a))
+			}
+			frame := d.Frame()
+			if !strings.Contains(frame, "❯ zephyr") || strings.Contains(frame, "zephyr kind:note") || !strings.Contains(frame, "kind:note") {
+				t.Fatalf("the two lines are not drawn on two rows:\n%s", frame)
+			}
+			continue
+		}
+		if strings.Contains(pm.Query, "\n") {
+			t.Fatalf("multiline off: shift+enter added a line break: %q", pm.Query)
+		}
+		pm.SetQuery("")
+		d.Send(core.CommandEvent{Command: core.Command{ID: "picker.insert", Args: map[string]any{"text": "zephyr\nkind:note"}}})
+		if frame := d.Frame(); !strings.Contains(frame, "zephyr↵kind:note") || !slices.Equal(globalSearchHits(t, a), refsOf(names, "note")) {
+			t.Fatalf("multiline off: a pasted line break:\n%s", frame)
+		}
+	}
+}
+
 func parseRefForTest(t *testing.T, s string) core.Ref {
 	t.Helper()
 	ref, ok := parseHintRecordRef(s)
