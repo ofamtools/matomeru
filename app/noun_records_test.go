@@ -120,6 +120,12 @@ func checkNounScaffold(t *testing.T, a *App, d *Driver, kind string) core.Ref {
 	if cols := pageColumns(a, tableID, kind); !slices.Contains(cols, "weight") {
 		t.Fatalf("%s: weight is not a column: %v", kind, cols)
 	}
+	// A generic property verb works on the property declared a moment ago.
+	d.Send(core.CommandEvent{Command: core.Command{ID: "record.prop.set", Target: &ref,
+		Args: map[string]any{"prop": "weight", "value": "7"}, Actor: User}})
+	if got, _ := a.Store.Get(ref); got == nil || data.Text(got.MergedFields()["weight"]) != "7" {
+		t.Fatalf("%s: record.prop.set weight=7: %#v (status %q)", kind, got.MergedFields()["weight"], a.Status())
+	}
 
 	runCmd(d, CmdSearchGlobal, map[string]any{"query": "zephyr"})
 	if hits := globalSearchHits(t, a); !slices.Contains(hits, data.RefText(ref)) {
