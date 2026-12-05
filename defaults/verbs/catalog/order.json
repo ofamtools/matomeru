@@ -372,6 +372,7 @@
   "record.assign",
   "record.retype",
   "nouns.pick",
+  "explorer.open",
   "route.open",
   "table.filter.field.pick",
   "table.sort.field.pick",

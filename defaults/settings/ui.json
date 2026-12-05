@@ -661,6 +661,12 @@
     "description": "a page panel with selectionView show draws the selected record's full Show page (props, then relations), focusable and editable (off: the short summary)"
   },
   {
+    "name": "index.listWidth",
+    "type": "int",
+    "default": 55,
+    "description": "an index page's list (table or tree), in percent of the page width; its record page takes the rest (the Explorer's records and record regions too)"
+  },
+  {
     "name": "index.paneLayout",
     "type": "string",
     "default": "column",

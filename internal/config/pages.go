@@ -253,16 +253,31 @@ type PagePanelProps struct {
 	// (index.paneLayout for the index pages); its value "show", or no
 	// setting at all, keeps the Show tab's own layout (show.layout).
 	ShowLayoutSetting string `json:"showLayoutSetting"`
+	// SelectionRoute names the route (of the selected record's kind, or a
+	// "*" route) a selectionView route panel composes: the page that route
+	// opens for the selected record is drawn in the panel, the same page
+	// definition, with the same node IDs, scopes and keys, as its own tab.
+	SelectionRoute string `json:"selectionRoute"`
 }
 
 // The views a selectionOf panel can draw.
 const (
 	SelectionViewSummary = "summary"
 	SelectionViewShow    = "show"
+	// SelectionViewRoute composes the page of the selected record's
+	// SelectionRoute into the panel.
+	SelectionViewRoute = "route"
 )
 
 // SelectionViews lists the accepted selectionView values.
-var SelectionViews = []string{SelectionViewSummary, SelectionViewShow}
+var SelectionViews = []string{SelectionViewSummary, SelectionViewShow, SelectionViewRoute}
+
+// SettingPropSuffix marks a page prop whose value is a setting's name:
+// "<prop>Setting": "<setting>" sets the node's <prop> to that setting's
+// value each time the page is drawn ("ratio" and "gap" set the node's own
+// layout fields), so a page's geometry and choices are settings the user
+// changes without editing the page.
+const SettingPropSuffix = "Setting"
 
 // BoundPageTable reads the typed props of a table with a live noun source.
 // Static authored tables continue to use the regular renderer props.
@@ -282,11 +297,18 @@ func BoundPageTable(n ui.ViewNode) (PageTableProps, bool, error) {
 
 func BoundPagePanel(n ui.ViewNode) (PagePanelProps, error) {
 	var props PagePanelProps
-	if n.Kind != ui.KindPanel || (n.Props["summaryOf"] == nil && n.Props["selectionOf"] == nil) {
+	if !selectionHost(n.Kind) || (n.Props["summaryOf"] == nil && n.Props["selectionOf"] == nil) {
 		return props, nil
 	}
 	err := decodePageProps(n.Props, &props)
 	return props, err
+}
+
+// selectionHost reports whether a node of kind can follow a table with
+// summaryOf or selectionOf: a panel (framed) or a vstack (no frame, for a
+// region whose composed page draws its own).
+func selectionHost(kind string) bool {
+	return kind == ui.KindPanel || kind == ui.KindVStack
 }
 
 func decodePageProps(value map[string]any, into any) error {
@@ -329,6 +351,9 @@ func ValidatePageNode(root ui.ViewNode) error {
 			if panel.SelectionView != "" && !slices.Contains(SelectionViews, panel.SelectionView) {
 				return fmt.Errorf("%s.props.selectionView: %q is not one of %s", path, panel.SelectionView, strings.Join(SelectionViews, ", "))
 			}
+			if panel.SelectionView == SelectionViewRoute && panel.SelectionRoute == "" && n.Props["selectionRoute"+SettingPropSuffix] == nil {
+				return fmt.Errorf("%s.props: selectionView route needs selectionRoute (or selectionRouteSetting)", path)
+			}
 			panels = append(panels, panel)
 		}
 		for i, child := range n.Children {
@@ -364,13 +389,13 @@ func (p PageDefinition) PropWarnings() []string {
 				"activeLink", "fill", "headless", "wrap", "rowGap", "lineGap", "header", "columnGap"}
 		case n.Kind == ui.KindTree && n.Props["noun"] != nil:
 			keys = slices.Clone(PageTreePropKeys)
-		case n.Kind == ui.KindPanel && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
-			keys = []string{"summaryOf", "selectionOf", "selectionView"}
+		case selectionHost(n.Kind) && (n.Props["summaryOf"] != nil || n.Props["selectionOf"] != nil):
+			keys = []string{"summaryOf", "selectionOf", "selectionView", "selectionRoute", "showLayout", "showLayoutSetting"}
 		}
 		if len(keys) > 0 {
-			keys = append(keys, "borderToken", "rowToken", "semanticTokens")
+			keys = append(keys, "borderToken", "rowToken", "semanticTokens", "trail")
 			for _, key := range slices.Sorted(maps.Keys(n.Props)) {
-				if !slices.Contains(keys, key) {
+				if !slices.Contains(keys, key) && !slices.Contains(keys, strings.TrimSuffix(key, SettingPropSuffix)) {
 					warnings = append(warnings, fmt.Sprintf("%s.props: unknown prop %q", path, key))
 				}
 			}

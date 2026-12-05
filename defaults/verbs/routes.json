@@ -42,6 +42,30 @@
     ]
   },
   {
+    "id": "explorer.open",
+    "description": "Open the Explorer the explorer.gnOpens setting names: regions (route explorer: nouns, records, record), page (route nouns: the nouns page) or picker (nouns.pick)",
+    "composedOf": [
+      {
+        "verb": "route.open",
+        "args": {
+          "route": "explorer"
+        },
+        "when": "settings.explorer.gnOpens == \"regions\""
+      },
+      {
+        "verb": "route.open",
+        "args": {
+          "route": "nouns"
+        },
+        "when": "settings.explorer.gnOpens == \"page\""
+      },
+      {
+        "verb": "nouns.pick",
+        "when": "settings.explorer.gnOpens == \"picker\""
+      }
+    ]
+  },
+  {
     "id": "search.global",
     "description": "Search the records of every noun, stored and served, with one query line (plain words, field clauses, #tags, related-record paths, counts) and open the one picked (route.open with pick=records)",
     "params": [

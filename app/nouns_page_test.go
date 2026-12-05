@@ -187,8 +187,12 @@ func TestExplorerNounRoutes(t *testing.T) {
 	if a.Space() != "archived:user.widget" {
 		t.Fatalf("archivedRecords opens %q", a.Space())
 	}
-	sendRouteOpen(d, map[string]any{"route": "explorer"})
+	sendRouteOpen(d, map[string]any{"route": "nouns"})
 	if a.Space() != "index:noun" {
+		t.Fatalf("app.nouns opens %q", a.Space())
+	}
+	sendRouteOpen(d, map[string]any{"route": "explorer"})
+	if a.Space() != "explorer" {
 		t.Fatalf("app.explorer opens %q", a.Space())
 	}
 }
@@ -211,7 +215,12 @@ func TestExplorerNounLinkDefaultRoute(t *testing.T) {
 
 // explorer.gnOpens picks what g n opens: one test per value.
 func TestExplorerGnOpensSetting(t *testing.T) {
-	a, d := nounsPageFixture(t, map[string]any{"explorer.gnOpens": "page"})
+	a, d := nounsPageFixture(t, map[string]any{"explorer.gnOpens": "regions"})
+	d.Keys("g", "n")
+	if a.Space() != "explorer" || a.Modal() != "" {
+		t.Errorf("regions: on %q modal %q", a.Space(), a.Modal())
+	}
+	a, d = nounsPageFixture(t, map[string]any{"explorer.gnOpens": "page"})
 	d.Keys("g", "n")
 	if a.Space() != "index:noun" || a.Modal() != "" {
 		t.Errorf("page: on %q modal %q", a.Space(), a.Modal())

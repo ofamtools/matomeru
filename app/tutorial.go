@@ -51,7 +51,7 @@ func TutorialSteps() []TutorialStep {
 		{"Move a record to another task", "m",
 			"m picks a task for the focused record: a task moves under it, a note or a run is assigned to it. (None / root) makes a task a project."},
 		{"Browse any noun", "g n",
-			"Every noun has an index: lanes, notes, documents, schedules, runs. Pick one; enter, e, n and A work the same on all of them."},
+			"The Explorer: every noun on the left, the selected noun's records in the middle, the selected record on the right. enter or l moves right, h back; @ opens a noun's records page. e, n and A work the same on every noun."},
 		{"Filter, sort and group on any field", "/ · f · g s · g b · o · M",
 			"f, g s and g b offer every field of the rows, shown or not. / types the filter, M changes how it matches."},
 		{"Change the settings", "S",
@@ -275,4 +275,7 @@ func nodeText(root ui.ViewNode, id string) string {
 
 // showsNouns is whether g n put the nouns in front: the picker or the
 // Explorer page, whichever explorer.gnOpens picks.
-func (a *App) showsNouns() bool { return a.Modal() == "nouns" || a.Space() == "index:noun" }
+func (a *App) showsNouns() bool {
+	_, kind, listed := a.pageIndexTable(a.Space())
+	return a.Modal() == "nouns" || (listed && kind == "noun")
+}

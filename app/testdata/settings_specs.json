@@ -1586,6 +1586,12 @@
     "description": "a page panel with selectionView show draws the selected record's full Show page (props, then relations), focusable and editable (off: the short summary)"
   },
   {
+    "name": "index.listWidth",
+    "type": "int",
+    "default": 55,
+    "description": "an index page's list (table or tree), in percent of the page width; its record page takes the rest (the Explorer's records and record regions too)"
+  },
+  {
     "name": "index.paneLayout",
     "type": "string",
     "default": "column",
@@ -1960,12 +1966,41 @@
   {
     "name": "explorer.gnOpens",
     "type": "string",
-    "default": "page",
+    "default": "regions",
     "enum": [
+      "regions",
       "page",
       "picker"
     ],
-    "description": "what g n opens: page (the Explorer, the nouns page: every noun with its record and archived counts, enter on a row opens its records) or picker (the noun picker modal; one pick opens that noun's index and the list closes)"
+    "description": "what g n (and the Explorer crumb) opens: regions (the Explorer: every noun on the left, the selected noun's records in the middle, the selected record on the right, each following the cursor of the one before it), page (the nouns page: every noun with its record and archived counts, enter on a row opens its records) or picker (the noun picker modal; one pick opens that noun's index and the list closes)"
+  },
+  {
+    "name": "explorer.detail",
+    "type": "string",
+    "default": "records",
+    "enum": [
+      "records",
+      "show"
+    ],
+    "description": "what the Explorer draws beside the nouns: records (the selected noun's records index, with the selected record's page beside it: three regions) or show (the selected noun's own definition: two regions, as the nouns page draws); the value is the noun route the region composes"
+  },
+  {
+    "name": "explorer.nounsWidth",
+    "type": "int",
+    "default": 24,
+    "description": "the Explorer's nouns region, in percent of the page width; the records and record regions share the rest as index.listWidth says"
+  },
+  {
+    "name": "explorer.nounsHeight",
+    "type": "int",
+    "default": 40,
+    "description": "the Explorer's nouns region, in percent of the page height while it is stacked above the records and record regions (explorer.stackBelow)"
+  },
+  {
+    "name": "explorer.stackBelow",
+    "type": "int",
+    "default": 90,
+    "description": "below this many columns the Explorer stacks its nouns region above the records and record regions (explorer.nounsHeight percent of the height) instead of beside them; 0 keeps them side by side at any width"
   },
   {
     "name": "explorer.countArchived",

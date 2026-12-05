@@ -1,6 +1,8 @@
 [
-  {"path": "app.explorer", "subjectKind": "app", "name": "explorer", "label": "Explorer", "pageTemplate": "index:noun", "priority": 80,
-   "description": "Every noun with its record and archived counts; enter on a row opens that noun's records", "notes": "app explorer nouns records browse database store"},
+  {"path": "app.explorer", "subjectKind": "app", "name": "explorer", "label": "Explorer", "pageTemplate": "explorer", "priority": 80,
+   "description": "Every noun on the left, the selected noun's records in the middle, the selected record on the right: each region follows the cursor of the one before it (explorer.detail: show puts the noun's definition beside the nouns instead)", "notes": "app explorer nouns records browse database store regions"},
+  {"path": "app.nouns", "subjectKind": "app", "name": "nouns", "label": "Nouns", "pageTemplate": "index:noun", "priority": 81,
+   "description": "Every noun with its record and archived counts; enter on a row opens that noun's records", "notes": "app nouns explorer records counts"},
   {"path": "noun.records", "subjectKind": "noun", "name": "records", "label": "Records",
    "pageTemplate": "index:{{id}}", "when": "true", "priority": 10, "isDefault": true,
    "description": "the noun's records: its index page (the noun's own definition is its show route)"},

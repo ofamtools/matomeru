@@ -232,6 +232,7 @@
     "ui.showLegacyPanesWorkPages",
     "pages.hydrateRefCards",
     "pages.selectionShow",
+    "index.listWidth",
     "index.paneLayout",
     "index.paneTitleLines",
     "index.paneWrapFields",
@@ -290,6 +291,10 @@
     "database.openOwnReadOnly",
     "database.motionsCrossWindows",
     "explorer.gnOpens",
+    "explorer.detail",
+    "explorer.nounsWidth",
+    "explorer.nounsHeight",
+    "explorer.stackBelow",
     "explorer.countArchived"
   ],
   "enumSources": {
