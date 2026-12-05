@@ -1,7 +1,4 @@
 [
-  {"mode": "normal", "keys": ["z", "."], "command": "record.inspect", "hint": "inspect"},
-  {"mode": "outline", "keys": ["z", "."], "command": "record.inspect", "hint": "inspect"},
-  {"mode": "record-page", "keys": ["z", "."], "command": "record.inspect", "hint": "inspect"},
   {"mode": "normal", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
   {"mode": "outline", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
   {"mode": "record-page", "keys": ["z", "d"], "command": "record.duplicate", "hint": "duplicate"},
