@@ -45,6 +45,9 @@ const (
 // route wrote for each page (R1's transitional page-params store).
 type routeState struct {
 	set        *routes.Set
+	expanded   *routes.Set               // set with its template routes expanded (ExpandEach)
+	expandedOf *routes.Set               // the set expanded was made from
+	expandRev  int64                     // the registry revision expanded was made at
 	extensions map[string][]routes.Route // each mounted extension's catalog routes, by binary
 	pageParams map[string]map[string]string
 	aliases    map[string]routes.Verb
@@ -83,10 +86,33 @@ func (a *App) pinnedPaneFact() string {
 	return ""
 }
 
-// routeSet is the loaded routes, read once from the embedded defaults, the
+// routeSet is the loaded routes with every template route (each) expanded
+// into one route per value, made again when the routes are read again or
+// the registry moves (a noun or an enumFrom source changed).
+func (a *App) routeSet() routes.Set {
+	base := a.loadedRouteSetPtr()
+	var rev int64
+	if a.Store != nil {
+		rev = a.Store.Registry().Revision()
+	}
+	r := &a.nav.routing
+	if r.expanded == nil || r.expandedOf != base || r.expandRev != rev {
+		x := base.ExpandEach(a.routeEachValues)
+		if a.Store != nil {
+			rev = a.Store.Registry().Revision() // loading enum sources may move it
+		}
+		r.expanded, r.expandedOf, r.expandRev = &x, base, rev
+	}
+	return *r.expanded
+}
+
+// loadedRouteSet is the routes as loaded, template routes unexpanded.
+func (a *App) loadedRouteSet() routes.Set { return *a.loadedRouteSetPtr() }
+
+// loadedRouteSetPtr reads the routes once from the embedded defaults, the
 // mounted extensions' catalogs and the user's routes.json, and again after a
 // catalog mounts.
-func (a *App) routeSet() routes.Set {
+func (a *App) loadedRouteSetPtr() *routes.Set {
 	if a.nav.routing.set == nil {
 		var layers [][]routes.Route
 		for _, binary := range slices.Sorted(maps.Keys(a.nav.routing.extensions)) {
@@ -98,7 +124,7 @@ func (a *App) routeSet() routes.Set {
 		}
 		a.nav.routing.set = &set
 	}
-	return *a.nav.routing.set
+	return a.nav.routing.set
 }
 
 // mountRouteDefinitions lays an extension catalog's routes into the route
@@ -182,6 +208,9 @@ func (a *App) routeOpen(s core.State, c core.Command) core.StepResult {
 	}
 	if pick == routePickRecords {
 		return a.globalSearch(s, c)
+	}
+	if pick == routePickMenu {
+		return a.routeMenu(s, c)
 	}
 	if r, ok := a.appRoute(c); ok {
 		return core.Next(a.openRoute(a.dropModals(s), routeContext{}, r))

@@ -40,6 +40,10 @@ const (
 	globalSearchOptArchived = "includeArchived"
 	globalSearchOptProject  = "currentProject"
 
+	// The scope arg's values.
+	globalSearchScopeProject = "project"
+	globalSearchScopeAll     = "all"
+
 	globalSearchPlaceholder = "words · kind:task,note · #tag · status:open · priority=P1 · updatedAt:7d · about.priority:P1 · about>2 · ( a | b ) · @sort:-updatedAt"
 )
 
@@ -63,6 +67,7 @@ type globalSearch struct {
 	archived bool
 	inProj   bool
 	project  string // the current project's root task ID ("" when none)
+	route    string // the route enter opens a record at ("": its kind's default)
 	limit    int
 	delay    time.Duration
 	pending  bool
@@ -72,7 +77,10 @@ type globalSearch struct {
 
 // globalSearch opens the search picker (route.open pick=records). Args:
 // query (the starting query), project (task:id the current-project scope
-// narrows to; search.global passes $facts.currentProject).
+// narrows to; search.global passes $facts.currentProject), scope (project:
+// start narrowed to the current project when there is one; all: every
+// project; empty: the setting), route (the route enter opens a record at),
+// title (the picker's title).
 func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	g := &globalSearch{
 		a:        a,
@@ -84,7 +92,15 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	if id := refArgID(c, "project", data.KindTask); id != "" {
 		g.project = a.Store.RootProjectID(id)
 	}
-	pm := picker.New("Search", nil)
+	switch c.Arg("scope") {
+	case globalSearchScopeProject:
+		g.inProj = g.project != "" // no current project here: every project
+	case globalSearchScopeAll:
+		g.inProj = false
+	}
+	g.route = c.Arg("route")
+	title := firstNonEmpty(c.Arg("title"), "Search")
+	pm := picker.New(title, nil)
 	pm.MatchMode = a.matchMode()
 	pm.Placeholder = globalSearchPlaceholder
 	pm.Source = &picker.QuerySource{Changed: g.changed}
@@ -93,7 +109,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 	mod = a.newPickerModal(pm, modal.PickerOptions{
 		ID:            globalSearchModalID,
 		Scope:         globalSearchModalID,
-		Title:         "Search",
+		Title:         title,
 		StartInFilter: true,
 		WidthPct:      90,
 		HeightPct:     82,
@@ -105,7 +121,7 @@ func (a *App) globalSearch(s core.State, c core.Command) core.StepResult {
 		OnConfirm: func(picked picker.Item) modal.Result {
 			if picked.Ref != nil {
 				ref := *picked.Ref
-				a.afterModal(func(st core.State) core.State { return a.jumpRoute(st, ref, "") })
+				a.afterModal(func(st core.State) core.State { return a.jumpRoute(st, ref, g.route) })
 			}
 			return modal.Result{Handled: true, Close: true, CloseReason: modal.CloseSubmit}
 		},

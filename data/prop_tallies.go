@@ -216,7 +216,10 @@ func (s *Store) ensureIndexesAndTallies() error {
 	if err := s.ensureRefIndexes(); err != nil {
 		return err
 	}
-	return s.ensureTallies()
+	if err := s.ensureTallies(); err != nil {
+		return err
+	}
+	return s.ensureValueTallies()
 }
 
 // refIndexedFields are the reference field names with an index of their own
@@ -274,8 +277,9 @@ type TallyRebuild struct {
 }
 
 // RebuildTallies drops and creates the tally triggers and recounts every
-// prop tally and the change-set counts of every action from the records,
-// overrides, relations and change sets, in one transaction (writers wait).
+// prop tally, every value tally (value_tallies.go) and the change-set counts
+// of every action from the records, overrides, relations and change sets, in
+// one transaction (writers wait).
 // Action run counts are kept: the action log owns them (SeedActionRuns).
 func (s *Store) RebuildTallies() (TallyRebuild, error) {
 	s.wmu.Lock()
@@ -287,6 +291,9 @@ func (s *Store) RebuildTallies() (TallyRebuild, error) {
 	defer tx.Rollback() //nolint:errcheck
 	rep, err := rebuildTalliesTx(tx)
 	if err != nil {
+		return TallyRebuild{}, err
+	}
+	if err := rebuildValueTalliesTx(tx, s.talliedProps()); err != nil {
 		return TallyRebuild{}, err
 	}
 	return rep, tx.Commit()

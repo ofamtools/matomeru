@@ -111,7 +111,8 @@ type Store struct {
 	autoLinkOff    atomic.Bool                       // see link_rules.go
 	// orderingChoices is the ordering name picked per kind (ordering.go).
 	orderingChoices atomic.Pointer[map[string]string]
-	totals          totalsMemo // see ordering.go
+	totals          totalsMemo      // see ordering.go
+	values          valueTallyState // see value_tallies.go
 
 	wmu  sync.Mutex
 	last time.Time

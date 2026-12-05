@@ -16,5 +16,11 @@
     "type": "bool",
     "default": true,
     "description": "after @ or g @, the status line says which route opened and which routes were skipped and why"
+  },
+  {
+    "name": "routes.menuCounts",
+    "type": "bool",
+    "default": true,
+    "description": "the kinds menu (\") and every route menu show each row's count, read from the value tallies when the menu opens (off: no counts are read or shown)"
   }
 ]

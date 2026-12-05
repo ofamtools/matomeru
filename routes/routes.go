@@ -58,8 +58,21 @@ type Route struct {
 	Params       []any             `json:"params,omitempty"`
 	Description  string            `json:"description,omitempty"`
 	Notes        string            `json:"notes,omitempty"`
-	Source       string            `json:"source,omitempty"`
-	DefinedIn    string            `json:"definedIn,omitempty"`
+	// Group names a menu the route is listed in (route.open pick=menu
+	// group=<name>): the kinds menu lists the app routes of group "access".
+	Group string `json:"group,omitempty"`
+	// Each is "<kind>.<field>": the route is a template that stands for one
+	// route per value of that field (its enum, its enumFrom source's values
+	// and every value a record holds), {{value}} replaced (ExpandEach).
+	Each string `json:"each,omitempty"`
+	// Count is "<kind>.<field>=<value>": the menu shows how many active
+	// records hold that value, from the value tallies (never a scan).
+	Count string `json:"count,omitempty"`
+	// MenuKey is the route's key in its menu (one letter); empty: the menu picks
+	// a free letter of its label.
+	MenuKey   string `json:"key,omitempty"`
+	Source    string `json:"source,omitempty"`
+	DefinedIn string `json:"definedIn,omitempty"`
 }
 
 // Key is the route's identity for overlays: its subject kind and name.

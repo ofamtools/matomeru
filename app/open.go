@@ -38,6 +38,10 @@ type openTarget struct {
 	from  *core.Ref // the record it came from
 	rules []handlers.Rule
 	link  markdownLinkLocation
+	// verb and args are the verb open runs on from instead of a handler: a
+	// context kind's open row (contextitems kinds).
+	verb string
+	args map[string]any
 }
 
 // loadHandlers reads the user's handlers.json over the default rules.
@@ -106,8 +110,9 @@ func (a *App) targetOf(rec data.Record) (openTarget, bool) {
 		}
 		t.rules = a.cfg.Handlers.Match(t.path)
 	case openContextValue:
-		if data.ClassifyContextKind(v, rec.Text("contextKind")) == "code" {
-			t.body = data.FormatCodeMarkdownBlock(v, rec.Text("language"))
+		kind := data.ContextKindAsGiven(v, rec.Text("contextKind"))
+		if body, ok := contextKindBody(a.contextRules().KindSpec(kind).Show, v, rec.Text("language")); ok {
+			t.body = body
 			t.rules = a.inlineMarkdownRules()
 			return t, true
 		}
@@ -119,6 +124,7 @@ func (a *App) targetOf(rec data.Record) (openTarget, bool) {
 		}
 		t.path = contextTargetPath(rec.Text("contextKind"), strings.TrimSpace(v), pane)
 		t.rules = a.cfg.Handlers.Match(t.path)
+		t.verb, t.args = a.contextKindVerb(kind, v, t.path, rec.Text("line"), ref)
 	case openBody:
 		t.body = v
 		t.rules = a.inlineMarkdownRules()
@@ -151,6 +157,9 @@ func (a *App) openable(rec data.Record) bool {
 
 func (a *App) focusedTarget(s core.State, c core.Command) (openTarget, bool) {
 	ref, ok := a.subject(s, c)
+	if raw := strings.TrimSpace(c.Arg("ref")); raw != "" {
+		ref, ok = parseHintRecordRef(raw)
+	}
 	if !ok {
 		a.say("nothing here to open")
 		return openTarget{}, false
@@ -173,6 +182,9 @@ func (a *App) openTargetCmd(s core.State, c core.Command) core.StepResult {
 	t, ok := a.focusedTarget(s, c)
 	if !ok {
 		return core.Next(s)
+	}
+	if t.verb != "" && t.from != nil {
+		return core.Next(a.dispatchVerb(s, t.verb, t.args, t.from))
 	}
 	if len(t.rules) == 0 {
 		a.say("no handler opens %s · O copies its path · %s adds one", t.path, handlersFileName)
