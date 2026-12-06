@@ -201,6 +201,7 @@ const (
 	SetExtensionCatalogDiagnostics     = "extensions.showCatalogDiagnostics"
 	SetWebMDAutoRefresh                = "web.md.autoRefresh"
 	SetWebMDSideBySide                 = "web.md.sideBySide"
+	SetWebMDSideBySideProxy            = "web.md.sideBySideProxy"
 	SetExtensionsGoPrivate             = "extensions.goPrivate"
 	SetExtensionsMountOnStart          = "extensions.mountOnStart"
 	SetFocusHintsStyle                 = "hints.focusStyle"

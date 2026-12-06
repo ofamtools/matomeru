@@ -299,6 +299,7 @@
     "extensions.showCatalogDiagnostics",
     "web.md.autoRefresh",
     "web.md.sideBySide",
+    "web.md.sideBySideProxy",
     "agent.autoHandoff",
     "agent.handoffHarness",
     "agent.handoffEveryTurns",

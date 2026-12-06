@@ -1,6 +1,7 @@
 // Side-by-side comparison: link checkboxes, table column selection, and a
 // lightbox of identical-size iframes with proportional scroll sync.
-// Opt out with settings.json "web.md.sideBySide": false.
+// Opt out with settings.json "web.md.sideBySide": false. External links load
+// through the same-origin proxy unless "web.md.sideBySideProxy" is false.
 (() => {
   const state = window.__MD_LIVE__ || {};
   if (state.sideBySide === false) return;
@@ -323,6 +324,27 @@
     refreshBadges();
   }
 
+  // frameSrc is what a frame loads for a link. With web.md.sideBySideProxy on,
+  // a cross-origin http(s) link goes through <base>/proxy, which serves it
+  // from this origin: sites that forbid framing still open. The frame is
+  // sandboxed to an opaque origin (see addPane), and the script the proxy
+  // injects (proxy_shim.js) syncs its scrolling over postMessage. Anything
+  // else loads directly.
+  const proxyPath = (state.basePath || '') + '/proxy';
+  function frameSrc(href) {
+    if (state.sideBySideProxy !== true) return href;
+    let u;
+    try {
+      u = new URL(href, location.href);
+    } catch (_) {
+      return href;
+    }
+    if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) return href;
+    const hash = u.hash;
+    u.hash = '';
+    return proxyPath + '?url=' + encodeURIComponent(u.href) + hash;
+  }
+
   function addPane(frame) {
     const el = make('section', 'sbs-pane');
     const head = make('div', 'sbs-pane-head');
@@ -344,10 +366,17 @@
     const wrap = make('div', 'sbs-frame-wrap');
     const iframe = make('iframe', 'sbs-iframe');
     iframe.title = frame.title;
+    // The frame may load through the proxy; "Open in new tab" keeps the real link.
+    const src = frameSrc(frame.src);
+    // A proxied page is served from this origin but must not act as it: no
+    // allow-same-origin, so its scripts run with an opaque origin and cannot
+    // read this server's pages or API. The proxy sends the same sandbox.
+    const proxied = src !== frame.src;
+    if (proxied) iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
     wrap.append(iframe);
     el.append(head, wrap);
 
-    const pane = { el, iframe, badge, src: frame.src, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
+    const pane = { el, iframe, badge, src, proxied, remote: null, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
     iframe.addEventListener('load', () => attach(pane));
     reload.addEventListener('click', () => reloadPane(pane));
     remove.addEventListener('click', () => {
@@ -359,13 +388,14 @@
     });
     panes.push(pane);
     grid.append(el);
-    iframe.src = frame.src;
+    iframe.src = src;
   }
 
   function detach(pane) {
     if (pane.observer) pane.observer.disconnect();
     pane.observer = null;
     pane.win = pane.doc = null;
+    pane.remote = null;
   }
 
   function reloadPane(pane) {
@@ -378,7 +408,8 @@
 
   // attach wires one loaded iframe document. It runs on every load event, so
   // navigation inside a frame keeps syncing. A cross-origin frame throws on
-  // document access and is left alone, marked in its badge.
+  // document access and is left alone, marked in its badge; a proxied one is
+  // asked for its metrics and joins when its shim answers (onFrameMessage).
   function attach(pane) {
     detach(pane);
     if (lastSource === pane) lastSource = null; // a reloaded frame rejoins like any other
@@ -391,6 +422,7 @@
     } catch (_) {
       pane.cross = true;
       refreshBadges();
+      if (pane.proxied) post(pane, { sbs: 'hello' });
       return;
     }
     pane.cross = false;
@@ -425,28 +457,75 @@
     const m = metrics(pane);
     if (!syncOn || !m || pane === lastSource || currentRatio <= 0) return;
     const target = currentRatio * m.maxY;
-    if (Math.abs(m.se.scrollTop - target) > 1) scrollPane(pane, m, target);
+    if (Math.abs(m.top - target) > 1) scrollPane(pane, m, target);
   }
 
+  // metrics is a pane's scroll position, content height and scroll range:
+  // read from the document of a same-origin frame, or last reported by the
+  // shim of a proxied one.
   function metrics(pane) {
+    if (pane.remote) return pane.remote;
     if (!pane.win || !pane.doc) return null;
     try {
       const se = pane.doc.scrollingElement || pane.doc.documentElement || pane.doc.body;
-      return { se, maxY: Math.max(0, se.scrollHeight - pane.win.innerHeight) };
+      return { se, top: se.scrollTop, height: se.scrollHeight, maxY: Math.max(0, se.scrollHeight - pane.win.innerHeight) };
     } catch (_) {
       return null;
     }
   }
 
+  function post(pane, message) {
+    try {
+      // An opaque origin has no name to address: '*' is the only target.
+      pane.iframe.contentWindow.postMessage(message, '*');
+    } catch (_) {}
+  }
+
   function scrollPane(pane, m, top) {
     pane.expectedTop = top;
     pane.ignoreUntil = performance.now() + ECHO_WINDOW_MS;
+    if (pane.remote) {
+      pane.remote.top = top;
+      post(pane, { sbs: 'scrollTo', ratio: m.maxY > 0 ? top / m.maxY : 0 });
+      return;
+    }
     // 'instant' beats the page's own html { scroll-behavior: smooth }.
     pane.win.scrollTo({ top, left: m.se.scrollLeft, behavior: 'instant' });
   }
 
+  // onFrameMessage takes what a proxied frame's shim reports. Only a message
+  // from a proxied pane's own window counts, and only numbers are read from
+  // it: the page behind it is untrusted.
+  function onFrameMessage(e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object' || lightbox.hidden) return;
+    const pane = panes.find((p) => p.proxied && p.iframe.contentWindow === e.source);
+    if (!pane) return;
+    if (d.sbs === 'key') {
+      if (d.key === 'Escape') closeLightbox();
+      else if (d.key === 's') setSync(!syncOn);
+      return;
+    }
+    if (d.sbs !== 'metrics') return;
+    const num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    pane.remote = { top: num(d.top), height: num(d.height), maxY: num(d.maxY) };
+    pane.cross = false;
+    // Reload returns to the page the frame is on now, if it is a proxied one.
+    try {
+      const at = new URL(d.href);
+      if (at.origin === location.origin && at.pathname === proxyPath) pane.src = at.pathname + at.search + at.hash;
+    } catch (_) {}
+    refreshBadges();
+    if (d.scrolled === true) {
+      pane.ignoreUntil = 0; // the shim has already set its own echoes aside
+      onScroll(pane);
+    } else {
+      realign(pane);
+    }
+  }
+
   function syncFrom(source, m) {
-    const ratio = m.maxY > 0 ? Math.min(1, Math.max(0, m.se.scrollTop / m.maxY)) : 0;
+    const ratio = m.maxY > 0 ? Math.min(1, Math.max(0, m.top / m.maxY)) : 0;
     for (const other of panes) {
       if (other === source) continue;
       const om = metrics(other);
@@ -458,7 +537,7 @@
   function onScroll(pane) {
     const m = metrics(pane);
     if (!m) return;
-    const top = m.se.scrollTop;
+    const top = m.top;
     // A frame that was just scrolled by sync is not a source until its echo
     // window ends or real input arrives in it (see attach).
     if (performance.now() < pane.ignoreUntil) return;
@@ -480,7 +559,7 @@
       const m = measured[i];
       let text = 'Loading';
       if (pane.cross) text = 'Cross-origin';
-      else if (m) text = m.se.scrollHeight + 'px · ' + (m.maxY > 0 && shortest > 0 ? (m.maxY / shortest).toFixed(1) + 'x' : 'no scroll');
+      else if (m) text = m.height + 'px · ' + (m.maxY > 0 && shortest > 0 ? (m.maxY / shortest).toFixed(1) + 'x' : 'no scroll');
       if (pane.badge.textContent !== text) pane.badge.textContent = text;
       pane.badge.classList.toggle('is-cross', pane.cross);
     });
@@ -515,6 +594,7 @@
   }
 
   window.addEventListener('keydown', onKey);
+  window.addEventListener('message', onFrameMessage);
   window.addEventListener('resize', () => {
     if (!lightbox.hidden) layout();
   });
