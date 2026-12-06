@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -215,36 +216,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 				sighted = append(sighted, *cur)
 				changed = true
 			}
-			if cur.Label == "" && it.Label != "" {
-				cur.Label = it.Label
-				changed = true
-			}
-			if cur.Language == "" && it.Language != "" {
-				cur.Language = it.Language
-				changed = true
-			}
-			if cur.Line == 0 && it.Line > 0 {
-				cur.Line, cur.Col, cur.Value = it.Line, it.Col, it.Value
-				changed = true
-			}
-			if cur.Path == "" && it.Path != "" {
-				cur.Path = it.Path
-				changed = true
-			}
-			if cur.PaneTitle != paneTitle {
-				cur.PaneTitle = paneTitle
-				changed = true
-			}
-			if cur.ProjectID != projID {
-				cur.ProjectID = projID
-				changed = true
-			}
-			if cur.Project != projTitle {
-				cur.Project = projTitle
-				changed = true
-			}
-			if nextStar := cur.Starred || idx.starred[canon]; cur.Starred != nextStar {
-				cur.Starred = nextStar
+			if mergeCapturedContext(cur, it, paneTitle, projID, projTitle, idx.starred[canon]) {
 				changed = true
 			}
 			cur.SeenAt = now
@@ -293,6 +265,33 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 		first = a.dropCountedBefore(first, pane, sc)
 	}
 	a.recordOccurrences(idx, append(sighted, first...), pane, sc)
+}
+
+// mergeCapturedContext fills what cur lacks from a new capture it of the same
+// item and moves it to the capture's pane and project; it reports whether
+// cur changed.
+func mergeCapturedContext(cur *CollectedContextItem, it contextitems.Item, paneTitle, projID, projTitle string, starred bool) bool {
+	before := mergedContextFields(cur)
+	cur.Label = cmp.Or(cur.Label, it.Label)
+	cur.Language = cmp.Or(cur.Language, it.Language)
+	if cur.Line == 0 && it.Line > 0 {
+		cur.Line, cur.Col, cur.Value = it.Line, it.Col, it.Value
+	}
+	cur.Path = cmp.Or(cur.Path, it.Path)
+	cur.PaneTitle, cur.ProjectID, cur.Project = paneTitle, projID, projTitle
+	cur.Starred = cur.Starred || starred
+	return mergedContextFields(cur) != before
+}
+
+// contextMergeFields are the fields mergeCapturedContext may change.
+type contextMergeFields struct {
+	label, language, path, paneTitle, projectID, project string
+	line                                                 int
+	starred                                              bool
+}
+
+func mergedContextFields(it *CollectedContextItem) contextMergeFields {
+	return contextMergeFields{it.Label, it.Language, it.Path, it.PaneTitle, it.ProjectID, it.Project, it.Line, it.Starred}
 }
 
 func stripInjectedPromptSections(text string) string {
@@ -493,79 +492,98 @@ func (a *App) syncStoredContext(idx *ContextController, showArchived bool, opts 
 	// 1. Agent response / UI pages.
 	if pages, err := a.Store.Query(data.Query{Kind: data.KindPage, IncludeArchived: showArchived}); err == nil {
 		for _, page := range pages.Items {
-			idx.mu.RLock()
-			seenRev, ok := idx.pageRevs[page.ID]
-			idx.mu.RUnlock()
-			if ok && seenRev == page.ChangeSetNumber {
-				continue
-			}
-			var sb strings.Builder
-			if root, err := mcpui.PageRoot(page); err == nil {
-				collectViewNodeText(&root, &sb)
-			}
-			var pane *data.Record
-			if paneRef, hasPane := page.RefField("pane"); hasPane {
-				if rec, err := a.Store.Get(paneRef); err == nil {
-					pane = rec
-				}
-			}
-			projID, projTitle := "", ""
-			if pane == nil {
-				if taskRef, hasTask := page.RefField("task"); hasTask {
-					if rec, err := a.Store.Get(taskRef); err == nil {
-						var ref core.Ref
-						projTitle, ref = a.resolveTaskRoot(*rec)
-						projID = ref.ID
-					}
-				}
-			}
-			if text := sb.String(); text != "" {
-				a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, opts), sightingScope{of: page.Ref(), replace: true, from: page.Ref()})
-			}
-			idx.mu.Lock()
-			idx.pageRevs[page.ID] = page.ChangeSetNumber
-			idx.mu.Unlock()
+			a.syncStoredPage(idx, page, opts)
 		}
 	}
 	// 2. Documents with filePath / path.
 	if docs, err := a.Store.Query(data.Query{Kind: data.KindDocument, IncludeArchived: showArchived}); err == nil {
 		for _, doc := range docs.Items {
-			if doc.Text("source") == data.DocumentSourceTool {
-				continue // The file was registered as a document by a tool hook.
-			}
-			idx.mu.RLock()
-			seenRev, ok := idx.docRevs[doc.ID]
-			idx.mu.RUnlock()
-			if ok && seenRev == doc.ChangeSetNumber {
-				continue
-			}
-			fp := strings.TrimSpace(doc.Text("filePath"))
-			if fp == "" {
-				fp = strings.TrimSpace(doc.Text("path"))
-			}
-			if fp != "" {
-				projID, projTitle := "", unassignedProjectLabel
-				if taskRef, hasTask := doc.RefField("task"); hasTask {
-					if rec, err := a.Store.Get(taskRef); err == nil {
-						var root core.Ref
-						projTitle, root = a.resolveTaskRoot(*rec)
-						projID = root.ID
-					}
-				}
-				a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
-					Kind: contextitems.KindFile, Value: fp, Path: fp,
-					Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
-				}}, sightingScope{of: doc.Ref(), replace: true, from: doc.Ref()})
-			}
-			idx.mu.Lock()
-			idx.docRevs[doc.ID] = doc.ChangeSetNumber
-			idx.mu.Unlock()
+			a.syncStoredDocument(idx, doc)
 		}
 	}
 	postRev := a.storeRev()
 	idx.mu.Lock()
 	idx.syncRev, idx.syncShowArch, idx.syncedStored, idx.syncing = postRev, showArchived, true, false
 	idx.mu.Unlock()
+}
+
+// storedRevSeen reports whether revs already holds rev for id.
+func storedRevSeen(idx *ContextController, revs map[string]int64, id string, rev int64) bool {
+	idx.mu.RLock()
+	defer idx.mu.RUnlock()
+	seen, ok := revs[id]
+	return ok && seen == rev
+}
+
+// markStoredRev records that id was harvested at rev.
+func markStoredRev(idx *ContextController, revs map[string]int64, id string, rev int64) {
+	idx.mu.Lock()
+	revs[id] = rev
+	idx.mu.Unlock()
+}
+
+// storedTaskProject is the root project of rec's task, or unassigned when
+// it has none.
+func (a *App) storedTaskProject(rec data.Record, unassigned string) (string, string) {
+	taskRef, hasTask := rec.RefField("task")
+	if !hasTask {
+		return "", unassigned
+	}
+	task, err := a.Store.Get(taskRef)
+	if err != nil {
+		return "", unassigned
+	}
+	title, root := a.resolveTaskRoot(*task)
+	return root.ID, title
+}
+
+// syncStoredPage harvests one agent response or UI page when it changed
+// since it was last read.
+func (a *App) syncStoredPage(idx *ContextController, page data.Record, opts contextitems.Options) {
+	if storedRevSeen(idx, idx.pageRevs, page.ID, page.ChangeSetNumber) {
+		return
+	}
+	var sb strings.Builder
+	if root, err := mcpui.PageRoot(page); err == nil {
+		collectViewNodeText(&root, &sb)
+	}
+	var pane *data.Record
+	if paneRef, hasPane := page.RefField("pane"); hasPane {
+		if rec, err := a.Store.Get(paneRef); err == nil {
+			pane = rec
+		}
+	}
+	projID, projTitle := "", ""
+	if pane == nil {
+		projID, projTitle = a.storedTaskProject(page, "")
+	}
+	if text := sb.String(); text != "" {
+		a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, opts), sightingScope{of: page.Ref(), replace: true, from: page.Ref()})
+	}
+	markStoredRev(idx, idx.pageRevs, page.ID, page.ChangeSetNumber)
+}
+
+// syncStoredDocument harvests one document's file path when it changed
+// since it was last read; a document a tool hook registered is skipped.
+func (a *App) syncStoredDocument(idx *ContextController, doc data.Record) {
+	if doc.Text("source") == data.DocumentSourceTool {
+		return // The file was registered as a document by a tool hook.
+	}
+	if storedRevSeen(idx, idx.docRevs, doc.ID, doc.ChangeSetNumber) {
+		return
+	}
+	fp := strings.TrimSpace(doc.Text("filePath"))
+	if fp == "" {
+		fp = strings.TrimSpace(doc.Text("path"))
+	}
+	if fp != "" {
+		projID, projTitle := a.storedTaskProject(doc, unassignedProjectLabel)
+		a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
+			Kind: contextitems.KindFile, Value: fp, Path: fp,
+			Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
+		}}, sightingScope{of: doc.Ref(), replace: true, from: doc.Ref()})
+	}
+	markStoredRev(idx, idx.docRevs, doc.ID, doc.ChangeSetNumber)
 }
 
 func (a *App) resolveTaskRoot(task data.Record) (string, core.Ref) {

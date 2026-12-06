@@ -248,7 +248,7 @@ func (t *txn) writeColumn(ch FieldChange) error {
 		if value == ArchiveArchived {
 			at = t.now.UnixNano()
 		}
-		_, err := t.tx.Exec("UPDATE records SET archive_status = ?, archived_at = ? WHERE kind = ? AND id = ?", value, at, ch.Ref.Kind, ch.Ref.ID)
+		_, err := t.exec(recordUpdateSQL("archive_status", "archived_at"), value, at, ch.Ref.Kind, ch.Ref.ID)
 		return err
 	}
 	if f.Name == ColChangeSetNumber || f.Name == ColUpdatedAt {
@@ -262,6 +262,6 @@ func (t *txn) writeColumn(ch FieldChange) error {
 		}
 		t.keptColumns[ch.Ref][f.Name] = true
 	}
-	_, err := t.tx.Exec("UPDATE records SET "+f.Column+" = ? WHERE kind = ? AND id = ?", value, ch.Ref.Kind, ch.Ref.ID)
+	_, err := t.exec(recordUpdateSQL(f.Column), value, ch.Ref.Kind, ch.Ref.ID)
 	return err
 }

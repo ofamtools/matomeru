@@ -53,15 +53,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Shards balanced by measured durations (gate durations.json); the
+        # patterns together match every test name. Rebalance when a shard
+        # nears its timeout: the job prints its slowest tests.
         include:
-          - name: A-E
-            pattern: "^Test[A-E]"
-          - name: F-O
-            pattern: "^Test[F-O]"
-          - name: P
-            pattern: "^TestP"
-          - name: Q-S
-            pattern: "^Test[Q-S]"
+          - name: A-C
+            pattern: "^Test[A-C]"
+          - name: D-E
+            pattern: "^Test[D-E]"
+          - name: F-H
+            pattern: "^Test[F-H]"
+          - name: I-O
+            pattern: "^Test[I-O]"
+          - name: Pa-Pq
+            pattern: "^TestP[^r-z]"
+          - name: Pr-Q
+            pattern: "^Test(P[r-z]|Q)"
+          - name: R
+            pattern: "^TestR"
+          - name: S
+            pattern: "^TestS"
           - name: T-Z
             pattern: "^Test([T-Z]|[^A-Z])"
     name: app (${{ matrix.name }})
@@ -77,7 +88,16 @@ jobs:
           cache: true
 
       - name: go test -race ./app (${{ matrix.name }})
-        run: go test -race -timeout 15m -run "${{ matrix.pattern }}" ./app
+        run: |
+          set -o pipefail
+          go test -race -timeout 15m -v -run "${{ matrix.pattern }}" ./app 2>&1 | tee "$RUNNER_TEMP/app-test.log"
+
+      - name: Slowest tests (${{ matrix.name }})
+        if: always()
+        run: |
+          grep -E '^--- (PASS|FAIL|SKIP): ' "$RUNNER_TEMP/app-test.log" \
+            | sed -E 's/^--- [A-Z]+: ([^ ]+) \(([0-9.]+)s\)$/\2 \1/' \
+            | sort -rn | head -20 || true
 
   smoke:
     runs-on: macos-latest
