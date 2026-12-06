@@ -15,29 +15,29 @@ import (
 	"ofam.dev/ochazuke/core"
 )
 
-// DefaultActor is the actor of writes made through an Engine built by New.
+// DefaultActor is the actor of writes made through Records built by New.
 var DefaultActor = core.Actor{Kind: "system", ID: "records", Label: "records subsystem"}
 
-// Engine implements values.GraphReader and values.RecordWriter over one
+// engine implements values.GraphReader and values.RecordWriter over one
 // data.Store.
-type Engine struct {
+type engine struct {
 	store *data.Store
 	actor core.Actor
 }
 
 var (
-	_ values.GraphReader  = (*Engine)(nil)
-	_ values.RecordWriter = (*Engine)(nil)
+	_ values.GraphReader  = (*engine)(nil)
+	_ values.RecordWriter = (*engine)(nil)
 )
 
-// New returns an Engine over store, writing as DefaultActor.
-func New(store *data.Store) *Engine { return &Engine{store: store, actor: DefaultActor} }
+// newEngine returns an engine over store, writing as DefaultActor.
+func newEngine(store *data.Store) *engine { return &engine{store: store, actor: DefaultActor} }
 
-// As returns a copy of the Engine whose writes are recorded under actor.
-func (e *Engine) As(actor core.Actor) *Engine { return &Engine{store: e.store, actor: actor} }
+// As returns a copy of the engine whose writes are recorded under actor.
+func (e *engine) As(actor core.Actor) *engine { return &engine{store: e.store, actor: actor} }
 
 // Load returns the record ref names as it is now.
-func (e *Engine) Load(ref values.Ref) (values.Record, error) {
+func (e *engine) Load(ref values.Ref) (values.Record, error) {
 	rec, err := e.store.GetCurrent(coreRef(ref))
 	if err != nil {
 		return values.Record{}, fmt.Errorf("records: load %s: %w", ref, err)
@@ -46,7 +46,7 @@ func (e *Engine) Load(ref values.Ref) (values.Record, error) {
 }
 
 // Create stores a new record of kind and returns it live.
-func (e *Engine) Create(kind string, fields values.Map) (values.Record, error) {
+func (e *engine) Create(kind string, fields values.Map) (values.Record, error) {
 	rec, _, err := e.store.Create(data.CreateInput{Kind: kind, Fields: e.storedFields(kind, fields)}, e.actor)
 	if err != nil {
 		return values.Record{}, fmt.Errorf("records: create %s: %w", kind, err)
@@ -56,12 +56,12 @@ func (e *Engine) Create(kind string, fields values.Map) (values.Record, error) {
 
 // Schema returns kind's complete field contract: the noun's own fields and
 // the universal properties every record has.
-func (e *Engine) Schema(kind string) (values.Schema, bool) {
+func (e *engine) Schema(kind string) (values.Schema, bool) {
 	return e.projector().schemaOf(kind)
 }
 
 // Rev returns the store revision: the number of its latest change set.
-func (e *Engine) Rev() int64 {
+func (e *engine) Rev() int64 {
 	n, err := e.store.LatestChangeSetNumber()
 	if err != nil {
 		return e.store.LastWrittenRev()
@@ -70,7 +70,7 @@ func (e *Engine) Rev() int64 {
 }
 
 // Patch writes fields to ref through the store's one property pipeline.
-func (e *Engine) Patch(ref values.Ref, fields values.Map) (values.SaveResult, error) {
+func (e *engine) Patch(ref values.Ref, fields values.Map) (values.SaveResult, error) {
 	return e.mutate(ref, nil, func() (*data.Record, error) {
 		rec, _, err := e.store.Patch(data.PatchInput{Ref: coreRef(ref), Fields: e.storedFields(ref.Kind, fields)}, e.actor)
 		return rec, err
@@ -78,7 +78,7 @@ func (e *Engine) Patch(ref values.Ref, fields values.Map) (values.SaveResult, er
 }
 
 // Relate adds the relation from -kind-> to.
-func (e *Engine) Relate(kind string, from, to values.Ref) (values.SaveResult, error) {
+func (e *engine) Relate(kind string, from, to values.Ref) (values.SaveResult, error) {
 	var changed []string
 	return e.mutate(from, &changed, func() (*data.Record, error) {
 		_, cs, err := e.store.Relate(data.RelateInput{From: coreRef(from), Kind: kind, To: coreRef(to)}, e.actor)
@@ -90,7 +90,7 @@ func (e *Engine) Relate(kind string, from, to values.Ref) (values.SaveResult, er
 }
 
 // Unrelate removes the relation from -kind-> to.
-func (e *Engine) Unrelate(kind string, from, to values.Ref) (values.SaveResult, error) {
+func (e *engine) Unrelate(kind string, from, to values.Ref) (values.SaveResult, error) {
 	var changed []string
 	return e.mutate(from, &changed, func() (*data.Record, error) {
 		cs, err := e.store.Unrelate(coreRef(from), kind, coreRef(to), e.actor)
@@ -102,7 +102,7 @@ func (e *Engine) Unrelate(kind string, from, to values.Ref) (values.SaveResult, 
 }
 
 // Archive archives ref.
-func (e *Engine) Archive(ref values.Ref) (values.SaveResult, error) {
+func (e *engine) Archive(ref values.Ref) (values.SaveResult, error) {
 	return e.mutate(ref, nil, func() (*data.Record, error) {
 		rec, _, err := e.store.Archive(coreRef(ref), e.actor)
 		return rec, err
@@ -110,7 +110,7 @@ func (e *Engine) Archive(ref values.Ref) (values.SaveResult, error) {
 }
 
 // Restore restores ref from the archive.
-func (e *Engine) Restore(ref values.Ref) (values.SaveResult, error) {
+func (e *engine) Restore(ref values.Ref) (values.SaveResult, error) {
 	return e.mutate(ref, nil, func() (*data.Record, error) {
 		rec, _, err := e.store.Restore(coreRef(ref), e.actor)
 		return rec, err
@@ -123,7 +123,7 @@ func (e *Engine) Restore(ref values.Ref) (values.SaveResult, error) {
 // the write changed outside the record's own properties (a relation kind).
 // write may return the record under its new identity, or nil to have it
 // read again.
-func (e *Engine) mutate(ref values.Ref, extra *[]string, write func() (*data.Record, error)) (values.SaveResult, error) {
+func (e *engine) mutate(ref values.Ref, extra *[]string, write func() (*data.Record, error)) (values.SaveResult, error) {
 	before, err := e.Load(ref)
 	if err != nil {
 		return values.SaveResult{}, err
@@ -166,7 +166,7 @@ func changedFields(before, after values.Map) []string {
 // storedFields turns written values into the store's forms: a values.Ref
 // becomes a core.Ref, and "kind:id" text written to a reference field of
 // kind's schema becomes that reference.
-func (e *Engine) storedFields(kind string, fields values.Map) map[string]any {
+func (e *engine) storedFields(kind string, fields values.Map) map[string]any {
 	schema, _ := e.store.Registry().Get(kind)
 	refFields := schema.RefFieldNames()
 	out := make(map[string]any, len(fields))

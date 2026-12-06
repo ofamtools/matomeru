@@ -23,7 +23,7 @@ var archiveFields = []string{data.ColArchiveStatus, data.ColArchivedAt}
 // total count. With no Query, Where or Hops the store itself cuts the page,
 // and when it has no field sort either it runs COUNT(*) and LIMIT/OFFSET in
 // SQLite, so only the page's rows are decoded.
-func (e *Engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
+func (e *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 	if spec.Page == nil {
 		items, err := e.refined(spec, spec.Limit)
 		if err != nil {
@@ -63,7 +63,7 @@ func readsArchived(spec values.QuerySpec) bool {
 
 // refined returns every record spec selects, in order: fetched, filtered
 // by Where, sorted by SortBy, cut to limit (when > 0) and walked along Hops.
-func (e *Engine) refined(spec values.QuerySpec, limit int) ([]values.Record, error) {
+func (e *engine) refined(spec values.QuerySpec, limit int) ([]values.Record, error) {
 	recs, sorted, err := e.fetch(spec)
 	if err != nil {
 		return nil, err
@@ -84,7 +84,7 @@ func (e *Engine) refined(spec values.QuerySpec, limit int) ([]values.Record, err
 
 // fetch reads all of spec's candidate records, and reports whether the
 // store already put them in spec's order.
-func (e *Engine) fetch(spec values.QuerySpec) ([]data.Record, bool, error) {
+func (e *engine) fetch(spec values.QuerySpec) ([]data.Record, bool, error) {
 	archived := readsArchived(spec)
 	if spec.Query != "" {
 		opt := data.SearchOptions{Limit: -1, IncludeArchived: archived}

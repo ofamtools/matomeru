@@ -14,13 +14,13 @@ const universalPrefix = "*."
 // projector turns data.Records into values.Records for one read. It reads
 // each kind's schema and each workspace status's holders once.
 type projector struct {
-	engine    *Engine
+	engine    *engine
 	schemas   map[string]values.Schema
 	universal []data.FieldSpec
 	holders   map[string]map[core.Ref]bool // workspace status field -> records that hold it
 }
 
-func (e *Engine) projector() *projector {
+func (e *engine) projector() *projector {
 	return &projector{engine: e, schemas: map[string]values.Schema{}}
 }
 

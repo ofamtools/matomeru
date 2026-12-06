@@ -183,7 +183,7 @@ func TestMultiKeySequence(t *testing.T) {
 	}
 }
 
-func ambiguousEngine() *actions.Engine {
+func ambiguousEngine() *actions.Actions {
 	rules := append(listBindings(), bind("list", "", "list.bottom", "g"))
 	return actions.New(catalogOf(nil, rules...), nil, nil)
 }

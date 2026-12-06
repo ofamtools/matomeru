@@ -21,7 +21,7 @@ import (
 //
 // Each record is returned once, archived ones included (their
 // archiveStatus says so).
-func (e *Engine) Related(from values.Ref, hop string) ([]values.Record, error) {
+func (e *engine) Related(from values.Ref, hop string) ([]values.Record, error) {
 	at := coreRef(from)
 	walk := relatedWalk{engine: e, at: at, hop: hop, seen: map[core.Ref]bool{at: true}}
 	for _, step := range []func() error{walk.relations, walk.ownRefs, walk.referrers} {
@@ -34,7 +34,7 @@ func (e *Engine) Related(from values.Ref, hop string) ([]values.Record, error) {
 
 // relatedWalk gathers the records of one Related call.
 type relatedWalk struct {
-	engine *Engine
+	engine *engine
 	at     core.Ref
 	hop    string
 	seen   map[core.Ref]bool

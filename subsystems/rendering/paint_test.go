@@ -55,7 +55,7 @@ func sampleTree(cardText, focusID string) viewtree.ViewTree {
 	return viewtree.New(sampleRoot(cardText), focusID, nil, nil, screen)
 }
 
-func paint(t *testing.T, e *Engine, tree viewtree.ViewTree, surface values.Surface) values.Frame {
+func paint(t *testing.T, e *engine, tree viewtree.ViewTree, surface values.Surface) values.Frame {
 	t.Helper()
 	frame, err := e.Paint(tree, values.RenderTarget{Surface: surface, Theme: "ochazuke-light", Size: testSize})
 	if err != nil {
@@ -66,7 +66,7 @@ func paint(t *testing.T, e *Engine, tree viewtree.ViewTree, surface values.Surfa
 
 func TestPaintTerminalUsesRealRenderer(t *testing.T) {
 	tree := sampleTree("first body", "nav")
-	frame := paint(t, NewEngine(), tree, values.SurfaceTerminal)
+	frame := paint(t, newEngine(), tree, values.SurfaceTerminal)
 
 	want, _ := ui.Render(tree.Root(), ui.DefaultLightTheme(), "nav", testSize.Width, testSize.Height)
 	if frame.String() != want.ANSI {
@@ -88,7 +88,7 @@ func TestPaintThemeFallsBackToDefault(t *testing.T) {
 		t.Fatalf("fallback theme = %q", got)
 	}
 	tree := sampleTree("first body", "nav")
-	e := NewEngine()
+	e := newEngine()
 	light := paint(t, e, tree, values.SurfaceTerminal)
 	dark, err := e.Paint(tree, values.RenderTarget{Surface: values.SurfaceTerminal, Theme: "no-such-theme", Size: testSize})
 	if err != nil {
@@ -100,7 +100,7 @@ func TestPaintThemeFallsBackToDefault(t *testing.T) {
 }
 
 func TestPaintTextStripsEscapes(t *testing.T) {
-	frame := paint(t, NewEngine(), sampleTree("first body", "nav"), values.SurfaceText)
+	frame := paint(t, newEngine(), sampleTree("first body", "nav"), values.SurfaceText)
 	out := frame.String()
 	if strings.ContainsRune(out, escByte) {
 		t.Fatalf("text frame still has escape bytes")
@@ -129,7 +129,7 @@ func TestStripEscapes(t *testing.T) {
 }
 
 func TestPaintHTMLIsSemanticAndEscaped(t *testing.T) {
-	frame := paint(t, NewEngine(), sampleTree("a < b & c", "nav"), values.SurfaceHTML)
+	frame := paint(t, newEngine(), sampleTree("a < b & c", "nav"), values.SurfaceHTML)
 	out := frame.String()
 	for _, want := range []string{
 		"<!DOCTYPE html>",
@@ -169,7 +169,7 @@ func TestPaintHTMLIsSemanticAndEscaped(t *testing.T) {
 
 func TestPaintJSONRoundTrips(t *testing.T) {
 	tree := sampleTree("first body", "detail")
-	frame := paint(t, NewEngine(), tree, values.SurfaceJSON)
+	frame := paint(t, newEngine(), tree, values.SurfaceJSON)
 	if !strings.Contains(frame.String(), "\n  \"focusId\": \"detail\"") {
 		t.Fatalf("json is not indented:\n%s", frame.String())
 	}
@@ -190,8 +190,8 @@ func TestPaintJSONRoundTrips(t *testing.T) {
 }
 
 func TestLayoutRectsAndNeighbors(t *testing.T) {
-	for _, surface := range NewEngine().Surfaces() {
-		layout := paint(t, NewEngine(), sampleTree("first body", "nav"), surface).Layout()
+	for _, surface := range newEngine().Surfaces() {
+		layout := paint(t, newEngine(), sampleTree("first body", "nav"), surface).Layout()
 		nav, okNav := layout.RectOf("nav")
 		detail, okDetail := layout.RectOf("detail")
 		card, okCard := layout.RectOf("card")
@@ -233,7 +233,7 @@ func TestLayoutRectsAndNeighbors(t *testing.T) {
 
 func TestFrameDiff(t *testing.T) {
 	for _, surface := range []values.Surface{values.SurfaceTerminal, values.SurfaceText, values.SurfaceHTML} {
-		e := NewEngine()
+		e := newEngine()
 		prev := paint(t, e, sampleTree("first body", "nav"), surface)
 		same := paint(t, e, sampleTree("first body", "nav"), surface)
 		next := paint(t, e, sampleTree("other body", "nav"), surface)
@@ -250,7 +250,7 @@ func TestFrameDiff(t *testing.T) {
 		}
 	}
 
-	e := NewEngine()
+	e := newEngine()
 	text := paint(t, e, sampleTree("first body", "nav"), values.SurfaceText)
 	html := paint(t, e, sampleTree("first body", "nav"), values.SurfaceHTML)
 	if string(html.Diff(text)) != html.String() {
@@ -259,7 +259,7 @@ func TestFrameDiff(t *testing.T) {
 }
 
 func TestPaintErrorsAndDefaults(t *testing.T) {
-	e := NewEngine()
+	e := newEngine()
 	tree := sampleTree("first body", "nav")
 	if _, err := e.Paint(tree, values.RenderTarget{Surface: "hologram"}); err == nil || !strings.Contains(err.Error(), "hologram") {
 		t.Fatalf("unknown surface error = %v", err)

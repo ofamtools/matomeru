@@ -9,17 +9,17 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-func newEngine(t *testing.T) *Engine {
+func testEngine(t *testing.T) *engine {
 	t.Helper()
 	store, err := data.Open(filepath.Join(t.TempDir(), "records.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
 	t.Cleanup(func() { store.Close() })
-	return New(store)
+	return newEngine(store)
 }
 
-func create(t *testing.T, e *Engine, kind string, fields values.Map) values.Record {
+func create(t *testing.T, e *engine, kind string, fields values.Map) values.Record {
 	t.Helper()
 	rec, err := e.Create(kind, fields)
 	if err != nil {
@@ -35,7 +35,7 @@ type graph struct {
 	task, lane, pane, note, question values.Record
 }
 
-func seed(t *testing.T, e *Engine) graph {
+func seed(t *testing.T, e *engine) graph {
 	t.Helper()
 	var g graph
 	g.task = create(t, e, "task", values.Map{"title": "Ship records", "workStatus": "active", "priority": "P1"})
@@ -66,7 +66,7 @@ func fieldNames(fields []values.Field) []string {
 }
 
 func TestCreateAndLoad(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	g := seed(t, e)
 	for _, made := range []values.Record{g.task, g.lane, g.pane, g.note, g.question} {
 		got, err := e.Load(made.Ref())
@@ -95,7 +95,7 @@ func TestCreateAndLoad(t *testing.T) {
 }
 
 func TestFieldsOmitNothing(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	task := create(t, e, "task", values.Map{"title": "All fields", "ownExtra": "kept"})
 	store := e.store
 	schema, _ := store.Registry().Get("task")
@@ -136,7 +136,7 @@ func TestFieldsOmitNothing(t *testing.T) {
 }
 
 func TestSchemaChoices(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	schema, ok := e.Schema("lane")
 	if !ok {
 		t.Fatal("no lane schema")
@@ -163,7 +163,7 @@ func TestSchemaChoices(t *testing.T) {
 }
 
 func TestSetAndPatch(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	task := create(t, e, "task", values.Map{"title": "Before"})
 	rev := e.Rev()
 
@@ -204,7 +204,7 @@ func TestSetAndPatch(t *testing.T) {
 }
 
 func TestArchiveAndRestore(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	task := create(t, e, "task", values.Map{"title": "Shelve me"})
 
 	sr, err := task.Archive()
@@ -236,7 +236,7 @@ func TestArchiveAndRestore(t *testing.T) {
 }
 
 func TestQuery(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	g := seed(t, e)
 	create(t, e, "task", values.Map{"title": "Alpha chore", "workStatus": "todo", "priority": "P3"})
 	create(t, e, "task", values.Map{"title": "Zulu chore", "workStatus": "todo", "priority": "P2"})
@@ -286,7 +286,7 @@ func TestQuery(t *testing.T) {
 }
 
 func TestRelatedSingleHop(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	g := seed(t, e)
 	for _, tc := range []struct {
 		name string
@@ -322,7 +322,7 @@ func TestRelatedSingleHop(t *testing.T) {
 }
 
 func TestRelatedByFieldName(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	parent := create(t, e, "task", values.Map{"title": "Parent"})
 	child := create(t, e, "task", values.Map{"title": "Child", "parent": parent.Ref()})
 	if got := refs(child.Related("parent")); !slices.Equal(got, []values.Ref{parent.Ref()}) {
@@ -334,7 +334,7 @@ func TestRelatedByFieldName(t *testing.T) {
 }
 
 func TestRelatedMultiHop(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	g := seed(t, e)
 
 	tasks := g.question.Related("pane", "lane", "task")
@@ -369,7 +369,7 @@ func TestRelatedMultiHop(t *testing.T) {
 }
 
 func TestRelateAndUnrelate(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	g := seed(t, e)
 	other := create(t, e, "pane", values.Map{"title": "second pane"})
 
@@ -397,7 +397,7 @@ func TestRelateAndUnrelate(t *testing.T) {
 }
 
 func TestAllFieldsAndPossibleValues(t *testing.T) {
-	e := newEngine(t)
+	e := testEngine(t)
 	seed(t, e)
 	create(t, e, "task", values.Map{"title": "Second", "workStatus": "active"})
 	create(t, e, "task", values.Map{"title": "Third", "workStatus": "blocked"})

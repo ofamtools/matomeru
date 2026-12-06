@@ -13,7 +13,7 @@ import (
 // Execute runs a Ready evaluation's command: a statically registered verb
 // expands into its composedOf steps, anything else runs as one atomic step.
 // An evaluation that is not Ready yields a completed run with no steps.
-func (e *Engine) Execute(eval values.Evaluation) values.ActionRun {
+func (e *engine) Execute(eval values.Evaluation) values.ActionRun {
 	cmd, ok := eval.Command()
 	rs := values.NewRunState(eval.Screen(), values.Map{"$subject": subjectOf(eval.Chain(), cmd)})
 	if !ok {
@@ -23,7 +23,7 @@ func (e *Engine) Execute(eval values.Evaluation) values.ActionRun {
 }
 
 // Cancel clears any pending chord on the run's Screen and marks it cancelled.
-func (e *Engine) Cancel(run values.ActionRun) values.ActionRun {
+func (e *engine) Cancel(run values.ActionRun) values.ActionRun {
 	st := run.State()
 	st = st.WithScreen(st.Screen().WithChord(st.Screen().Chord().Clear()))
 	return values.NewActionRun(st, run.Completed(), nil).MarkCancelled()
@@ -45,7 +45,7 @@ func subjectOf(chain values.ResponderChain, cmd values.Command) any {
 	return cmd.Owner
 }
 
-func (e *Engine) expand(cmd values.Command) []values.StepSpec {
+func (e *engine) expand(cmd values.Command) []values.StepSpec {
 	args := make(values.Args, len(cmd.Args)+1)
 	maps.Copy(args, cmd.Args)
 	if _, set := args["count"]; !set && cmd.Count > 0 {
@@ -59,7 +59,7 @@ func (e *Engine) expand(cmd values.Command) []values.StepSpec {
 
 // run threads rs across steps; a step that emits an "async" Effect pauses the
 // run until Resume delivers its EffectResultEvent.
-func (e *Engine) run(rs values.RunState, steps []values.StepSpec, chain values.ResponderChain) values.ActionRun {
+func (e *engine) run(rs values.RunState, steps []values.StepSpec, chain values.ResponderChain) values.ActionRun {
 	for i, step := range steps {
 		before := len(rs.Effects())
 		rs = e.runStep(rs, step, chain)
@@ -88,7 +88,7 @@ func awaitsAsync(fx []values.Effect) bool {
 	return false
 }
 
-func (e *Engine) runStep(rs values.RunState, step values.StepSpec, chain values.ResponderChain) values.RunState {
+func (e *engine) runStep(rs values.RunState, step values.StepSpec, chain values.ResponderChain) values.RunState {
 	pass, err := evalWhen(step.When, rs.Values())
 	if err != nil {
 		return rs.WithStep(values.StepTrace{Verb: step.Verb, Err: err.Error()}).Fail(err)
@@ -116,7 +116,7 @@ func (e *Engine) runStep(rs values.RunState, step values.StepSpec, chain values.
 }
 
 // handler finds the live capability on the walked chain, else a global step.
-func (e *Engine) handler(verb string, chain values.ResponderChain) (StepFunc, values.Ref, bool) {
+func (e *engine) handler(verb string, chain values.ResponderChain) (StepFunc, values.Ref, bool) {
 	if c, ok := chain.Lookup(verb); ok && c.Apply != nil {
 		return c.Apply, c.Owner, true
 	}

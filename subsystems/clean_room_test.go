@@ -11,23 +11,134 @@ import (
 	"testing"
 )
 
-var expectedSubsystems = []string{"records", "catalog", "actions", "ui", "rendering", "registry"}
+// entryPoints names each subsystem package's entry-point struct: the package
+// is the namespace, and <name>.New(...) returns its one entry point.
+var entryPoints = map[string]string{
+	"records": "Records", "catalog": "Catalog", "actions": "Actions",
+	"ui": "UI", "rendering": "Rendering", "registry": "Registry",
+}
 
-// TestSubsystemLayout enforces that every subsystem has subsystems/<name>.go
-// beside subsystems/<name>/ and NEVER a subsystems/<name>/facade.go file.
+// sharedPackages are the directories under subsystems/ that are not
+// subsystems: the value objects every subsystem shares.
+var sharedPackages = map[string]bool{"values": true, "viewtree": true}
+
+// bannedName is the wrapper-layer word no file or exported type may carry.
+var bannedName = "Fac" + "ade"
+
+// subsystemDirs lists every subsystem directory under subsystems/.
+func subsystemDirs(t *testing.T) []string {
+	t.Helper()
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read subsystems/: %v", err)
+	}
+	var dirs []string
+	for _, e := range entries {
+		if e.IsDir() && !sharedPackages[e.Name()] {
+			dirs = append(dirs, e.Name())
+		}
+	}
+	return dirs
+}
+
+// packageFiles parses every non-test Go file of subsystems/<name>/.
+func packageFiles(t *testing.T, name string) map[string]*ast.File {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(name, "*.go"))
+	if err != nil {
+		t.Fatalf("glob %s: %v", name, err)
+	}
+	files := map[string]*ast.File{}
+	fset := token.NewFileSet()
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		files[path] = file
+	}
+	return files
+}
+
+// TestSubsystemLayout enforces package-as-namespace: every subsystem
+// directory has subsystems/<name>/<name>.go declaring its entry-point struct
+// and New, no outer subsystems/<name>.go wraps it a second time, and no file
+// or exported type under subsystems/ is named after the old wrapper layer.
 func TestSubsystemLayout(t *testing.T) {
-	for _, name := range expectedSubsystems {
-		facade := name + ".go"
-		if _, err := os.Stat(facade); err != nil {
-			t.Errorf("missing facade file subsystems/%s: %v", facade, err)
+	dirs := subsystemDirs(t)
+	if len(dirs) != len(entryPoints) {
+		t.Errorf("subsystem directories %v do not match entryPoints (update entryPoints)", dirs)
+	}
+	for _, name := range dirs {
+		want, ok := entryPoints[name]
+		if !ok {
+			t.Errorf("subsystems/%s has no entry point named in entryPoints", name)
+			continue
 		}
-		info, err := os.Stat(name)
-		if err != nil || !info.IsDir() {
-			t.Errorf("missing implementation directory subsystems/%s", name)
+		if _, err := os.Stat(name + ".go"); err == nil {
+			t.Errorf("forbidden subsystems/%s.go exists (the package subsystems/%s is the entry point)", name, name)
 		}
-		if _, err := os.Stat(filepath.Join(name, "facade.go")); err == nil {
-			t.Errorf("forbidden subsystems/%s/facade.go exists (facade must live at subsystems/%s.go)", name, name)
+		entry := filepath.Join(name, name+".go")
+		file, err := parser.ParseFile(token.NewFileSet(), entry, nil, 0)
+		if err != nil {
+			t.Errorf("missing entry-point file subsystems/%s: %v", entry, err)
+			continue
 		}
+		hasStruct, hasNew := false, false
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == "New" {
+				hasNew = true
+			}
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			if _, _, ok := aggregateStruct(n, map[string]bool{want: true}); ok {
+				hasStruct = true
+			}
+			return true
+		})
+		if !hasStruct {
+			t.Errorf("subsystems/%s declares no %s struct", entry, want)
+		}
+		if !hasNew {
+			t.Errorf("subsystems/%s declares no New constructor", entry)
+		}
+	}
+	checkNoBannedNames(t)
+}
+
+// checkNoBannedNames fails on any file name or exported type name under
+// subsystems/ that contains bannedName, in any letter case.
+func checkNoBannedNames(t *testing.T) {
+	t.Helper()
+	banned := strings.ToLower(bannedName)
+	fset := token.NewFileSet()
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if strings.Contains(strings.ToLower(d.Name()), banned) {
+			t.Errorf("subsystems/%s is named after the %s layer", path, bannedName)
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			if spec, ok := n.(*ast.TypeSpec); ok && spec.Name.IsExported() && strings.Contains(strings.ToLower(spec.Name.Name), banned) {
+				t.Errorf("subsystems/%s: exported type %s is named after the %s layer", path, spec.Name.Name, bannedName)
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk subsystems/: %v", err)
 	}
 }
 
@@ -57,26 +168,32 @@ func TestUIValuesPure(t *testing.T) {
 	}
 }
 
-// TestFacadePurity enforces that every exported method on subsystems/<name>.go
-// is thin delegation (at most 3 statements; zero business logic).
-func TestFacadePurity(t *testing.T) {
-	fset := token.NewFileSet()
-	for _, name := range expectedSubsystems {
-		path := name + ".go"
-		file, err := parser.ParseFile(fset, path, nil, 0)
-		if err != nil {
-			t.Fatalf("parse %s: %v", path, err)
-		}
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || !fn.Name.IsExported() || fn.Body == nil {
-				continue
-			}
-			if len(fn.Body.List) > 3 {
-				t.Errorf("subsystems/%s %s has %d statements (facade methods must delegate in <= 3 statements)", path, fn.Name.Name, len(fn.Body.List))
+// TestEntryPointPurity enforces that New and every exported method on the six
+// entry-point structs is thin delegation (at most 3 statements; zero
+// business logic).
+func TestEntryPointPurity(t *testing.T) {
+	for name, entry := range entryPoints {
+		for path, file := range packageFiles(t, name) {
+			for _, decl := range file.Decls {
+				fn, ok := decl.(*ast.FuncDecl)
+				if !ok || fn.Body == nil || !entryPointFunc(fn, entry) {
+					continue
+				}
+				if len(fn.Body.List) > 3 {
+					t.Errorf("subsystems/%s %s has %d statements (entry-point methods must delegate in <= 3 statements)", path, fn.Name.Name, len(fn.Body.List))
+				}
 			}
 		}
 	}
+}
+
+// entryPointFunc reports whether fn is the package's New constructor or an
+// exported method on its entry-point struct.
+func entryPointFunc(fn *ast.FuncDecl, entry string) bool {
+	if fn.Recv == nil {
+		return fn.Name.Name == "New"
+	}
+	return fn.Name.IsExported() && strings.TrimPrefix(exprName(fn.Recv.List[0].Type), "*") == entry
 }
 
 // TestSubsystemsCleanRoom enforces the clean-room firewall: zero imports of
@@ -106,38 +223,46 @@ func TestSubsystemsCleanRoom(t *testing.T) {
 	}
 }
 
-// statefulAggregates names every stateful aggregate, result object, facade and
-// engine type: each must keep ALL of its fields unexported so it is the only
+// statefulAggregates names every stateful aggregate, result object, subsystem
+// entry point and engine type: each must keep ALL of its fields unexported so it is the only
 // thing managing its own data and others reach it only through methods.
 var statefulAggregates = []string{
 	"Record", "RecordSet", "SaveResult", "Catalog", "NounProfile",
 	"Evaluation", "ActionRun", "ResponderChain", "Chord", "RunState",
 	"Nav", "Layout", "HintManager", "TextInput", "Region", "Page",
 	"Layer", "TabBar", "JumpList", "Screen", "Frame", "ViewTree",
-	"RecordsFacade", "CatalogFacade", "ActionsFacade", "UIFacade", "RenderingFacade",
-	"Engine", "Loader", "Projector",
-	"PagedSet", "RegistryFacade",
+	"Records", "Actions", "UI", "Rendering", "Registry",
+	"engine", "Loader", "Projector",
+	"PagedSet",
 	"Pagination", "DataPage",
 }
 
-// TestRegistryEngineSealed pins the registry's own Engine: the name-keyed
-// walk above is satisfied by any package's Engine, so this one is checked by
-// path.
-func TestRegistryEngineSealed(t *testing.T) {
-	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join("registry", "registry.go"), nil, 0)
-	if err != nil {
-		t.Fatalf("parse registry/registry.go: %v", err)
-	}
-	found := false
-	ast.Inspect(file, func(n ast.Node) bool {
-		if name, st, ok := aggregateStruct(n, map[string]bool{"Engine": true}); ok {
-			found = true
-			checkSealed(t, "registry/registry.go", name, st)
+// TestEnginesSealed pins every subsystem package by path: no package exports
+// an Engine type, each internal engine and each entry-point struct keeps all
+// of its fields unexported, and every subsystem but ui (whose entry point
+// holds its loader and projector) has an internal engine. External callers
+// can only go through the package's entry point.
+func TestEnginesSealed(t *testing.T) {
+	for name, entry := range entryPoints {
+		seen := map[string]bool{}
+		for path, file := range packageFiles(t, name) {
+			ast.Inspect(file, func(n ast.Node) bool {
+				if spec, ok := n.(*ast.TypeSpec); ok && spec.Name.Name == "Engine" {
+					t.Errorf("subsystems/%s exports Engine (the engine is internal; callers use %s.%s)", path, name, entry)
+				}
+				if found, st, ok := aggregateStruct(n, map[string]bool{"engine": true, entry: true}); ok {
+					seen[found] = true
+					checkSealed(t, path, found, st)
+				}
+				return true
+			})
 		}
-		return true
-	})
-	if !found {
-		t.Error("registry/registry.go declares no Engine struct")
+		if !seen[entry] {
+			t.Errorf("subsystems/%s declares no %s struct", name, entry)
+		}
+		if name != "ui" && !seen["engine"] {
+			t.Errorf("subsystems/%s declares no internal engine struct", name)
+		}
 	}
 }
 
@@ -214,18 +339,35 @@ func exprName(e ast.Expr) string {
 	return "?"
 }
 
-// TestLoopUsesFacadeAPIOnly enforces that loop.go never reaches into a
-// facade's engine: the prototype wiring talks to aggregates through methods.
-func TestLoopUsesFacadeAPIOnly(t *testing.T) {
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "loop.go", nil, 0)
-	if err != nil {
-		t.Fatalf("parse loop.go: %v", err)
+// TestLoopUsesEntryPointAPIOnly enforces that the prototype wiring (loop.go,
+// nouns.go, preview.go) talks to the six subsystems only through exported
+// methods: no unexported selector on an entry point, and no reach into an
+// engine, loader or projector.
+func TestLoopUsesEntryPointAPIOnly(t *testing.T) {
+	private := map[string]bool{"engine": true, "loader": true, "projector": true}
+	fields := map[string]bool{}
+	for _, entry := range entryPoints {
+		fields[entry] = true
 	}
-	ast.Inspect(file, func(n ast.Node) bool {
-		if sel, ok := n.(*ast.SelectorExpr); ok && sel.Sel.Name == "engine" {
-			t.Errorf("subsystems/loop.go:%d reaches into .engine (use the facade's public API)", fset.Position(sel.Pos()).Line)
+	fset := token.NewFileSet()
+	for _, path := range []string{"loop.go", "nouns.go", "preview.go"} {
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", path, err)
 		}
-		return true
-	})
+		ast.Inspect(file, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			line := fset.Position(sel.Pos()).Line
+			if private[sel.Sel.Name] {
+				t.Errorf("subsystems/%s:%d reaches into .%s (use the entry point's public API)", path, line, sel.Sel.Name)
+			}
+			if owner, ok := sel.X.(*ast.SelectorExpr); ok && fields[owner.Sel.Name] && !sel.Sel.IsExported() {
+				t.Errorf("subsystems/%s:%d uses unexported %s.%s", path, line, owner.Sel.Name, sel.Sel.Name)
+			}
+			return true
+		})
+	}
 }

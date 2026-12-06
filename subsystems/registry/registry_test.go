@@ -206,7 +206,7 @@ func checkPage(t *testing.T, step string, p values.PagedSet, err error, want pag
 	return p
 }
 
-func walkFivePages(t *testing.T, e *registry.Engine, kind string) {
+func walkFivePages(t *testing.T, e *registry.Registry, kind string) {
 	t.Helper()
 	one := pageWant{number: 1, ids: []string{"i0", "i1"}, hasNext: true}
 	two := pageWant{number: 2, ids: []string{"i2", "i3"}, hasPrev: true, hasNext: true}

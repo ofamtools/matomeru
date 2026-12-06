@@ -1,6 +1,6 @@
 // Package actions owns the ResponderChain (Child -> Parent -> Top Z Layer ->
 // App, first claim wins), the multi-key Chord trie, and the composedOf step
-// executor behind the actions facade: Evaluate, Execute, Cancel.
+// executor behind actions.Actions: Evaluate, Execute, Cancel.
 package actions
 
 import (
@@ -20,24 +20,24 @@ type StepFunc = func(values.RunState, values.Args) values.RunState
 // WildcardNoun is the NounKind whose bindings every record noun inherits.
 const WildcardNoun = "*"
 
-// Engine evaluates input against the live ResponderChain and executes the
+// engine evaluates input against the live ResponderChain and executes the
 // resulting commands as threaded RunState steps.
-type Engine struct {
+type engine struct {
 	catalog values.CatalogReader
 	appRoot values.Capable
 	globals map[string]StepFunc
 }
 
-// New builds an Engine over a catalog, an optional app root responder, and
+// newEngine builds an engine over a catalog, an optional app root responder, and
 // global step handlers.
-func New(cat values.CatalogReader, appRoot values.Capable, globals map[string]StepFunc) *Engine {
+func newEngine(cat values.CatalogReader, appRoot values.Capable, globals map[string]StepFunc) *engine {
 	g := make(map[string]StepFunc, len(globals))
 	maps.Copy(g, globals)
-	return &Engine{catalog: cat, appRoot: appRoot, globals: g}
+	return &engine{catalog: cat, appRoot: appRoot, globals: g}
 }
 
 // Evaluate resolves one InputEvent against the Screen's top Z layer.
-func (e *Engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Evaluation {
+func (e *engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Evaluation {
 	chain := e.Chain(screen)
 	switch in := ev.(type) {
 	case values.KeyEvent:
@@ -55,7 +55,7 @@ func (e *Engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Eva
 
 // path walks the focused path of the top Z layer only, then the app root.
 // Layers below Top().Z are never visited: the top layer traps input.
-func (e *Engine) path(screen values.Screen) []values.Capable {
+func (e *engine) path(screen values.Screen) []values.Capable {
 	path := screen.Top().Page().FocusedPath()
 	if e.appRoot != nil {
 		path = append(path, e.appRoot)
@@ -64,7 +64,7 @@ func (e *Engine) path(screen values.Screen) []values.Capable {
 }
 
 // Chain builds the live ResponderChain for screen.
-func (e *Engine) Chain(screen values.Screen) values.ResponderChain {
+func (e *engine) Chain(screen values.Screen) values.ResponderChain {
 	path := e.path(screen)
 	byName := map[string]values.Capability{}
 	for _, obj := range path {
@@ -83,21 +83,21 @@ func (e *Engine) Chain(screen values.Screen) values.ResponderChain {
 	return values.NewResponderChain(path, byName, live, shadowed)
 }
 
-func (e *Engine) open() values.Catalog {
+func (e *engine) open() values.Catalog {
 	if e.catalog == nil {
 		return values.Catalog{}
 	}
 	return e.catalog.Open()
 }
 
-func (e *Engine) profile(kind string) values.NounProfile {
+func (e *engine) profile(kind string) values.NounProfile {
 	if e.catalog == nil {
 		return values.NewNounProfile(kind, nil, nil, nil, nil)
 	}
 	return e.catalog.ForNoun(kind)
 }
 
-func (e *Engine) captureBindings(byName map[string]values.Capability) []values.LiveBinding {
+func (e *engine) captureBindings(byName map[string]values.Capability) []values.LiveBinding {
 	var out []values.LiveBinding
 	for _, rule := range e.open().CaptureBindings() {
 		if rule.Unbind {
@@ -114,7 +114,7 @@ func (e *Engine) captureBindings(byName map[string]values.Capability) []values.L
 	return out
 }
 
-func (e *Engine) objectBindings(depth int, obj values.Capable) []values.LiveBinding {
+func (e *engine) objectBindings(depth int, obj values.Capable) []values.LiveBinding {
 	live := map[string]values.Capability{}
 	for _, c := range obj.Capabilities() {
 		live[c.Name] = c
@@ -147,7 +147,7 @@ func (e *Engine) objectBindings(depth int, obj values.Capable) []values.LiveBind
 
 // staticCapability makes a composed catalog verb or a global step bindable
 // by an object that does not offer it as a live method.
-func (e *Engine) staticCapability(verb, noun string, owner values.Ref) (values.Capability, bool) {
+func (e *engine) staticCapability(verb, noun string, owner values.Ref) (values.Capability, bool) {
 	if vs, ok := e.open().Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
 		return values.Capability{Name: verb, Hint: vs.Description, Owner: owner}, true
 	}
@@ -322,7 +322,7 @@ func (lv level) classMatch(ev values.KeyEvent) (values.LiveBinding, bool) {
 	return values.LiveBinding{}, false
 }
 
-func (e *Engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {
+func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {
 	chord := screen.Chord()
 	if ev.Key == "esc" && !chord.Idle() {
 		return finish(values.OutcomeCancelled, ev, screen.WithChord(chord.Clear()), nil, chain, nil, "chord cancelled")

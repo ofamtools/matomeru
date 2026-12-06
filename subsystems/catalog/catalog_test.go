@@ -8,9 +8,9 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-func newEngine(t *testing.T) *Engine {
+func newEngine(t *testing.T) *engine {
 	t.Helper()
-	e, err := New()
+	e, err := load()
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

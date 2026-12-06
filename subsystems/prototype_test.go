@@ -9,6 +9,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems"
+	"ofam.dev/matomeru/subsystems/registry"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -369,7 +370,7 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 	}
 
 	// A stored noun made through the registry is live and in SQLite, once.
-	made, err := subsystems.MakeAs[values.Record](proto.Registry, "task", values.Map{"title": "Made by registry"})
+	made, err := registry.MakeAs[values.Record](proto.Registry, "task", values.Map{"title": "Made by registry"})
 	if err != nil {
 		t.Fatalf("MakeAs task: %v", err)
 	}
@@ -380,7 +381,7 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 		t.Fatalf("after Make: items=%d last page len=%d", page.TotalItems(), len(page.Items()))
 	}
 
-	region, err := subsystems.MakeAs[values.Region](proto.Registry, "region", values.Map{"id": "picker/body", "title": "Picker"})
+	region, err := registry.MakeAs[values.Region](proto.Registry, "region", values.Map{"id": "picker/body", "title": "Picker"})
 	if err != nil {
 		t.Fatalf("MakeAs region: %v", err)
 	}
@@ -388,7 +389,7 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 	if err != nil || len(regions) != 1 || regions[0].Ref() != region.Ref() || regions[0].Title() != "Picker" {
 		t.Fatalf("AllForKind(region) = %v, %v", regions, err)
 	}
-	if _, err := subsystems.MakeAs[values.Page](proto.Registry, "text", values.Map{"id": "t"}); err == nil {
+	if _, err := registry.MakeAs[values.Page](proto.Registry, "text", values.Map{"id": "t"}); err == nil {
 		t.Error("MakeAs with the wrong type: want error")
 	}
 	if !proto.Registry.Release(region.Ref()) {

@@ -29,16 +29,16 @@ type Painted struct {
 // SurfaceAdapter turns one Painted pass into the output bytes of a surface.
 type SurfaceAdapter func(p Painted) ([]byte, error)
 
-// Engine paints ViewTrees. It owns one ochazuke renderer (subtree cache and
+// engine paints ViewTrees. It owns one ochazuke renderer (subtree cache and
 // remembered scroll offsets) and the surface adapter map.
-type Engine struct {
+type engine struct {
 	renderer *ui.Renderer
 	adapters map[values.Surface]SurfaceAdapter
 }
 
-// NewEngine builds an Engine with the four built-in surface adapters.
-func NewEngine() *Engine {
-	return &Engine{
+// newEngine builds an engine with the four built-in surface adapters.
+func newEngine() *engine {
+	return &engine{
 		renderer: ui.NewRenderer(ui.DefaultCacheEntries),
 		adapters: map[values.Surface]SurfaceAdapter{
 			values.SurfaceTerminal: paintTerminal,
@@ -49,8 +49,8 @@ func NewEngine() *Engine {
 	}
 }
 
-// Surfaces lists the surfaces this Engine can paint, sorted by name.
-func (e *Engine) Surfaces() []values.Surface {
+// Surfaces lists the surfaces this engine can paint, sorted by name.
+func (e *engine) Surfaces() []values.Surface {
 	out := make([]values.Surface, 0, len(e.adapters))
 	for s := range e.adapters {
 		out = append(out, s)
@@ -60,7 +60,7 @@ func (e *Engine) Surfaces() []values.Surface {
 }
 
 // Paint renders tree onto target and returns the Frame with its solved Layout.
-func (e *Engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (values.Frame, error) {
+func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (values.Frame, error) {
 	adapter, ok := e.adapters[target.Surface]
 	if !ok {
 		return values.Frame{}, fmt.Errorf("rendering: unknown surface %q (have %v)", target.Surface, e.Surfaces())

@@ -34,7 +34,7 @@ func recordKinds() []string {
 	return kinds
 }
 
-// recordBuilder makes a stored record of kind through the records facade.
+// recordBuilder makes a stored record of kind through the records subsystem.
 func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance, error) {
 	return func(props values.Map) (values.Instance, error) {
 		rec, err := p.Records.Create(kind, props)
@@ -46,7 +46,7 @@ func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance
 }
 
 // recordSource reads one window of kind's records, asking the records
-// facade for only the pages that cover it: one page when offset is a
+// subsystem for only the pages that cover it: one page when offset is a
 // multiple of limit, else the two pages the window straddles. limit <= 0
 // answers the total alone.
 func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.Instance, int, error) {

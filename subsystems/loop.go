@@ -5,41 +5,47 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/subsystems/actions"
+	"ofam.dev/matomeru/subsystems/catalog"
+	"ofam.dev/matomeru/subsystems/records"
+	"ofam.dev/matomeru/subsystems/registry"
+	"ofam.dev/matomeru/subsystems/rendering"
+	"ofam.dev/matomeru/subsystems/ui"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Prototype bundles the 6 aggregate-centered facades over a real data.Store.
+// Prototype bundles the 6 subsystem entry points over a real data.Store.
 type Prototype struct {
-	Records   *RecordsFacade
-	Catalog   *CatalogFacade
-	Actions   *ActionsFacade
-	UI        *UIFacade
-	Rendering *RenderingFacade
-	Registry  *RegistryFacade
+	Records   *records.Records
+	Catalog   *catalog.Catalog
+	Actions   *actions.Actions
+	UI        *ui.UI
+	Rendering *rendering.Rendering
+	Registry  *registry.Registry
 
 	settings values.SettingsReader
 }
 
-// NewPrototype wires all 5 subsystems together over store (and optional settings).
+// NewPrototype wires all 6 subsystems together over store (and optional settings).
 func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype {
-	rec := NewRecords(store)
-	cat := NewCatalog()
-	uiFacade := NewUI(rec.Reader(), settings)
+	rec := records.New(store)
+	cat := catalog.New()
+	view := ui.New(rec.Reader(), settings)
 	p := &Prototype{
 		Records:   rec,
 		Catalog:   cat,
-		UI:        uiFacade,
-		Rendering: NewRendering(),
-		Registry:  NewRegistry(),
+		UI:        view,
+		Rendering: rendering.New(),
+		Registry:  registry.New(),
 		settings:  settings,
 	}
 	p.registerPrototypeVerbs()
 	p.registerNouns()
-	p.Actions = NewActions(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
+	p.Actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
 	return p
 }
 
-// Step runs one complete input-to-frame turn using ONLY the high-level facade APIs:
+// Step runs one complete input-to-frame turn using ONLY the subsystem entry-point APIs:
 // actions.Evaluate -> actions.Execute -> ui.Project -> rendering.Paint -> ResourceDiff.
 func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
 	eval := p.Actions.Evaluate(ev, prev)
