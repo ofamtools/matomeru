@@ -69,7 +69,9 @@ func paintHTML(p Painted) ([]byte, error) {
 	if err := w.node(p.Tree.Root()); err != nil {
 		return nil, err
 	}
-	w.toasts(p.Tree.Screen().Notifications())
+	if !treeHasNodeID(p.Tree.Root(), "toasts") {
+		w.toasts(p.Tree.Screen().Notifications())
+	}
 	w.close("body")
 	w.close("html")
 	return []byte(strings.TrimRight(w.b.String(), "\n")), nil
@@ -184,6 +186,18 @@ func (w *htmlWriter) toasts(toasts []values.Toast) {
 		w.leaf("output", toast.Message, htmlAttr{"role", "status"}, htmlAttr{"data-tone", toast.Tone})
 	}
 	w.close("aside")
+}
+
+func treeHasNodeID(n ui.ViewNode, id string) bool {
+	if n.ID == id {
+		return true
+	}
+	for _, child := range n.Children {
+		if treeHasNodeID(child, id) {
+			return true
+		}
+	}
+	return false
 }
 
 func writeParagraphs(w *htmlWriter, _ map[string]any, value any) {

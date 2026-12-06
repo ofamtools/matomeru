@@ -298,6 +298,18 @@ func (r Record) WithAncestry(kind string, ancestor Ref) Record {
 	return next
 }
 
+// InheritAncestry copies all recorded hop ancestors from prior onto r.
+func (r Record) InheritAncestry(prior Record) Record {
+	if len(prior.ancestry) == 0 {
+		return r
+	}
+	next := r
+	next.ancestry = make(map[string]Ref, len(r.ancestry)+len(prior.ancestry))
+	maps.Copy(next.ancestry, prior.ancestry)
+	maps.Copy(next.ancestry, r.ancestry)
+	return next
+}
+
 func (r Record) Ref() Ref       { return r.ref }
 func (r Record) Kind() string   { return r.ref.Kind }
 func (r Record) Schema() Schema { return r.schema }
@@ -578,7 +590,7 @@ func (s RecordSet) Related(hops ...string) RecordSet {
 					continue
 				}
 				seen[rec.Ref()] = true
-				rec = rec.WithAncestry(item.Kind(), item.Ref())
+				rec = rec.InheritAncestry(item).WithAncestry(item.Kind(), item.Ref())
 				next = append(next, rec)
 			}
 		}
