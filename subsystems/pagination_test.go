@@ -41,7 +41,7 @@ func seedPagination(t *testing.T) *subsystems.Prototype {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	proto := subsystems.NewPrototype(store, nil)
-	if _, err := proto.Records.Create(bigKind, values.Map{"title": "ctx 00000", "value": "https://example.test/"}); err != nil {
+	if _, err := proto.Records().Create(bigKind, values.Map{"title": "ctx 00000", "value": "https://example.test/"}); err != nil {
 		t.Fatalf("create context: %v", err)
 	}
 	db, err := sql.Open("sqlite", path)
@@ -53,12 +53,12 @@ func seedPagination(t *testing.T) *subsystems.Prototype {
 		t.Fatalf("bulk insert: %v", err)
 	}
 	for i := range 3 {
-		if _, err := proto.Records.Create("task", values.Map{"title": fmt.Sprintf("task %d", i)}); err != nil {
+		if _, err := proto.Records().Create("task", values.Map{"title": fmt.Sprintf("task %d", i)}); err != nil {
 			t.Fatalf("create task %d: %v", i, err)
 		}
 	}
 	for i := range 7 {
-		if _, err := proto.Records.Create("note", values.Map{"title": fmt.Sprintf("note %d", i)}); err != nil {
+		if _, err := proto.Records().Create("note", values.Map{"title": fmt.Sprintf("note %d", i)}); err != nil {
 			t.Fatalf("create note %d: %v", i, err)
 		}
 	}
@@ -99,7 +99,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	proto := seedPagination(t)
 
 	t.Run("a query with no Page is unpaged", func(t *testing.T) {
-		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind})
+		set, err := proto.Records().Query(values.QuerySpec{Kind: bigKind})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,7 +113,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		}
 		wantPage(t, "Page(1) of unpaged", first, 1, 50, 50, 200)
 		// A Limit with no Page cuts the unpaged result, as before.
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Limit: 10})
+		set, err = proto.Records().Query(values.QuerySpec{Kind: bigKind, Limit: 10})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	t.Run("a Page is cut in SQLite", func(t *testing.T) {
 		var set values.RecordSet
 		var err error
-		took := fastest(t, func() { set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}}) })
+		took := fastest(t, func() { set, err = proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}}) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +152,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("a Page names its number and size", func(t *testing.T) {
-		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 25)})
+		set, err := proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 25)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -160,18 +160,18 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if first, _ := set.First(); first.Title() != "ctx 00075" {
 			t.Errorf("page 4 of 25 starts at %q, want ctx 00075", first.Title())
 		}
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(0, 25)})
+		set, err = proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(0, 25)})
 		if err != nil {
 			t.Fatal(err)
 		}
 		wantPage(t, "size 25", set, 1, 25, 25, 400)
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 0)})
+		set, err = proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 0)})
 		if err != nil {
 			t.Fatal(err)
 		}
 		wantPage(t, "page 4", set, 4, 50, 50, 200)
 		// Sorting and filtering in Go still answer one page of the true total.
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: values.NewPagination(2, 10)})
+		set, err = proto.Records().Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: values.NewPagination(2, 10)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -182,7 +182,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("the last page holds fewer than its size", func(t *testing.T) {
-		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(334, 30)})
+		set, err := proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(334, 30)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,11 +200,11 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("Page turns any record set", func(t *testing.T) {
-		paged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}})
+		paged, err := proto.Records().Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		unpaged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind})
+		unpaged, err := proto.Records().Query(values.QuerySpec{Kind: bigKind})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -262,7 +262,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	t.Run("the registry pages in SQLite", func(t *testing.T) {
 		var page values.PagedSet
 		var err error
-		took := fastest(t, func() { page, err = proto.Registry.PageForKind(bigKind, 25) })
+		took := fastest(t, func() { page, err = proto.Registry().PageForKind(bigKind, 25) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -287,7 +287,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if took > queryBudget {
 			t.Errorf("Page(3, 40) took %v, over %v", took, queryBudget)
 		}
-		for _, kc := range proto.Registry.Counts() {
+		for _, kc := range proto.Registry().Counts() {
 			if kc.Kind == bigKind && kc.Count != bigCount {
 				t.Errorf("Counts: %s = %d", kc.Kind, kc.Count)
 			}
@@ -295,11 +295,11 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("the index draws only the viewport", func(t *testing.T) {
-		page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": bigKind}})
+		page, err := proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": bigKind}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		screen := proto.UI.Mount(page)
+		screen := proto.UI().Mount(page)
 		target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 120, Height: 30}}
 		table := tableNode(t, proto, screen, "index:context/noun.table")
 		wantRows(t, table, 20)
@@ -312,7 +312,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 			t.Errorf("subtitle = %v", table.props["subtitle"])
 		}
 		// list.prevPage is not offered on page 1; "]" turns the page.
-		if proto.Actions.Evaluate(values.KeyEvent{Key: "[", Text: "["}, screen).Ready() {
+		if proto.Actions().Evaluate(values.KeyEvent{Key: "[", Text: "["}, screen).Ready() {
 			t.Error("list.prevPage is offered on page 1")
 		}
 		screen, frame, _, err := proto.Step(screen, values.KeyEvent{Key: "]", Text: "]"}, target)
@@ -329,11 +329,11 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("the explorer preview is debounced", func(t *testing.T) {
-		page, err := proto.UI.Open(values.Route{View: "explorer", Params: values.Map{"kinds": []string{"task", bigKind, "note"}}})
+		page, err := proto.UI().Open(values.Route{View: "explorer", Params: values.Map{"kinds": []string{"task", bigKind, "note"}}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		screen := proto.UI.Mount(page)
+		screen := proto.UI().Mount(page)
 		target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 120, Height: 30}}
 		const previewID = "explorer/preview"
 
@@ -448,7 +448,7 @@ type tableView struct {
 // tableNode projects screen and returns the table drawn inside regionID.
 func tableNode(t *testing.T, proto *subsystems.Prototype, screen values.Screen, regionID string) tableView {
 	t.Helper()
-	for _, n := range proto.UI.Project(screen).Nodes() {
+	for _, n := range proto.UI().Project(screen).Nodes() {
 		if n.Kind == "table" && strings.HasSuffix(n.ID, regionID+"/view") {
 			return tableView{id: n.ID, facts: n.Facts, props: n.Props}
 		}

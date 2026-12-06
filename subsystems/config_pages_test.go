@@ -44,10 +44,10 @@ func TestNounOverridesReachHierarchyAtStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	proto, _ := openConfiguredPrototype(t, dir)
-	if got := proto.Records.Hierarchy()["note"]; got.Parent != "lane" || !slices.Equal(got.Refs, []string{"task"}) {
+	if got := proto.Records().Hierarchy()["note"]; got.Parent != "lane" || !slices.Equal(got.Refs, []string{"task"}) {
 		t.Errorf("records hierarchy note = %+v", got)
 	}
-	if note := mustLoad(t, proto.Config, values.Ref{Kind: "noun", ID: "note"}); note.Field("plural").IsZero() {
+	if note := mustLoad(t, proto.Config(), values.Ref{Kind: "noun", ID: "note"}); note.Field("plural").IsZero() {
 		t.Error("a partial user row hides the built-in noun's other properties")
 	}
 }
@@ -117,9 +117,9 @@ func TestBuiltinPagesLoadFromJSON(t *testing.T) {
 		"configs":  {View: "configs"},
 	}
 	for id, route := range routes {
-		rec := mustLoad(t, proto.Config, values.Ref{Kind: "page", ID: id})
+		rec := mustLoad(t, proto.Config(), values.Ref{Kind: "page", ID: id})
 		regions, _ := rec.Raw()["regions"].([]any)
-		page, err := proto.UI.Open(route)
+		page, err := proto.UI().Open(route)
 		if err != nil {
 			t.Fatalf("open %s: %v", id, err)
 		}
@@ -129,11 +129,11 @@ func TestBuiltinPagesLoadFromJSON(t *testing.T) {
 		if len(page.Warnings()) > 0 {
 			t.Errorf("%s: warnings %v", id, page.Warnings())
 		}
-		if _, err := proto.Rendering.Paint(proto.UI.Project(proto.UI.Mount(page)), values.RenderTarget{Surface: values.SurfaceTerminal, Size: values.Size{Width: 100, Height: 30}}); err != nil {
+		if _, err := proto.Rendering().Paint(proto.UI().Project(proto.UI().Mount(page)), values.RenderTarget{Surface: values.SurfaceTerminal, Size: values.Size{Width: 100, Height: 30}}); err != nil {
 			t.Errorf("%s: paint: %v", id, err)
 		}
 	}
-	configs, _ := proto.UI.Open(routes["configs"])
+	configs, _ := proto.UI().Open(routes["configs"])
 	groups := configs.Regions()[0].Nav().Groups()
 	if len(groups) != 7 || groups[0].Items.Empty() {
 		t.Fatalf("configs groups = %d (first empty: %v)", len(groups), len(groups) > 0 && groups[0].Items.Empty())
@@ -161,7 +161,7 @@ func TestUserPageDropInNeedsNoGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	proto, _ := openConfiguredPrototype(t, dir)
-	page, err := proto.UI.Open(values.Route{View: "custom_board", Params: values.Map{"groupBy": "workStatus"}})
+	page, err := proto.UI().Open(values.Route{View: "custom_board", Params: values.Map{"groupBy": "workStatus"}})
 	if err != nil {
 		t.Fatalf("open custom_board: %v", err)
 	}
@@ -178,13 +178,13 @@ func TestUserPageDropInNeedsNoGo(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "pages", "later_board.json"), []byte(later), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := proto.UI.Open(values.Route{View: "later_board"}); err == nil {
+	if _, err := proto.UI().Open(values.Route{View: "later_board"}); err == nil {
 		t.Fatal("later_board opened before the reload")
 	}
-	if err := proto.Config.Reload(); err != nil {
+	if err := proto.Config().Reload(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := proto.UI.Open(values.Route{View: "later_board"}); err != nil {
+	if _, err := proto.UI().Open(values.Route{View: "later_board"}); err != nil {
 		t.Fatalf("open later_board after reload: %v", err)
 	}
 }
@@ -196,39 +196,39 @@ func TestConfigEditsPersistAndReload(t *testing.T) {
 	dir := t.TempDir()
 	proto, _ := openConfiguredPrototype(t, dir)
 	var changes []string
-	proto.Config.OnReload(func(c config.Change) { changes = append(changes, c.Kind()) })
+	proto.Config().OnReload(func(c config.Change) { changes = append(changes, c.Kind()) })
 
 	// noun: the built-in hierarchy is part of each noun record, and an edit
 	// to a noun's parent, refs and paths reaches the live records hierarchy.
-	if got := mustLoad(t, proto.Config, values.Ref{Kind: "noun", ID: "lane"}).Field("parent").DisplayText(); got != "task" {
+	if got := mustLoad(t, proto.Config(), values.Ref{Kind: "noun", ID: "lane"}).Field("parent").DisplayText(); got != "task" {
 		t.Errorf("noun:lane parent = %q, want task (records/hierarchy.json)", got)
 	}
-	note := mustLoad(t, proto.Config, values.Ref{Kind: "noun", ID: "note"})
+	note := mustLoad(t, proto.Config(), values.Ref{Kind: "noun", ID: "note"})
 	note = mustSet(t, note, "parent", "task")
 	mustSet(t, note, "paths", map[string]any{"owner": []string{"task", "project"}})
 	if row, ok := rowWith(readRows(t, filepath.Join(dir, "nouns.json")), "kind", "note"); !ok || row["parent"] != "task" || row["paths"] == nil {
 		t.Errorf("nouns.json note = %v", row)
 	}
-	live := proto.Records.Hierarchy()["note"]
+	live := proto.Records().Hierarchy()["note"]
 	if live.Parent != "task" || !slices.Equal(live.Paths["owner"], []string{"task", "project"}) {
 		t.Errorf("records hierarchy note = %+v", live)
 	}
-	children := mustLoad(t, proto.Config, values.Ref{Kind: "noun", ID: "task"}).Related("noun")
+	children := mustLoad(t, proto.Config(), values.Ref{Kind: "noun", ID: "task"}).Related("noun")
 	if children.Where("kind", "note").Empty() {
 		t.Error("noun:task does not relate to its child noun:note")
 	}
 
 	// page: the index page's focus, live in the next Open.
-	mustSet(t, mustLoad(t, proto.Config, values.Ref{Kind: "page", ID: "index"}), "focus", "noun.detail")
-	page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+	mustSet(t, mustLoad(t, proto.Config(), values.Ref{Kind: "page", ID: "index"}), "focus", "noun.detail")
+	page, err := proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if err != nil || !strings.HasSuffix(page.FocusID(), "/noun.detail") {
 		t.Errorf("index focus = %q (%v)", page.FocusID(), err)
 	}
 
 	// binding: move "?" to F1; the running catalog follows.
-	help := findBinding(t, proto.Config, "app.help")
+	help := findBinding(t, proto.Config(), "app.help")
 	mustSet(t, help, "keys", []string{"f1"})
-	bound := boundKeys(proto.Catalog.ForNoun("app").Bindings("normal"))
+	bound := boundKeys(proto.Catalog().ForNoun("app").Bindings("normal"))
 	if !slices.Contains(bound, "f1->app.help") || slices.Contains(bound, "?->app.help") {
 		t.Errorf("app bindings = %v", bound)
 	}
@@ -237,8 +237,8 @@ func TestConfigEditsPersistAndReload(t *testing.T) {
 	}
 
 	// setting: index.view, live in the next Open.
-	mustSet(t, mustLoad(t, proto.Config, values.Ref{Kind: "setting", ID: "index.view"}), "value", "cards")
-	page, _ = proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+	mustSet(t, mustLoad(t, proto.Config(), values.Ref{Kind: "setting", ID: "index.view"}), "value", "cards")
+	page, _ = proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if got := page.Regions()[0].ViewKey(); got != "cards" {
 		t.Errorf("index list view = %q, want cards", got)
 	}

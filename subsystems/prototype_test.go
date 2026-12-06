@@ -25,31 +25,31 @@ func openPrototypeStore(t *testing.T) (*data.Store, *subsystems.Prototype) {
 
 func seedPrototypeGraph(t *testing.T, proto *subsystems.Prototype) (tasks []values.Record, lanes []values.Record, pane values.Record) {
 	t.Helper()
-	t1, err := proto.Records.Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1"})
+	t1, err := proto.Records().Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1"})
 	if err != nil {
 		t.Fatalf("create task 1: %v", err)
 	}
-	t2, err := proto.Records.Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2"})
+	t2, err := proto.Records().Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2"})
 	if err != nil {
 		t.Fatalf("create task 2: %v", err)
 	}
-	t3, err := proto.Records.Create("task", values.Map{"title": "Clean up stale worktrees", "workStatus": "open", "priority": "P3"})
+	t3, err := proto.Records().Create("task", values.Map{"title": "Clean up stale worktrees", "workStatus": "open", "priority": "P3"})
 	if err != nil {
 		t.Fatalf("create task 3: %v", err)
 	}
-	l1, err := proto.Records.Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running"})
+	l1, err := proto.Records().Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running"})
 	if err != nil {
 		t.Fatalf("create lane 1: %v", err)
 	}
-	l2, err := proto.Records.Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review"})
+	l2, err := proto.Records().Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review"})
 	if err != nil {
 		t.Fatalf("create lane 2: %v", err)
 	}
-	l3, err := proto.Records.Create("lane", values.Map{"title": "Render HTML tests lane", "laneStatus": "planned"})
+	l3, err := proto.Records().Create("lane", values.Map{"title": "Render HTML tests lane", "laneStatus": "planned"})
 	if err != nil {
 		t.Fatalf("create lane 3: %v", err)
 	}
-	p1, err := proto.Records.Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
+	p1, err := proto.Records().Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
 	if err != nil {
 		t.Fatalf("create pane: %v", err)
 	}
@@ -77,16 +77,16 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	seedPrototypeGraph(t, proto)
 
-	page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+	page, err := proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if err != nil {
 		t.Fatalf("ui.Open index:task: %v", err)
 	}
-	screen := proto.UI.Mount(page)
+	screen := proto.UI().Mount(page)
 	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 100, Height: 30}}
 
 	// Initial paint renders list + following detail pane.
-	tree := proto.UI.Project(screen)
-	frame, err := proto.Rendering.Paint(tree, target)
+	tree := proto.UI().Project(screen)
+	frame, err := proto.Rendering().Paint(tree, target)
 	if err != nil {
 		t.Fatalf("paint initial: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	}
 
 	// At bottom, Region omits list.down so another 'j' is Unmatched (no-op).
-	evalBottom := proto.Actions.Evaluate(values.KeyEvent{Key: "j", Text: "j"}, screen)
+	evalBottom := proto.Actions().Evaluate(values.KeyEvent{Key: "j", Text: "j"}, screen)
 	if evalBottom.Ready() {
 		t.Fatalf("expected list.down to be omitted at bottom, got command %+v", evalBottom.Trace())
 	}
@@ -185,9 +185,9 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 
 	// Paint all 4 surfaces (terminal, text, html, json) with a Toast outside Z and verify single toast in HTML!
 	screen = screen.Notify(values.Toast{Message: "Saved cleanly", Tone: "success"})
-	tree = proto.UI.Project(screen)
+	tree = proto.UI().Project(screen)
 	for _, surf := range []values.Surface{values.SurfaceTerminal, values.SurfaceText, values.SurfaceHTML, values.SurfaceJSON} {
-		f, err := proto.Rendering.Paint(tree, values.RenderTarget{Surface: surf, Size: values.Size{Width: 100, Height: 30}})
+		f, err := proto.Rendering().Paint(tree, values.RenderTarget{Surface: surf, Size: values.Size{Width: 100, Height: 30}})
 		if err != nil {
 			t.Fatalf("paint surface %s: %v", surf, err)
 		}
@@ -213,11 +213,11 @@ func TestPrototypePortalPaneToLaneResourceDiff(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	_, _, pane := seedPrototypeGraph(t, proto)
 
-	portal, err := proto.UI.Open(values.Route{View: "portal"})
+	portal, err := proto.UI().Open(values.Route{View: "portal"})
 	if err != nil {
 		t.Fatalf("ui.Open portal: %v", err)
 	}
-	screen := proto.UI.Mount(portal)
+	screen := proto.UI().Mount(portal)
 	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 120, Height: 30}}
 
 	// First selected item in portal is the pane -> mounted resources include pane PTY!
@@ -257,11 +257,11 @@ func TestPrototypeComposedStoreFetchWorkflow(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	tasks, _, _ := seedPrototypeGraph(t, proto)
 
-	page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+	page, err := proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if err != nil {
 		t.Fatalf("ui.Open: %v", err)
 	}
-	screen := proto.UI.Mount(page)
+	screen := proto.UI().Mount(page)
 	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 100, Height: 30}}
 
 	// Case 1: task 1 has 1 linked lane -> opens Lane Show tab directly!
@@ -327,7 +327,7 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	tasks, _, _ := seedPrototypeGraph(t, proto)
 
-	kinds := proto.Registry.Kinds()
+	kinds := proto.Registry().Kinds()
 	for _, want := range []string{"ui.page", "region", "text", "task", "lane", "pane", "note", "question"} {
 		if !slices.Contains(kinds, want) {
 			t.Errorf("Registry.Kinds() lacks %q: %v", want, kinds)
@@ -336,16 +336,16 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 	if !slices.IsSorted(kinds) {
 		t.Errorf("Registry.Kinds() not sorted: %v", kinds)
 	}
-	active := proto.Registry.ActiveKinds()
+	active := proto.Registry().ActiveKinds()
 	if !slices.Contains(active, "task") || !slices.Contains(active, "lane") || slices.Contains(active, "region") {
 		t.Errorf("Registry.ActiveKinds() = %v", active)
 	}
 
-	all, err := proto.Registry.AllForKind("task")
+	all, err := proto.Registry().AllForKind("task")
 	if err != nil || len(all) != len(tasks) {
 		t.Fatalf("AllForKind(task) = %d items, %v", len(all), err)
 	}
-	page, err := proto.Registry.PageForKind("task", 2)
+	page, err := proto.Registry().PageForKind("task", 2)
 	if err != nil {
 		t.Fatalf("PageForKind(task): %v", err)
 	}
@@ -370,32 +370,32 @@ func TestPrototypeRegistryAndPagedSet(t *testing.T) {
 	}
 
 	// A stored noun made through the registry is live and in SQLite, once.
-	made, err := registry.MakeAs[values.Record](proto.Registry, "task", values.Map{"title": "Made by registry"})
+	made, err := registry.MakeAs[values.Record](proto.Registry(), "task", values.Map{"title": "Made by registry"})
 	if err != nil {
 		t.Fatalf("MakeAs task: %v", err)
 	}
-	if _, err := proto.Records.Load(made.Ref()); err != nil {
+	if _, err := proto.Records().Load(made.Ref()); err != nil {
 		t.Fatalf("made task not stored: %v", err)
 	}
 	if page, _ = page.LastPage(); page.TotalItems() != 4 || len(page.Items()) != 2 {
 		t.Fatalf("after Make: items=%d last page len=%d", page.TotalItems(), len(page.Items()))
 	}
 
-	region, err := registry.MakeAs[values.Region](proto.Registry, "region", values.Map{"id": "picker/body", "title": "Picker"})
+	region, err := registry.MakeAs[values.Region](proto.Registry(), "region", values.Map{"id": "picker/body", "title": "Picker"})
 	if err != nil {
 		t.Fatalf("MakeAs region: %v", err)
 	}
-	regions, err := proto.Registry.AllForKind("region")
+	regions, err := proto.Registry().AllForKind("region")
 	if err != nil || len(regions) != 1 || regions[0].Ref() != region.Ref() || regions[0].Title() != "Picker" {
 		t.Fatalf("AllForKind(region) = %v, %v", regions, err)
 	}
-	if _, err := registry.MakeAs[values.Page](proto.Registry, "text", values.Map{"id": "t"}); err == nil {
+	if _, err := registry.MakeAs[values.Page](proto.Registry(), "text", values.Map{"id": "t"}); err == nil {
 		t.Error("MakeAs with the wrong type: want error")
 	}
-	if !proto.Registry.Release(region.Ref()) {
+	if !proto.Registry().Release(region.Ref()) {
 		t.Fatal("Release(region) = false")
 	}
-	if regions, _ = proto.Registry.AllForKind("region"); len(regions) != 0 {
+	if regions, _ = proto.Registry().AllForKind("region"); len(regions) != 0 {
 		t.Fatalf("region still listed after Release: %v", regions)
 	}
 }

@@ -109,13 +109,28 @@ func (p Page) FocusedPath() []Capable {
 		if in, has := r.Input(); has {
 			path = append(path, in)
 		}
-		path = append(path, r)
-		if rec, hasRec := r.Selected(); hasRec {
+		if rec, hasRec := p.focusedRecord(r); hasRec {
 			path = append(path, rec)
 		}
+		path = append(path, r)
+	} else if !p.record.Ref().IsZero() {
+		path = append(path, p.record)
 	}
 	path = append(path, p)
 	return path
+}
+
+func (p Page) focusedRecord(region Region) (Record, bool) {
+	if record, ok := region.Selected(); ok {
+		return record, true
+	}
+	if region.Kind() == RegionList || region.Kind() == RegionNav {
+		return Record{}, false
+	}
+	if source, ok := p.RegionByID(region.Follows()); ok && region.Follows() != "" {
+		return source.Selected()
+	}
+	return p.record, !p.record.Ref().IsZero()
 }
 
 // DataSets returns every bound RecordSet across the page's regions.
@@ -170,6 +185,21 @@ func (p Page) UpdateRegion(id string, fn func(Region) Region) Page {
 		}
 	}
 	p.regions = next
+	return p
+}
+
+func (p Page) refreshRecord(prior Ref, fresh Record) Page {
+	if p.record.Ref() == prior {
+		p.record = fresh.InheritAncestry(p.record).InMode(p.record.LocalMode())
+	}
+	if p.route.Ref != nil && *p.route.Ref == prior {
+		ref := fresh.Ref()
+		p.route.Ref = &ref
+	}
+	p.regions = slices.Clone(p.regions)
+	for i := range p.regions {
+		p.regions[i].nav = p.regions[i].nav.refreshRecord(prior, fresh)
+	}
 	return p
 }
 

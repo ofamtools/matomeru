@@ -44,11 +44,39 @@ func (p *Projector) Project(screen values.Screen) viewtree.ViewTree {
 	if toasts := screen.Notifications(); len(toasts) > 0 {
 		kids = append(kids, p.toastStack(toasts))
 	}
-	root := ochazukeui.ViewNode{ID: "screen", Kind: ochazukeui.KindVStack, Scope: "screen", Children: kids}
-	topZ := screen.Top().Z()
-	chain := ochazukeui.ContextChain(root, acc.focusID, map[string]any{"z": topZ, "theme": screen.Theme()})
+	root := ochazukeui.ViewNode{ID: "screen", Kind: ochazukeui.KindVStack, Scope: "screen", Ref: coreRef(screen.Ref()), Children: kids}
+	chain := projectContext(screen, root, acc.focusID)
 	warnings := append(acc.warnings, screen.Top().Page().Warnings()...)
 	return viewtree.New(root, acc.focusID, chain, warnings, screen)
+}
+
+func projectContext(screen values.Screen, root ochazukeui.ViewNode, focusID string) []core.ContextFrame {
+	projected := ochazukeui.ContextChain(root, focusID, map[string]any{"z": screen.Top().Z(), "theme": screen.Theme()})
+	path := screen.ResponderPath(nil)
+	chain := make([]core.ContextFrame, 0, len(path))
+	for _, responder := range path {
+		chain = append(chain, responderFrame(responder, projected))
+	}
+	return chain
+}
+
+func responderFrame(responder values.Capable, projected []core.ContextFrame) core.ContextFrame {
+	ref := coreRef(responder.Ref())
+	scope := responder.NounKind()
+	for _, frame := range projected {
+		if frame.Scope == scope && (frame.Subject == nil || *frame.Subject == *ref) {
+			frame.Subject = ref
+			return frame
+		}
+	}
+	frame := core.ContextFrame{Scope: scope, Subject: ref}
+	if instance, ok := responder.(values.Instance); ok {
+		frame.Label = instance.Title()
+	}
+	if _, screen := responder.(values.Screen); screen {
+		frame.NodeID = "screen"
+	}
+	return frame
 }
 
 func (p *Projector) layerNode(screen values.Screen, layer values.Layer, acc *projection) ochazukeui.ViewNode {
@@ -203,11 +231,16 @@ func (p *Projector) regionContent(page values.Page, r values.Region, contentID s
 func (p *Projector) regionNode(page values.Page, r values.Region, prefix string, inOverlay bool, acc *projection) ochazukeui.ViewNode {
 	id := prefix + r.ID()
 	content := p.regionContent(page, r, id+"/view", acc)
+	if rec, ok := r.Selected(); ok {
+		content.Scope = rec.NounKind()
+		content.Ref = coreRef(rec.Ref())
+	}
 	kids := []ochazukeui.ViewNode{content}
 	focus := content.ID
 	if ti, has := r.Input(); has {
 		input := ochazukeui.ViewNode{
 			ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
+			Scope: ti.NounKind(), Ref: coreRef(ti.Ref()),
 			Box:   layout.Constraints{FixedH: 1},
 			Props: map[string]any{"value": ti.Value(), "prefix": ti.Label()},
 			Facts: map[string]any{"mode": ti.Mode()},
@@ -215,13 +248,14 @@ func (p *Projector) regionNode(page values.Page, r values.Region, prefix string,
 		kids = append([]ochazukeui.ViewNode{input}, kids...)
 		focus = input.ID
 	}
-	focused := r.ID() == page.FocusID()
-	if focused || (page.FocusID() == "" && acc.focusID == "") {
+	focusedRegion, _ := page.FocusedRegion()
+	focused := r.ID() == focusedRegion.ID()
+	if focused {
 		acc.focusID = focus
 	}
 	if inOverlay {
 		return ochazukeui.ViewNode{
-			ID: id, Kind: ochazukeui.KindVStack, Scope: string(r.Kind()),
+			ID: id, Kind: ochazukeui.KindVStack, Scope: r.NounKind(),
 			Ref:      &core.Ref{Kind: r.NounKind(), ID: r.ID()},
 			Facts:    map[string]any{"focusRegion": true, "regionKind": string(r.Kind()), "focused": focused},
 			Children: kids,
@@ -233,7 +267,7 @@ func (p *Projector) regionNode(page values.Page, r values.Region, prefix string,
 		badges = []ochazukeui.Badge{{Text: label, Tone: "muted"}}
 	}
 	return ochazukeui.ViewNode{
-		ID: id, Kind: ochazukeui.KindPanel, Title: r.Title(), Border: true, Scope: string(r.Kind()),
+		ID: id, Kind: ochazukeui.KindPanel, Title: r.Title(), Border: true, Scope: r.NounKind(),
 		Badges:   badges,
 		Box:      layout.Constraints{Flex: 1},
 		Ref:      &core.Ref{Kind: r.NounKind(), ID: r.ID()},

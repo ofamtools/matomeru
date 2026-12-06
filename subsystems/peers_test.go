@@ -27,12 +27,12 @@ func messageSubjects(set values.RecordSet) []string {
 func TestMessagingOverSQLite(t *testing.T) {
 	store, proto := openPrototypeStore(t)
 	_, lanes, pane := seedPrototypeGraph(t, proto)
-	other, err := proto.Records.Create("pane", values.Map{"title": "reviewer"})
+	other, err := proto.Records().Create("pane", values.Map{"title": "reviewer"})
 	if err != nil {
 		t.Fatalf("create pane: %v", err)
 	}
 	worker, reviewer, lane := pane.Ref().ID, other.Ref().ID, lanes[0].Ref()
-	m := proto.Messaging
+	m := proto.Messaging()
 
 	first, err := m.Send(worker, reviewer, "review_request", "Diff is ready\nsha abc123", lane)
 	if err != nil {
@@ -52,7 +52,7 @@ func TestMessagingOverSQLite(t *testing.T) {
 		t.Errorf("Send to an unknown pane: %v", err)
 	}
 
-	stored, err := proto.Records.Load(first.Ref())
+	stored, err := proto.Records().Load(first.Ref())
 	if err != nil {
 		t.Fatalf("load message: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestMessagingOverSQLite(t *testing.T) {
 		t.Errorf("worker inbox = %v", messageSubjects(mine))
 	}
 
-	revBefore := proto.Records.Reader().Rev()
+	revBefore := proto.Records().Reader().Rev()
 	res, err := m.Ack(first.Ref().ID)
 	if err != nil {
 		t.Fatalf("Ack: %v", err)
@@ -132,7 +132,7 @@ func TestPeerPagesOpenFromJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	proto, _ := openConfiguredPrototype(t, "")
-	if _, err := proto.Messaging.Send("a", "b", "note", "Hello mailbox", values.Ref{}); err != nil {
+	if _, err := proto.Messaging().Send("a", "b", "note", "Hello mailbox", values.Ref{}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	want := map[string][]string{"inbox": {"Hello mailbox"}, "files": {"src", "notes.md"}}
@@ -140,9 +140,9 @@ func TestPeerPagesOpenFromJSON(t *testing.T) {
 		if !slices.Contains(names, id+".json") {
 			t.Errorf("no built-in page file %s.json", id)
 		}
-		rec := mustLoad(t, proto.Config, values.Ref{Kind: "page", ID: id})
+		rec := mustLoad(t, proto.Config(), values.Ref{Kind: "page", ID: id})
 		regions, _ := rec.Raw()["regions"].([]any)
-		page, err := proto.UI.Open(values.Route{View: id})
+		page, err := proto.UI().Open(values.Route{View: id})
 		if err != nil {
 			t.Fatalf("open %s: %v", id, err)
 		}
@@ -152,7 +152,7 @@ func TestPeerPagesOpenFromJSON(t *testing.T) {
 		if len(page.Warnings()) > 0 {
 			t.Errorf("%s: warnings %v", id, page.Warnings())
 		}
-		frame, err := proto.Rendering.Paint(proto.UI.Project(proto.UI.Mount(page)), values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 120, Height: 30}})
+		frame, err := proto.Rendering().Paint(proto.UI().Project(proto.UI().Mount(page)), values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 120, Height: 30}})
 		if err != nil {
 			t.Fatalf("%s: paint: %v", id, err)
 		}
@@ -163,7 +163,7 @@ func TestPeerPagesOpenFromJSON(t *testing.T) {
 			}
 		}
 	}
-	if proto.Filesystem.Root() == "" {
+	if proto.Filesystem().Root() == "" {
 		t.Error("the prototype has no filesystem root")
 	}
 }

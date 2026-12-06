@@ -43,17 +43,17 @@ func (s layeredSettings) Int(key string, fallback int) int {
 // running catalog in step with the verb and binding records, and the
 // records hierarchy with the noun records.
 func (p *Prototype) registerConfigs() {
-	for _, kind := range p.Config.Kinds() {
-		p.Registry.Register(kind, p.configBuilder(kind))
-		p.Registry.RegisterSource(kind, pagedSource(p.Config.Query, kind))
+	for _, kind := range p.config.Kinds() {
+		p.registry.Register(kind, p.configBuilder(kind))
+		p.registry.RegisterSource(kind, pagedSource(p.config.Query, kind))
 	}
-	p.syncCatalog(p.Config.Kinds()...)
-	p.Config.OnReload(p.applyConfigChange)
+	p.syncCatalog(p.config.Kinds()...)
+	p.config.OnReload(p.applyConfigChange)
 }
 
 func (p *Prototype) configBuilder(kind string) func(values.Map) (values.Instance, error) {
 	return func(props values.Map) (values.Instance, error) {
-		rec, err := p.Config.Create(kind, props)
+		rec, err := p.config.Create(kind, props)
 		if err != nil {
 			return nil, err
 		}
@@ -72,7 +72,7 @@ func (p *Prototype) applyConfigChange(c config.Change) {
 	}
 	if before, ok := c.Before(); ok && c.Kind() == "binding" {
 		if rule, err := as[values.BindingRule](before); err == nil {
-			_, _ = p.Catalog.ForNoun(rule.NounKind).Unbind(rule)
+			_, _ = p.catalog.ForNoun(rule.NounKind).Unbind(rule)
 		}
 	}
 	if after, ok := c.After(); ok {
@@ -83,7 +83,7 @@ func (p *Prototype) applyConfigChange(c config.Change) {
 // syncCatalog applies every record of kinds to the catalog.
 func (p *Prototype) syncCatalog(kinds ...string) {
 	for _, kind := range kinds {
-		set, err := p.Config.Query(values.QuerySpec{Kind: kind})
+		set, err := p.config.Query(values.QuerySpec{Kind: kind})
 		if err != nil {
 			continue
 		}
@@ -103,11 +103,11 @@ func (p *Prototype) applyConfigRecord(rec values.Record) {
 		}
 	case "verb":
 		if v, err := as[values.VerbSpec](rec); err == nil {
-			_, _ = p.Catalog.Open().RegisterVerb(v)
+			_, _ = p.catalog.Open().RegisterVerb(v)
 		}
 	case "binding":
 		if rule, err := as[values.BindingRule](rec); err == nil {
-			_, _ = p.Catalog.ForNoun(rule.NounKind).Bind(rule)
+			_, _ = p.catalog.ForNoun(rule.NounKind).Bind(rule)
 		}
 	}
 }
@@ -125,18 +125,18 @@ func as[T any](rec values.Record) (T, error) {
 // applyHierarchy sets want's parent, refs and paths in the records
 // hierarchy wherever they differ from the live ones.
 func (p *Prototype) applyHierarchy(want values.HierarchySpec) {
-	cur := p.Records.Hierarchy()[want.Kind]
+	cur := p.records.Hierarchy()[want.Kind]
 	if cur.Parent != want.Parent || !slices.Equal(cur.Refs, want.Refs) {
-		p.Records.SetHierarchy(want.Kind, want.Parent, want.Refs)
+		p.records.SetHierarchy(want.Kind, want.Parent, want.Refs)
 	}
 	for name := range cur.Paths {
 		if _, kept := want.Paths[name]; !kept {
-			p.Records.SetPath(want.Kind, name, nil)
+			p.records.SetPath(want.Kind, name, nil)
 		}
 	}
 	for name, hops := range want.Paths {
 		if !slices.Equal(cur.Paths[name], hops) {
-			p.Records.SetPath(want.Kind, name, hops)
+			p.records.SetPath(want.Kind, name, hops)
 		}
 	}
 }

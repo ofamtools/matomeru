@@ -18,6 +18,7 @@ var entryPoints = map[string]string{
 	"ui": "UI", "rendering": "Rendering", "registry": "Registry",
 	"config":   "Config",
 	"terminal": "Terminal", "messaging": "Messaging", "filesystem": "Filesystem",
+	"serving": "Serving",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -240,6 +241,7 @@ var statefulAggregates = []string{
 	"QueryResult", "Scope", "LineageItem",
 	"union", "Change",
 	"Terminal", "Messaging", "Filesystem",
+	"Serving", "Prototype",
 	"ScreenBuffer", "Session", "daemonClient", "draft", "peerReader",
 }
 

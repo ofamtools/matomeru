@@ -13,6 +13,7 @@ import (
 	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/registry"
 	"ofam.dev/matomeru/subsystems/rendering"
+	"ofam.dev/matomeru/subsystems/serving"
 	"ofam.dev/matomeru/subsystems/ui"
 	"ofam.dev/matomeru/subsystems/values"
 )
@@ -21,16 +22,17 @@ import (
 // terminal subsystem is not among them: it stands on the daemon, which the
 // host wires (terminal.New over terminal.NewDaemonClient).
 type Prototype struct {
-	Records   *records.Records
-	Catalog   *catalog.Catalog
-	Actions   *actions.Actions
-	UI        *ui.UI
-	Rendering *rendering.Rendering
-	Registry  *registry.Registry
-	Config    *config.Config
+	records   *records.Records
+	catalog   *catalog.Catalog
+	actions   *actions.Actions
+	ui        *ui.UI
+	rendering *rendering.Rendering
+	registry  *registry.Registry
+	config    *config.Config
 
-	Messaging  *messaging.Messaging
-	Filesystem *filesystem.Filesystem
+	messaging  *messaging.Messaging
+	filesystem *filesystem.Filesystem
+	serving    *serving.Serving
 
 	settings values.SettingsReader
 }
@@ -55,28 +57,59 @@ func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, c
 	files, _ := filesystem.Get(filesystem.DefaultKey)
 	reader := peerReader{primary: cfg.Over(rec.Reader()), peers: map[string]values.GraphReader{filesystem.Kind: files.Reader()}}
 	p := &Prototype{
-		Records:   rec,
-		Catalog:   cat,
-		UI:        ui.NewConfigured(reader, live, cfg.Pages()),
-		Rendering: rendering.New(),
-		Registry:  registry.New(),
-		Config:    cfg,
+		records:   rec,
+		catalog:   cat,
+		ui:        ui.NewConfigured(reader, live, cfg.Pages()),
+		rendering: rendering.New(),
+		registry:  registry.New(),
+		config:    cfg,
 		settings:  live,
 
-		Messaging:  messaging.New(rec.Reader(), rec.Creator()),
-		Filesystem: files,
+		messaging:  messaging.New(rec.Reader(), rec.Creator()),
+		filesystem: files,
 	}
-	p.registerPrototypeVerbs()
 	p.registerNouns()
 	p.registerConfigs()
-	p.Actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
+	p.actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
+	p.serving = serving.New(cat.Reader(), p.actions, rec, p.registry)
 	return p
 }
+
+// Records returns the records subsystem.
+func (p *Prototype) Records() *records.Records { return p.records }
+
+// Catalog returns the catalog subsystem.
+func (p *Prototype) Catalog() *catalog.Catalog { return p.catalog }
+
+// Actions returns the actions subsystem.
+func (p *Prototype) Actions() *actions.Actions { return p.actions }
+
+// UI returns the ui subsystem.
+func (p *Prototype) UI() *ui.UI { return p.ui }
+
+// Rendering returns the rendering subsystem.
+func (p *Prototype) Rendering() *rendering.Rendering { return p.rendering }
+
+// Registry returns the registry subsystem.
+func (p *Prototype) Registry() *registry.Registry { return p.registry }
+
+// Config returns the config subsystem.
+func (p *Prototype) Config() *config.Config { return p.config }
+
+// Messaging returns the messaging subsystem.
+func (p *Prototype) Messaging() *messaging.Messaging { return p.messaging }
+
+// Filesystem returns the filesystem subsystem.
+func (p *Prototype) Filesystem() *filesystem.Filesystem { return p.filesystem }
+
+// Serving returns the JSON-RPC transport over this prototype's own catalog,
+// actions, records and registry.
+func (p *Prototype) Serving() *serving.Serving { return p.serving }
 
 // Step runs one complete input-to-frame turn using ONLY the subsystem entry-point APIs:
 // actions.Evaluate -> actions.Execute -> ui.Project -> rendering.Paint -> ResourceDiff.
 func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
-	eval := p.Actions.Evaluate(ev, prev)
+	eval := p.actions.Evaluate(ev, prev)
 	next := eval.Screen()
 
 	var effects []values.Effect
@@ -85,7 +118,7 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 	}
 
 	if eval.Ready() {
-		run := p.Actions.Execute(eval)
+		run := p.actions.Execute(eval)
 		next = run.Screen()
 		effects = append(effects, run.Effects()...)
 		if run.Failed() {
@@ -111,8 +144,8 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 	next, previewFx := p.syncPreviews(next)
 	effects = append(effects, previewFx...)
 
-	tree := p.UI.Project(next)
-	frame, err := p.Rendering.Paint(tree, target)
+	tree := p.ui.Project(next)
+	frame, err := p.rendering.Paint(tree, target)
 	if err != nil {
 		return next, frame, effects, err
 	}
@@ -121,40 +154,19 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 	return next, frame, effects, nil
 }
 
-// registerPrototypeVerbs adds the composedOf demo workflow (task.openLane) and
-// interactive prototype view-switch bindings to catalog.
-func (p *Prototype) registerPrototypeVerbs() {
-	_, _ = p.Catalog.Open().RegisterVerb(values.VerbSpec{
-		ID:          "task.openLane",
-		NounKind:    "task",
-		Method:      "openLane",
-		Description: "Fetch linked lanes from records and open, pick, or notify",
-		ComposedOf: []values.StepSpec{
-			{Verb: "records.related", Args: values.Args{"from": "$subject", "hops": []string{"lane"}}, As: "lanes"},
-			{Verb: "route.open", When: "$step.lanes.len == 1", Args: values.Args{"ref": "$step.lanes.first"}},
-			{Verb: "ui.pick", When: "$step.lanes.len > 1", Args: values.Args{"items": "$step.lanes", "title": "Pick lane", "onPick": "route.open"}},
-			{Verb: "ui.notify", When: "$step.lanes.len == 0", Args: values.Args{"text": "No lanes linked to this task", "tone": "info"}},
-		},
-	})
-	for _, rule := range []values.BindingRule{
-		{NounKind: "app", Keys: []string{"1"}, Verb: "app.openTasks", Hint: "tasks"},
-		{NounKind: "app", Keys: []string{"2"}, Verb: "app.openPortal", Hint: "portal"},
-		{NounKind: "app", Keys: []string{"3"}, Verb: "app.openRich", Hint: "rich view"},
-		{NounKind: "app", Keys: []string{"4"}, Verb: "app.openExplorer", Hint: "explorer"},
-		{NounKind: "app", Keys: []string{"q"}, Verb: "app.quit", Hint: "quit"},
-		{NounKind: "app", Keys: []string{"c"}, Verb: "app.clearToasts", Hint: "clear toasts"},
-		{NounKind: "task", Keys: []string{"o"}, Verb: "task.openLane", Hint: "open linked lane"},
-	} {
-		_, _ = p.Catalog.ForNoun(rule.NounKind).Bind(rule)
-	}
-}
-
 func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
 	return map[string]func(values.RunState, values.Args) values.RunState{
-		"records.related": p.stepRecordsRelated,
-		"route.open":      p.stepRouteOpen,
-		"ui.pick":         p.stepUIPick,
-		"ui.notify":       p.stepUINotify,
+		"records.related":    p.stepRecordsRelated,
+		"records.query":      p.stepRecordsQuery,
+		"records.load":       p.stepRecordsLoad,
+		"records.create":     p.stepRecordsCreate,
+		"registry.kinds":     p.stepRegistryKinds,
+		"registry.page":      p.stepRegistryPage,
+		"route.open":         p.stepRouteOpen,
+		"ui.pick":            p.stepUIPick,
+		"ui.notify":          p.stepUINotify,
+		"ui.commands.open":   p.stepCommandsOpen,
+		"ui.commands.choose": p.stepCommandsChoose,
 	}
 }
 
@@ -163,7 +175,7 @@ func (p *Prototype) stepRecordsRelated(rs values.RunState, a values.Args) values
 	if !ok {
 		return rs.Fail(fmt.Errorf("records.related: missing from ref"))
 	}
-	rec, err := p.Records.Load(ref)
+	rec, err := p.records.Load(ref)
 	if err != nil {
 		return rs.Fail(err)
 	}
@@ -176,7 +188,7 @@ func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunS
 	if err != nil {
 		return rs.Fail(err)
 	}
-	page, err := p.UI.Open(route)
+	page, err := p.ui.Open(route)
 	if err != nil {
 		return rs.Fail(err)
 	}
@@ -185,7 +197,7 @@ func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunS
 
 func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
 	if ref, ok := a.Ref("ref"); ok {
-		rec, err := p.Records.Load(ref)
+		rec, err := p.records.Load(ref)
 		if err != nil {
 			return values.Route{}, err
 		}
@@ -246,8 +258,8 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "binding help",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				eval := a.proto.Actions.Evaluate(values.KeyEvent{}, rs.Screen())
-				lines := formatHelpLines(eval.Help())
+				eval := a.proto.Actions().Evaluate(values.KeyEvent{}, rs.Screen())
+				lines := formatHelpLines(eval)
 				helpPage := values.NewPage(values.PageSpec{
 					ID:      "modal.help",
 					Title:   "Binding Help",
@@ -277,7 +289,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "tasks index",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+				pg, err := a.proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 				if err != nil {
 					return rs.Fail(err)
 				}
@@ -289,7 +301,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "project portal",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI.Open(values.Route{View: "portal"})
+				pg, err := a.proto.UI().Open(values.Route{View: "portal"})
 				if err != nil {
 					return rs.Fail(err)
 				}
@@ -301,7 +313,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "rich view",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI.Open(values.Route{View: "rich", Params: values.Map{"kind": "task"}})
+				pg, err := a.proto.UI().Open(values.Route{View: "rich", Params: values.Map{"kind": "task"}})
 				if err != nil {
 					return rs.Fail(err)
 				}
@@ -313,7 +325,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "noun explorer",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI.Open(values.Route{View: "explorer", Params: values.Map{"kinds": a.proto.Registry.Kinds()}})
+				pg, err := a.proto.UI().Open(values.Route{View: "explorer", Params: values.Map{"kinds": a.proto.Registry().Kinds()}})
 				if err != nil {
 					return rs.Fail(err)
 				}
@@ -339,14 +351,24 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 	}
 }
 
-func formatHelpLines(bindings []values.LiveBinding) []string {
-	lines := make([]string, 0, len(bindings))
-	for _, b := range bindings {
-		key := b.Class
-		if len(b.Keys) > 0 {
-			key = strings.Join(b.Keys, " ")
+func formatHelpLines(eval values.Evaluation) []string {
+	bindings := eval.Help()
+	var lines []string
+	for depth, responder := range eval.Chain().Path() {
+		lines = append(lines, "## "+responder.NounKind())
+		for len(bindings) > 0 && bindings[0].Depth == depth {
+			lines = append(lines, formatHelpBinding(bindings[0]))
+			bindings = bindings[1:]
 		}
-		lines = append(lines, fmt.Sprintf("- `%s`: %s (%s)", key, b.Capability.Name, b.Capability.Owner))
+		lines = append(lines, "")
 	}
 	return lines
+}
+
+func formatHelpBinding(binding values.LiveBinding) string {
+	key := binding.Class
+	if len(binding.Keys) > 0 {
+		key = strings.Join(binding.Keys, " ")
+	}
+	return fmt.Sprintf("- `%s`: %s (%s)", key, binding.Capability.Name, binding.Capability.Owner)
 }

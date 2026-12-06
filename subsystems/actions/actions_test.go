@@ -291,8 +291,9 @@ func TestCaptureAndAppRoot(t *testing.T) {
 	if !quit {
 		t.Fatalf("app.quit not applied")
 	}
-	if !ev.Help()[0].Capture {
-		t.Fatalf("capture binding not first in Help")
+	help := ev.Help()
+	if help[0].Rule.NounKind != "text" || !help[len(help)-1].Capture {
+		t.Fatalf("Help should start at the input and put the app capture last: %v", help)
 	}
 	// The text input's printable class claims Q before the app root sees it.
 	mustCommand(t, eng.Evaluate(key("Q"), s), "text.insert")
@@ -421,5 +422,82 @@ func TestAsyncStepResumes(t *testing.T) {
 	done := run.Resume(values.EffectResultEvent{Slot: "picked", Value: "choice"})
 	if !done.Completed() || done.Values()["$step.notified"] != "choice" {
 		t.Fatalf("resume = %v %v", done.Completed(), done.Values())
+	}
+}
+
+type duplicateMotionRoot struct{ appRoot }
+
+func (root duplicateMotionRoot) Capabilities() []values.Capability {
+	return []values.Capability{{
+		Name: "list.down", Owner: root.Ref(),
+		Apply: func(rs values.RunState, _ values.Args) values.RunState {
+			return rs.WithValue("movedBy", root.Ref())
+		},
+	}}
+}
+
+func TestDirectCommandResolvesItsExplicitOwner(t *testing.T) {
+	root := duplicateMotionRoot{}
+	eng := actions.New(catalogOf(nil, listBindings()...), root, nil)
+	screen := screenOf(listPage("p", 3))
+	cases := []struct {
+		name  string
+		owner values.Ref
+		pos   int
+	}{
+		{name: "explicit app owner", owner: root.Ref(), pos: 0},
+		{name: "focused list owner", pos: 1},
+		{name: "unknown owner", owner: values.Ref{Kind: "list", ID: "elsewhere"}, pos: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := values.Command{Verb: "list.down", Owner: tc.owner}
+			run := eng.Execute(eng.Evaluate(values.CommandEvent{Command: cmd}, screen))
+			if got := cursor(t, run.Screen(), "p.list"); got != tc.pos {
+				t.Errorf("cursor = %d, want %d", got, tc.pos)
+			}
+			if tc.owner == root.Ref() && run.Values()["$step.movedBy"] != root.Ref() {
+				t.Errorf("explicit owner's action was lost: %v", run.Values())
+			}
+			if run.Failed() != (tc.owner.ID == "elsewhere") {
+				t.Errorf("unexpected error state: %v", run.State().Err())
+			}
+		})
+	}
+}
+
+func TestInvokedCommandResumesBeforeCallerSteps(t *testing.T) {
+	globals := map[string]actions.StepFunc{
+		"test.invoke": func(rs values.RunState, _ values.Args) values.RunState {
+			return rs.WithScreen(rs.Screen().Pop()).Invoke(values.Command{Verb: "test.child"})
+		},
+		"test.wait": func(rs values.RunState, _ values.Args) values.RunState {
+			return rs.WithEffect(values.Effect{Kind: "async", Slot: "awaited"})
+		},
+		"test.save": func(rs values.RunState, args values.Args) values.RunState {
+			return rs.WithValue(args.String("slot", ""), args["value"])
+		},
+	}
+	verbs := []values.VerbSpec{
+		{ID: "test.parent", ComposedOf: []values.StepSpec{
+			{Verb: "test.invoke"},
+			{Verb: "test.save", Args: values.Args{"slot": "caller", "value": "$step.child"}},
+		}},
+		{ID: "test.child", ComposedOf: []values.StepSpec{
+			{Verb: "list.down"}, {Verb: "test.wait"},
+			{Verb: "test.save", Args: values.Args{"slot": "child", "value": "$step.awaited"}},
+		}},
+	}
+	eng := actions.New(catalogOf(verbs), nil, globals)
+	overlay := values.NewPage(values.PageSpec{ID: "chooser"})
+	screen := screenOf(listPage("p", 3)).Push(overlay)
+	ev := values.CommandEvent{Command: values.Command{Verb: "test.parent"}}
+	run := eng.Execute(eng.Evaluate(ev, screen))
+	if run.Completed() || cursor(t, run.Screen(), "p.list") != 1 {
+		t.Fatalf("child did not pause after acting on the underlying list: %+v", run.Steps())
+	}
+	done := run.Resume(values.EffectResultEvent{Slot: "awaited", Value: "result"})
+	if !done.Completed() || done.Values()["$step.caller"] != "result" {
+		t.Fatalf("caller did not resume after the child: %v, %+v", done.Completed(), done.Values())
 	}
 }

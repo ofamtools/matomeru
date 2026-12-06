@@ -576,8 +576,12 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	set, selected := viewportSet(in)
 	items := make([]map[string]any, 0, set.Len())
 	for _, rec := range set.Items() {
+		description := rec.Field("description").DisplayText()
+		if description == "" {
+			description = rec.Ref().String()
+		}
 		items = append(items, map[string]any{
-			"label": rec.Title(), "desc": rec.Ref().String(),
+			"label": rec.Title(), "desc": description,
 			"badge": hints.Next(rec.Title()), "ref": rec.Ref().String(),
 		})
 	}

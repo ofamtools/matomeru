@@ -1,0 +1,16 @@
+{
+  "id": "palette",
+  "title": "Command Palette",
+  "description": "Every command of the focused context, nearest first, then the rest of the catalog; enter runs the selection and tab enters its arguments.",
+  "regions": [
+    {
+      "id": "list",
+      "title": "Command Palette",
+      "kind": "list",
+      "viewKey": "picker",
+      "itemMode": "choose-command",
+      "onFilterSubmit": "ui.commands.choose",
+      "source": {"from": "items"}
+    }
+  ]
+}

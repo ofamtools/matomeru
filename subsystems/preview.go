@@ -55,7 +55,7 @@ func (p *Prototype) settlePreview(screen values.Screen, ev values.SettleEvent) v
 		return screen
 	}
 	size := p.settingInt(settingPreviewPageSize, values.DefaultPageSize)
-	set, err := p.Records.Query(values.QuerySpec{Kind: ev.Kind, Page: values.NewPagination(1, size)})
+	set, err := p.records.Query(values.QuerySpec{Kind: ev.Kind, Page: values.NewPagination(1, size)})
 	if err != nil {
 		return screen.Notify(values.Toast{Message: err.Error(), Tone: "error"})
 	}

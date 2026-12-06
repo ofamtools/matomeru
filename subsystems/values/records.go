@@ -70,7 +70,7 @@ func (a Args) Strings(key string) []string {
 	return nil
 }
 
-// Ref returns key as Ref when present (accepting Ref, Record, or "kind:id" string).
+// Ref returns a typed ref, a record's ref, or a ref expressed as a string or fields.
 func (a Args) Ref(key string) (Ref, bool) {
 	if a == nil {
 		return Ref{}, false
@@ -82,6 +82,9 @@ func (a Args) Ref(key string) (Ref, bool) {
 		return v.Ref(), !v.Ref().IsZero()
 	case string:
 		return ParseRef(v)
+	case Map:
+		ref := Ref{Kind: Args(v).String("kind", ""), ID: Args(v).String("id", "")}
+		return ref, ref.Kind != "" && ref.ID != ""
 	}
 	return Ref{}, false
 }
@@ -293,6 +296,7 @@ type Record struct {
 	lineage  []LineageItem
 	reader   GraphReader
 	writer   RecordWriter
+	mode     string
 }
 
 // NewRecord constructs an encapsulated Record aggregate.
@@ -502,7 +506,10 @@ func (r Record) Restore() (SaveResult, error) {
 func (r Record) NounKind() string { return r.ref.Kind }
 
 // LocalMode implements Capable for Record.
-func (r Record) LocalMode() string { return "" }
+func (r Record) LocalMode() string { return r.mode }
+
+// InMode supplies the local binding mode of the surface presenting the record.
+func (r Record) InMode(mode string) Record { r.mode = mode; return r }
 
 // Capabilities returns live Noun.method actions valid for this Record.
 func (r Record) Capabilities() []Capability {
@@ -513,35 +520,29 @@ func (r Record) Capabilities() []Capability {
 			Hint:  "archive " + kind,
 			Owner: r.ref,
 			Apply: func(rs RunState, _ Args) RunState {
-				sr, err := r.Archive()
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
+				saved, err := r.Archive()
+				return r.applyRecordChange(rs, saved, err)
 			},
 		},
 		{
 			Name:  "record.set",
 			Hint:  "set field",
 			Owner: r.ref,
-			Apply: func(rs RunState, a Args) RunState {
-				sr, err := r.Set(a.String("field", ""), a["value"])
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
-			},
+			Apply: r.setProperty,
+		},
+		{
+			Name:  "record.prop.set",
+			Hint:  "set property",
+			Owner: r.ref,
+			Apply: r.setProperty,
 		},
 		{
 			Name:  "record.archive",
 			Hint:  "archive record",
 			Owner: r.ref,
 			Apply: func(rs RunState, _ Args) RunState {
-				sr, err := r.Archive()
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
+				saved, err := r.Archive()
+				return r.applyRecordChange(rs, saved, err)
 			},
 		},
 		{
@@ -553,15 +554,24 @@ func (r Record) Capabilities() []Capability {
 				if r.Field("starStatus").DisplayText() == "starred" {
 					next = "unstarred"
 				}
-				sr, err := r.Set("starStatus", next)
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
+				saved, err := r.Set("starStatus", next)
+				return r.applyRecordChange(rs, saved, err)
 			},
 		},
 	}
 	return caps
+}
+
+func (r Record) setProperty(rs RunState, args Args) RunState {
+	saved, err := r.Set(args.String("prop", args.String("field", "")), args["value"])
+	return r.applyRecordChange(rs, saved, err)
+}
+
+func (r Record) applyRecordChange(rs RunState, saved SaveResult, err error) RunState {
+	if err != nil {
+		return rs.Fail(err)
+	}
+	return rs.WithValue("record", saved.Record()).WithScreen(rs.Screen().refreshRecord(r.ref, saved))
 }
 
 // Group pairs one label with a flat RecordSet.
@@ -589,6 +599,29 @@ type RecordSet struct {
 	defaultPageSize int
 	query           *QuerySpec
 	allItems        []Record
+}
+
+func (s RecordSet) refreshRecord(prior Ref, fresh Record) RecordSet {
+	s.items = refreshRecordItems(s.items, prior, fresh)
+	s.allItems = refreshRecordItems(s.allItems, prior, fresh)
+	return s
+}
+
+func refreshRecordItems(items []Record, prior Ref, fresh Record) []Record {
+	var next []Record
+	for i, item := range items {
+		if item.Ref() != prior {
+			continue
+		}
+		if next == nil {
+			next = slices.Clone(items)
+		}
+		next[i] = fresh.InheritAncestry(item).InMode(item.LocalMode())
+	}
+	if next != nil {
+		return next
+	}
+	return items
 }
 
 // NewRecordSet constructs an unpaged in-memory RecordSet value object.

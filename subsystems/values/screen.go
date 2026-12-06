@@ -17,6 +17,11 @@ func NewLayer(z int, page Page) Layer { return Layer{z: z, page: page} }
 func (l Layer) Z() int     { return l.z }
 func (l Layer) Page() Page { return l.page }
 
+func (l Layer) NounKind() string           { return "trait.overlay" }
+func (l Layer) LocalMode() string          { return "" }
+func (l Layer) Ref() Ref                   { return Ref{Kind: l.NounKind(), ID: l.page.ID()} }
+func (l Layer) Capabilities() []Capability { return nil }
+
 // TabBar holds open base-layer tabs (Z=0).
 type TabBar struct {
 	pages  []Page
@@ -115,18 +120,44 @@ func (s Screen) Top() Layer {
 	return s.layers[len(s.layers)-1]
 }
 
-func (s Screen) Ref() Ref               { return Ref{Kind: "screen", ID: "root"} }
-func (s Screen) NounKind() string       { return "screen" }
-func (s Screen) Title() string          { return s.Top().Page().Title() }
-func (s Screen) Layers() []Layer        { return slices.Clone(s.layers) }
-func (s Screen) Notifications() []Toast { return slices.Clone(s.notifications) }
-func (s Screen) Chord() Chord           { return s.chord }
-func (s Screen) Layout() Layout         { return s.layout }
-func (s Screen) Theme() string          { return s.theme }
-func (s Screen) Size() Size             { return s.size }
-func (s Screen) StoreRev() int64        { return s.storeRev }
-func (s Screen) Tabs() TabBar           { return s.tabs }
-func (s Screen) ActiveRoute() Route     { return s.Top().Page().Route() }
+func (s Screen) Ref() Ref                   { return Ref{Kind: "screen", ID: "root"} }
+func (s Screen) NounKind() string           { return "screen" }
+func (s Screen) LocalMode() string          { return "" }
+func (s Screen) Capabilities() []Capability { return nil }
+func (s Screen) Title() string              { return s.Top().Page().Title() }
+func (s Screen) Layers() []Layer            { return slices.Clone(s.layers) }
+func (s Screen) Notifications() []Toast     { return slices.Clone(s.notifications) }
+func (s Screen) Chord() Chord               { return s.chord }
+func (s Screen) Layout() Layout             { return s.layout }
+func (s Screen) Theme() string              { return s.theme }
+func (s Screen) Size() Size                 { return s.size }
+func (s Screen) StoreRev() int64            { return s.storeRev }
+func (s Screen) Tabs() TabBar               { return s.tabs }
+func (s Screen) ActiveRoute() Route         { return s.Top().Page().Route() }
+
+// ResponderPath walks from the active leaf to app without visiting any page
+// below the top layer. The screen and app are roots shared by all layers.
+func (s Screen) ResponderPath(app Capable) []Capable {
+	var path []Capable
+	if len(s.layers) > 0 {
+		top := s.Top()
+		path = top.Page().FocusedPath()
+		if top.Z() > 0 {
+			path = append(path, top)
+		}
+	}
+	if app == nil {
+		app = appScope{}
+	}
+	return append(path, s, app)
+}
+
+type appScope struct{}
+
+func (appScope) NounKind() string           { return "app" }
+func (appScope) LocalMode() string          { return "" }
+func (appScope) Ref() Ref                   { return Ref{Kind: "app", ID: "root"} }
+func (appScope) Capabilities() []Capability { return nil }
 
 // Push opens a modal/overlay page at Z = Top().Z + 1.
 func (s Screen) Push(page Page) Screen {
@@ -189,6 +220,19 @@ func (s Screen) UpdateFocusedText(fn func(TextInput) TextInput) Screen {
 		return s
 	}
 	return s.UpdateRegion(r.ID(), func(cur Region) Region { return cur.UpdateInput(fn) })
+}
+
+func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {
+	fresh := saved.Record()
+	s.layers = slices.Clone(s.layers)
+	for i := range s.layers {
+		s.layers[i].page = s.layers[i].page.refreshRecord(prior, fresh)
+	}
+	s.tabs.pages = slices.Clone(s.tabs.pages)
+	for i := range s.tabs.pages {
+		s.tabs.pages[i] = s.tabs.pages[i].refreshRecord(prior, fresh)
+	}
+	return s.AtRev(saved.Rev())
 }
 
 func (s Screen) WithChord(c Chord) Screen   { s.chord = c; return s }

@@ -1,5 +1,6 @@
 [
   {"nounKind": "text", "mode": "insert", "class": "printable", "verb": "text.insert", "hint": "type"},
+  {"nounKind": "text", "mode": "insert", "class": "paste", "verb": "text.insert", "hint": "paste"},
   {"nounKind": "text", "mode": "insert", "keys": ["backspace"], "verb": "text.backspace", "hint": "delete back"},
   {"nounKind": "text", "mode": "insert", "keys": ["enter"], "verb": "text.submit", "hint": "submit"},
   {"nounKind": "text", "mode": "insert", "keys": ["esc"], "verb": "text.cancel", "hint": "cancel"},
@@ -25,6 +26,17 @@
   {"nounKind": "*", "keys": ["@"], "verb": "route.open", "hint": "open route"},
   {"nounKind": "*", "keys": ["enter"], "verb": "route.open", "hint": "open"},
 
+  {"nounKind": "verb", "mode": "choose-command", "keys": ["enter"], "verb": "ui.commands.choose", "hint": "run command"},
+  {"nounKind": "verb", "mode": "choose-command", "keys": ["tab"], "verb": "ui.commands.choose", "args": {"editArgs": true}, "hint": "enter command arguments"},
+
+  {"nounKind": "app", "keys": [":"], "verb": "app.palette", "hint": "command palette"},
+  {"nounKind": "app", "keys": ["1"], "verb": "app.openTasks", "hint": "tasks"},
+  {"nounKind": "app", "keys": ["2"], "verb": "app.openPortal", "hint": "portal"},
+  {"nounKind": "app", "keys": ["3"], "verb": "app.openRich", "hint": "rich view"},
+  {"nounKind": "app", "keys": ["4"], "verb": "app.openExplorer", "hint": "explorer"},
+  {"nounKind": "app", "keys": ["q"], "verb": "app.quit", "hint": "quit"},
+  {"nounKind": "app", "keys": ["c"], "verb": "app.clearToasts", "hint": "clear toasts"},
+  {"nounKind": "task", "keys": ["o"], "verb": "task.openLane", "hint": "open linked lane"},
   {"nounKind": "app", "keys": ["?"], "verb": "app.help", "hint": "help"},
   {"nounKind": "app", "keys": ["5"], "verb": "route.open", "args": {"view": "configs"}, "hint": "configs"},
   {"nounKind": "app", "keys": ["ctrl+q"], "verb": "app.quit", "hint": "quit"},

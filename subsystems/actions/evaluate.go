@@ -53,19 +53,10 @@ func (e *engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Eva
 	return values.NewEvaluation(values.OutcomeUnmatched, screen, nil, false, nil, chain, trace)
 }
 
-// path walks the focused path of the top Z layer only, then the app root.
-// Layers below Top().Z are never visited: the top layer traps input.
-func (e *engine) path(screen values.Screen) []values.Capable {
-	path := screen.Top().Page().FocusedPath()
-	if e.appRoot != nil {
-		path = append(path, e.appRoot)
-	}
-	return path
-}
-
 // Chain builds the live ResponderChain for screen.
 func (e *engine) Chain(screen values.Screen) values.ResponderChain {
-	path := e.path(screen)
+	path := screen.ResponderPath(e.appRoot)
+	cat := e.open()
 	byName := map[string]values.Capability{}
 	for _, obj := range path {
 		for _, c := range obj.Capabilities() {
@@ -74,9 +65,9 @@ func (e *engine) Chain(screen values.Screen) values.ResponderChain {
 			}
 		}
 	}
-	all := e.captureBindings(byName)
+	all := e.captureBindings(cat, path, byName)
 	for depth, obj := range path {
-		all = append(all, e.objectBindings(depth, obj)...)
+		all = append(all, e.objectBindings(cat, depth, obj)...)
 	}
 	sortByPrecedence(all)
 	live, shadowed := partitionShadowed(all)
@@ -90,38 +81,46 @@ func (e *engine) open() values.Catalog {
 	return e.catalog.Open()
 }
 
-func (e *engine) profile(kind string) values.NounProfile {
-	if e.catalog == nil {
-		return values.NewNounProfile(kind, nil, nil, nil, nil)
-	}
-	return e.catalog.ForNoun(kind)
-}
-
-func (e *engine) captureBindings(byName map[string]values.Capability) []values.LiveBinding {
+func (e *engine) captureBindings(cat values.Catalog, path []values.Capable, byName map[string]values.Capability) []values.LiveBinding {
 	var out []values.LiveBinding
-	for _, rule := range e.open().CaptureBindings() {
+	for _, rule := range cat.CaptureBindings() {
 		if rule.Unbind {
 			continue
 		}
 		c, ok := byName[rule.Verb]
 		if !ok {
-			c, ok = e.staticCapability(rule.Verb, "", values.Ref{})
+			c, ok = e.staticCapability(cat, rule.Verb, "", values.Ref{})
 		}
 		if ok {
-			out = append(out, values.LiveBinding{Keys: rule.Keys, Class: rule.Class, Rule: rule, Capability: c, Capture: true})
+			depth := captureDepth(path, c.Owner, rule.NounKind)
+			out = append(out, values.LiveBinding{Keys: rule.Keys, Class: rule.Class, Rule: rule, Capability: c, Depth: depth, Capture: true})
 		}
 	}
 	return out
 }
 
-func (e *engine) objectBindings(depth int, obj values.Capable) []values.LiveBinding {
+func captureDepth(path []values.Capable, owner values.Ref, noun string) int {
+	for depth, obj := range path {
+		if !owner.IsZero() && owner == obj.Ref() {
+			return depth
+		}
+	}
+	for depth, obj := range path {
+		if noun == obj.NounKind() {
+			return depth
+		}
+	}
+	return len(path) - 1
+}
+
+func (e *engine) objectBindings(cat values.Catalog, depth int, obj values.Capable) []values.LiveBinding {
 	live := map[string]values.Capability{}
 	for _, c := range obj.Capabilities() {
 		live[c.Name] = c
 	}
-	rules := e.profile(obj.NounKind()).Bindings(obj.LocalMode())
+	rules := cat.Noun(obj.NounKind()).Bindings(obj.LocalMode())
 	if _, isRecord := obj.(values.Record); isRecord {
-		rules = append(rules, e.profile(WildcardNoun).Bindings(obj.LocalMode())...)
+		rules = append(rules, cat.Noun(WildcardNoun).Bindings(obj.LocalMode())...)
 	}
 	unbound := map[string]bool{}
 	for _, r := range rules {
@@ -136,7 +135,7 @@ func (e *engine) objectBindings(depth int, obj values.Capable) []values.LiveBind
 		}
 		c, ok := live[r.Verb]
 		if !ok {
-			c, ok = e.staticCapability(r.Verb, obj.NounKind(), obj.Ref())
+			c, ok = e.staticCapability(cat, r.Verb, obj.NounKind(), obj.Ref())
 		}
 		if ok {
 			out = append(out, values.LiveBinding{Keys: r.Keys, Class: r.Class, Rule: r, Capability: c, Depth: depth})
@@ -147,8 +146,8 @@ func (e *engine) objectBindings(depth int, obj values.Capable) []values.LiveBind
 
 // staticCapability makes a composed catalog verb or a global step bindable
 // by an object that does not offer it as a live method.
-func (e *engine) staticCapability(verb, noun string, owner values.Ref) (values.Capability, bool) {
-	if vs, ok := e.open().Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
+func (e *engine) staticCapability(cat values.Catalog, verb, noun string, owner values.Ref) (values.Capability, bool) {
+	if vs, ok := cat.Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
 		return values.Capability{Name: verb, Hint: vs.Description, Owner: owner}, true
 	}
 	if _, ok := e.globals[verb]; ok {
@@ -197,11 +196,18 @@ func sortByPrecedence(all []values.LiveBinding) {
 		if d := captureRank(a) - captureRank(b); d != 0 {
 			return d
 		}
-		if d := a.Depth - b.Depth; d != 0 {
+		if d := precedenceDepth(a) - precedenceDepth(b); d != 0 {
 			return d
 		}
 		return specificity(a) - specificity(b)
 	})
+}
+
+func precedenceDepth(binding values.LiveBinding) int {
+	if binding.Capture {
+		return 0
+	}
+	return binding.Depth
 }
 
 // partitionShadowed splits precedence-ordered bindings into the live table
@@ -300,7 +306,7 @@ func groupLevels(live []values.LiveBinding) []level {
 		entries, classes = nil, nil
 	}
 	for i, lb := range live {
-		if i > 0 && (live[i-1].Capture != lb.Capture || live[i-1].Depth != lb.Depth) {
+		if i > 0 && (live[i-1].Capture != lb.Capture || precedenceDepth(live[i-1]) != precedenceDepth(lb)) {
 			flush()
 		}
 		if len(lb.Keys) > 0 {

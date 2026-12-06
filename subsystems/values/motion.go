@@ -393,7 +393,17 @@ func (n Nav) WithFilter(f Filter) Nav {
 	} else if n.window.Cursor >= n.window.Total {
 		n.window.Cursor = n.window.Total - 1
 	}
+	n.window.Offset = adjustOffset(n.window)
 	return n
+}
+
+func (n Nav) refreshRecord(prior Ref, fresh Record) Nav {
+	n.items = n.items.refreshRecord(prior, fresh)
+	n.groups = slices.Clone(n.groups)
+	for i := range n.groups {
+		n.groups[i].Items = n.groups[i].Items.refreshRecord(prior, fresh)
+	}
+	return n.WithFilter(n.filter)
 }
 
 // ResourceMount represents one mounted live runtime resource (e.g. a PTY pane viewport).

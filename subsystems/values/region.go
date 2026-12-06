@@ -26,6 +26,10 @@ type RegionSpec struct {
 	Nav        Nav
 	Markdown   string // static or loaded markdown content
 	PaneID     string // for RegionTerminal
+
+	ItemMode     string
+	Input        *TextInput
+	FilterSubmit Command
 }
 
 // Region is one interactive surface inside a Page (owns its own Cursor, Filter, and per-route Cache).
@@ -43,21 +47,32 @@ type Region struct {
 	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
 	followMode string
 	preview    previewState // the debounced preview this Region shows (see preview.go)
+
+	itemMode     string
+	filterSubmit Command
 }
 
 // NewRegion constructs a Region from spec.
 func NewRegion(spec RegionSpec) Region {
+	var input *TextInput
+	if spec.Input != nil {
+		copy := *spec.Input
+		input = &copy
+	}
 	return Region{
-		id:         spec.ID,
-		title:      spec.Title,
-		kind:       spec.Kind,
-		viewKey:    spec.ViewKey,
-		follows:    spec.Follows,
-		followMode: spec.FollowMode,
-		decorators: slices.Clone(spec.Decorators),
-		nav:        spec.Nav,
-		markdown:   spec.Markdown,
-		paneID:     spec.PaneID,
+		id:           spec.ID,
+		title:        spec.Title,
+		kind:         spec.Kind,
+		viewKey:      spec.ViewKey,
+		follows:      spec.Follows,
+		followMode:   spec.FollowMode,
+		decorators:   slices.Clone(spec.Decorators),
+		nav:          spec.Nav,
+		markdown:     spec.Markdown,
+		paneID:       spec.PaneID,
+		itemMode:     spec.ItemMode,
+		filterSubmit: spec.FilterSubmit,
+		input:        input,
 	}
 }
 
@@ -78,6 +93,12 @@ func (r Region) Input() (TextInput, bool) {
 		return TextInput{}, false
 	}
 	return *r.input, true
+}
+
+// WithInput returns the Region with input as its inline TextInput.
+func (r Region) WithInput(input TextInput) Region {
+	r.input = &input
+	return r
 }
 
 // CachedState returns the remembered per-route state for routeKey.
@@ -176,7 +197,11 @@ func (r Region) OpenFilter() Region {
 	r.nav = r.nav.WithFilter(r.nav.Filter().Open())
 	in := NewTextInput(r.filterInputID(), "/", r.nav.Filter().Query, "insert",
 		func(st RunState, val string) RunState {
-			return st.WithScreen(st.Screen().UpdateRegion(id, func(rg Region) Region { return rg.AcceptFilter(val) }))
+			st = st.WithScreen(st.Screen().UpdateRegion(id, func(rg Region) Region { return rg.AcceptFilter(val) }))
+			if r.filterSubmit.Verb != "" {
+				return st.Invoke(r.filterSubmit)
+			}
+			return st
 		},
 		func(st RunState) RunState {
 			return st.WithScreen(st.Screen().UpdateRegion(id, Region.CancelFilter))
@@ -223,7 +248,13 @@ func (r Region) LocalMode() string {
 func (r Region) Ref() Ref { return Ref{Kind: r.NounKind(), ID: r.id} }
 
 // Selected returns the focused Record inside this Region (for list/nav regions).
-func (r Region) Selected() (Record, bool) { return r.nav.Selected() }
+func (r Region) Selected() (Record, bool) {
+	rec, ok := r.nav.Selected()
+	if ok && r.itemMode != "" {
+		rec = rec.InMode(r.itemMode)
+	}
+	return rec, ok
+}
 
 // motionCapability builds one list motion Capability bound to this Region.
 func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capability {
@@ -265,8 +296,13 @@ func (r Region) Capabilities() []Capability {
 			Name:  "list.filter",
 			Hint:  "filter",
 			Owner: r.Ref(),
-			Apply: func(rs RunState, _ Args) RunState {
-				return rs.WithScreen(rs.Screen().UpdateRegion(id, Region.OpenFilter))
+			Apply: func(rs RunState, args Args) RunState {
+				return rs.WithScreen(rs.Screen().UpdateRegion(id, func(region Region) Region {
+					if _, given := args["query"]; given {
+						return region.AcceptFilter(args.String("query", ""))
+					}
+					return region.OpenFilter()
+				}))
 			},
 		},
 	)

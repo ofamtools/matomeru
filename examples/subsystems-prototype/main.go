@@ -28,7 +28,7 @@ type model struct {
 }
 
 func newModel(proto *subsystems.Prototype, theme string) (model, error) {
-	page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+	page, err := proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if err != nil {
 		return model{}, err
 	}
@@ -37,8 +37,8 @@ func newModel(proto *subsystems.Prototype, theme string) (model, error) {
 		Theme:   theme,
 		Size:    values.Size{Width: 110, Height: 30},
 	}
-	screen := proto.UI.Mount(page)
-	frame, err := proto.Rendering.Paint(proto.UI.Project(screen), target)
+	screen := proto.UI().Mount(page)
+	frame, err := proto.Rendering().Paint(proto.UI().Project(screen), target)
 	if err != nil {
 		return model{}, err
 	}
@@ -48,7 +48,7 @@ func newModel(proto *subsystems.Prototype, theme string) (model, error) {
 		screen:  screen,
 		frame:   frame,
 		target:  target,
-		lastEvt: "ready · 1 Tasks · 2 Portal · 3 Rich · 4 Explorer · j/k move · [/] pages · gg/G ends · / filter · o open lane · ? help · q quit",
+		lastEvt: "ready · 1 Tasks · 2 Portal · 3 Rich · 4 Explorer · j/k move · [/] pages · / filter · : commands · o open lane · ? help · q quit",
 	}, nil
 }
 
@@ -59,7 +59,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		h := max(6, msg.Height-1) // reserve 1 row for live status bar
 		m.target.Size = values.Size{Width: msg.Width, Height: h}
-		if frame, err := m.proto.Rendering.Paint(m.proto.UI.Project(m.screen), m.target); err == nil {
+		if frame, err := m.proto.Rendering().Paint(m.proto.UI().Project(m.screen), m.target); err == nil {
 			m.frame = frame
 			m.screen = m.screen.WithLayout(frame.Layout())
 		}
@@ -70,6 +70,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case previewSettleMsg:
 		return m.step(msg.event, "settle")
+
+	case tea.PasteMsg:
+		return m.step(values.KeyEvent{Key: "paste", Text: msg.Content}, "paste")
 
 	case tea.KeyPressMsg:
 		k := tea.Key(msg)
@@ -129,7 +132,7 @@ func (m model) statusText(keyLabel string, fxNotes []string) string {
 	if len(fxNotes) > 0 {
 		parts = append(parts, "effects="+strings.Join(fxNotes, ","))
 	}
-	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer [ ]:Pages /:Filter o:OpenLane ?:Help q:Quit")
+	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer [ ]:Pages /:Filter ::Commands o:OpenLane ?:Help q:Quit")
 	return strings.Join(parts, " │ ")
 }
 
@@ -140,16 +143,16 @@ func (m model) View() tea.View {
 }
 
 func seedDemo(proto *subsystems.Prototype) {
-	t1, _ := proto.Records.Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1", "description": "Rotate OAuth tokens cleanly before expiry"})
-	t2, _ := proto.Records.Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2", "description": "Terminal ANSI, HTML, text, and JSON adapters"})
-	t3, _ := proto.Records.Create("task", values.Map{"title": "Clean up stale worktrees", "workStatus": "open", "priority": "P3", "description": "Reclaim disk space after PR merges"})
-	t4, _ := proto.Records.Create("task", values.Map{"title": "Z-index modal isolation", "workStatus": "done", "priority": "P1", "description": "Top Z layer always traps focus & bindings"})
+	t1, _ := proto.Records().Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1", "description": "Rotate OAuth tokens cleanly before expiry"})
+	t2, _ := proto.Records().Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2", "description": "Terminal ANSI, HTML, text, and JSON adapters"})
+	t3, _ := proto.Records().Create("task", values.Map{"title": "Clean up stale worktrees", "workStatus": "open", "priority": "P3", "description": "Reclaim disk space after PR merges"})
+	t4, _ := proto.Records().Create("task", values.Map{"title": "Z-index modal isolation", "workStatus": "done", "priority": "P1", "description": "Top Z layer always traps focus & bindings"})
 
-	l1, _ := proto.Records.Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running", "branch": "feat/auth-refresh"})
-	l2, _ := proto.Records.Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review", "branch": "feat/render-adapters"})
-	l3, _ := proto.Records.Create("lane", values.Map{"title": "HTML surface tests", "laneStatus": "planned", "branch": "feat/html-tests"})
-	p1, _ := proto.Records.Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
-	p2, _ := proto.Records.Create("pane", values.Map{"title": "Sub-UI Worker", "runStatus": "idle"})
+	l1, _ := proto.Records().Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running", "branch": "feat/auth-refresh"})
+	l2, _ := proto.Records().Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review", "branch": "feat/render-adapters"})
+	l3, _ := proto.Records().Create("lane", values.Map{"title": "HTML surface tests", "laneStatus": "planned", "branch": "feat/html-tests"})
+	p1, _ := proto.Records().Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
+	p2, _ := proto.Records().Create("pane", values.Map{"title": "Sub-UI Worker", "runStatus": "idle"})
 
 	_, _ = l1.Relate("track", t1.Ref())
 	_, _ = l2.Relate("track", t2.Ref())

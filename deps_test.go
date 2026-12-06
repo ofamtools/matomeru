@@ -302,6 +302,10 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/subsystems/values"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 	},
+	mod + "/subsystems/serving": {
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
+	},
 	mod + "/subsystems": {
 		allow: []string{
 			mod + "/subsystems/values", mod + "/subsystems/viewtree",
@@ -309,6 +313,7 @@ var policies = map[string]policy{
 			mod + "/subsystems/actions", mod + "/subsystems/ui", mod + "/subsystems/rendering",
 			mod + "/subsystems/registry", mod + "/subsystems/config",
 			mod + "/subsystems/messaging", mod + "/subsystems/filesystem",
+			mod + "/subsystems/serving",
 			mod + "/data",
 		},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),

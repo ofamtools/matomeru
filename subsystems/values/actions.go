@@ -105,7 +105,7 @@ type LiveBinding struct {
 	Class      string
 	Rule       BindingRule
 	Capability Capability
-	Depth      int // 0 = focused leaf; lower depth ALWAYS wins
+	Depth      int // 0 = focused leaf; capture precedes the ordinary depth walk
 	Capture    bool
 	ShadowedBy *Ref // non-nil when an inner object claimed the same key/capability first
 }
@@ -136,6 +136,29 @@ func (rc ResponderChain) Shadowed() []LiveBinding { return slices.Clone(rc.shado
 func (rc ResponderChain) Lookup(verb string) (Capability, bool) {
 	c, ok := rc.byName[verb]
 	return c, ok
+}
+
+// OwnedCapability resolves an explicitly selected responder's live capability.
+func (rc ResponderChain) OwnedCapability(verb string, owner Ref) (Capability, bool) {
+	for _, responder := range rc.path {
+		if responder.Ref() != owner {
+			continue
+		}
+		for _, capability := range responder.Capabilities() {
+			if capability.Name == verb {
+				return capability, true
+			}
+		}
+	}
+	return Capability{}, false
+}
+
+// Help orders the resolved bindings by responder depth, independently of
+// dispatch precedence for capture and exact keys.
+func (rc ResponderChain) Help() []LiveBinding {
+	bindings := rc.Bindings()
+	slices.SortStableFunc(bindings, func(a, b LiveBinding) int { return a.Depth - b.Depth })
+	return bindings
 }
 
 // Hints returns formatted key hints for the footer / ? Help bar.
@@ -269,11 +292,12 @@ type StepTrace struct {
 
 // RunState is the immutable value object threaded across composedOf steps.
 type RunState struct {
-	screen  Screen
-	values  Map
-	effects []Effect
-	steps   []StepTrace
-	err     error
+	screen     Screen
+	values     Map
+	effects    []Effect
+	steps      []StepTrace
+	err        error
+	invocation *Command
 }
 
 // NewRunState constructs a RunState over screen seeded with initial values.
@@ -295,6 +319,33 @@ func (rs RunState) Value(key string) (any, bool) {
 
 // WithScreen returns a copy with s.
 func (rs RunState) WithScreen(s Screen) RunState { rs.screen = s; return rs }
+
+// Invoke asks the action interpreter to run a command against the updated
+// screen before continuing with the remaining steps.
+func (rs RunState) Invoke(cmd Command) RunState {
+	rs.invocation = &cmd
+	return rs
+}
+
+func (rs RunState) TakeInvocation() (RunState, Command, bool) {
+	if rs.invocation == nil {
+		return rs, Command{}, false
+	}
+	cmd := *rs.invocation
+	rs.invocation = nil
+	return rs, cmd, true
+}
+
+// WithSubject changes the input of a nested command without replacing its
+// caller's accumulated values, steps or effects.
+func (rs RunState) WithSubject(subject any) RunState {
+	rs.values = maps.Clone(rs.values)
+	if rs.values == nil {
+		rs.values = make(Map)
+	}
+	rs.values["$subject"] = subject
+	return rs
+}
 
 // WithValue stores v under "$prev" and (when name != "") "$step.<name>".
 func (rs RunState) WithValue(name string, v any) RunState {
@@ -354,7 +405,7 @@ func (e Evaluation) PassThrough() bool       { return e.outcome == OutcomePassTh
 func (e Evaluation) NeedsReplay() bool       { return e.replay }
 func (e Evaluation) Screen() Screen          { return e.screen }
 func (e Evaluation) Chain() ResponderChain   { return e.chain }
-func (e Evaluation) Help() []LiveBinding     { return e.chain.Bindings() }
+func (e Evaluation) Help() []LiveBinding     { return e.chain.Help() }
 func (e Evaluation) Shadowed() []LiveBinding { return e.chain.Shadowed() }
 func (e Evaluation) Trace() KeyTrace         { return e.trace }
 

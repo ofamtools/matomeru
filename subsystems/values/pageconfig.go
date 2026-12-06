@@ -25,6 +25,8 @@ type RegionConfig struct {
 	Follows        string       `json:"follows,omitempty"`        // a sibling region id
 	FollowMode     string       `json:"followMode,omitempty"`
 	Decorators     []string     `json:"decorators,omitempty"`
+	ItemMode       string       `json:"itemMode,omitempty"`       // the binding mode of the region's rows
+	FilterSubmit   string       `json:"onFilterSubmit,omitempty"` // a verb run after the filter is accepted
 	Source         SourceConfig `json:"source,omitzero"`
 }
 
@@ -35,6 +37,7 @@ const (
 	SourceRecord = "record" // the route's record
 	SourceNouns  = "nouns"  // one count row per noun kind
 	SourceKinds  = "kinds"  // one group per noun kind, each a page of its records
+	SourceItems  = "items"  // the records the route hands over in its "items" param
 )
 
 // SourceConfig is the collection a region draws: where its records come from

@@ -460,8 +460,13 @@ func TestOverlayIsolatesContextChain(t *testing.T) {
 	if !slices.Contains(scopes, "trait.overlay") {
 		t.Errorf("chain has no overlay frame: %v", scopes)
 	}
-	if slices.Contains(scopes, "screen") || scopes[len(scopes)-1] != "app" {
+	if !slices.Equal(scopes[len(scopes)-2:], []string{"screen", "app"}) {
 		t.Errorf("chain leaks past the overlay: %v", scopes)
+	}
+	for _, frame := range tree.ContextChain() {
+		if strings.HasPrefix(frame.NodeID, "z0/") {
+			t.Errorf("chain contains a background node: %+v", frame)
+		}
 	}
 }
 

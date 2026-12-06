@@ -139,7 +139,7 @@ func TestBundledRoutesLoad(t *testing.T) {
 func TestDefaultBindings(t *testing.T) {
 	e := newEngine(t)
 	wantBound(t, e.ForNoun("text").Bindings("insert"),
-		"class:printable->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel")
+		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel")
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
 		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
 		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage")
@@ -147,7 +147,10 @@ func TestDefaultBindings(t *testing.T) {
 		"tab->page.focusNext", "l->page.focusNext", "esc->page.close")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
-	wantBound(t, e.ForNoun("app").Bindings("normal"), "?->app.help", "5->route.open", "ctrl+q->app.quit")
+	wantBound(t, e.ForNoun("app").Bindings("normal"),
+		":->app.palette", "1->app.openTasks", "2->app.openPortal", "3->app.openRich", "4->app.openExplorer",
+		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "ctrl+q->app.quit")
+	wantBound(t, e.ForNoun("verb").Bindings("choose-command"), "enter->ui.commands.choose", "tab->ui.commands.choose")
 
 	wantBound(t, e.ForNoun("text").Bindings("normal"))
 	wantBound(t, e.ForNoun("list").Bindings("insert"))

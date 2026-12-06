@@ -12,12 +12,12 @@ var fallbackRecordKinds = []string{"task", "lane", "pane", "note", "question"}
 // registerNouns fills the registry: a builder for each live UI noun, and a
 // builder plus a lazy Records.Query source for each stored noun.
 func (p *Prototype) registerNouns() {
-	p.Registry.Register("ui.page", buildPage)
-	p.Registry.Register("region", buildRegion)
-	p.Registry.Register("text", buildTextInput)
+	p.registry.Register("ui.page", buildPage)
+	p.registry.Register("region", buildRegion)
+	p.registry.Register("text", buildTextInput)
 	for _, kind := range recordKinds() {
-		p.Registry.Register(kind, p.recordBuilder(kind))
-		p.Registry.RegisterSource(kind, p.recordSource(kind))
+		p.registry.Register(kind, p.recordBuilder(kind))
+		p.registry.RegisterSource(kind, p.recordSource(kind))
 	}
 }
 
@@ -37,7 +37,7 @@ func recordKinds() []string {
 // recordBuilder makes a stored record of kind through the records subsystem.
 func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance, error) {
 	return func(props values.Map) (values.Instance, error) {
-		rec, err := p.Records.Create(kind, props)
+		rec, err := p.records.Create(kind, props)
 		if err != nil {
 			return nil, err
 		}
@@ -47,7 +47,7 @@ func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance
 
 // recordSource reads one window of kind's stored records.
 func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.Instance, int, error) {
-	return pagedSource(p.Records.Query, kind)
+	return pagedSource(p.records.Query, kind)
 }
 
 // pagedSource reads one window of kind's records through query, asking

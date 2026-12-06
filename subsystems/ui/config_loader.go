@@ -63,6 +63,7 @@ var sources = map[string]source{
 	values.SourceRecord: (*Loader).recordSource,
 	values.SourceNouns:  (*Loader).nounsSource,
 	values.SourceKinds:  (*Loader).kindsSource,
+	values.SourceItems:  (*Loader).itemsSource,
 }
 
 // build turns cfg into the Page route opens.
@@ -132,6 +133,7 @@ func (l *Loader) region(b *pageBuild, rc values.RegionConfig) (values.Region, er
 	spec := values.RegionSpec{
 		ID: regionID(b.route, id), Title: l.regionTitle(b, rc), Kind: rc.Kind,
 		ViewKey: l.viewKey(b.route, rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators,
+		ItemMode: rc.ItemMode, FilterSubmit: values.Command{Verb: rc.FilterSubmit},
 	}
 	if rc.Follows != "" {
 		spec.Follows = regionID(b.route, rc.Follows)
@@ -142,6 +144,9 @@ func (l *Loader) region(b *pageBuild, rc values.RegionConfig) (values.Region, er
 	}
 	spec.Nav = nav
 	l.recordContent(b, rc, &spec)
+	if spec.Kind == values.RegionMarkdown && spec.Markdown == "" {
+		spec.Markdown = values.Args(b.route.Params).String("markdown", "")
+	}
 	return values.NewRegion(spec), nil
 }
 
@@ -186,6 +191,18 @@ func (l *Loader) recordContent(b *pageBuild, rc values.RegionConfig, spec *value
 	case values.RegionMarkdown:
 		spec.Markdown = b.record.Field(l.settings.String("markdown.field", "body")).DisplayText()
 	}
+}
+
+// itemsSource draws the records the route carries in its "items" param: a
+// RecordSet or a slice of records the opener computed.
+func (l *Loader) itemsSource(b *pageBuild, _ values.RegionConfig, title string) (values.Nav, error) {
+	switch items := b.route.Params["items"].(type) {
+	case values.RecordSet:
+		return values.NewNav(title, items), nil
+	case []values.Record:
+		return values.NewNav(title, values.NewRecordSet(items, nil)), nil
+	}
+	return values.NewNav(title, values.NewRecordSet(nil, nil)), nil
 }
 
 func (l *Loader) recordSource(b *pageBuild, _ values.RegionConfig, title string) (values.Nav, error) {
