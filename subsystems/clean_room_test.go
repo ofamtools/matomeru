@@ -235,6 +235,7 @@ var statefulAggregates = []string{
 	"engine", "Loader", "Projector",
 	"PagedSet", "Named",
 	"Pagination", "DataPage",
+	"QueryResult", "Scope", "LineageItem",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports

@@ -23,6 +23,9 @@ var DefaultActor = core.Actor{Kind: "system", ID: "records", Label: "records sub
 type engine struct {
 	store *data.Store
 	actor core.Actor
+	dbKey string
+	scope values.Scope
+	graph *hierarchy
 }
 
 var (
@@ -31,10 +34,16 @@ var (
 )
 
 // newEngine returns an engine over store, writing as DefaultActor.
-func newEngine(store *data.Store) *engine { return &engine{store: store, actor: DefaultActor} }
+func newEngine(store *data.Store) *engine {
+	return &engine{store: store, actor: DefaultActor, dbKey: values.DefaultKey, graph: newHierarchy()}
+}
 
 // As returns a copy of the engine whose writes are recorded under actor.
-func (e *engine) As(actor core.Actor) *engine { return &engine{store: e.store, actor: actor} }
+func (e *engine) As(actor core.Actor) *engine {
+	next := *e
+	next.actor = actor
+	return &next
+}
 
 // Load returns the record ref names as it is now.
 func (e *engine) Load(ref values.Ref) (values.Record, error) {
@@ -45,11 +54,22 @@ func (e *engine) Load(ref values.Ref) (values.Record, error) {
 	return e.projector().record(*rec), nil
 }
 
-// Create stores a new record of kind and returns it live.
+// Create stores a new record of kind and returns it live, linked into the
+// implicit noun graph (see linkCreated).
 func (e *engine) Create(kind string, fields values.Map) (values.Record, error) {
+	return e.CreateFrom(kind, fields)
+}
+
+// CreateFrom is Create for a record made from other value objects: it is
+// linked to each source, and beside its parent's it inherits each source's
+// flat outgoing lineage (values.MergeLineage).
+func (e *engine) CreateFrom(kind string, fields values.Map, sources ...values.Record) (values.Record, error) {
 	rec, _, err := e.store.Create(data.CreateInput{Kind: kind, Fields: e.storedFields(kind, fields)}, e.actor)
 	if err != nil {
 		return values.Record{}, fmt.Errorf("records: create %s: %w", kind, err)
+	}
+	if err := e.linkCreated(valueRef(rec.Ref()), fields, sources); err != nil {
+		return values.Record{}, fmt.Errorf("records: link %s: %w", data.RefText(rec.Ref()), err)
 	}
 	return e.projector().record(*rec), nil
 }

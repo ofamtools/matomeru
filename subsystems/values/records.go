@@ -211,6 +211,12 @@ type Schema struct {
 	SummaryField   string   `json:"summaryField,omitempty"`
 	DefaultColumns []string `json:"defaultColumns,omitempty"`
 	Fields         []Field  `json:"fields"`
+	// Parent, Refs and Paths are the noun's place in the implicit graph
+	// (see HierarchySpec): its immediate parent kind, the 1-to-1 refs it
+	// originates, and named shortcut paths.
+	Parent string              `json:"parent,omitempty"`
+	Refs   []string            `json:"refs,omitempty"`
+	Paths  map[string][]string `json:"paths,omitempty"`
 }
 
 // FieldDef returns the schema definition for name.
@@ -278,6 +284,7 @@ type Record struct {
 	schema   Schema
 	raw      Map
 	ancestry map[string]Ref
+	lineage  []LineageItem
 	reader   GraphReader
 	writer   RecordWriter
 }

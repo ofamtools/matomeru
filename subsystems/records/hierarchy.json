@@ -1,0 +1,12 @@
+[
+  { "kind": "project" },
+  { "kind": "task", "parent": "project" },
+  { "kind": "lane", "parent": "task" },
+  { "kind": "pane", "refs": ["daemon", "agent", "cli"] },
+  { "kind": "session", "parent": "pane", "refs": ["model", "agent", "cli"] },
+  { "kind": "turn", "parent": "session", "refs": ["prompt", "model"] },
+  { "kind": "tool_call", "parent": "turn" },
+  { "kind": "thinking", "parent": "turn" },
+  { "kind": "response", "parent": "turn" },
+  { "kind": "steering_prompt", "parent": "turn" }
+]

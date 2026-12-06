@@ -108,6 +108,8 @@ func (p *projector) schemaOf(kind string) (values.Schema, bool) {
 	if !found {
 		out.Kind, out.Title, out.Plural = kind, kind, kind
 	}
+	place := p.engine.graph.spec(kind)
+	out.Parent, out.Refs, out.Paths = place.Parent, place.Refs, place.Paths
 	own := map[string]bool{}
 	for _, f := range src.Fields {
 		own[f.Name] = true
