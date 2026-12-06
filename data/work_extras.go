@@ -139,15 +139,18 @@ func addExtraLanes(s *Store, out map[string]WorkExtras) error {
 			children[p.ID] = append(children[p.ID], lane.ID)
 		}
 	}
-	tasks := laneTasks(lanes.Items, rels)
-	b := extraLaneBuilder{byID: byID, children: children, panes: panes}
+	tasks, parentOf, err := childMostLaneTasks(s, lanes.Items, rels)
+	if err != nil {
+		return err
+	}
+	b := extraLaneBuilder{byID: byID, children: children, panes: panes, tasks: tasks, parentOf: parentOf}
 	for _, id := range order {
 		for _, taskID := range tasks[id] {
-			if b.nestedUnderTaskLane(id, tasks, taskID) {
+			if b.nestedUnderTaskLane(id, taskID) {
 				continue
 			}
 			x := out[taskID]
-			x.Lanes = append(x.Lanes, b.build(id, map[string]bool{}))
+			x.Lanes = append(x.Lanes, b.build(id, taskID, map[string]bool{}))
 			out[taskID] = x
 		}
 	}
@@ -182,31 +185,41 @@ type extraLaneBuilder struct {
 	byID     map[string]Record
 	children map[string][]string
 	panes    map[string]string
+	tasks    map[string][]string // lane -> its child-most owning tasks
+	parentOf map[string]string   // task -> parent task
+}
+
+// ownedByDescendant reports whether a task below taskID owns the lane: the
+// lane then shows on that task, never on taskID.
+func (b extraLaneBuilder) ownedByDescendant(laneID, taskID string) bool {
+	return hasDescendantIn(b.parentOf, taskID, b.tasks[laneID])
 }
 
 // nestedUnderTaskLane reports whether an ancestor lane of id also works on
-// taskID: the lane then draws nested under it, not again at the top.
-func (b extraLaneBuilder) nestedUnderTaskLane(id string, tasks map[string][]string, taskID string) bool {
+// taskID: the lane then draws nested under it, not again at the top. An
+// ancestor lane a descendant task owns ends the walk: taskID's tree does not
+// descend through it.
+func (b extraLaneBuilder) nestedUnderTaskLane(id, taskID string) bool {
 	seen := map[string]bool{id: true}
 	for cur := id; ; {
 		p, ok := b.byID[cur].RefField("parentLane")
 		if !ok || p.ID == "" || seen[p.ID] {
 			return false
 		}
-		if _, active := b.byID[p.ID]; !active {
+		if _, active := b.byID[p.ID]; !active || b.ownedByDescendant(p.ID, taskID) {
 			return false
 		}
-		for _, t := range tasks[p.ID] {
-			if t == taskID {
-				return true
-			}
+		if slices.Contains(b.tasks[p.ID], taskID) {
+			return true
 		}
 		seen[p.ID] = true
 		cur = p.ID
 	}
 }
 
-func (b extraLaneBuilder) build(id string, seen map[string]bool) WorkExtraLane {
+// build draws lane id on taskID with the child lanes under it, leaving out
+// those a task below taskID owns.
+func (b extraLaneBuilder) build(id, taskID string, seen map[string]bool) WorkExtraLane {
 	seen[id] = true
 	rec := b.byID[id]
 	status := rec.Text(laneStatusField)
@@ -215,8 +228,8 @@ func (b extraLaneBuilder) build(id string, seen map[string]bool) WorkExtraLane {
 		Branch: rec.Text("branch"), Worktree: rec.Text("worktree"), PRURL: rec.Text("prUrl"), Pane: b.panes[id],
 	}
 	for _, child := range b.children[id] {
-		if !seen[child] {
-			lane.Children = append(lane.Children, b.build(child, seen))
+		if !seen[child] && !b.ownedByDescendant(child, taskID) {
+			lane.Children = append(lane.Children, b.build(child, taskID, seen))
 		}
 	}
 	return lane
