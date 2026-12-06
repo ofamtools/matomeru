@@ -248,6 +248,43 @@ var policies = map[string]policy{
 	mod + "/cmd/mtm": {
 		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", mod + "/internal/configsources", mod + "/internal/dbsource", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", ochazuke + "/ui", oden, bubbletea},
 	},
+	// --- Clean-Room Subsystems Firewall (NEVER imports app/, views/, or mcpui/) ---
+	mod + "/subsystems/values": {
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
+	},
+	mod + "/subsystems/viewtree": {
+		allow:      []string{mod + "/subsystems/values", ochazuke + "/core", ochazuke + "/ui"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite}, noTea...),
+	},
+	mod + "/subsystems/records": {
+		allow:      []string{mod + "/subsystems/values", mod + "/data", ochazuke + "/core", ochazuke + "/query"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noUI...),
+	},
+	mod + "/subsystems/catalog": {
+		allow:      []string{mod + "/subsystems/values", mod + "/defaults/verbs", mod + "/defaults/routes", mod + "/routes", ochazuke + "/core"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noUI...),
+	},
+	mod + "/subsystems/actions": {
+		allow:      []string{mod + "/subsystems/values", ochazuke + "/trie"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite}, noUI...),
+	},
+	mod + "/subsystems/ui": {
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/viewtree", mod + "/defaults/pages", mod + "/internal/config", ochazuke + "/core", ochazuke + "/layout", ochazuke + "/ui"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/subsystems/rendering"}, noTea...),
+	},
+	mod + "/subsystems/rendering": {
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/viewtree", ochazuke + "/layout", ochazuke + "/ui"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/subsystems/ui", mod + "/data", sqlite}, noTea...),
+	},
+	mod + "/subsystems": {
+		allow: []string{
+			mod + "/subsystems/values", mod + "/subsystems/viewtree",
+			mod + "/subsystems/records", mod + "/subsystems/catalog",
+			mod + "/subsystems/actions", mod + "/subsystems/ui", mod + "/subsystems/rendering",
+			mod + "/data",
+		},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),
+	},
 }
 
 func TestDependencyBoundaries(t *testing.T) {
