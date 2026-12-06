@@ -2056,7 +2056,7 @@
     "name": "web.md.sideBySideProxy",
     "type": "bool",
     "default": true,
-    "description": "Markdown web side-by-side frames load external http(s) links through the server's same-origin /proxy route, so sites that forbid framing still open and scroll in sync; a proxied page is a static view, its scripts do not run (applies when starting the server)"
+    "description": "Markdown web side-by-side frames load external http(s) links through the server's same-origin /proxy route, so sites that forbid framing still open and scroll in sync; a proxied page keeps its scripts but runs sandboxed, apart from the Markdown web server's own pages and API (applies when starting the server)"
   },
   {
     "name": "agent.autoHandoff",

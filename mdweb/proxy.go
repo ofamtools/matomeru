@@ -2,6 +2,9 @@ package mdweb
 
 import (
 	"bytes"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"html"
@@ -20,14 +23,17 @@ import (
 // its scrolling. It is a read-only viewer: it sends no browser credentials
 // upstream and passes no cookies back.
 //
-// A proxied response is served from mdweb's origin, so none of its scripts may
-// run: every response carries proxyNoScriptCSP. The page is a static view.
+// A proxied page's scripts run, but never with mdweb's origin: every response
+// carries proxySandboxCSP, which gives the page an opaque origin. It cannot
+// read mdweb's pages or /api/*, in a frame or opened directly in a tab. The
+// lightbox syncs its scrolling through the injected ProxyShimJS instead.
 // Turn the proxy off with settings.json "web.md.sideBySideProxy": false.
 const (
-	// proxyNoScriptCSP is added to every proxied response as its own policy,
-	// so it holds whatever the upstream's policy allows (policies intersect).
-	// It covers HTML, and SVG or XML opened directly in a tab.
-	proxyNoScriptCSP = "script-src 'none'; object-src 'none'"
+	// proxySandboxCSP is added to every proxied response as its own policy,
+	// so it holds whatever the upstream's policy says (policies intersect).
+	// It has no allow-same-origin. side_by_side.js sets the same sandbox on
+	// the frame.
+	proxySandboxCSP = "sandbox allow-scripts allow-forms allow-popups"
 	// proxyTimeout bounds one upstream fetch, redirects and body included.
 	proxyTimeout = 15 * time.Second
 	// proxyMaxBody is the most upstream body the proxy passes on.
@@ -51,6 +57,18 @@ var proxyDroppedResponseHeaders = map[string]bool{
 	"X-Frame-Options": true, "Content-Security-Policy": true, "Content-Security-Policy-Report-Only": true,
 	"Strict-Transport-Security": true, "Clear-Site-Data": true, "Alt-Svc": true, "Service-Worker-Allowed": true,
 }
+
+// ProxyShimJS is the script injected into proxied HTML: scroll sync over
+// postMessage and link handling (assets/proxy_shim.js).
+//
+//go:embed assets/proxy_shim.js
+var ProxyShimJS []byte
+
+// proxyShimHash is the CSP source that allows exactly ProxyShimJS inline.
+var proxyShimHash = func() string {
+	sum := sha256.Sum256(ProxyShimJS)
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+}()
 
 var (
 	proxyBaseTagRE  = regexp.MustCompile(`(?is)<base\b[^>]*\bhref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)[^>]*>`)
@@ -162,7 +180,7 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	out.Add("Content-Security-Policy", proxyNoScriptCSP)
+	out.Add("Content-Security-Policy", proxySandboxCSP)
 	out.Set("X-Md-Proxy-Final-Url", final.String())
 
 	// Only an HTML body the proxy can read is rewritten. Go's transport has
@@ -205,18 +223,20 @@ func isHTMLContentType(contentType string) bool {
 // rewriteCSP makes one upstream policy fit a page served from mdweb's origin
 // inside a frame. It drops frame-ancestors (the frame block) and base-uri (it
 // would refuse the injected <base>), drops upgrade-insecure-requests and
-// block-all-mixed-content when mdweb itself is served over plain http, and
-// points 'self' at the upstream origin so the site's own scripts, styles and
-// images still load. Every other directive is kept.
+// block-all-mixed-content when mdweb itself is served over plain http, points
+// 'self' at the upstream origin so the site's own scripts, styles and images
+// still load, and allows the injected shim by its hash (allowProxyShim). Every
+// other directive is kept.
 func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool) string {
 	origin := upstream.Scheme + "://" + upstream.Host
-	var kept []string
+	var kept [][]string
 	for _, directive := range strings.Split(policy, ";") {
 		fields := strings.Fields(directive)
 		if len(fields) == 0 {
 			continue
 		}
-		switch strings.ToLower(fields[0]) {
+		fields[0] = strings.ToLower(fields[0])
+		switch fields[0] {
 		case "frame-ancestors", "base-uri":
 			continue
 		case "upgrade-insecure-requests", "block-all-mixed-content":
@@ -229,15 +249,71 @@ func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool) string {
 				fields[i] = origin
 			}
 		}
-		kept = append(kept, strings.Join(fields, " "))
+		kept = append(kept, fields)
 	}
-	return strings.Join(kept, "; ")
+	kept = allowProxyShim(kept)
+	out := make([]string, len(kept))
+	for i, fields := range kept {
+		out[i] = strings.Join(fields, " ")
+	}
+	return strings.Join(out, "; ")
+}
+
+// allowProxyShim adds proxyShimHash to the directive that governs inline
+// scripts: script-src-elem, else script-src, else a new script-src copied
+// from default-src. A directive that already allows every inline script
+// ('unsafe-inline' with no nonce or hash) is left alone, because a hash beside
+// it would switch 'unsafe-inline' off for the page's own scripts.
+func allowProxyShim(directives [][]string) [][]string {
+	find := func(name string) int {
+		for i, fields := range directives {
+			if fields[0] == name {
+				return i
+			}
+		}
+		return -1
+	}
+	at, fromDefault := find("script-src-elem"), false
+	if at < 0 {
+		at = find("script-src")
+	}
+	if at < 0 {
+		at, fromDefault = find("default-src"), true
+	}
+	if at < 0 {
+		return directives
+	}
+	sources := []string{"script-src"}
+	unsafeInline, strict := false, false
+	for _, source := range directives[at][1:] {
+		lower := strings.ToLower(source)
+		switch {
+		case lower == "'none'":
+			continue
+		case lower == "'unsafe-inline'":
+			unsafeInline = true
+		case strings.HasPrefix(lower, "'nonce-"), strings.HasPrefix(lower, "'sha256-"), strings.HasPrefix(lower, "'sha384-"), strings.HasPrefix(lower, "'sha512-"), lower == "'strict-dynamic'":
+			strict = true
+		}
+		sources = append(sources, source)
+	}
+	if unsafeInline && !strict {
+		return directives
+	}
+	sources = append(sources, proxyShimHash)
+	if fromDefault {
+		return append(directives, sources)
+	}
+	sources[0] = directives[at][0]
+	directives[at] = sources
+	return directives
 }
 
 // rewriteProxiedHTML gives the page a <base href> of its upstream URL, so
-// relative styles, images, scripts and links resolve against the site, and
-// rewrites <meta http-equiv="Content-Security-Policy"> like the header. An
-// existing <base> is kept; a relative one is resolved against the upstream.
+// relative styles, images, scripts and links resolve against the site,
+// injects ProxyShimJS, and rewrites <meta http-equiv="Content-Security-Policy">
+// like the header. An existing <base> is kept; a relative one is resolved
+// against the upstream.
 // (A <meta> X-Frame-Options needs no handling: browsers ignore it.)
 func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool) []byte {
 	body = proxyMetaCSPRE.ReplaceAllFunc(body, func(tag []byte) []byte {
@@ -249,17 +325,17 @@ func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool) []byte
 		})
 	})
 
+	inject := []byte("<script>" + string(ProxyShimJS) + "</script>")
 	if loc := proxyBaseTagRE.FindSubmatchIndex(body); loc != nil {
 		raw := strings.Trim(string(body[loc[2]:loc[3]]), `"'`)
 		ref, err := url.Parse(strings.TrimSpace(html.UnescapeString(raw)))
-		if err != nil || ref.IsAbs() {
-			return body
+		if err == nil && !ref.IsAbs() {
+			abs := `"` + html.EscapeString(final.ResolveReference(ref).String()) + `"`
+			body = bytes.Join([][]byte{body[:loc[2]], []byte(abs), body[loc[3]:]}, nil)
 		}
-		abs := `"` + html.EscapeString(final.ResolveReference(ref).String()) + `"`
-		return bytes.Join([][]byte{body[:loc[2]], []byte(abs), body[loc[3]:]}, nil)
+	} else {
+		inject = append([]byte(`<base href="`+html.EscapeString(final.String())+`">`), inject...)
 	}
-
-	base := []byte(`<base href="` + html.EscapeString(final.String()) + `">`)
 	at := 0
 	for _, re := range []*regexp.Regexp{proxyHeadTagRE, proxyHTMLTagRE, proxyDoctypeRE} {
 		if loc := re.FindIndex(body); loc != nil {
@@ -267,5 +343,5 @@ func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool) []byte
 			break
 		}
 	}
-	return bytes.Join([][]byte{body[:at], base, body[at:]}, nil)
+	return bytes.Join([][]byte{body[:at], inject, body[at:]}, nil)
 }

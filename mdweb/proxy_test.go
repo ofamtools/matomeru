@@ -1,6 +1,7 @@
 package mdweb
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -52,7 +53,9 @@ func TestProxyStripsFrameBlockingHeaders(t *testing.T) {
 		}
 	}
 	// 'self' now names the upstream, so the site's own assets keep loading.
-	want := []string{"default-src " + up.URL + "; img-src data: " + up.URL, proxyNoScriptCSP}
+	// 'self' now names the upstream; the shim is allowed by hash in a
+	// script-src copied from default-src; the sandbox is its own policy.
+	want := []string{"default-src " + up.URL + "; img-src data: " + up.URL + "; script-src " + up.URL + " " + proxyShimHash, proxySandboxCSP}
 	if got := rec.Header().Values("Content-Security-Policy"); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("Content-Security-Policy = %q, want %q", got, want)
 	}
@@ -64,7 +67,7 @@ func TestProxyStripsFrameBlockingHeaders(t *testing.T) {
 func TestRewriteCSPKeepsUpgradeOverTLS(t *testing.T) {
 	u, _ := url.Parse("https://example.test/a")
 	got := rewriteCSP("upgrade-insecure-requests; frame-ancestors 'self'; script-src 'nonce-x'", u, false)
-	if want := "upgrade-insecure-requests; script-src 'nonce-x'"; got != want {
+	if want := "upgrade-insecure-requests; script-src 'nonce-x' " + proxyShimHash; got != want {
 		t.Errorf("rewriteCSP = %q, want %q", got, want)
 	}
 	if got := rewriteCSP("frame-ancestors 'none'", u, true); got != "" {
@@ -89,12 +92,23 @@ func TestProxyInjectsBaseHref(t *testing.T) {
 		}
 		_, _ = w.Write([]byte(pages[r.URL.Path]))
 	})
+	shim := "<script>" + string(ProxyShimJS) + "</script>"
+	// get returns the proxied body with the injected shim cut out, after
+	// checking it is there once for HTML and absent otherwise.
 	get := func(path string) string {
 		rec := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL+path, nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s: status=%d", path, rec.Code)
 		}
-		return rec.Body.String()
+		body := rec.Body.String()
+		want := 1
+		if strings.HasSuffix(path, ".txt") {
+			want = 0
+		}
+		if got := strings.Count(body, shim); got != want {
+			t.Errorf("%s: shim injected %d times, want %d", path, got, want)
+		}
+		return strings.Replace(body, shim, "", 1)
 	}
 
 	// The href is HTML-escaped: the query's & becomes &amp;.
@@ -110,7 +124,7 @@ func TestProxyInjectsBaseHref(t *testing.T) {
 	if got, want := get("/relbase"), `<base href="`+up.URL+`/assets/">`; !strings.Contains(got, want) || strings.Count(got, "<base") != 1 {
 		t.Errorf("/relbase: want one %q, got %q", want, got)
 	}
-	if got, want := get("/metacsp"), `content="default-src `+up.URL+`"`; !strings.Contains(got, want) {
+	if got, want := get("/metacsp"), `content="default-src `+up.URL+`; script-src `+up.URL+` `+html.EscapeString(proxyShimHash)+`"`; !strings.Contains(got, want) {
 		t.Errorf("/metacsp: want %q in %q", want, got)
 	}
 	if got := get("/data.txt"); got != pages["/data.txt"] {
@@ -273,11 +287,12 @@ func TestProxyOptOutAndBasePath(t *testing.T) {
 	}
 }
 
-// No proxied response may run script in mdweb's origin, whatever its type and
-// whatever the upstream's own policy allows.
-func TestProxyBlocksScripts(t *testing.T) {
-	if proxyNoScriptCSP != "script-src 'none'; object-src 'none'" {
-		t.Fatalf("proxyNoScriptCSP = %q", proxyNoScriptCSP)
+// A proxied page's scripts run, but in an opaque origin: every response,
+// whatever its type or the upstream's policy, carries the sandbox policy
+// without allow-same-origin, and nothing blocks the page's own scripts.
+func TestProxySandboxesEveryResponse(t *testing.T) {
+	if proxySandboxCSP != "sandbox allow-scripts allow-forms allow-popups" {
+		t.Fatalf("proxySandboxCSP = %q", proxySandboxCSP)
 	}
 	up := upstream(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -285,22 +300,67 @@ func TestProxyBlocksScripts(t *testing.T) {
 			w.Header().Set("Content-Type", "image/svg+xml")
 		case "/permissive":
 			w.Header().Set("Content-Type", "text/html")
-			w.Header().Set("Content-Security-Policy", "script-src 'self' 'unsafe-inline' 'unsafe-eval' *")
+			w.Header().Set("Content-Security-Policy", "script-src 'self' 'unsafe-inline' https://cdn.example.test")
 		default:
 			w.Header().Set("Content-Type", "text/html")
 		}
 		if r.URL.Path == "/missing" {
 			w.WriteHeader(http.StatusNotFound)
 		}
-		_, _ = w.Write([]byte("<head></head><script>alert(1)</script>"))
+		_, _ = w.Write([]byte("<head></head><script>app()</script>"))
 	})
 	for _, path := range []string{"/html", "/svg", "/permissive", "/missing"} {
 		for _, method := range []string{http.MethodGet, http.MethodHead} {
 			rec := proxyGet(t, Config{ProxyClient: up.Client()}, method, up.URL+path, nil)
 			policies := rec.Header().Values("Content-Security-Policy")
-			if len(policies) == 0 || policies[len(policies)-1] != proxyNoScriptCSP {
-				t.Errorf("%s %s: Content-Security-Policy = %q, want its own %q policy", method, path, policies, proxyNoScriptCSP)
+			if len(policies) == 0 || policies[len(policies)-1] != proxySandboxCSP {
+				t.Errorf("%s %s: Content-Security-Policy = %q, want its own %q policy", method, path, policies, proxySandboxCSP)
+			}
+			for _, policy := range policies {
+				if strings.Contains(policy, "allow-same-origin") || strings.Contains(policy, "'none'") {
+					t.Errorf("%s %s: policy %q must not grant the origin or block scripts", method, path, policy)
+				}
+			}
+			if method == http.MethodGet && path != "/svg" && !strings.Contains(rec.Body.String(), "<script>app()</script>") {
+				t.Errorf("%s: the page's own script was removed", path)
 			}
 		}
+	}
+	// With no upstream policy, the sandbox is the only one: scripts are free.
+	if got := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL+"/html", nil).Header().Values("Content-Security-Policy"); len(got) != 1 {
+		t.Errorf("no upstream policy: Content-Security-Policy = %q, want only the sandbox", got)
+	}
+	// 'unsafe-inline' already allows the shim; a hash would switch it off.
+	rec := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL+"/permissive", nil)
+	if got, want := rec.Header().Values("Content-Security-Policy")[0], "script-src "+up.URL+" 'unsafe-inline' https://cdn.example.test"; got != want {
+		t.Errorf("permissive upstream policy = %q, want %q", got, want)
+	}
+}
+
+// The shim must run under any upstream script policy without loosening it
+// for anything else.
+func TestAllowProxyShim(t *testing.T) {
+	u, _ := url.Parse("https://example.test/")
+	for policy, want := range map[string]string{
+		"img-src *":                                 "img-src *",
+		"script-src 'none'":                         "script-src " + proxyShimHash,
+		"script-src 'unsafe-inline'":                "script-src 'unsafe-inline'",
+		"script-src 'unsafe-inline' 'nonce-a'":      "script-src 'unsafe-inline' 'nonce-a' " + proxyShimHash,
+		"script-src 'strict-dynamic' 'nonce-a'":     "script-src 'strict-dynamic' 'nonce-a' " + proxyShimHash,
+		"script-src a.test; script-src-elem b.test": "script-src a.test; script-src-elem b.test " + proxyShimHash,
+		"default-src 'unsafe-inline' c.test":        "default-src 'unsafe-inline' c.test",
+		"default-src 'none'":                        "default-src 'none'; script-src " + proxyShimHash,
+	} {
+		if got := rewriteCSP(policy, u, false); got != want {
+			t.Errorf("rewriteCSP(%q) = %q, want %q", policy, got, want)
+		}
+	}
+	for _, marker := range []string{"sbs: 'metrics'", "'scrollTo'", "location.assign("} {
+		if !strings.Contains(string(ProxyShimJS), marker) {
+			t.Errorf("proxy_shim.js: want %q", marker)
+		}
+	}
+	if strings.Contains(strings.ToLower(string(ProxyShimJS)), "</script") {
+		t.Error("proxy_shim.js must not contain </script: it is injected inline")
 	}
 }
