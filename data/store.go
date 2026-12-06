@@ -114,6 +114,7 @@ type Store struct {
 	orderingChoices atomic.Pointer[map[string]string]
 	totals          totalsMemo      // see ordering.go
 	values          valueTallyState // see value_tallies.go
+	stmts           writeStatements // see record_statements.go
 
 	wmu  sync.Mutex
 	last time.Time
@@ -195,7 +196,10 @@ func (s *Store) FilesRoot() string {
 func (s *Store) SetFilesRoot(dir string) { s.filesRoot = dir }
 
 // Close closes the database.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error {
+	s.closeWriteStatements()
+	return s.db.Close()
+}
 
 // Registry returns the store's schema registry (DefaultSchemas unless
 // replaced). The store uses it for field defaults and typed reads only: a
@@ -532,13 +536,13 @@ func (t *txn) applyCreate(ch FieldChange) error {
 	if err := t.checkUnique(rec.Ref(), rec.Kind, rec.Fields, nil); err != nil {
 		return err
 	}
-	_, err = t.tx.Exec("INSERT INTO records ("+recordCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+	_, err = t.exec("INSERT INTO records ("+recordCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		rec.Kind, rec.ID, toJSON(rec.Fields), toJSON(sourceOwned), rec.ArchiveStatus, rec.StarStatus, t.num, unixNano(rec.CreatedAt), unixNano(t.now), archived, snoozed)
 	if err != nil {
 		return err
 	}
 	for field, v := range rec.Local {
-		if _, err := t.tx.Exec("INSERT INTO local_overrides (kind, id, field, value) VALUES (?, ?, ?, ?)", rec.Kind, rec.ID, field, toJSON(v)); err != nil {
+		if _, err := t.exec("INSERT INTO local_overrides (kind, id, field, value) VALUES (?, ?, ?, ?)", rec.Kind, rec.ID, field, toJSON(v)); err != nil {
 			return err
 		}
 	}
@@ -557,10 +561,10 @@ func (t *txn) applyDelete(ch FieldChange) error {
 	if err != nil {
 		return err
 	}
-	if _, err := t.tx.Exec("DELETE FROM records WHERE kind = ? AND id = ?", ch.Ref.Kind, ch.Ref.ID); err != nil {
+	if _, err := t.exec("DELETE FROM records WHERE kind = ? AND id = ?", ch.Ref.Kind, ch.Ref.ID); err != nil {
 		return err
 	}
-	if _, err := t.tx.Exec("DELETE FROM local_overrides WHERE kind = ? AND id = ?", ch.Ref.Kind, ch.Ref.ID); err != nil {
+	if _, err := t.exec("DELETE FROM local_overrides WHERE kind = ? AND id = ?", ch.Ref.Kind, ch.Ref.ID); err != nil {
 		return err
 	}
 	ch.Old, ch.HadOld, ch.New, ch.HasNew = *rec, true, nil, false
@@ -612,13 +616,13 @@ func (t *txn) applyValue(ch FieldChange) error {
 		} else {
 			delete(rec.Fields, ch.Field)
 		}
-		_, err = t.tx.Exec("UPDATE records SET fields = ? WHERE kind = ? AND id = ?", toJSON(rec.Fields), ch.Ref.Kind, ch.Ref.ID)
+		_, err = t.exec(recordUpdateSQL("fields"), toJSON(rec.Fields), ch.Ref.Kind, ch.Ref.ID)
 	case OpLocal:
 		if ch.HasNew {
-			_, err = t.tx.Exec("INSERT INTO local_overrides (kind, id, field, value) VALUES (?, ?, ?, ?) ON CONFLICT (kind, id, field) DO UPDATE SET value = excluded.value",
+			_, err = t.exec("INSERT INTO local_overrides (kind, id, field, value) VALUES (?, ?, ?, ?) ON CONFLICT (kind, id, field) DO UPDATE SET value = excluded.value",
 				ch.Ref.Kind, ch.Ref.ID, ch.Field, toJSON(ch.New))
 		} else {
-			_, err = t.tx.Exec("DELETE FROM local_overrides WHERE kind = ? AND id = ? AND field = ?", ch.Ref.Kind, ch.Ref.ID, ch.Field)
+			_, err = t.exec("DELETE FROM local_overrides WHERE kind = ? AND id = ? AND field = ?", ch.Ref.Kind, ch.Ref.ID, ch.Field)
 		}
 	case OpStatus:
 		err = t.writeColumn(ch)
@@ -657,7 +661,7 @@ func (t *txn) applyRelate(ch FieldChange) error {
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	_, err = t.tx.Exec("INSERT INTO relations ("+relationCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+	_, err = t.exec("INSERT INTO relations ("+relationCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		rel.ID, rel.From.Kind, rel.From.ID, rel.Kind, rel.To.Kind, rel.To.ID, rel.Position, toJSON(meta), unixNano(rel.CreatedAt))
 	if err != nil {
 		return err
@@ -682,7 +686,7 @@ func (t *txn) applyUnrelate(ch FieldChange) error {
 		}
 		return nil
 	}
-	if _, err := t.tx.Exec("DELETE FROM relations WHERE id = ?", want.ID); err != nil {
+	if _, err := t.exec("DELETE FROM relations WHERE id = ?", want.ID); err != nil {
 		return err
 	}
 	ch.Ref, ch.Old, ch.HadOld, ch.New, ch.HasNew = rels[0].From, rels[0], true, nil, false
@@ -731,19 +735,20 @@ func (s *Store) write(actor core.Actor, action, summary string, undoOf int64, ch
 	if cs.Conflicts == nil {
 		cs.Conflicts = []Conflict{}
 	}
-	_, err = tx.Exec("INSERT INTO change_sets (number, actor, action, summary, undo_of, changes, conflicts, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+	_, err = t.exec("INSERT INTO change_sets (number, actor, action, summary, undo_of, changes, conflicts, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		cs.Number, toJSON(cs.Actor), cs.Action, cs.Summary, cs.UndoOf, toJSON(cs.Changes), toJSON(cs.Conflicts), now.UnixNano())
 	if err != nil {
 		return nil, err
 	}
 	for _, target := range cs.Targets() {
-		if _, err := tx.Exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) VALUES (?, ?, ?)", target.ChangeSet, target.Ref.Kind, target.Ref.ID); err != nil {
+		if _, err := t.exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) VALUES (?, ?, ?)", target.ChangeSet, target.Ref.Kind, target.Ref.ID); err != nil {
 			return nil, err
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	s.prepareWanted()
 	s.last = now
 	s.lastWrittenRev.Store(cs.Number)
 	s.localWriteSeq.Add(1)

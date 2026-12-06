@@ -93,17 +93,19 @@ func (t *txn) flushTouched(actor core.Actor) error {
 // changed, unless this change set wrote that property itself (keptColumns).
 func (t *txn) stamp(ref core.Ref, content bool) error {
 	kept := t.keptColumns[ref]
+	var cols []string
+	var args []any
 	if !kept[ColChangeSetNumber] {
-		if _, err := t.tx.Exec("UPDATE records SET change_set = ? WHERE kind = ? AND id = ?", t.num, ref.Kind, ref.ID); err != nil {
-			return err
-		}
+		cols, args = append(cols, "change_set"), append(args, t.num)
 	}
 	if content && !kept[ColUpdatedAt] {
-		if _, err := t.tx.Exec("UPDATE records SET updated_at = ? WHERE kind = ? AND id = ?", t.now.UnixNano(), ref.Kind, ref.ID); err != nil {
-			return err
-		}
+		cols, args = append(cols, "updated_at"), append(args, t.now.UnixNano())
 	}
-	return nil
+	if len(cols) == 0 {
+		return nil
+	}
+	_, err := t.exec(recordUpdateSQL(cols...), append(args, ref.Kind, ref.ID)...)
+	return err
 }
 
 // stampTaskReadAt advances readAt to t.now on ref's stored fields JSON without
@@ -125,6 +127,6 @@ func (t *txn) stampTaskReadAt(ref core.Ref) error {
 		return nil
 	}
 	fields[fieldReadAt] = stamp
-	_, err := t.tx.Exec("UPDATE records SET fields = ? WHERE kind = ? AND id = ?", toJSON(fields), ref.Kind, ref.ID)
+	_, err := t.exec(recordUpdateSQL("fields"), toJSON(fields), ref.Kind, ref.ID)
 	return err
 }

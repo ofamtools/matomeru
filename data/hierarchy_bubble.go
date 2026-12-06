@@ -200,7 +200,7 @@ func (t *txn) bubbleAncestorUpdatedAt(_ core.Actor) error {
 		// explicit readAt write in the same transaction is always respected.
 		prevReadAt := anc.Time(fieldReadAt)
 		wasRead := !prevReadAt.IsZero() && !anc.UpdatedAt.After(prevReadAt)
-		if _, err := t.tx.Exec("UPDATE records SET updated_at = ? WHERE kind = ? AND id = ?", t.now.UnixNano(), ref.Kind, ref.ID); err != nil {
+		if _, err := t.exec(recordUpdateSQL("updated_at"), t.now.UnixNano(), ref.Kind, ref.ID); err != nil {
 			return err
 		}
 		if anc.Kind == KindTask && wasRead && !t.explicitReadAt[ref] {

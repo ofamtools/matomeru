@@ -87,11 +87,15 @@ func (s *Store) RecordOccurrences(ins []OccurrenceInput) error {
 	}
 	defer tx.Rollback() //nolint:errcheck
 	for _, in := range ins {
-		if err := recordOccurrence(tx, in); err != nil {
+		if err := s.recordOccurrence(tx, in); err != nil {
 			return err
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	s.prepareWanted()
+	return nil
 }
 
 const occurrenceTallySQL = `UPDATE records SET fields = json_set(fields,
@@ -100,7 +104,15 @@ const occurrenceTallySQL = `UPDATE records SET fields = json_set(fields,
 	'$.` + ContextLastSeenField + `', CASE WHEN COALESCE(json_extract(fields, '$.` + ContextLastSeenField + `'), '') < ? THEN ? ELSE json_extract(fields, '$.` + ContextLastSeenField + `') END)
 	WHERE kind = ? AND id = ?`
 
-func recordOccurrence(tx querier, in OccurrenceInput) error {
+// occurrenceInsertSQL and occurrenceSeenInSQL are the other writes of one
+// occurrence; like occurrenceTallySQL they run as prepared statements
+// (record_statements.go).
+const (
+	occurrenceInsertSQL = "INSERT INTO records (kind, id, fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?)"
+	occurrenceSeenInSQL = "INSERT OR IGNORE INTO relations (" + relationCols + ") VALUES (?, ?, ?, ?, ?, ?, 0, '{}', ?)"
+)
+
+func (s *Store) recordOccurrence(tx *sql.Tx, in OccurrenceInput) error {
 	if in.Context.ID == "" {
 		return fmt.Errorf("data: occurrence without a context record")
 	}
@@ -108,13 +120,13 @@ func recordOccurrence(tx querier, in OccurrenceInput) error {
 		in.At = time.Now()
 	}
 	at := unixNano(in.At)
-	if _, err := tx.Exec("INSERT INTO records (kind, id, fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+	if _, err := s.execIn(tx, occurrenceInsertSQL,
 		KindContextOccurrence, newID(), toJSON(in.fields()), at, at); err != nil {
 		return err
 	}
 	stamp := in.At.UTC().Format(TimeFormat)
 	if !in.Tallied {
-		if _, err := tx.Exec(occurrenceTallySQL, max(in.Count, 1), stamp, stamp, stamp, in.Context.Kind, in.Context.ID); err != nil {
+		if _, err := s.execIn(tx, occurrenceTallySQL, max(in.Count, 1), stamp, stamp, stamp, in.Context.Kind, in.Context.ID); err != nil {
 			return err
 		}
 	}
@@ -123,7 +135,7 @@ func recordOccurrence(tx querier, in OccurrenceInput) error {
 		if to.Kind == "" || to.ID == "" {
 			continue
 		}
-		if _, err := tx.Exec("INSERT OR IGNORE INTO relations ("+relationCols+") VALUES (?, ?, ?, ?, ?, ?, 0, '{}', ?)",
+		if _, err := s.execIn(tx, occurrenceSeenInSQL,
 			newID(), in.Context.Kind, in.Context.ID, RelSeenIn, to.Kind, to.ID, at); err != nil {
 			return err
 		}
