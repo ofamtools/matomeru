@@ -1,0 +1,17 @@
+[
+  {"id": "text.insert", "description": "Insert the typed text at the cursor", "params": [{"name": "text", "type": "string", "description": "The text to insert"}]},
+  {"id": "text.backspace", "description": "Delete the character before the cursor"},
+  {"id": "text.submit", "description": "Submit the text"},
+  {"id": "text.cancel", "description": "Leave the text without submitting it"},
+  {"id": "list.down", "description": "Move the list cursor down", "params": [{"name": "count", "type": "int", "description": "How many rows to move"}]},
+  {"id": "list.up", "description": "Move the list cursor up", "params": [{"name": "count", "type": "int", "description": "How many rows to move"}]},
+  {"id": "list.top", "description": "Move the list cursor to the first row"},
+  {"id": "list.bottom", "description": "Move the list cursor to the last row"},
+  {"id": "list.filter", "description": "Filter the list's rows", "params": [{"name": "query", "type": "string", "description": "The filter text"}]},
+  {"id": "page.focusNext", "description": "Move the focus to the page's next region"},
+  {"id": "page.close", "description": "Close the page"},
+  {"id": "app.help", "description": "Show the bindings that apply here"},
+  {"id": "app.quit", "description": "Quit the app"},
+  {"id": "app.cancel", "description": "Cancel the running action"},
+  {"id": "terminal.leader", "description": "Start a leader key sequence from inside a terminal"}
+]
