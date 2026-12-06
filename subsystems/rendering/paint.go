@@ -1,0 +1,114 @@
+// Package rendering paints a compiled viewtree.ViewTree onto a RenderTarget
+// surface (terminal, text, html or json) and returns a values.Frame that
+// carries the output bytes and the solved layout geometry.
+package rendering
+
+import (
+	"fmt"
+	"slices"
+
+	"ofam.dev/matomeru/subsystems/values"
+	"ofam.dev/matomeru/subsystems/viewtree"
+	"ofam.dev/ochazuke/layout"
+	"ofam.dev/ochazuke/ui"
+)
+
+// DefaultSize is the viewport used for any RenderTarget dimension left at zero.
+var DefaultSize = values.Size{Width: 80, Height: 24}
+
+// Painted is what every surface adapter receives: the tree, the resolved
+// theme and size, the terminal frame ochazuke drew, and the solved layout.
+type Painted struct {
+	Tree   viewtree.ViewTree
+	Theme  ui.Theme
+	Size   values.Size
+	ANSI   string
+	Layout values.Layout
+}
+
+// SurfaceAdapter turns one Painted pass into the output bytes of a surface.
+type SurfaceAdapter func(p Painted) ([]byte, error)
+
+// Engine paints ViewTrees. It owns one ochazuke renderer (subtree cache and
+// remembered scroll offsets) and the surface adapter map.
+type Engine struct {
+	renderer *ui.Renderer
+	adapters map[values.Surface]SurfaceAdapter
+}
+
+// NewEngine builds an Engine with the four built-in surface adapters.
+func NewEngine() *Engine {
+	return &Engine{
+		renderer: ui.NewRenderer(ui.DefaultCacheEntries),
+		adapters: map[values.Surface]SurfaceAdapter{
+			values.SurfaceTerminal: paintTerminal,
+			values.SurfaceText:     paintText,
+			values.SurfaceHTML:     paintHTML,
+			values.SurfaceJSON:     paintJSON,
+		},
+	}
+}
+
+// Surfaces lists the surfaces this Engine can paint, sorted by name.
+func (e *Engine) Surfaces() []values.Surface {
+	out := make([]values.Surface, 0, len(e.adapters))
+	for s := range e.adapters {
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Paint renders tree onto target and returns the Frame with its solved Layout.
+func (e *Engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (values.Frame, error) {
+	adapter, ok := e.adapters[target.Surface]
+	if !ok {
+		return values.Frame{}, fmt.Errorf("rendering: unknown surface %q (have %v)", target.Surface, e.Surfaces())
+	}
+	size, err := resolveSize(target.Size)
+	if err != nil {
+		return values.Frame{}, err
+	}
+	theme := ResolveTheme(target.Theme)
+	frame, solved := e.renderer.Render(tree.Root(), theme, tree.FocusID(), size.Width, size.Height)
+	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: layoutOf(solved)}
+	out, err := adapter(painted)
+	if err != nil {
+		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
+	}
+	return values.NewFrame(target.Surface, out, painted.Layout, tree.FocusID(), size), nil
+}
+
+// ResolveTheme returns the ochazuke theme preset called name, or the default
+// dark theme when no preset has that name.
+func ResolveTheme(name string) ui.Theme {
+	for _, theme := range ui.ThemePresets() {
+		if theme.Name == name {
+			return theme
+		}
+	}
+	return ui.DefaultDarkTheme()
+}
+
+func resolveSize(size values.Size) (values.Size, error) {
+	if size.Width < 0 || size.Height < 0 {
+		return values.Size{}, fmt.Errorf("rendering: negative size %dx%d", size.Width, size.Height)
+	}
+	if size.Width == 0 {
+		size.Width = DefaultSize.Width
+	}
+	if size.Height == 0 {
+		size.Height = DefaultSize.Height
+	}
+	return size, nil
+}
+
+func layoutOf(solved layout.Solved) values.Layout {
+	rects := make(map[string]values.Rect, len(solved.Rects))
+	for id, r := range solved.Rects {
+		rects[id] = values.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
+	}
+	return values.Layout{Rects: rects}
+}
+
+func paintTerminal(p Painted) ([]byte, error) { return []byte(p.ANSI), nil }
