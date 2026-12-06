@@ -1,71 +1,198 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems"
 	"ofam.dev/matomeru/subsystems/values"
+	ochazuketea "ofam.dev/ochazuke/tea"
 )
 
-func main() {
-	dir, err := os.MkdirTemp("", "mtm-subsystems-prototype-*")
-	if err != nil {
-		panic(err)
-	}
-	defer os.RemoveAll(dir)
+type chordTimeoutMsg struct{ token uint64 }
 
-	store, err := data.Open(filepath.Join(dir, "mtm.db"))
+type model struct {
+	proto   *subsystems.Prototype
+	screen  values.Screen
+	frame   values.Frame
+	target  values.RenderTarget
+	lastEvt string
+}
+
+func newModel(proto *subsystems.Prototype, theme string) (model, error) {
+	page, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	if err != nil {
-		panic(err)
+		return model{}, err
+	}
+	target := values.RenderTarget{
+		Surface: values.SurfaceTerminal,
+		Theme:   theme,
+		Size:    values.Size{Width: 110, Height: 30},
+	}
+	screen := proto.UI.Mount(page)
+	frame, err := proto.Rendering.Paint(proto.UI.Project(screen), target)
+	if err != nil {
+		return model{}, err
+	}
+	screen = screen.WithLayout(frame.Layout())
+	return model{
+		proto:   proto,
+		screen:  screen,
+		frame:   frame,
+		target:  target,
+		lastEvt: "ready · 1 Tasks · 2 Portal · 3 Rich · j/k move · gg/G ends · / filter · o open lane · ? help · q quit",
+	}, nil
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		h := max(6, msg.Height-1) // reserve 1 row for live status bar
+		m.target.Size = values.Size{Width: msg.Width, Height: h}
+		if frame, err := m.proto.Rendering.Paint(m.proto.UI.Project(m.screen), m.target); err == nil {
+			m.frame = frame
+			m.screen = m.screen.WithLayout(frame.Layout())
+		}
+		return m, nil
+
+	case chordTimeoutMsg:
+		return m.step(values.TimeoutEvent{Token: msg.token}, "timeout")
+
+	case tea.KeyPressMsg:
+		k := tea.Key(msg)
+		name := ochazuketea.KeyName(k)
+		return m.step(values.KeyEvent{Key: name, Text: k.Text}, name)
+	}
+	return m, nil
+}
+
+func (m model) step(ev values.InputEvent, label string) (tea.Model, tea.Cmd) {
+	next, frame, fx, err := m.proto.Step(m.screen, ev, m.target)
+	if err != nil {
+		m.lastEvt = "err: " + err.Error()
+		return m, nil
+	}
+	m.screen = next
+	m.frame = frame
+
+	var cmds []tea.Cmd
+	var fxNotes []string
+	for _, e := range fx {
+		switch e.Kind {
+		case "quit":
+			return m, tea.Quit
+		case "timeout":
+			tok := e.Token
+			cmds = append(cmds, tea.Tick(time.Second, func(time.Time) tea.Msg {
+				return chordTimeoutMsg{token: tok}
+			}))
+		default:
+			if e.PaneID != "" {
+				fxNotes = append(fxNotes, fmt.Sprintf("%s(%s)", e.Kind, e.PaneID))
+			} else {
+				fxNotes = append(fxNotes, e.Kind)
+			}
+		}
+	}
+	m.lastEvt = m.statusText(label, fxNotes)
+	return m, tea.Batch(cmds...)
+}
+
+func (m model) statusText(keyLabel string, fxNotes []string) string {
+	parts := []string{
+		fmt.Sprintf("key=%s", keyLabel),
+		fmt.Sprintf("Z=%d", m.screen.Top().Z),
+		fmt.Sprintf("route=%s", m.screen.ActiveRoute().Key()),
+	}
+	if !m.screen.Chord().Idle() {
+		parts = append(parts, "chord="+strings.Join(m.screen.Chord().Keys, " "))
+	}
+	if len(fxNotes) > 0 {
+		parts = append(parts, "effects="+strings.Join(fxNotes, ","))
+	}
+	parts = append(parts, "1:Tasks 2:Portal 3:Rich /:Filter o:OpenLane ?:Help q:Quit")
+	return strings.Join(parts, " │ ")
+}
+
+func (m model) View() tea.View {
+	v := tea.NewView(m.frame.String() + "\n" + m.lastEvt)
+	v.AltScreen = true
+	return v
+}
+
+func seedDemo(proto *subsystems.Prototype) {
+	t1, _ := proto.Records.Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1", "description": "Rotate OAuth tokens cleanly before expiry"})
+	t2, _ := proto.Records.Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2", "description": "Terminal ANSI, HTML, text, and JSON adapters"})
+	t3, _ := proto.Records.Create("task", values.Map{"title": "Clean up stale worktrees", "workStatus": "open", "priority": "P3", "description": "Reclaim disk space after PR merges"})
+	t4, _ := proto.Records.Create("task", values.Map{"title": "Z-index modal isolation", "workStatus": "done", "priority": "P1", "description": "Top Z layer always traps focus & bindings"})
+
+	l1, _ := proto.Records.Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running", "branch": "feat/auth-refresh"})
+	l2, _ := proto.Records.Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review", "branch": "feat/render-adapters"})
+	l3, _ := proto.Records.Create("lane", values.Map{"title": "HTML surface tests", "laneStatus": "planned", "branch": "feat/html-tests"})
+	p1, _ := proto.Records.Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
+	p2, _ := proto.Records.Create("pane", values.Map{"title": "Sub-UI Worker", "runStatus": "idle"})
+
+	_, _ = l1.Relate("track", t1.Ref())
+	_, _ = l2.Relate("track", t2.Ref())
+	_, _ = l3.Relate("track", t2.Ref())
+	_, _ = l1.Relate("claim", p1.Ref())
+	_, _ = l2.Relate("claim", p2.Ref())
+	_ = t3
+	_ = t4
+}
+
+func main() {
+	dbPath := flag.String("db", "", "optional path to an existing mtm.db (defaults to a seeded temp SQLite DB)")
+	theme := flag.String("theme", "", "optional ochazuke theme preset name")
+	smoke := flag.Bool("smoke", false, "run non-interactive scripted check and exit")
+	flag.Parse()
+
+	path := *dbPath
+	if path == "" {
+		dir, err := os.MkdirTemp("", "mtm-subsystems-tui-*")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		defer os.RemoveAll(dir)
+		path = filepath.Join(dir, "mtm.db")
+	}
+
+	store, err := data.Open(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 	defer store.Close()
 
 	proto := subsystems.NewPrototype(store, nil)
-
-	// 1. Seed real SQLite records through RecordsFacade.Create + Record.Relate
-	t1, _ := proto.Records.Create("task", values.Map{"title": "Auth token refresh", "workStatus": "active", "priority": "P1"})
-	t2, _ := proto.Records.Create("task", values.Map{"title": "Build rendering pipeline", "workStatus": "open", "priority": "P2"})
-	l1, _ := proto.Records.Create("lane", values.Map{"title": "Auth refactor lane", "laneStatus": "running"})
-	l2, _ := proto.Records.Create("lane", values.Map{"title": "Render adapters lane", "laneStatus": "review"})
-	p1, _ := proto.Records.Create("pane", values.Map{"title": "Retooling", "runStatus": "running"})
-	_, _ = l1.Relate("track", t1.Ref())
-	_, _ = l2.Relate("track", t2.Ref())
-	_, _ = l1.Relate("claim", p1.Ref())
-
-	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 96, Height: 18}}
-
-	// 2. Open Tasks Index page + Mount Screen (Z=0)
-	indexPage, err := proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
-	if err != nil {
-		panic(err)
+	if *dbPath == "" {
+		seedDemo(proto)
 	}
-	screen := proto.UI.Mount(indexPage)
-	frame, _ := proto.Rendering.Paint(proto.UI.Project(screen), target)
-	fmt.Println("=== FRAME 1: INITIAL INDEX:TASK ===")
-	fmt.Println(frame.String())
 
-	// 3. Press 'j' (Motion down -> right detail follows automatically!)
-	screen, frame, _, _ = proto.Step(screen, values.KeyEvent{Key: "j", Text: "j"}, target)
-	fmt.Println("\n=== FRAME 2: AFTER 'j' (DETAIL FOLLOWS CURSOR) ===")
-	fmt.Println(frame.String())
+	m, err := newModel(proto, *theme)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if *smoke {
+		m2, _ := m.step(values.KeyEvent{Key: "j", Text: "j"}, "j")
+		m3, _ := m2.(model).step(values.KeyEvent{Key: "?", Text: "?"}, "?")
+		fmt.Println(m3.(model).frame.String())
+		fmt.Println(m3.(model).lastEvt)
+		return
+	}
 
-	// 4. Press '?' (Pushes Binding Help modal at Z=1, trapping focus!)
-	screen, frame, _, _ = proto.Step(screen, values.KeyEvent{Key: "?", Text: "?"}, target)
-	fmt.Printf("\n=== FRAME 3: AFTER '?' (Z=%d MODAL TRAPPING FOCUS) ===\n", screen.Top().Z)
-	fmt.Println(frame.String())
-
-	// 5. Portal: cross from pane -> lane and inspect ResourceDiff
-	portal, _ := proto.UI.Open(values.Route{View: "portal"})
-	portalScreen := proto.UI.Mount(portal)
-	portalScreen, frame, fx, _ := proto.Step(portalScreen, values.KeyEvent{Key: "j", Text: "j"}, target)
-	fmt.Printf("\n=== FRAME 4: PORTAL PANE -> LANE (effects=%+v) ===\n", fx)
-	fmt.Println(frame.String())
-
-	// 6. Multi-surface output check (HTML & JSON)
-	htmlFrame, _ := proto.Rendering.Paint(proto.UI.Project(portalScreen), values.RenderTarget{Surface: values.SurfaceHTML, Size: target.Size})
-	jsonFrame, _ := proto.Rendering.Paint(proto.UI.Project(portalScreen), values.RenderTarget{Surface: values.SurfaceJSON, Size: target.Size})
-	fmt.Printf("\n=== MULTI-SURFACE SIZES: text=%dB html=%dB json=%dB ===\n", len(frame.Bytes()), len(htmlFrame.Bytes()), len(jsonFrame.Bytes()))
+	if _, err := tea.NewProgram(m).Run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }

@@ -76,7 +76,8 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 	return next, frame, effects, nil
 }
 
-// registerPrototypeVerbs adds the composedOf demo workflow (task.openLane) to catalog.
+// registerPrototypeVerbs adds the composedOf demo workflow (task.openLane) and
+// interactive prototype view-switch bindings to catalog.
 func (p *Prototype) registerPrototypeVerbs(eng *catalog.Engine) {
 	if eng == nil {
 		return
@@ -93,6 +94,16 @@ func (p *Prototype) registerPrototypeVerbs(eng *catalog.Engine) {
 			{Verb: "ui.notify", When: "$step.lanes.len == 0", Args: values.Args{"text": "No lanes linked to this task", "tone": "info"}},
 		},
 	})
+	for _, rule := range []values.BindingRule{
+		{NounKind: "app", Keys: []string{"1"}, Verb: "app.openTasks", Hint: "tasks"},
+		{NounKind: "app", Keys: []string{"2"}, Verb: "app.openPortal", Hint: "portal"},
+		{NounKind: "app", Keys: []string{"3"}, Verb: "app.openRich", Hint: "rich view"},
+		{NounKind: "app", Keys: []string{"q"}, Verb: "app.quit", Hint: "quit"},
+		{NounKind: "app", Keys: []string{"c"}, Verb: "app.clearToasts", Hint: "clear toasts"},
+		{NounKind: "task", Keys: []string{"o"}, Verb: "task.openLane", Hint: "open linked lane"},
+	} {
+		_, _ = eng.Bind(rule)
+	}
 }
 
 func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
@@ -219,6 +230,50 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			},
 		},
 		{
+			Name:  "app.openTasks",
+			Hint:  "tasks index",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				pg, err := a.proto.UI.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
+				if err != nil {
+					return rs.Fail(err)
+				}
+				return rs.WithScreen(rs.Screen.OpenTab(pg))
+			},
+		},
+		{
+			Name:  "app.openPortal",
+			Hint:  "project portal",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				pg, err := a.proto.UI.Open(values.Route{View: "portal"})
+				if err != nil {
+					return rs.Fail(err)
+				}
+				return rs.WithScreen(rs.Screen.OpenTab(pg))
+			},
+		},
+		{
+			Name:  "app.openRich",
+			Hint:  "rich view",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				pg, err := a.proto.UI.Open(values.Route{View: "rich", Params: values.Map{"kind": "task"}})
+				if err != nil {
+					return rs.Fail(err)
+				}
+				return rs.WithScreen(rs.Screen.OpenTab(pg))
+			},
+		},
+		{
+			Name:  "app.clearToasts",
+			Hint:  "clear toasts",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				return rs.WithScreen(rs.Screen.ClearToasts())
+			},
+		},
+		{
 			Name:  "app.quit",
 			Hint:  "quit",
 			Owner: a.Ref(),
@@ -230,8 +285,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 }
 
 func formatHelpLines(bindings []values.LiveBinding) []string {
-	lines := make([]string, 0, len(bindings)+1)
-	lines = append(lines, "# Active Bindings")
+	lines := make([]string, 0, len(bindings))
 	for _, b := range bindings {
 		key := b.Class
 		if len(b.Keys) > 0 {
