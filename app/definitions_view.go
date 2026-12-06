@@ -170,13 +170,21 @@ func (a *App) viewDefinitions() []definition {
 	if a.drawn.seq == 0 {
 		return a.readViewExport()
 	}
+	return a.drawnDefinitions(0)
+}
+
+// drawnDefinitions lists every drawn node and item in drawing order. With
+// an itemLimit above 0, a flat list node holding more items than that gives
+// only the items the renderer drew (itemWindow, view_export.go).
+func (a *App) drawnDefinitions(itemLimit int) []definition {
 	solved := a.solvedLayout()
 	fires := a.firesIndex()
 	nodes := a.drawnNodes()
 	tweak := a.activeTweakRef()
 	out := make([]definition, 0, len(nodes))
 	for _, d := range nodes {
-		def, items := a.nodeDefinition(d, solved, fires)
+		d, win := windowItems(d, solved, itemLimit)
+		def, items := a.nodeDefinition(d, solved, fires, win)
 		out = append(append(out, def), items...)
 	}
 	for _, def := range out {
@@ -198,12 +206,15 @@ func (a *App) solvedLayout() layout.Solved {
 }
 
 // nodeDefinition is one drawn node as a record, with its items.
-func (a *App) nodeDefinition(d drawnNode, solved layout.Solved, fires firesIndex) (definition, []definition) {
+func (a *App) nodeDefinition(d drawnNode, solved layout.Solved, fires firesIndex, win *itemWindow) (definition, []definition) {
 	scope, traitNames := nodeTraits(d)
 	fields := a.nodeFields(d, solved, traitNames)
 	rels := nodeRelations(d, scope, traitNames, fires)
 	from := core.Ref{Kind: kindNode, ID: d.id}
-	items := a.itemDefinitions(d, solved)
+	items := a.itemDefinitionsIn(d, solved, win)
+	if win != nil {
+		fields[fieldNodeItemCount] = win.total
+	}
 	for i, it := range items {
 		rels = append(rels, servedRelation(from, relContains, core.Ref{Kind: kindNode, ID: it.ID}, d.order+i+1))
 	}
@@ -295,11 +306,20 @@ func rectValue(r layout.Rect) map[string]any {
 // is not false), in drawing order, each with its drawn rect when the
 // renderer drew it.
 func (a *App) itemDefinitions(d drawnNode, solved layout.Solved) []definition {
+	return a.itemDefinitionsIn(d, solved, nil)
+}
+
+// itemDefinitionsIn is itemDefinitions of a node whose items list was cut
+// to win (nil: the whole list): each item keeps its index in the full list.
+func (a *App) itemDefinitionsIn(d drawnNode, solved layout.Solved, win *itemWindow) []definition {
 	spec, ok := ui.KindTraits[d.n.Kind]
 	if !ok || spec.Items == "" || d.n.Props == nil {
 		return nil
 	}
 	w := itemWalk{node: d.id, spec: spec, drawn: map[int]layout.Rect{}}
+	if win != nil {
+		w.indexes = win.indexes
+	}
 	for _, it := range solved.Items[d.n.ID].Items {
 		w.drawn[it.Index] = it.Rect
 	}
@@ -313,6 +333,9 @@ type itemWalk struct {
 	spec  ui.KindSpec
 	drawn map[int]layout.Rect
 	out   []definition
+	// indexes are the items' places in the full list when the walked list is
+	// a window of it (itemWindow); nil: the walk's own order.
+	indexes []int
 }
 
 func (w *itemWalk) walk(list any, depth int) {
@@ -322,7 +345,11 @@ func (w *itemWalk) walk(list any, depth int) {
 		if fields == nil {
 			fields = map[string]any{"value": v}
 		}
-		w.out = append(w.out, w.item(fields, len(w.out), depth))
+		index := len(w.out)
+		if index < len(w.indexes) {
+			index = w.indexes[index]
+		}
+		w.out = append(w.out, w.item(fields, index, depth))
 		if w.spec.Children != "" && fields[w.spec.Open] != false {
 			w.walk(fields[w.spec.Children], depth+1)
 		}

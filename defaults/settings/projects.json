@@ -172,6 +172,18 @@
     "description": "show how many times each context item was seen (×12): the Seen column of the Project Portal context tables and a badge in the context picker"
   },
   {
+    "name": "context.syncInBackground",
+    "type": "bool",
+    "default": true,
+    "description": "the live TUI hydrates its context index off the UI goroutine: the first load of the stored context records and every harvest of stored pages and documents. A frame (the first one after a start or g U above all) draws at once and its context lists fill when the hydration lands, about a second later on a large store; off runs both inside the frame that asks for context"
+  },
+  {
+    "name": "context.dedupeBaselineOccurrences",
+    "type": "bool",
+    "default": true,
+    "description": "the first read of a page, document or pane screen after a start writes no occurrence for a value already counted there (an occurrence read from that page or document, or a seenIn relation to that pane), so a reload does not grow context.occurrence; off counts every such value once more per start"
+  },
+  {
     "name": "context.ignoreValues",
     "type": "list",
     "default": [],

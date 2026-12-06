@@ -44,15 +44,16 @@ func screenSighting(pane data.Record, whole bool) sightingScope {
 }
 
 // countSightings returns, of the canonKeys one capture found (in order),
-// those that are a new sighting, and updates the scope's held set. The
-// caller holds idx.mu.
-func (idx *ContextController) countSightings(sc sightingScope, canons []string) map[string]bool {
-	counted := make(map[string]bool, len(canons))
+// those that are a new sighting, and updates the scope's held set. baseline
+// says the capture is the scope's first of the session. The caller holds
+// idx.mu.
+func (idx *ContextController) countSightings(sc sightingScope, canons []string) (counted map[string]bool, baseline bool) {
+	counted = make(map[string]bool, len(canons))
 	if sc.of == (core.Ref{}) {
 		for _, c := range canons {
 			counted[c] = true
 		}
-		return counted
+		return counted, false
 	}
 	if idx.sightings == nil {
 		idx.sightings = map[core.Ref]map[string]bool{}
@@ -75,14 +76,43 @@ func (idx *ContextController) countSightings(sc sightingScope, canons []string) 
 		next[c] = true
 	}
 	idx.sightings[sc.of] = next
-	return counted
+	return counted, !seen
+}
+
+// SetContextDedupeBaseline keeps a scope's first capture of a session (a
+// page, document or screen read again after a start) from writing an
+// occurrence for a value the store already counted there: one read from the
+// same page or document, or seen in the same pane. Off, every start counts
+// such values once more (the behaviour before 1.129).
+const SetContextDedupeBaseline = "context.dedupeBaselineOccurrences"
+
+// dropCountedBefore removes, from the first sightings of a scope's baseline
+// capture, the items the store already counted there: an occurrence read
+// from the same record (sc.from), else a seenIn relation to the same pane.
+// An item whose record was just made has neither and stays.
+func (a *App) dropCountedBefore(first []CollectedContextItem, pane *data.Record, sc sightingScope) []CollectedContextItem {
+	if len(first) == 0 || !a.settingBool(SetContextDedupeBaseline) {
+		return first
+	}
+	var before map[string]bool
+	var err error
+	switch {
+	case sc.from != (core.Ref{}):
+		before, err = a.Store.OccurrenceContextsOf(sc.from)
+	case pane != nil:
+		before, err = a.Store.ContextsSeenIn(pane.Ref())
+	}
+	if err != nil || len(before) == 0 {
+		return first
+	}
+	return slices.DeleteFunc(first, func(it CollectedContextItem) bool { return before[it.RecordID] })
 }
 
 // emptySighting records a capture that found nothing: a whole-scope
 // capture empties the scope, so its items count again when they reappear.
 func (idx *ContextController) emptySighting(sc sightingScope) {
 	idx.mu.Lock()
-	idx.countSightings(sc, nil)
+	_, _ = idx.countSightings(sc, nil)
 	idx.mu.Unlock()
 }
 
@@ -406,4 +436,22 @@ func (a *App) occurrenceBadges(it CollectedContextItem) []ui.Badge {
 		return nil
 	}
 	return []ui.Badge{{Text: occurrenceBadgeText(max(it.Total, it.Occurrences)), Tone: "muted"}}
+}
+
+// SetDatabaseOptimizeOnStart refreshes the store's planner statistics in
+// the background of a live session (data.Store.Optimize). Default off: the
+// first run on a large store holds the write lock for seconds.
+const SetDatabaseOptimizeOnStart = "database.optimizeOnStart"
+
+// optimizeStoreAsync runs Store.Optimize off the UI goroutine, once per
+// live start, and reports whether it started.
+func (a *App) optimizeStoreAsync() bool {
+	if a.Store == nil || !a.opts.Live || !a.settingBoolOr(SetDatabaseOptimizeOnStart, false) {
+		return false
+	}
+	a.background(func(context.Context) func(core.State) core.State {
+		_ = a.Store.Optimize()
+		return nil
+	})
+	return true
 }

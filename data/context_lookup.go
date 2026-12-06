@@ -6,7 +6,10 @@ package data
 const contextCanonKeyIndex = `CREATE INDEX IF NOT EXISTS idx_records_context_canonkey ON records (json_extract(fields, '$.canonKey')) WHERE kind = 'context'`
 
 // contextByCanonKeySQL is the indexed lookup behind FindContextByCanonKey.
-const contextByCanonKeySQL = "SELECT " + recordCols + " FROM records WHERE kind = 'context' AND json_extract(fields, '$.canonKey') = ? AND archive_status = 'active' ORDER BY created_at, seq"
+// INDEXED BY names the index (every Open creates it, ensureQueryIndexes): a
+// store without planner statistics otherwise picks records_kind_archive and
+// decodes every active context record per lookup.
+const contextByCanonKeySQL = "SELECT " + recordCols + " FROM records INDEXED BY idx_records_context_canonkey WHERE kind = 'context' AND json_extract(fields, '$.canonKey') = ? AND archive_status = 'active' ORDER BY created_at, seq"
 
 // FindContextByCanonKey returns the active context records whose canonKey is
 // exactly canonKey, oldest first, with local overrides applied. It reads only

@@ -1225,6 +1225,12 @@
     "description": "the TUI writes the tree it draws to <dataDir>/view/<session>.json (debounced by page.exportDebounceMs), so mtm node list, MCP data.query {kind: node} and agents see the screen the owner sees (off: only the TUI itself serves node records)"
   },
   {
+    "name": "node.exportItemLimit",
+    "type": "int",
+    "default": 500,
+    "description": "a list node with more items than this exports only the items drawn on screen to <dataDir>/view/<session>.json (its itemCount property keeps the full count), so a 30,000-row table is not written on every focus move; 0 exports every item. The TUI's own node records always hold every item"
+  },
+  {
     "name": "ui.actionLogPage",
     "type": "bool",
     "default": false,
@@ -1447,6 +1453,18 @@
     "type": "bool",
     "default": true,
     "description": "show how many times each context item was seen (×12): the Seen column of the Project Portal context tables and a badge in the context picker"
+  },
+  {
+    "name": "context.syncInBackground",
+    "type": "bool",
+    "default": true,
+    "description": "the live TUI hydrates its context index off the UI goroutine: the first load of the stored context records and every harvest of stored pages and documents. A frame (the first one after a start or g U above all) draws at once and its context lists fill when the hydration lands, about a second later on a large store; off runs both inside the frame that asks for context"
+  },
+  {
+    "name": "context.dedupeBaselineOccurrences",
+    "type": "bool",
+    "default": true,
+    "description": "the first read of a page, document or pane screen after a start writes no occurrence for a value already counted there (an occurrence read from that page or document, or a seenIn relation to that pane), so a reload does not grow context.occurrence; off counts every such value once more per start"
   },
   {
     "name": "context.ignoreValues",
@@ -2123,6 +2141,12 @@
     "type": "bool",
     "default": true,
     "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (} and { page)"
+  },
+  {
+    "name": "database.optimizeOnStart",
+    "type": "bool",
+    "default": false,
+    "description": "the live TUI refreshes the store's query planner statistics in the background after it starts (PRAGMA optimize with a bounded analysis_limit), so queries without a named index plan on real table sizes. Off by default: the first run on a large store that never had statistics holds the write lock for seconds (5.7 s measured on a 280 MB store); later runs only look at tables that grew"
   },
   {
     "name": "explorer.gnOpens",

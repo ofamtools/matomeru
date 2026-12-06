@@ -1,6 +1,7 @@
 package data
 
 import (
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -128,4 +129,52 @@ func recordOccurrence(tx querier, in OccurrenceInput) error {
 		}
 	}
 	return nil
+}
+
+// occurrenceContextsOfSQL seeks the occurrences read from one record through
+// the (kind, of.id) reference index (ensureRefIndexes), named so a store
+// without planner statistics does not walk every occurrence.
+const occurrenceContextsOfSQL = `SELECT DISTINCT json_extract(fields, '$.context.id') FROM records INDEXED BY idx_records_kind_ref_of
+	WHERE kind = '` + KindContextOccurrence + `' AND json_extract(fields, '$.of.id') = ?`
+
+// contextsSeenInSQL seeks the context records with a seenIn relation to one
+// record (relations_to).
+const contextsSeenInSQL = `SELECT from_id FROM relations WHERE to_kind = ? AND to_id = ? AND kind = '` + RelSeenIn + `' AND from_kind = '` + KindContext + `'`
+
+// OccurrenceContextsOf returns the IDs of the context records that have an
+// occurrence read from of (a response page, a document): what a capture of
+// of has counted before, in this session or an earlier one.
+func (s *Store) OccurrenceContextsOf(of core.Ref) (map[string]bool, error) {
+	if s == nil || of.ID == "" {
+		return nil, nil
+	}
+	return s.idSet(occurrenceContextsOfSQL, of.ID)
+}
+
+// ContextsSeenIn returns the IDs of the context records seen in pane before
+// (their seenIn relation, written with their first occurrence there).
+func (s *Store) ContextsSeenIn(pane core.Ref) (map[string]bool, error) {
+	if s == nil || pane.ID == "" {
+		return nil, nil
+	}
+	return s.idSet(contextsSeenInSQL, pane.Kind, pane.ID)
+}
+
+func (s *Store) idSet(query string, args ...any) (map[string]bool, error) {
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := map[string]bool{}
+	for rows.Next() {
+		var id sql.NullString
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		if id.Valid && id.String != "" {
+			ids[id.String] = true
+		}
+	}
+	return ids, rows.Err()
 }
