@@ -97,7 +97,7 @@ func (t *txn) move(from, to core.Ref, res *RetypeResult) error {
 	}
 	// The history index lists the old identity's change sets under the new
 	// one too, so the record's timeline reads on across its kinds.
-	_, err = t.tx.Exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) SELECT change_set, ?, ? FROM change_targets WHERE kind = ? AND id = ?",
+	_, err = t.exec("INSERT OR IGNORE INTO change_targets (change_set, kind, id) SELECT change_set, ?, ? FROM change_targets WHERE kind = ? AND id = ?",
 		to.Kind, to.ID, from.Kind, from.ID)
 	return err
 }

@@ -132,7 +132,9 @@ func TestCancelKillsProcessGroup(t *testing.T) {
 		t.Fatal("Cancel found no active run")
 	}
 	<-r.Done(rec.ID)
-	if took := time.Since(begin); took > 200*time.Millisecond {
+	// Without a group kill the run lasts until sleep ends (5s); the bound
+	// leaves room for a slow, race-instrumented runner.
+	if took := time.Since(begin); took > 2*time.Second {
 		t.Fatalf("cancel took %v", took)
 	}
 	rec = wait(t, r, rec.ID)
