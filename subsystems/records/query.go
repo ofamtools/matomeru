@@ -31,25 +31,23 @@ func (e *Engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 		}
 		return values.NewQueriedRecordSet(items, e, spec), nil
 	}
-	page := values.Pagination{Number: spec.Page.EffectiveNumber(), Size: spec.Page.EffectiveSize()}
+	page := *spec.Page
 	if storePages(spec) {
 		res, err := e.store.QueryCurrent(data.Query{
 			Kind: spec.Kind, SortField: spec.SortBy, SortDesc: spec.Desc,
-			IncludeArchived: readsArchived(spec), Limit: page.Size, Offset: page.Offset(),
+			IncludeArchived: readsArchived(spec), Limit: page.MaxSize(), Offset: page.Offset(),
 		})
 		if err != nil {
 			return values.RecordSet{}, fmt.Errorf("records: query: %w", err)
 		}
-		page.TotalItems = res.Total
-		return values.NewPagedRecordSet(e.projector().records(res.Items), e, spec, page), nil
+		return values.NewPagedRecordSet(e.projector().records(res.Items), e, spec, page, res.Total), nil
 	}
 	items, err := e.refined(spec, 0)
 	if err != nil {
 		return values.RecordSet{}, fmt.Errorf("records: query: %w", err)
 	}
-	page.TotalItems = len(items)
 	start := min(page.Offset(), len(items))
-	return values.NewPagedRecordSet(items[start:min(start+page.Size, len(items))], e, spec, page), nil
+	return values.NewPagedRecordSet(items[start:min(start+page.MaxSize(), len(items))], e, spec, page, len(items)), nil
 }
 
 // storePages reports whether the store can cut spec's page itself: nothing

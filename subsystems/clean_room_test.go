@@ -117,6 +117,7 @@ var statefulAggregates = []string{
 	"RecordsFacade", "CatalogFacade", "ActionsFacade", "UIFacade", "RenderingFacade",
 	"Engine", "Loader", "Projector",
 	"PagedSet", "RegistryFacade",
+	"Pagination", "DataPage",
 }
 
 // TestRegistryEngineSealed pins the registry's own Engine: the name-keyed

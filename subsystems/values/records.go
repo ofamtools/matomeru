@@ -234,75 +234,9 @@ type QuerySpec struct {
 	Hops   []string `json:"hops,omitempty"`
 	// Page asks for one page of the result, cut where the records are
 	// stored. Nil means unpaged: every matching row. &Pagination{} is page 1
-	// at the default size.
+	// at the default size; NewPagination names another.
 	Page *Pagination `json:"page,omitempty"`
 }
-
-// Pagination is the one universal page descriptor: a request names a page
-// with Number and Size; a result carries the same page with TotalItems
-// filled in.
-type Pagination struct {
-	Number     int `json:"number,omitempty"`     // 1-based; <= 0 defaults to 1
-	Size       int `json:"size,omitempty"`       // <= 0 defaults to DefaultPageSize
-	TotalItems int `json:"totalItems,omitempty"` // matching items across all pages (set on results)
-}
-
-// EffectiveNumber returns the 1-based page number (1 by default, and for nil).
-func (p *Pagination) EffectiveNumber() int {
-	if p == nil || p.Number <= 0 {
-		return 1
-	}
-	return p.Number
-}
-
-// EffectiveSize returns the page size (DefaultPageSize by default, and for nil).
-func (p *Pagination) EffectiveSize() int {
-	if p == nil || p.Size <= 0 {
-		return DefaultPageSize
-	}
-	return p.Size
-}
-
-// Offset returns the 0-based index of the page's first item.
-func (p *Pagination) Offset() int { return (p.EffectiveNumber() - 1) * p.EffectiveSize() }
-
-// TotalPages returns how many pages TotalItems fills (0 when there are none).
-func (p *Pagination) TotalPages() int {
-	if p == nil || p.TotalItems <= 0 {
-		return 0
-	}
-	size := p.EffectiveSize()
-	return (p.TotalItems + size - 1) / size
-}
-
-// HasNext reports whether a page follows this one.
-func (p *Pagination) HasNext() bool { return p.EffectiveNumber() < p.TotalPages() }
-
-// HasPrev reports whether a page precedes this one.
-func (p *Pagination) HasPrev() bool { return p.EffectiveNumber() > 1 }
-
-// at returns the same pagination turned to page number.
-func (p Pagination) at(number int) Pagination {
-	p.Number, p.Size = max(number, 1), p.EffectiveSize()
-	return p
-}
-
-// Next returns the following page (this one when it is the last).
-func (p Pagination) Next() Pagination {
-	if !p.HasNext() {
-		return p.at(p.EffectiveNumber())
-	}
-	return p.at(p.EffectiveNumber() + 1)
-}
-
-// Prev returns the preceding page (page 1 when this is it).
-func (p Pagination) Prev() Pagination { return p.at(p.EffectiveNumber() - 1) }
-
-// First returns page 1.
-func (p Pagination) First() Pagination { return p.at(1) }
-
-// Last returns the final page (page 1 when there are no items).
-func (p Pagination) Last() Pagination { return p.at(p.TotalPages()) }
 
 // GraphReader is the private read-only handle carried by Record & RecordSet.
 type GraphReader interface {

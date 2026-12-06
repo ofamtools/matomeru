@@ -40,15 +40,15 @@ func NewPagedSet(kind string, pageSize int, fetch PageFetch) (PagedSet, error) {
 	if pageSize <= 0 {
 		pageSize = DefaultPageSize
 	}
-	p := PagedSet{kind: kind, page: Pagination{Number: 1, Size: pageSize}, fetch: fetch}
+	p := PagedSet{kind: kind, page: *NewPagination(1, pageSize), fetch: fetch}
 	return p.GoToPage(1)
 }
 
 func (p PagedSet) Kind() string      { return p.kind }
 func (p PagedSet) Items() []Instance { return slices.Clone(p.items) }
-func (p PagedSet) PageNumber() int   { return p.page.EffectiveNumber() }
-func (p PagedSet) PageSize() int     { return p.page.EffectiveSize() }
-func (p PagedSet) TotalItems() int   { return p.page.TotalItems }
+func (p PagedSet) PageNumber() int   { return p.page.PageNumber() }
+func (p PagedSet) PageSize() int     { return p.page.MaxSize() }
+func (p PagedSet) TotalItems() int   { return p.page.TotalItems() }
 func (p PagedSet) Empty() bool       { return len(p.items) == 0 }
 
 // IsPaged reports that a PagedSet always holds one page.
@@ -61,7 +61,7 @@ func (p PagedSet) DefaultPageSize() int { return DefaultPageSize }
 // first, so page n is counted in pages of that size.
 func (p PagedSet) Page(n int, size ...int) (PagedSet, error) {
 	if len(size) > 0 && size[0] > 0 {
-		p.page.Size = size[0]
+		p.page = *NewPagination(p.PageNumber(), size[0])
 	}
 	return p.GoToPage(n)
 }
@@ -112,7 +112,7 @@ func (p PagedSet) GoToPage(n int) (PagedSet, error) {
 		return p, fmt.Errorf("paged set %q: page %d must be >= 1", p.kind, n)
 	}
 	if p.fetch == nil {
-		return PagedSet{kind: p.kind, page: Pagination{Number: n, Size: p.PageSize()}}, nil
+		return PagedSet{kind: p.kind, page: *NewPagination(n, p.PageSize())}, nil
 	}
 	size := p.PageSize()
 	items, total, err := p.fetch((n-1)*size, size)
@@ -121,6 +121,6 @@ func (p PagedSet) GoToPage(n int) (PagedSet, error) {
 	}
 	next := p
 	next.items = slices.Clone(items)
-	next.page = Pagination{Number: n, Size: size, TotalItems: total}
+	next.page = NewPagination(n, size).withTotal(total)
 	return next, nil
 }

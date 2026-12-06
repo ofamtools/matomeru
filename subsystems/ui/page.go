@@ -235,7 +235,7 @@ func (l *Loader) openExplorer(route values.Route) (values.Page, error) {
 	nouns := make([]values.Record, 0, len(kinds))
 	var warnings []string
 	for _, kind := range kinds {
-		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{Number: 1, Size: 1}})
+		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("ui: count %s: %v", kind, err))
 		}

@@ -130,8 +130,18 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantPage(t, "default page", set, 1, 50, 50, 200)
-		if page, has := set.Pagination(); !has || page != (values.Pagination{Number: 1, Size: 50, TotalItems: bigCount}) {
-			t.Errorf("Pagination() = %+v, %v", page, has)
+		pager, has := set.Pagination()
+		if !has || pager.PageNumber() != 1 || pager.MaxSize() != 50 || pager.ItemCount() != 50 || pager.TotalItems() != bigCount ||
+			pager.TotalPages() != 200 || pager.DefaultSize() != 50 || pager.Offset() != 0 || !pager.HasNext() || pager.HasPrev() {
+			t.Errorf("Pagination() = page %d of %d, %d/%d items, %v", pager.PageNumber(), pager.TotalPages(), pager.ItemCount(), pager.MaxSize(), has)
+		}
+		// The pager's DataPage is the same page, over the same rows.
+		page := pager.Page()
+		if page.Number() != 1 || page.MaxSize() != 50 || page.ItemCount() != 50 || page.Records() == nil || page.Records() != pager.Records() {
+			t.Errorf("Page() = number %d, max %d, items %d", page.Number(), page.MaxSize(), page.ItemCount())
+		}
+		if got, _ := page.Records().First(); got.Title() != "ctx 00000" || page.Records().Len() != set.Len() {
+			t.Errorf("Page().Records() is not the set: %d rows from %q", page.Records().Len(), got.Title())
 		}
 		if set.DefaultPageSize() != 50 || !set.HasNext() || set.HasPrev() {
 			t.Errorf("default page: defaultPageSize=%d hasNext=%v hasPrev=%v", set.DefaultPageSize(), set.HasNext(), set.HasPrev())
@@ -142,7 +152,7 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 	})
 
 	t.Run("a Page names its number and size", func(t *testing.T) {
-		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Number: 4, Size: 25}})
+		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 25)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -150,18 +160,18 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if first, _ := set.First(); first.Title() != "ctx 00075" {
 			t.Errorf("page 4 of 25 starts at %q, want ctx 00075", first.Title())
 		}
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Size: 25}})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(0, 25)})
 		if err != nil {
 			t.Fatal(err)
 		}
 		wantPage(t, "size 25", set, 1, 25, 25, 400)
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Number: 4}})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(4, 0)})
 		if err != nil {
 			t.Fatal(err)
 		}
 		wantPage(t, "page 4", set, 4, 50, 50, 200)
 		// Sorting and filtering in Go still answer one page of the true total.
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: &values.Pagination{Number: 2, Size: 10}})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: values.NewPagination(2, 10)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -171,17 +181,21 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		}
 	})
 
-	t.Run("Pagination turns pages", func(t *testing.T) {
-		page := values.Pagination{Number: 3, Size: 20, TotalItems: 95}
-		if page.Offset() != 40 || page.TotalPages() != 5 || !page.HasNext() || !page.HasPrev() {
-			t.Errorf("%+v: offset=%d pages=%d", page, page.Offset(), page.TotalPages())
+	t.Run("the last page holds fewer than its size", func(t *testing.T) {
+		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.NewPagination(334, 30)})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if page.Next().Number != 4 || page.Prev().Number != 2 || page.First().Number != 1 || page.Last().Number != 5 || page.Last().Next().Number != 5 {
-			t.Errorf("turns: next=%d prev=%d first=%d last=%d", page.Next().Number, page.Prev().Number, page.First().Number, page.Last().Number)
+		pager, _ := set.Pagination()
+		if pager.TotalPages() != 334 || pager.MaxSize() != 30 || pager.ItemCount() != 10 || pager.Offset() != 9990 || pager.HasNext() || !pager.HasPrev() {
+			t.Errorf("last page: pages=%d max=%d items=%d offset=%d", pager.TotalPages(), pager.MaxSize(), pager.ItemCount(), pager.Offset())
 		}
-		var none *values.Pagination
-		if none.EffectiveNumber() != 1 || none.EffectiveSize() != values.DefaultPageSize || none.Offset() != 0 || none.TotalPages() != 0 || none.HasNext() || none.HasPrev() {
-			t.Error("a nil Pagination is not page 1 of nothing")
+		if page := pager.Page(); page.Number() != 334 || page.MaxSize() != 30 || page.ItemCount() != 10 {
+			t.Errorf("last DataPage: number=%d max=%d items=%d", page.Number(), page.MaxSize(), page.ItemCount())
+		}
+		// A request is page 1 of the default size until told otherwise.
+		if zero := (values.Pagination{}); zero.PageNumber() != 1 || zero.MaxSize() != values.DefaultPageSize || zero.TotalPages() != 0 || zero.Records() != nil {
+			t.Errorf("zero Pagination = page %d, max %d", zero.PageNumber(), zero.MaxSize())
 		}
 	})
 
@@ -252,8 +266,8 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !page.IsPaged() || len(page.Items()) != 25 || page.TotalPages() != 400 ||
-			page.Pagination() != (values.Pagination{Number: 1, Size: 25, TotalItems: bigCount}) {
+		if pager := page.Pagination(); !page.IsPaged() || len(page.Items()) != 25 || page.TotalPages() != 400 ||
+			pager.PageNumber() != 1 || pager.MaxSize() != 25 || pager.TotalItems() != bigCount {
 			t.Errorf("PageForKind: len=%d total=%d pages=%d", len(page.Items()), page.TotalItems(), page.TotalPages())
 		}
 		if took > queryBudget {

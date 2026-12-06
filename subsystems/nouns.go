@@ -53,7 +53,7 @@ func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.
 	return func(offset, limit int) ([]values.Instance, int, error) {
 		offset = max(offset, 0)
 		if limit <= 0 {
-			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{Number: 1, Size: 1}})
+			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
 			return nil, set.TotalItems(), err
 		}
 		first := offset/limit + 1
@@ -61,7 +61,7 @@ func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.
 		var recs []values.Record
 		total := 0
 		for number := first; number <= first+min(skip, 1); number++ {
-			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{Number: number, Size: limit}})
+			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(number, limit)})
 			if err != nil {
 				return nil, 0, err
 			}
