@@ -20,9 +20,14 @@ import (
 // its scrolling. It is a read-only viewer: it sends no browser credentials
 // upstream and passes no cookies back.
 //
-// A proxied page runs in mdweb's origin, with the same reach as an mdweb page.
-// Turn it off with settings.json "web.md.sideBySideProxy": false.
+// A proxied response is served from mdweb's origin, so none of its scripts may
+// run: every response carries proxyNoScriptCSP. The page is a static view.
+// Turn the proxy off with settings.json "web.md.sideBySideProxy": false.
 const (
+	// proxyNoScriptCSP is added to every proxied response as its own policy,
+	// so it holds whatever the upstream's policy allows (policies intersect).
+	// It covers HTML, and SVG or XML opened directly in a tab.
+	proxyNoScriptCSP = "script-src 'none'; object-src 'none'"
 	// proxyTimeout bounds one upstream fetch, redirects and body included.
 	proxyTimeout = 15 * time.Second
 	// proxyMaxBody is the most upstream body the proxy passes on.
@@ -157,6 +162,7 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	out.Add("Content-Security-Policy", proxyNoScriptCSP)
 	out.Set("X-Md-Proxy-Final-Url", final.String())
 
 	// Only an HTML body the proxy can read is rewritten. Go's transport has

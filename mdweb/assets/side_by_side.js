@@ -326,8 +326,8 @@
 
   // frameSrc is what a frame loads for a link. With web.md.sideBySideProxy on,
   // a cross-origin http(s) link goes through <base>/proxy, which serves it
-  // from this origin: sites that forbid framing still open, and scroll sync
-  // works. Anything else loads directly.
+  // from this origin with scripts off: sites that forbid framing still open,
+  // and scroll sync works. Anything else loads directly.
   const proxyPath = (state.basePath || '') + '/proxy';
   function frameSrc(href) {
     if (state.sideBySideProxy !== true) return href;
@@ -392,11 +392,14 @@
     const wrap = make('div', 'sbs-frame-wrap');
     const iframe = make('iframe', 'sbs-iframe');
     iframe.title = frame.title;
+    // The frame may load through the proxy; "Open in new tab" keeps the real link.
+    const src = frameSrc(frame.src);
+    // A proxied page is served from this origin, so its scripts must not run:
+    // no allow-scripts. allow-same-origin keeps scroll sync and link handling.
+    if (src !== frame.src) iframe.setAttribute('sandbox', 'allow-same-origin allow-forms');
     wrap.append(iframe);
     el.append(head, wrap);
 
-    // The frame may load through the proxy; "Open in new tab" keeps the real link.
-    const src = frameSrc(frame.src);
     const pane = { el, iframe, badge, src, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
     iframe.addEventListener('load', () => attach(pane));
     reload.addEventListener('click', () => reloadPane(pane));

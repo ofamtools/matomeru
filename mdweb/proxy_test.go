@@ -52,8 +52,8 @@ func TestProxyStripsFrameBlockingHeaders(t *testing.T) {
 		}
 	}
 	// 'self' now names the upstream, so the site's own assets keep loading.
-	want := "default-src " + up.URL + "; img-src data: " + up.URL
-	if got := rec.Header().Get("Content-Security-Policy"); got != want {
+	want := []string{"default-src " + up.URL + "; img-src data: " + up.URL, proxyNoScriptCSP}
+	if got := rec.Header().Values("Content-Security-Policy"); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("Content-Security-Policy = %q, want %q", got, want)
 	}
 	if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
@@ -270,5 +270,37 @@ func TestProxyOptOutAndBasePath(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/proxy?url="+url.QueryEscape(up.URL), nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("/proxy outside the base path: status=%d, want 404", rec.Code)
+	}
+}
+
+// No proxied response may run script in mdweb's origin, whatever its type and
+// whatever the upstream's own policy allows.
+func TestProxyBlocksScripts(t *testing.T) {
+	if proxyNoScriptCSP != "script-src 'none'; object-src 'none'" {
+		t.Fatalf("proxyNoScriptCSP = %q", proxyNoScriptCSP)
+	}
+	up := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/svg":
+			w.Header().Set("Content-Type", "image/svg+xml")
+		case "/permissive":
+			w.Header().Set("Content-Type", "text/html")
+			w.Header().Set("Content-Security-Policy", "script-src 'self' 'unsafe-inline' 'unsafe-eval' *")
+		default:
+			w.Header().Set("Content-Type", "text/html")
+		}
+		if r.URL.Path == "/missing" {
+			w.WriteHeader(http.StatusNotFound)
+		}
+		_, _ = w.Write([]byte("<head></head><script>alert(1)</script>"))
+	})
+	for _, path := range []string{"/html", "/svg", "/permissive", "/missing"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			rec := proxyGet(t, Config{ProxyClient: up.Client()}, method, up.URL+path, nil)
+			policies := rec.Header().Values("Content-Security-Policy")
+			if len(policies) == 0 || policies[len(policies)-1] != proxyNoScriptCSP {
+				t.Errorf("%s %s: Content-Security-Policy = %q, want its own %q policy", method, path, policies, proxyNoScriptCSP)
+			}
+		}
 	}
 }
