@@ -197,9 +197,9 @@ func (a *App) buildPaneSiteNode(s core.State, pane data.Record, embedded bool) u
 	if len(extraTop) > 0 {
 		site.Children = append(extraTop, site.Children...)
 	}
-	a.rt.live.shown = ""
-	a.rt.live.shownSide = ""
-	if screen := site.Find(siteScreen); screen != nil {
+	if screen := site.Find(siteScreen); screen == nil {
+		a.rt.live.shown, a.rt.live.shownSide = "", ""
+	} else {
 		var shownLines []string
 		if lines, cursor, badges, ok := a.liveScreen(pane, siteScreen); ok {
 			shownLines = lines

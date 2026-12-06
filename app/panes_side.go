@@ -122,7 +122,7 @@ func (a *App) openSideSplit(s core.State, from data.Record, command string) core
 		fields := map[string]any{
 			"title":      title,
 			"harness":    harness,
-			"runStatus":  "running",
+			"runStatus":  a.paneStartStatus(),
 			"role":       role,
 			"parentPane": parent.Ref(),
 		}
