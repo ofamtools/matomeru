@@ -24,7 +24,9 @@ type Config struct {
 	// IndexRefreshInterval polls registered index sources. Zero disables it.
 	IndexRefreshInterval time.Duration
 	// DisableSideBySide serves pages without the side-by-side lightbox.
-	DisableSideBySide bool
+	DisableSideBySide      bool
+	DisableSideBySideProxy bool         // no /proxy route (web.md.sideBySideProxy: false)
+	ProxyClient            *http.Client // upstream client for /proxy; nil uses a default
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
@@ -183,6 +185,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.handleActions(w, r)
 	case "/api/actions/stream":
 		h.handleActionStream(w, r)
+	case "/proxy":
+		h.handleProxy(w, r)
 	case "/assets":
 		h.handleAssets(w, r)
 	default:
@@ -584,7 +588,7 @@ func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, RenderFullPage(PageRenderOptions{
 		IR: doc.ir, Source: doc.source, Files: h.filesForDocument(doc),
 		RootLabel: h.rootLabel(), BasePath: h.basePath,
-		PairedHTML: h.pairedHTMLForDoc(doc.absPath), DisableSideBySide: h.cfg.DisableSideBySide,
+		PairedHTML: h.pairedHTMLForDoc(doc.absPath), DisableSideBySide: h.cfg.DisableSideBySide, DisableSideBySideProxy: h.cfg.DisableSideBySideProxy,
 	}))
 }
 

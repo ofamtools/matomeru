@@ -22,6 +22,9 @@ type PageRenderOptions struct {
 	// DisableSideBySide leaves out the side-by-side lightbox and its script
 	// (settings.json "web.md.sideBySide": false).
 	DisableSideBySide bool
+	// DisableSideBySideProxy frames external links directly instead of through
+	// <basePath>/proxy (settings.json "web.md.sideBySideProxy": false).
+	DisableSideBySideProxy bool
 }
 
 var (
@@ -452,7 +455,9 @@ func RenderFullPage(opts PageRenderOptions) string {
 		BasePath string        `json:"basePath"`
 		// SideBySide is false when web.md.sideBySide is off.
 		SideBySide bool `json:"sideBySide"`
-	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide})
+		// SideBySideProxy is false when web.md.sideBySideProxy (or sideBySide) is off.
+		SideBySideProxy bool `json:"sideBySideProxy"`
+	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide, !opts.DisableSideBySide && !opts.DisableSideBySideProxy})
 
 	shellClass := "shell"
 	if tocHTML != "" {

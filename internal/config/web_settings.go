@@ -33,6 +33,18 @@ func WebMDSideBySide(dir string) bool {
 	return settingBool(dir, SetWebMDSideBySide, true)
 }
 
+// SetWebMDSideBySideProxy is the settings.json key for loading external
+// http(s) links in side-by-side frames through the web server's same-origin
+// /proxy route. It defaults to true; false frames them directly. It is read
+// when the web server starts.
+const SetWebMDSideBySideProxy = "web.md.sideBySideProxy"
+
+// WebMDSideBySideProxy reads SetWebMDSideBySideProxy from dir's settings.json,
+// with the same fallbacks as WebTailscaleAccess.
+func WebMDSideBySideProxy(dir string) bool {
+	return settingBool(dir, SetWebMDSideBySideProxy, true)
+}
+
 // settingBool reads one boolean key of dir's settings.json, or def.
 func settingBool(dir, key string, def bool) bool {
 	if dir == "" {

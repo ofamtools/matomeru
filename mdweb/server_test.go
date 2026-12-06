@@ -562,8 +562,15 @@ func TestSideBySideLightboxAndOptOut(t *testing.T) {
 			t.Errorf("DisableSideBySide page: unexpected %q", banned)
 		}
 	}
-	if !strings.Contains(off, `"sideBySide":false`) {
-		t.Error(`DisableSideBySide page: want "sideBySide":false in the bootstrap`)
+	if !strings.Contains(off, `"sideBySide":false`) || !strings.Contains(off, `"sideBySideProxy":false`) {
+		t.Error(`DisableSideBySide page: want "sideBySide":false and "sideBySideProxy":false in the bootstrap`)
+	}
+	if !strings.Contains(on, `"sideBySideProxy":true`) {
+		t.Error(`default page: want "sideBySideProxy":true in the bootstrap`)
+	}
+	noProxy := view(Config{RootDir: root, DisableSideBySideProxy: true})
+	if !strings.Contains(noProxy, `"sideBySide":true`) || !strings.Contains(noProxy, `"sideBySideProxy":false`) {
+		t.Error(`DisableSideBySideProxy page: want the lightbox on and "sideBySideProxy":false`)
 	}
 
 	h := NewHandler(Config{RootDir: root})

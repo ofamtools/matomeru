@@ -1,6 +1,7 @@
 // Side-by-side comparison: link checkboxes, table column selection, and a
 // lightbox of identical-size iframes with proportional scroll sync.
-// Opt out with settings.json "web.md.sideBySide": false.
+// Opt out with settings.json "web.md.sideBySide": false. External links load
+// through the same-origin proxy unless "web.md.sideBySideProxy" is false.
 (() => {
   const state = window.__MD_LIVE__ || {};
   if (state.sideBySide === false) return;
@@ -323,6 +324,53 @@
     refreshBadges();
   }
 
+  // frameSrc is what a frame loads for a link. With web.md.sideBySideProxy on,
+  // a cross-origin http(s) link goes through <base>/proxy, which serves it
+  // from this origin: sites that forbid framing still open, and scroll sync
+  // works. Anything else loads directly.
+  const proxyPath = (state.basePath || '') + '/proxy';
+  function frameSrc(href) {
+    if (state.sideBySideProxy !== true) return href;
+    let u;
+    try {
+      u = new URL(href, location.href);
+    } catch (_) {
+      return href;
+    }
+    if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) return href;
+    const hash = u.hash;
+    u.hash = '';
+    return proxyPath + '?url=' + encodeURIComponent(u.href) + hash;
+  }
+
+  // onProxiedClick keeps link clicks inside a proxied page working: the
+  // page's <base> points at the real site, so a "#section" link scrolls in
+  // place and a link to another page loads through the proxy again.
+  function onProxiedClick(e, win, doc) {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== '_self') return;
+    let to, here;
+    try {
+      to = new URL(a.href);
+      here = new URL(doc.baseURI);
+    } catch (_) {
+      return;
+    }
+    if (to.hash && to.origin + to.pathname + to.search === here.origin + here.pathname + here.search) {
+      e.preventDefault();
+      const id = decodeURIComponent(to.hash.slice(1));
+      const el = doc.getElementById(id) || doc.getElementsByName(id)[0];
+      if (el) el.scrollIntoView();
+      return;
+    }
+    const next = frameSrc(a.href);
+    if (next !== a.href) {
+      e.preventDefault();
+      win.location.href = next;
+    }
+  }
+
   function addPane(frame) {
     const el = make('section', 'sbs-pane');
     const head = make('div', 'sbs-pane-head');
@@ -347,7 +395,9 @@
     wrap.append(iframe);
     el.append(head, wrap);
 
-    const pane = { el, iframe, badge, src: frame.src, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
+    // The frame may load through the proxy; "Open in new tab" keeps the real link.
+    const src = frameSrc(frame.src);
+    const pane = { el, iframe, badge, src, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
     iframe.addEventListener('load', () => attach(pane));
     reload.addEventListener('click', () => reloadPane(pane));
     remove.addEventListener('click', () => {
@@ -359,7 +409,7 @@
     });
     panes.push(pane);
     grid.append(el);
-    iframe.src = frame.src;
+    iframe.src = src;
   }
 
   function detach(pane) {
@@ -405,6 +455,7 @@
     // Grabbing the scrollbar thumb reaches the window as a mousedown.
     win.addEventListener('mousedown', () => (pane.ignoreUntil = 0), { passive: true, capture: true });
     win.addEventListener('keydown', onKey);
+    if (win.location.pathname === proxyPath) doc.addEventListener('click', (e) => onProxiedClick(e, win, doc));
     const RO = win.ResizeObserver || window.ResizeObserver;
     if (RO) {
       pane.observer = new RO(() => {

@@ -85,10 +85,11 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 		webIndexPath = filepath.Join(filepath.Dir(s.socketPath), "mdweb-index.json")
 	}
 	webConfig := mdweb.Config{
-		BasePath:          "/md",
-		AllowAnyLocalFile: true,
-		IndexPath:         webIndexPath,
-		DisableSideBySide: s.cfg.DisableWebSideBySide,
+		BasePath:               "/md",
+		AllowAnyLocalFile:      true,
+		IndexPath:              webIndexPath,
+		DisableSideBySide:      s.cfg.DisableWebSideBySide,
+		DisableSideBySideProxy: s.cfg.DisableWebSideBySideProxy,
 	}
 	if !s.cfg.DisableWebIndexAutoRefresh {
 		webConfig.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval

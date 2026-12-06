@@ -308,6 +308,7 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 		RefreshSchemas:             schemas.Refresh,
 		DisableWebIndexAutoRefresh: !webMDAutoRefresh(configDir()),
 		DisableWebSideBySide:       !iconfig.WebMDSideBySide(configDir()),
+		DisableWebSideBySideProxy:  !iconfig.WebMDSideBySideProxy(configDir()),
 		// Rolling pane handoffs: settings from settings.json, written by the
 		// headless command of the agent.handoffHarness harness.
 		ConfigDir:         configDir(),
