@@ -45,20 +45,32 @@ func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance
 	}
 }
 
-// recordSource reads one window of kind's records. The query runs only when
-// a page is asked for; the window is cut from its result.
+// recordSource reads one window of kind's records, asking the records
+// facade for only the pages that cover it: one page when offset is a
+// multiple of limit, else the two pages the window straddles. limit <= 0
+// answers the total alone.
 func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.Instance, int, error) {
 	return func(offset, limit int) ([]values.Instance, int, error) {
-		set, err := p.Records.Query(values.QuerySpec{Kind: kind})
-		if err != nil {
-			return nil, 0, err
+		offset = max(offset, 0)
+		if limit <= 0 {
+			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: &values.PageRequest{Number: 1, Size: 1}})
+			return nil, set.TotalItems(), err
 		}
-		recs := set.Items()
-		total := len(recs)
-		start := min(max(offset, 0), total)
-		end := min(start+max(limit, 0), total)
-		items := make([]values.Instance, 0, end-start)
-		for _, rec := range recs[start:end] {
+		first := offset/limit + 1
+		skip := offset % limit
+		var recs []values.Record
+		total := 0
+		for number := first; number <= first+min(skip, 1); number++ {
+			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: &values.PageRequest{Number: number, Size: limit}})
+			if err != nil {
+				return nil, 0, err
+			}
+			recs = append(recs, set.Items()...)
+			total = set.TotalItems()
+		}
+		recs = recs[min(skip, len(recs)):]
+		items := make([]values.Instance, 0, limit)
+		for _, rec := range recs[:min(limit, len(recs))] {
 			items = append(items, rec)
 		}
 		return items, total, nil

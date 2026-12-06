@@ -58,6 +58,21 @@ func (p PagedSet) PageSize() int     { return p.pageSize }
 func (p PagedSet) TotalItems() int   { return p.totalItems }
 func (p PagedSet) Empty() bool       { return len(p.items) == 0 }
 
+// IsPaged reports that a PagedSet always holds one page.
+func (p PagedSet) IsPaged() bool { return true }
+
+// DefaultPageSize returns the page size used when none is given.
+func (p PagedSet) DefaultPageSize() int { return DefaultPageSize }
+
+// Page fetches the 1-based page n. A size > 0 becomes the set's page size
+// first, so page n is counted in pages of that size.
+func (p PagedSet) Page(n int, size ...int) (PagedSet, error) {
+	if len(size) > 0 && size[0] > 0 {
+		p.pageSize = size[0]
+	}
+	return p.GoToPage(n)
+}
+
 // TotalPages returns the total number of pages (0 when TotalItems == 0).
 func (p PagedSet) TotalPages() int {
 	if p.totalItems <= 0 || p.pageSize <= 0 {

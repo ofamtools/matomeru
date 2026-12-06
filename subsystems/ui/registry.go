@@ -138,6 +138,59 @@ func inputSet(in values.ViewInput) values.RecordSet {
 	return values.NewRecordSet(nil, nil)
 }
 
+// viewportSet returns only the rows a collection adapter has to draw, and
+// the cursor's index among them: the Nav's viewport when a Nav is given
+// (rows scrolled out of sight are never built), else the whole input set.
+func viewportSet(in values.ViewInput) (values.RecordSet, int) {
+	if in.Nav != nil {
+		return in.Nav.ViewportItems()
+	}
+	return inputSet(in), 0
+}
+
+// pageFacts returns the pagination facts of the collection in draws and
+// its one-line page label ("Page 1/20 · 1,000 total"); nil and "" when
+// the collection is not paged.
+func pageFacts(in values.ViewInput) (map[string]any, string) {
+	var set values.RecordSet
+	switch {
+	case in.Nav != nil:
+		set = in.Nav.Items()
+	case in.Set != nil:
+		set = *in.Set
+	}
+	if !set.IsPaged() {
+		return nil, ""
+	}
+	facts := map[string]any{
+		"paged": true, "pageNumber": set.PageNumber(), "pageSize": set.PageSize(),
+		"totalPages": set.TotalPages(), "totalItems": set.TotalItems(),
+		"hasNext": set.HasNext(), "hasPrev": set.HasPrev(),
+	}
+	label := fmt.Sprintf("Page %d/%d · %s total", set.PageNumber(), max(set.TotalPages(), 1), values.FormatCount(set.TotalItems()))
+	return facts, label
+}
+
+// withPageFacts adds the pagination facts, subtitle and badge to node.
+func withPageFacts(node ochazukeui.ViewNode, in values.ViewInput) ochazukeui.ViewNode {
+	facts, label := pageFacts(in)
+	if facts == nil {
+		return node
+	}
+	if node.Facts == nil {
+		node.Facts = map[string]any{}
+	}
+	for k, v := range facts {
+		node.Facts[k] = v
+	}
+	if node.Props == nil {
+		node.Props = map[string]any{}
+	}
+	node.Props["subtitle"] = label
+	node.Badges = append(node.Badges, ochazukeui.Badge{Text: label, Tone: "muted"})
+	return node
+}
+
 func inputRecord(in values.ViewInput) (values.Record, error) {
 	if in.Record != nil {
 		return *in.Record, nil
@@ -370,7 +423,8 @@ func tableColumns(set values.RecordSet) []string {
 }
 
 func (r *ViewRegistry) buildTable(in values.ViewInput) (ochazukeui.ViewNode, error) {
-	set := inputSet(in)
+	all := inputSet(in)
+	set, selected := viewportSet(in)
 	cols := tableColumns(set)
 	headers := cols
 	if len(in.Decorators) > 0 {
@@ -383,13 +437,13 @@ func (r *ViewRegistry) buildTable(in values.ViewInput) (ochazukeui.ViewNode, err
 		refs = append(refs, rec.Ref().String())
 	}
 	id := nodeID(in, "table")
-	return ochazukeui.ViewNode{
+	return withPageFacts(ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindTable, Focusable: true,
 		Traits: []string{"nav", "scroll", "filter", "select"},
 		Filter: &ochazukeui.FilterSpec{ID: id, Fields: cols},
-		Facts:  map[string]any{"empty": set.Empty(), "rows": set.Len()},
-		Props:  map[string]any{"columns": headers, "rows": rows, "rowRefs": refs, "selected": cursor(in)},
-	}, nil
+		Facts:  map[string]any{"empty": all.Empty(), "rows": all.Len(), "cursor": cursor(in)},
+		Props:  map[string]any{"columns": headers, "rows": rows, "rowRefs": refs, "selected": selected},
+	}, in), nil
 }
 
 func (r *ViewRegistry) tableRow(rec values.Record, cols, decorators []string) ochazukeui.TableRowSpec {
@@ -519,7 +573,7 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	if hints == nil {
 		hints = values.NewHintManager()
 	}
-	set := inputSet(in)
+	set, selected := viewportSet(in)
 	items := make([]map[string]any, 0, set.Len())
 	for _, rec := range set.Items() {
 		items = append(items, map[string]any{
@@ -535,7 +589,7 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindPicker, Focusable: true, Title: param(in, "title", ""),
 		Traits: []string{"nav", "filter"}, Filter: &ochazukeui.FilterSpec{ID: id},
-		Props: map[string]any{"items": items, "query": query, "selected": cursor(in)},
+		Props: map[string]any{"items": items, "query": query, "selected": selected},
 	}, nil
 }
 
@@ -543,7 +597,7 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 
 func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	id := nodeID(in, "cards")
-	set := inputSet(in)
+	set, _ := viewportSet(in)
 	cards := make([]ochazukeui.ViewNode, 0, set.Len())
 	for i, rec := range set.Items() {
 		cid := fmt.Sprintf("%s/%d", id, i)

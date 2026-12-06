@@ -319,6 +319,47 @@ func (n Nav) VisibleItems() RecordSet {
 	return NewRecordSet(all, nil)
 }
 
+// ViewportItems returns only the rows the viewport shows, [Offset,
+// Offset+Height) of VisibleItems, and the cursor's index among them. A Nav
+// with no viewport height (Height <= 0) answers every visible row.
+func (n Nav) ViewportItems() (RecordSet, int) {
+	visible := n.VisibleItems()
+	if n.window.Height <= 0 {
+		return visible, n.window.Cursor
+	}
+	offset := max(0, min(n.window.Offset, visible.Len()))
+	return visible.window(offset, offset+n.window.Height), n.window.Cursor - offset
+}
+
+// HasNextPage reports whether the Nav's items have a page after this one.
+func (n Nav) HasNextPage() bool { return len(n.groups) == 0 && n.items.HasNext() }
+
+// HasPrevPage reports whether the Nav's items have a page before this one.
+func (n Nav) HasPrevPage() bool { return len(n.groups) == 0 && n.items.HasPrev() }
+
+// NextPage turns the Nav to its items' next page, cursor on the first row.
+func (n Nav) NextPage() (Nav, error) { return n.turnPage(n.items.NextPage()) }
+
+// PrevPage turns the Nav to its items' previous page.
+func (n Nav) PrevPage() (Nav, error) { return n.turnPage(n.items.PrevPage()) }
+
+// GoToPage turns the Nav to page number of its items (size rows to a page
+// when given).
+func (n Nav) GoToPage(number int, size ...int) (Nav, error) {
+	return n.turnPage(n.items.Page(number, size...))
+}
+
+// turnPage shows set as the Nav's items, or keeps the Nav as it is on err.
+func (n Nav) turnPage(set RecordSet, err error) (Nav, error) {
+	if err != nil {
+		return n, err
+	}
+	n.items = set
+	n.window.Cursor, n.window.Offset = 0, 0
+	n.window.Total = n.VisibleItems().Len()
+	return n, nil
+}
+
 // Selected returns the currently focused Record in Nav.
 func (n Nav) Selected() (Record, bool) {
 	return n.VisibleItems().At(n.window.Cursor)

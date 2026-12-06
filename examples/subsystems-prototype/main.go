@@ -17,6 +17,8 @@ import (
 
 type chordTimeoutMsg struct{ token uint64 }
 
+type previewSettleMsg struct{ event values.SettleEvent }
+
 type model struct {
 	proto   *subsystems.Prototype
 	screen  values.Screen
@@ -46,7 +48,7 @@ func newModel(proto *subsystems.Prototype, theme string) (model, error) {
 		screen:  screen,
 		frame:   frame,
 		target:  target,
-		lastEvt: "ready · 1 Tasks · 2 Portal · 3 Rich · j/k move · gg/G ends · / filter · o open lane · ? help · q quit",
+		lastEvt: "ready · 1 Tasks · 2 Portal · 3 Rich · 4 Explorer · j/k move · [/] pages · gg/G ends · / filter · o open lane · ? help · q quit",
 	}, nil
 }
 
@@ -65,6 +67,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case chordTimeoutMsg:
 		return m.step(values.TimeoutEvent{Token: msg.token}, "timeout")
+
+	case previewSettleMsg:
+		return m.step(msg.event, "settle")
 
 	case tea.KeyPressMsg:
 		k := tea.Key(msg)
@@ -94,6 +99,12 @@ func (m model) step(ev values.InputEvent, label string) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, tea.Tick(time.Second, func(time.Time) tea.Msg {
 				return chordTimeoutMsg{token: tok}
 			}))
+		case values.EffectPreviewSettle:
+			settle := values.SettleEvent{RegionID: e.NodeID, Kind: e.Ref.Kind, Token: e.Token}
+			cmds = append(cmds, tea.Tick(e.Delay, func(time.Time) tea.Msg {
+				return previewSettleMsg{event: settle}
+			}))
+			fxNotes = append(fxNotes, e.Kind)
 		default:
 			if e.PaneID != "" {
 				fxNotes = append(fxNotes, fmt.Sprintf("%s(%s)", e.Kind, e.PaneID))
@@ -118,7 +129,7 @@ func (m model) statusText(keyLabel string, fxNotes []string) string {
 	if len(fxNotes) > 0 {
 		parts = append(parts, "effects="+strings.Join(fxNotes, ","))
 	}
-	parts = append(parts, "1:Tasks 2:Portal 3:Rich /:Filter o:OpenLane ?:Help q:Quit")
+	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer [ ]:Pages /:Filter o:OpenLane ?:Help q:Quit")
 	return strings.Join(parts, " │ ")
 }
 

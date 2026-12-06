@@ -232,6 +232,9 @@ type QuerySpec struct {
 	Desc   bool     `json:"desc,omitempty"`
 	Limit  int      `json:"limit,omitempty"`
 	Hops   []string `json:"hops,omitempty"`
+	// Page asks for one page of the result. Nil means page 1 at the default
+	// size (or at Limit, when Limit > 0); Unpaged() asks for every row.
+	Page *PageRequest `json:"page,omitempty"`
 }
 
 // GraphReader is the private read-only handle carried by Record & RecordSet.
@@ -413,9 +416,21 @@ func (r Record) DefaultRoute() Route {
 		view = "screen"
 	} else if r.ref.Kind == "ui.page" {
 		view = "page"
+	} else if r.ref.Kind == "noun" {
+		// A noun opens the paged index of the records of the kind it names.
+		return Route{View: "index", SetSpec: &QuerySpec{Kind: r.NamedKind()}}
 	}
 	ref := r.ref
 	return Route{View: view, Ref: &ref}
+}
+
+// NamedKind returns the noun kind this record names: its "kind" property,
+// else its own id (a noun record noun:task names "task").
+func (r Record) NamedKind() string {
+	if s, ok := r.raw["kind"].(string); ok && s != "" {
+		return s
+	}
+	return r.ref.ID
 }
 
 // Route returns an explicit Route targeting this record.
@@ -551,11 +566,23 @@ func (g Group) Rename(label string) Group { g.Label = label; return g }
 type RecordSet struct {
 	items  []Record
 	reader GraphReader
+
+	// Pagination state (see pagination.go). A paged set holds one page of
+	// totalItems; query is the spec that produced it, so any other page can
+	// be asked of reader; allItems is the whole collection of a set that is
+	// paged in memory.
+	paged           bool
+	defaultPageSize int
+	pageNumber      int
+	pageSize        int
+	totalItems      int
+	query           *QuerySpec
+	allItems        []Record
 }
 
-// NewRecordSet constructs a RecordSet value object.
+// NewRecordSet constructs an unpaged in-memory RecordSet value object.
 func NewRecordSet(items []Record, reader GraphReader) RecordSet {
-	return RecordSet{items: slices.Clone(items), reader: reader}
+	return RecordSet{items: slices.Clone(items), reader: reader, defaultPageSize: DefaultPageSize, totalItems: len(items)}
 }
 
 func (s RecordSet) Len() int        { return len(s.items) }

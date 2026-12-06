@@ -141,7 +141,8 @@ func TestDefaultBindings(t *testing.T) {
 	wantBound(t, e.ForNoun("text").Bindings("insert"),
 		"class:printable->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel")
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
-		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter")
+		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
+		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage")
 	wantBound(t, e.ForNoun("page").Bindings("normal"),
 		"tab->page.focusNext", "l->page.focusNext", "esc->page.close")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
@@ -199,7 +200,7 @@ func TestBindAndUnbind(t *testing.T) {
 	if got := last(e.Open().Noun("list").Bindings("browse")); got.Verb != "list.clear" {
 		t.Errorf("Open does not see the new rule: %+v", got)
 	}
-	if n := len(open.Noun("list").Bindings("browse")); n != 7 {
+	if n := len(open.Noun("list").Bindings("browse")); n != 11 {
 		t.Errorf("the earlier snapshot changed: %d rules", n)
 	}
 
@@ -209,15 +210,15 @@ func TestBindAndUnbind(t *testing.T) {
 		t.Fatalf("rebind = rev %d, %v", res.Rev(), err)
 	}
 	browse := e.ForNoun("list").Bindings("browse")
-	if len(browse) != 8 || last(browse).Verb != "list.new" {
+	if len(browse) != 12 || last(browse).Verb != "list.new" {
 		t.Errorf("rebind: %v", bound(browse))
 	}
 
 	if res, err = e.ForNoun("list").Unbind(values.BindingRule{Mode: "browse", Keys: []string{"x"}}); err != nil || res.Rev() != 3 {
 		t.Fatalf("unbind = rev %d, %v", res.Rev(), err)
 	}
-	if n := len(e.ForNoun("list").Bindings("browse")); n != 7 {
-		t.Errorf("after Unbind: %d rules, want 7", n)
+	if n := len(e.ForNoun("list").Bindings("browse")); n != 11 {
+		t.Errorf("after Unbind: %d rules, want 11", n)
 	}
 	if res, err = e.Unbind(rule); err != nil || res.Rev() != 3 || len(res.ChangedFields()) != 0 {
 		t.Errorf("unbinding an absent rule = rev %d changed %v, %v", res.Rev(), res.ChangedFields(), err)

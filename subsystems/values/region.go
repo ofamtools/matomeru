@@ -21,6 +21,7 @@ type RegionSpec struct {
 	Kind       RegionKind
 	ViewKey    string // adapter key in ViewRegistry ("table", "tree", "grouped", "show", "edit", "screen", "rich", "cards", "markdown")
 	Follows    string // optional sibling Region ID (derives from sibling.Selected())
+	FollowMode string // "" follows at once; FollowDebounced previews the selected noun's records after a pause
 	Decorators []string
 	Nav        Nav
 	Markdown   string // static or loaded markdown content
@@ -40,6 +41,8 @@ type Region struct {
 	markdown   string                 // static or loaded markdown content
 	paneID     string                 // for RegionTerminal
 	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
+	followMode string
+	preview    previewState // the debounced preview this Region shows (see preview.go)
 }
 
 // NewRegion constructs a Region from spec.
@@ -50,6 +53,7 @@ func NewRegion(spec RegionSpec) Region {
 		kind:       spec.Kind,
 		viewKey:    spec.ViewKey,
 		follows:    spec.Follows,
+		followMode: spec.FollowMode,
 		decorators: slices.Clone(spec.Decorators),
 		nav:        spec.Nav,
 		markdown:   spec.Markdown,
@@ -62,6 +66,7 @@ func (r Region) Title() string        { return r.title }
 func (r Region) Kind() RegionKind     { return r.kind }
 func (r Region) ViewKey() string      { return r.viewKey }
 func (r Region) Follows() string      { return r.follows }
+func (r Region) FollowMode() string   { return r.followMode }
 func (r Region) Decorators() []string { return slices.Clone(r.decorators) }
 func (r Region) Nav() Nav             { return r.nav }
 func (r Region) Markdown() string     { return r.markdown }
@@ -107,6 +112,62 @@ func (r Region) filterInputID() string { return r.id + ".filter" }
 func (r Region) Move(m Motion) Region {
 	r.nav, _ = r.nav.ApplyMotion(m)
 	return r
+}
+
+// NextPage turns this Region's list to its next page.
+func (r Region) NextPage() (Region, error) { return r.turnPage(r.nav.NextPage()) }
+
+// PrevPage turns this Region's list to its previous page.
+func (r Region) PrevPage() (Region, error) { return r.turnPage(r.nav.PrevPage()) }
+
+// GoToPage turns this Region's list to page number (size rows to a page
+// when given).
+func (r Region) GoToPage(number int, size ...int) (Region, error) {
+	return r.turnPage(r.nav.GoToPage(number, size...))
+}
+
+func (r Region) turnPage(nav Nav, err error) (Region, error) {
+	if err == nil {
+		r.nav = nav
+	}
+	return r, err
+}
+
+// pageCapability builds one list paging Capability bound to this Region.
+func (r Region) pageCapability(name, hint string, turn func(Region, Args) (Region, error)) Capability {
+	id := r.id
+	return Capability{
+		Name:  name,
+		Hint:  hint,
+		Owner: r.Ref(),
+		Apply: func(rs RunState, a Args) RunState {
+			var failed error
+			screen := rs.Screen().UpdateRegion(id, func(cur Region) Region {
+				next, err := turn(cur, a)
+				failed = err
+				return next
+			})
+			if failed != nil {
+				return rs.Fail(failed)
+			}
+			return rs.WithScreen(screen)
+		},
+	}
+}
+
+// pageCapabilities returns the paging actions valid now: list.nextPage and
+// list.prevPage only when the items have such a page.
+func (r Region) pageCapabilities() []Capability {
+	var caps []Capability
+	if r.nav.HasNextPage() {
+		caps = append(caps, r.pageCapability("list.nextPage", "next page", func(cur Region, _ Args) (Region, error) { return cur.NextPage() }))
+	}
+	if r.nav.HasPrevPage() {
+		caps = append(caps, r.pageCapability("list.prevPage", "previous page", func(cur Region, _ Args) (Region, error) { return cur.PrevPage() }))
+	}
+	return append(caps, r.pageCapability("list.goToPage", "go to page", func(cur Region, a Args) (Region, error) {
+		return cur.GoToPage(a.Int("page", 1), a.Int("size", 0))
+	}))
 }
 
 // OpenFilter opens the inline filter input bound to this Region.
@@ -195,6 +256,7 @@ func (r Region) Capabilities() []Capability {
 	if !win.AtTop() {
 		caps = append(caps, r.motionCapability("list.up", "up", DirUp, UnitItem))
 	}
+	caps = append(caps, r.pageCapabilities()...)
 	id := r.id
 	return append(caps,
 		r.motionCapability("list.top", "top", DirTop, UnitEdge),

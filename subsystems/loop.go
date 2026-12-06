@@ -16,6 +16,8 @@ type Prototype struct {
 	UI        *UIFacade
 	Rendering *RenderingFacade
 	Registry  *RegistryFacade
+
+	settings values.SettingsReader
 }
 
 // NewPrototype wires all 5 subsystems together over store (and optional settings).
@@ -29,6 +31,7 @@ func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype 
 		UI:        uiFacade,
 		Rendering: NewRendering(),
 		Registry:  NewRegistry(),
+		settings:  settings,
 	}
 	p.registerPrototypeVerbs()
 	p.registerNouns()
@@ -68,6 +71,12 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 		}
 	}
 
+	if settle, ok := ev.(values.SettleEvent); ok {
+		next = p.settlePreview(next, settle)
+	}
+	next, previewFx := p.syncPreviews(next)
+	effects = append(effects, previewFx...)
+
 	tree := p.UI.Project(next)
 	frame, err := p.Rendering.Paint(tree, target)
 	if err != nil {
@@ -97,6 +106,7 @@ func (p *Prototype) registerPrototypeVerbs() {
 		{NounKind: "app", Keys: []string{"1"}, Verb: "app.openTasks", Hint: "tasks"},
 		{NounKind: "app", Keys: []string{"2"}, Verb: "app.openPortal", Hint: "portal"},
 		{NounKind: "app", Keys: []string{"3"}, Verb: "app.openRich", Hint: "rich view"},
+		{NounKind: "app", Keys: []string{"4"}, Verb: "app.openExplorer", Hint: "explorer"},
 		{NounKind: "app", Keys: []string{"q"}, Verb: "app.quit", Hint: "quit"},
 		{NounKind: "app", Keys: []string{"c"}, Verb: "app.clearToasts", Hint: "clear toasts"},
 		{NounKind: "task", Keys: []string{"o"}, Verb: "task.openLane", Hint: "open linked lane"},
@@ -258,6 +268,18 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
 				pg, err := a.proto.UI.Open(values.Route{View: "rich", Params: values.Map{"kind": "task"}})
+				if err != nil {
+					return rs.Fail(err)
+				}
+				return rs.WithScreen(rs.Screen().OpenTab(pg))
+			},
+		},
+		{
+			Name:  "app.openExplorer",
+			Hint:  "noun explorer",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				pg, err := a.proto.UI.Open(values.Route{View: "explorer", Params: values.Map{"kinds": a.proto.Registry.Kinds()}})
 				if err != nil {
 					return rs.Fail(err)
 				}

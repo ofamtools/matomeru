@@ -139,11 +139,19 @@ func (p *Projector) followInput(page values.Page, r values.Region) (values.ViewI
 }
 
 func (p *Projector) regionInput(page values.Page, r values.Region) (values.ViewInput, string, values.Route, bool) {
-	if r.Follows() != "" {
+	if r.Follows() != "" && r.FollowMode() != values.FollowDebounced {
 		return p.followInput(page, r)
 	}
 	nav := r.Nav()
 	route := page.Route()
+	if r.FollowMode() == values.FollowDebounced {
+		// A debounced follower draws the preview its own Nav holds, keyed by
+		// the noun it previews; with none loaded there is nothing to draw.
+		if r.PreviewKind() == "" {
+			return values.ViewInput{}, "", values.Route{}, false
+		}
+		route = values.Route{View: "index", SetSpec: &values.QuerySpec{Kind: r.PreviewKind()}}
+	}
 	in := values.ViewInput{Nav: &nav, Route: &route}
 	if rec, ok := nav.Selected(); ok {
 		in.Record = &rec
@@ -164,6 +172,11 @@ func (p *Projector) regionParams(r values.Region, contentID, routeKey string) va
 }
 
 func (p *Projector) regionContent(page values.Page, r values.Region, contentID string, acc *projection) ochazukeui.ViewNode {
+	if kind, count, _, pending := r.PendingPreview(); pending {
+		n := textNode(contentID, fmt.Sprintf("Loading %s (%s records)...", kind, values.FormatCount(count)), "muted")
+		n.Facts = map[string]any{"loading": true, "nounKind": kind, "totalItems": count}
+		return n
+	}
 	in, view, route, ok := p.regionInput(page, r)
 	if !ok {
 		return textNode(contentID, "Nothing is selected.", "muted")
@@ -214,8 +227,14 @@ func (p *Projector) regionNode(page values.Page, r values.Region, prefix string,
 			Children: kids,
 		}
 	}
+	// A paged view's page label ("Page 1/20 · 1,000 total") rides the panel frame.
+	var badges []ochazukeui.Badge
+	if label, ok := content.Props["subtitle"].(string); ok && label != "" {
+		badges = []ochazukeui.Badge{{Text: label, Tone: "muted"}}
+	}
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindPanel, Title: r.Title(), Border: true, Scope: string(r.Kind()),
+		Badges:   badges,
 		Box:      layout.Constraints{Flex: 1},
 		Ref:      &core.Ref{Kind: r.NounKind(), ID: r.ID()},
 		Facts:    map[string]any{"focusRegion": true, "regionKind": string(r.Kind()), "focused": focused},

@@ -43,9 +43,10 @@ type Loader struct {
 func NewLoader(reader values.GraphReader, settings values.SettingsReader, views *ViewRegistry) *Loader {
 	l := &Loader{reader: reader, settings: settingsOrDefault(settings), views: views}
 	l.openers = map[string]opener{
-		"index":  (*Loader).openIndex,
-		"portal": (*Loader).openPortal,
-		"rich":   (*Loader).openRich,
+		"index":    (*Loader).openIndex,
+		"explorer": (*Loader).openExplorer,
+		"portal":   (*Loader).openPortal,
+		"rich":     (*Loader).openRich,
 	}
 	for view := range recordRegionKinds {
 		l.openers[view] = (*Loader).openRecord
@@ -207,4 +208,48 @@ func (l *Loader) openRich(route values.Route) (values.Page, error) {
 		Decorators: []string{"flag_gutter"}, Nav: nav,
 	})
 	return l.page(route, title, region), nil
+}
+
+// nounColumns are the columns the explorer's noun list draws.
+var nounColumns = []string{"kind", "plural", "count"}
+
+// nounRecord is the noun record naming kind, with the count of its records.
+func (l *Loader) nounRecord(kind string, count int) values.Record {
+	schema, _ := l.reader.Schema("noun")
+	schema.Kind, schema.SummaryField, schema.DefaultColumns = "noun", "kind", nounColumns
+	fields := values.Map{"kind": kind, "plural": l.pluralTitle(kind), "count": count}
+	return values.NewRecord(values.Ref{Kind: "noun", ID: kind}, schema, fields, l.reader, nil)
+}
+
+// openExplorer lists the noun kinds named by the route's "kinds" param on
+// the left, each with its record count (one COUNT(*) and a one-row page: no
+// noun's records are loaded). The right region previews the selected noun's
+// first page in debounced mode: it loads only once the selection rests
+// (values.Screen.SyncPreviews), never while the cursor is moving.
+func (l *Loader) openExplorer(route values.Route) (values.Page, error) {
+	kinds := values.Args(route.Params).Strings("kinds")
+	nouns := make([]values.Record, 0, len(kinds))
+	var warnings []string
+	for _, kind := range kinds {
+		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: &values.PageRequest{Number: 1, Size: 1}})
+		if err != nil {
+			warnings = append(warnings, fmt.Sprintf("ui: count %s: %v", kind, err))
+		}
+		nouns = append(nouns, l.nounRecord(kind, set.TotalItems()))
+	}
+	listID := route.Key() + "/nouns"
+	list := values.NewRegion(values.RegionSpec{
+		ID: listID, Title: "Nouns", Kind: values.RegionList, ViewKey: "table",
+		Nav: values.NewNav("Nouns", values.NewRecordSet(nouns, l.reader)),
+	})
+	preview := values.NewRegion(values.RegionSpec{
+		ID: route.Key() + "/preview", Title: "Preview", Kind: values.RegionList,
+		ViewKey: l.settings.String("index.view", "table"),
+		Follows: listID, FollowMode: values.FollowDebounced, Decorators: []string{"flag_gutter"},
+	})
+	return values.NewPage(values.PageSpec{
+		ID: route.Key(), Title: "Explorer", Route: route, FocusID: listID,
+		Regions: []values.Region{list, preview}, Warnings: warnings,
+		Reader: l.reader, Settings: l.settings, Loader: l,
+	}), nil
 }

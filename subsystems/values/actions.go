@@ -3,6 +3,7 @@ package values
 import (
 	"maps"
 	"slices"
+	"time"
 )
 
 // InputEvent is any input entering actions.Evaluate.
@@ -32,6 +33,16 @@ type CommandEvent struct {
 	Command Command
 }
 
+// SettleEvent fires when a previewSettle Effect's Delay elapses: the
+// debounced preview in RegionID may now load Kind, if Token is still the
+// one it is waiting on.
+type SettleEvent struct {
+	RegionID string
+	Kind     string
+	Token    uint64
+}
+
+func (SettleEvent) isInputEvent()       {}
 func (KeyEvent) isInputEvent()          {}
 func (TimeoutEvent) isInputEvent()      {}
 func (EffectResultEvent) isInputEvent() {}
@@ -235,9 +246,11 @@ type KeyTrace struct {
 
 // Effect represents one side effect emitted outside pure Value Objects.
 type Effect struct {
-	Kind    string // "timeout" | "passToWidget" | "pty.attach" | "pty.detach" | "pty.resize" | "async"
+	Kind    string // "timeout" | "passToWidget" | "pty.attach" | "pty.detach" | "pty.resize" | "async" | "previewSettle"
 	Token   uint64
 	NodeID  string
+	Delay   time.Duration // how long to wait before delivering the effect's event
+	Ref     Ref           // what the effect is about (previewSettle: Ref.Kind is the noun kind to load)
 	PaneID  string
 	Key     KeyEvent
 	Width   int
