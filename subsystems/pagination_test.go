@@ -98,24 +98,51 @@ func wantPage(t *testing.T, label string, set values.RecordSet, number, size, le
 func TestNoUnboundedUIQueries(t *testing.T) {
 	proto := seedPagination(t)
 
-	t.Run("a query is paged by default", func(t *testing.T) {
-		var set values.RecordSet
-		var err error
-		took := fastest(t, func() { set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind}) })
+	t.Run("a query with no Page is unpaged", func(t *testing.T) {
+		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind})
 		if err != nil {
 			t.Fatal(err)
 		}
-		wantPage(t, "default", set, 1, 50, 50, 200)
+		if _, has := set.Pagination(); has || set.IsPaged() || set.Len() != bigCount || set.TotalItems() != bigCount ||
+			set.DefaultPageSize() != values.DefaultPageSize || set.HasNext() || set.HasPrev() {
+			t.Fatalf("unpaged: paged=%v len=%d total=%d", set.IsPaged(), set.Len(), set.TotalItems())
+		}
+		first, err := set.Page(1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantPage(t, "Page(1) of unpaged", first, 1, 50, 50, 200)
+		// A Limit with no Page cuts the unpaged result, as before.
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if set.IsPaged() || set.Len() != 10 {
+			t.Errorf("limit 10: paged=%v len=%d", set.IsPaged(), set.Len())
+		}
+	})
+
+	t.Run("a Page is cut in SQLite", func(t *testing.T) {
+		var set values.RecordSet
+		var err error
+		took := fastest(t, func() { set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}}) })
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantPage(t, "default page", set, 1, 50, 50, 200)
+		if page, has := set.Pagination(); !has || page != (values.Pagination{Number: 1, Size: 50, TotalItems: bigCount}) {
+			t.Errorf("Pagination() = %+v, %v", page, has)
+		}
 		if set.DefaultPageSize() != 50 || !set.HasNext() || set.HasPrev() {
-			t.Errorf("default: defaultPageSize=%d hasNext=%v hasPrev=%v", set.DefaultPageSize(), set.HasNext(), set.HasPrev())
+			t.Errorf("default page: defaultPageSize=%d hasNext=%v hasPrev=%v", set.DefaultPageSize(), set.HasNext(), set.HasPrev())
 		}
 		if took > queryBudget {
 			t.Errorf("default page took %v, over %v: the page is not cut in SQLite", took, queryBudget)
 		}
 	})
 
-	t.Run("a page request names the page", func(t *testing.T) {
-		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.PageRequest{Number: 4, Size: 25}})
+	t.Run("a Page names its number and size", func(t *testing.T) {
+		set, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Number: 4, Size: 25}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -123,19 +150,18 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if first, _ := set.First(); first.Title() != "ctx 00075" {
 			t.Errorf("page 4 of 25 starts at %q, want ctx 00075", first.Title())
 		}
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.PageRequest{Size: 25}})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Size: 25}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		wantPage(t, "size 25", set, 1, 25, 25, 400)
-		// A Limit with no Page is the page size, as before.
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Limit: 10})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{Number: 4}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		wantPage(t, "limit 10", set, 1, 10, 10, 1000)
+		wantPage(t, "page 4", set, 4, 50, 50, 200)
 		// Sorting and filtering in Go still answer one page of the true total.
-		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: &values.PageRequest{Number: 2, Size: 10}})
+		set, err = proto.Records.Query(values.QuerySpec{Kind: bigKind, SortBy: "title", Desc: true, Page: &values.Pagination{Number: 2, Size: 10}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -145,17 +171,28 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		}
 	})
 
+	t.Run("Pagination turns pages", func(t *testing.T) {
+		page := values.Pagination{Number: 3, Size: 20, TotalItems: 95}
+		if page.Offset() != 40 || page.TotalPages() != 5 || !page.HasNext() || !page.HasPrev() {
+			t.Errorf("%+v: offset=%d pages=%d", page, page.Offset(), page.TotalPages())
+		}
+		if page.Next().Number != 4 || page.Prev().Number != 2 || page.First().Number != 1 || page.Last().Number != 5 || page.Last().Next().Number != 5 {
+			t.Errorf("turns: next=%d prev=%d first=%d last=%d", page.Next().Number, page.Prev().Number, page.First().Number, page.Last().Number)
+		}
+		var none *values.Pagination
+		if none.EffectiveNumber() != 1 || none.EffectiveSize() != values.DefaultPageSize || none.Offset() != 0 || none.TotalPages() != 0 || none.HasNext() || none.HasPrev() {
+			t.Error("a nil Pagination is not page 1 of nothing")
+		}
+	})
+
 	t.Run("Page turns any record set", func(t *testing.T) {
-		paged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind})
+		paged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: &values.Pagination{}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		unpaged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind, Page: values.Unpaged()})
+		unpaged, err := proto.Records.Query(values.QuerySpec{Kind: bigKind})
 		if err != nil {
 			t.Fatal(err)
-		}
-		if unpaged.IsPaged() || unpaged.Len() != bigCount || unpaged.TotalItems() != bigCount || unpaged.DefaultPageSize() != values.DefaultPageSize {
-			t.Fatalf("unpaged: paged=%v len=%d total=%d", unpaged.IsPaged(), unpaged.Len(), unpaged.TotalItems())
 		}
 		memory := values.NewRecordSet(unpaged.Items(), nil)
 		for label, set := range map[string]values.RecordSet{"paged": paged, "unpaged": unpaged, "in memory": memory} {
@@ -215,7 +252,8 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !page.IsPaged() || len(page.Items()) != 25 || page.TotalItems() != bigCount || page.TotalPages() != 400 {
+		if !page.IsPaged() || len(page.Items()) != 25 || page.TotalPages() != 400 ||
+			page.Pagination() != (values.Pagination{Number: 1, Size: 25, TotalItems: bigCount}) {
 			t.Errorf("PageForKind: len=%d total=%d pages=%d", len(page.Items()), page.TotalItems(), page.TotalPages())
 		}
 		if took > queryBudget {

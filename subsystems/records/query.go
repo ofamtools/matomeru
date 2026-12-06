@@ -13,42 +13,43 @@ import (
 // archived records too, as a search that names them does.
 var archiveFields = []string{data.ColArchiveStatus, data.ColArchivedAt}
 
-// Query answers spec as a live RecordSet, one page of it unless spec.Page
-// is values.Unpaged(). Query text runs through the store's search (its full
-// query syntax); without it the store lists Kind in SortBy order. Where
-// then keeps the records whose property equals the given value and Hops
-// walks relations from what is left; the page is cut from that.
+// Query answers spec as a live RecordSet. Query text runs through the
+// store's search (its full query syntax); without it the store lists Kind
+// in SortBy order. Where then keeps the records whose property equals the
+// given value and Hops walks relations from what is left.
 //
-// With no Query, Where or Hops the store itself cuts the page, and when it
-// has no field sort either it runs COUNT(*) and LIMIT/OFFSET in SQLite, so
-// only the page's rows are decoded.
+// spec.Page == nil is unpaged: every matching row (cut to Limit, when set,
+// before Hops). A non-nil Page answers that one page with the result's
+// total count. With no Query, Where or Hops the store itself cuts the page,
+// and when it has no field sort either it runs COUNT(*) and LIMIT/OFFSET in
+// SQLite, so only the page's rows are decoded.
 func (e *Engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
-	paged := spec.Page.IsPaged()
-	number, size := spec.Page.EffectiveNumber(), spec.Page.EffectiveSize()
-	if spec.Page == nil && spec.Limit > 0 {
-		size = spec.Limit
+	if spec.Page == nil {
+		items, err := e.refined(spec, spec.Limit)
+		if err != nil {
+			return values.RecordSet{}, fmt.Errorf("records: query: %w", err)
+		}
+		return values.NewQueriedRecordSet(items, e, spec), nil
 	}
-	offset := (number - 1) * size
-	if paged && storePages(spec) {
+	page := values.Pagination{Number: spec.Page.EffectiveNumber(), Size: spec.Page.EffectiveSize()}
+	if storePages(spec) {
 		res, err := e.store.QueryCurrent(data.Query{
 			Kind: spec.Kind, SortField: spec.SortBy, SortDesc: spec.Desc,
-			IncludeArchived: readsArchived(spec), Limit: size, Offset: offset,
+			IncludeArchived: readsArchived(spec), Limit: page.Size, Offset: page.Offset(),
 		})
 		if err != nil {
 			return values.RecordSet{}, fmt.Errorf("records: query: %w", err)
 		}
-		return values.NewPagedRecordSet(e.projector().records(res.Items), e, spec, number, size, res.Total), nil
+		page.TotalItems = res.Total
+		return values.NewPagedRecordSet(e.projector().records(res.Items), e, spec, page), nil
 	}
-	items, err := e.refined(spec)
+	items, err := e.refined(spec, 0)
 	if err != nil {
 		return values.RecordSet{}, fmt.Errorf("records: query: %w", err)
 	}
-	if !paged {
-		return values.NewQueriedRecordSet(items, e, spec), nil
-	}
-	total := len(items)
-	start := min(offset, total)
-	return values.NewPagedRecordSet(items[start:min(start+size, total)], e, spec, number, size, total), nil
+	page.TotalItems = len(items)
+	start := min(page.Offset(), len(items))
+	return values.NewPagedRecordSet(items[start:min(start+page.Size, len(items))], e, spec, page), nil
 }
 
 // storePages reports whether the store can cut spec's page itself: nothing
@@ -63,8 +64,8 @@ func readsArchived(spec values.QuerySpec) bool {
 }
 
 // refined returns every record spec selects, in order: fetched, filtered
-// by Where, sorted by SortBy and walked along Hops.
-func (e *Engine) refined(spec values.QuerySpec) ([]values.Record, error) {
+// by Where, sorted by SortBy, cut to limit (when > 0) and walked along Hops.
+func (e *Engine) refined(spec values.QuerySpec, limit int) ([]values.Record, error) {
 	recs, sorted, err := e.fetch(spec)
 	if err != nil {
 		return nil, err
@@ -76,6 +77,7 @@ func (e *Engine) refined(spec values.QuerySpec) ([]values.Record, error) {
 	if spec.SortBy != "" && !sorted {
 		set = set.SortBy(spec.SortBy, spec.Desc)
 	}
+	set = set.Limit(limit)
 	if len(spec.Hops) > 0 {
 		set = set.Related(spec.Hops...)
 	}

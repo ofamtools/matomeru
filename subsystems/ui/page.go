@@ -102,6 +102,10 @@ func (l *Loader) querySet(route values.Route) (values.RecordSet, string, error) 
 	if route.SetSpec != nil {
 		spec = *route.SetSpec
 	}
+	if spec.Page == nil {
+		// A UI page never reads a whole noun: it asks for page 1.
+		spec.Page = &values.Pagination{}
+	}
 	set, err := l.reader.Query(spec)
 	if err != nil {
 		return values.RecordSet{}, kind, fmt.Errorf("ui: query %s: %w", kind, err)
@@ -174,7 +178,7 @@ func (l *Loader) openRecord(route values.Route) (values.Page, error) {
 // region follows the selection and draws each record's own default view
 // (a pane's screen, a lane's show).
 func (l *Loader) openPortal(route values.Route) (values.Page, error) {
-	panes, err := l.reader.Query(values.QuerySpec{Kind: "pane"})
+	panes, err := l.reader.Query(values.QuerySpec{Kind: "pane", Page: &values.Pagination{}})
 	if err != nil {
 		return values.Page{}, fmt.Errorf("ui: query panes: %w", err)
 	}
@@ -231,7 +235,7 @@ func (l *Loader) openExplorer(route values.Route) (values.Page, error) {
 	nouns := make([]values.Record, 0, len(kinds))
 	var warnings []string
 	for _, kind := range kinds {
-		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: &values.PageRequest{Number: 1, Size: 1}})
+		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{Number: 1, Size: 1}})
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("ui: count %s: %v", kind, err))
 		}
