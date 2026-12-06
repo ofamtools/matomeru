@@ -9,6 +9,30 @@ Use this skill to cut through abstraction bloat and produce **one canonical Mast
 Always apply this to **`ochazuke` subsystems first** so `matomeru` becomes a thin caller over clean high-level structs.
 Always deliver the spec as a linked Markdown artifact (`report-and-guide`), open it with `mtm web open`, and summarize vertically (`scannable-output`).
 
+## Execution & Multi-Model Orchestration (Conserve Neon!)
+
+**Reserve Neon (Antigravity / Gemini) strictly for reasoning, architectural critique, and final synthesis.**
+Never spend Neon tokens on bulk file scanning, repetitive inventories, or routine first-draft writing.
+
+### 1. Worker Dispatch (Check `mtm` First, Then Local CLI)
+1. **Check if `mtm` is available** (`command -v mtm` and active daemon/pane `$MTM_PANE_ID`):
+   - **If available:** Spawn non-Gemini worker panes with `mtm pane spawn` wired to `project`, `task`, `lane`, `cwd`, `prompt`, and `--on-done-notify $MTM_PANE_ID`.
+   - **If unavailable:** Spawn non-Gemini background jobs directly via local CLI — **prefer `omp` first**, then `claude` (`claude-fable` / `claude-opus`), then `codex` (`codex-sol` / `codex-astra`).
+2. **Always use non-Gemini models** for research, repetitive audits, and competing spec drafts.
+
+### 2. Three-Stage Pipeline (Fast, Token-Lean, Blind Comparison)
+- **Stage A — Parallel Research Pack (1–2 non-Gemini workers):**
+  Split Step 1 into focused parallel jobs (e.g., Worker 1: package/struct/API inventory; Worker 2: line-cited call-chain trace + pain points + surface list).
+  Output **one compact Research Brief** (`<brief>.md`) so downstream models read minimal tokens instead of rescanning the whole repo.
+- **Stage B — Blind Multi-Model Spec Bake-Off (2–3 non-Gemini models in parallel):**
+  Spawn 2–3 distinct non-Gemini models (e.g. `omp`, `claude-fable`/`claude-opus`, `codex-sol`/`codex-astra`) to each independently design the subsystem spec from the **same compact Research Brief**.
+  **Hard anti-copying isolation rules:**
+  - Give each model its own unique output path (e.g. `<tmp-or-scratch>/spec-model-a.md`, `spec-model-b.md`, `spec-model-c.md`).
+  - **NEVER** tell any model the paths, panes, or existence of the other models' specs.
+  - Instruct each model to read ONLY the Research Brief (plus targeted source lookups if needed) and write ONLY to its assigned path.
+- **Stage C — Neon Reasoning & Synthesis:**
+  Neon reads the compact Research Brief + all blind specs side by side, critiques weak abstractions and special cases, grafts the best structs/equations/boundaries from each model, verifies 100% surface coverage (Step 6), and writes the **one canonical Master Spec** (including a narrow comparison note of what each model contributed).
+
 ## The North Star (Never Violate)
 
 > **Developers work only with simple, high-level data structs so that when handed to low-level systems, those systems have everything they need to do their job.**
