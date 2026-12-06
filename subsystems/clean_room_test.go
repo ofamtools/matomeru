@@ -233,7 +233,7 @@ var statefulAggregates = []string{
 	"Layer", "TabBar", "JumpList", "Screen", "Frame", "ViewTree",
 	"Records", "Actions", "UI", "Rendering", "Registry",
 	"engine", "Loader", "Projector",
-	"PagedSet",
+	"PagedSet", "Named",
 	"Pagination", "DataPage",
 }
 
