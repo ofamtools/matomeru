@@ -7,6 +7,35 @@
 (() => {
   if (window.__mdSbsShim) return;
   window.__mdSbsShim = true;
+
+  // In an opaque null-origin sandbox, accessing document.cookie, localStorage,
+  // or sessionStorage throws SecurityError and aborts scripts like anti-flicker
+  // snippets or SPA hydration. Provide harmless in-memory fallbacks when blocked.
+  try { void document.cookie; } catch (_) {
+    let memCookie = '';
+    try {
+      Object.defineProperty(document, 'cookie', {
+        configurable: true,
+        get: () => memCookie,
+        set: (v) => { memCookie = String(v); },
+      });
+    } catch (_) {}
+  }
+  for (const name of ['localStorage', 'sessionStorage']) {
+    try { void window[name]; } catch (_) {
+      const m = new Map();
+      const fake = {
+        get length() { return m.size; },
+        clear: () => m.clear(),
+        getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null),
+        key: (i) => Array.from(m.keys())[i] ?? null,
+        removeItem: (k) => m.delete(String(k)),
+        setItem: (k, v) => m.set(String(k), String(v)),
+      };
+      try { Object.defineProperty(window, name, { configurable: true, get: () => fake }); } catch (_) {}
+    }
+  }
+
   const framed = window.parent !== window;
   const ECHO_WINDOW_MS = 120;
   let quietUntil = 0; // scroll events before this are echoes of a scrollTo
