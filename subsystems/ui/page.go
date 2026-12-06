@@ -75,14 +75,14 @@ func (l *Loader) Mount(base values.Page) values.Screen {
 }
 
 func (l *Loader) page(route values.Route, title string, regions ...values.Region) values.Page {
-	p := values.Page{
+	spec := values.PageSpec{
 		ID: route.Key(), Title: title, Route: route, Regions: regions,
 		Reader: l.reader, Settings: l.settings, Loader: l,
 	}
 	if len(regions) > 0 {
-		p.FocusID = regions[0].ID
+		spec.FocusID = regions[0].ID()
 	}
-	return p
+	return values.NewPage(spec)
 }
 
 func routeKind(route values.Route) string {
@@ -127,15 +127,15 @@ func (l *Loader) openIndex(route values.Route) (values.Page, error) {
 	}
 	title := l.pluralTitle(kind)
 	listID := route.Key() + "/noun.table"
-	list := values.Region{
+	list := values.NewRegion(values.RegionSpec{
 		ID: listID, Title: title, Kind: values.RegionList,
 		ViewKey:    l.settings.String("index.view", "table"),
 		Decorators: []string{"flag_gutter"}, Nav: values.NewNav(title, set),
-	}
-	detail := values.Region{
+	})
+	detail := values.NewRegion(values.RegionSpec{
 		ID: route.Key() + "/noun.detail", Title: "Detail", Kind: values.RegionDetail,
 		ViewKey: "show", Follows: listID,
-	}
+	})
 	return l.page(route, title, list, detail), nil
 }
 
@@ -152,19 +152,17 @@ func (l *Loader) openRecord(route values.Route) (values.Page, error) {
 	if !ok {
 		kind = values.RegionDetail
 	}
-	region := values.Region{
+	region := values.NewRegion(values.RegionSpec{
 		ID: route.Key() + "/" + route.View, Title: rec.Title(), Kind: kind, ViewKey: route.View,
 		Nav: values.NewNav(rec.Title(), values.NewRecordSet([]values.Record{rec}, l.reader)),
-	}
+	})
 	if kind == values.RegionTerminal {
-		region.PaneID = rec.Ref().ID
+		region = region.WithPaneID(rec.Ref().ID)
 	}
 	if kind == values.RegionMarkdown {
-		region.Markdown = rec.Field(l.settings.String("markdown.field", "body")).DisplayText()
+		region = region.WithMarkdown(rec.Field(l.settings.String("markdown.field", "body")).DisplayText())
 	}
-	p := l.page(route, rec.Title(), region)
-	p.Record = rec
-	return p, nil
+	return l.page(route, rec.Title(), region).WithRecord(rec), nil
 }
 
 // openPortal lists panes with the lanes and pages they link to; the right
@@ -181,11 +179,11 @@ func (l *Loader) openPortal(route values.Route) (values.Page, error) {
 		values.NewGroup("Pages", panes.Related("ui.page")),
 	)
 	navID := route.Key() + "/nav"
-	left := values.Region{
+	left := values.NewRegion(values.RegionSpec{
 		ID: navID, Title: "Portal", Kind: values.RegionNav, ViewKey: "grouped",
 		Decorators: []string{"lane_strip", "lane_bars", "needs_me_strip"}, Nav: nav,
-	}
-	right := values.Region{ID: route.Key() + "/focus", Title: "Focus", Kind: values.RegionDetail, Follows: navID}
+	})
+	right := values.NewRegion(values.RegionSpec{ID: route.Key() + "/focus", Title: "Focus", Kind: values.RegionDetail, Follows: navID})
 	return l.page(route, "Portal", left, right), nil
 }
 
@@ -200,9 +198,9 @@ func (l *Loader) openRich(route values.Route) (values.Page, error) {
 	if field, ok := route.Params["groupBy"].(string); ok && field != "" {
 		nav = values.NewGroupedNav(title, set.GroupBy(field)...)
 	}
-	region := values.Region{
+	region := values.NewRegion(values.RegionSpec{
 		ID: route.Key() + "/rich", Title: title, Kind: values.RegionNav, ViewKey: "rich",
 		Decorators: []string{"flag_gutter"}, Nav: nav,
-	}
+	})
 	return l.page(route, title, region), nil
 }

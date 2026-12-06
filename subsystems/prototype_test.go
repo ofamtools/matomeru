@@ -101,9 +101,9 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step j #2: %v", err)
 	}
-	r, _ := screen.Top().Page.FocusedRegion()
-	if r.Nav.Window.Cursor != 2 {
-		t.Fatalf("expected cursor at index 2, got %d", r.Nav.Window.Cursor)
+	r, _ := screen.Top().Page().FocusedRegion()
+	if r.Nav().Window().Cursor != 2 {
+		t.Fatalf("expected cursor at index 2, got %d", r.Nav().Window().Cursor)
 	}
 
 	// At bottom, Region omits list.down so another 'j' is Unmatched (no-op).
@@ -124,9 +124,9 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step g #2: %v", err)
 	}
-	r, _ = screen.Top().Page.FocusedRegion()
-	if r.Nav.Window.Cursor != 0 || !screen.Chord().Idle() {
-		t.Fatalf("expected gg to jump to top (cursor=0) and clear chord, got cursor=%d chord=%v", r.Nav.Window.Cursor, screen.Chord().Keys)
+	r, _ = screen.Top().Page().FocusedRegion()
+	if r.Nav().Window().Cursor != 0 || !screen.Chord().Idle() {
+		t.Fatalf("expected gg to jump to top (cursor=0) and clear chord, got cursor=%d chord=%v", r.Nav().Window().Cursor, screen.Chord().Keys())
 	}
 
 	// Inline filter: '/' opens TextInput in local insert mode; typing 'j' inserts 'j' (child beats parent!),
@@ -143,17 +143,17 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step u: %v", err)
 	}
-	r, _ = screen.Top().Page.FocusedRegion()
-	if r.Nav.VisibleItems().Len() != 1 {
-		t.Fatalf("expected filter 'au' to match 1 task ('Auth token refresh'), got %d", r.Nav.VisibleItems().Len())
+	r, _ = screen.Top().Page().FocusedRegion()
+	if r.Nav().VisibleItems().Len() != 1 {
+		t.Fatalf("expected filter 'au' to match 1 task ('Auth token refresh'), got %d", r.Nav().VisibleItems().Len())
 	}
 	screen, _, _, err = proto.Step(screen, values.KeyEvent{Key: "esc"}, target)
 	if err != nil {
 		t.Fatalf("step esc filter: %v", err)
 	}
-	r, _ = screen.Top().Page.FocusedRegion()
-	if r.Input != nil || r.Nav.VisibleItems().Len() != 3 {
-		t.Fatalf("expected Esc to close filter and restore 3 tasks, got input=%v len=%d", r.Input, r.Nav.VisibleItems().Len())
+	r, _ = screen.Top().Page().FocusedRegion()
+	if _, hasInput := r.Input(); hasInput || r.Nav().VisibleItems().Len() != 3 {
+		t.Fatalf("expected Esc to close filter and restore 3 tasks, got input=%v len=%d", hasInput, r.Nav().VisibleItems().Len())
 	}
 
 	// Press '?' -> pushes Binding Help modal at Z=1; 'j' inside modal MUST NOT move Z=0 table!
@@ -161,24 +161,24 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step ?: %v", err)
 	}
-	if screen.Top().Z != 1 {
-		t.Fatalf("expected help modal on Z=1, got Z=%d", screen.Top().Z)
+	if screen.Top().Z() != 1 {
+		t.Fatalf("expected help modal on Z=1, got Z=%d", screen.Top().Z())
 	}
 	screen, _, _, err = proto.Step(screen, values.KeyEvent{Key: "j", Text: "j"}, target)
 	if err != nil {
 		t.Fatalf("step j inside modal: %v", err)
 	}
-	baseRegion, _ := screen.Layers()[0].Page.FocusedRegion()
-	if baseRegion.Nav.Window.Cursor != 0 {
-		t.Fatalf("Z=1 modal failed to trap 'j': background Z=0 cursor moved to %d", baseRegion.Nav.Window.Cursor)
+	baseRegion, _ := screen.Layers()[0].Page().FocusedRegion()
+	if baseRegion.Nav().Window().Cursor != 0 {
+		t.Fatalf("Z=1 modal failed to trap 'j': background Z=0 cursor moved to %d", baseRegion.Nav().Window().Cursor)
 	}
 	// Esc pops Z=1 back to Z=0.
 	screen, _, _, err = proto.Step(screen, values.KeyEvent{Key: "esc"}, target)
 	if err != nil {
 		t.Fatalf("step esc modal: %v", err)
 	}
-	if screen.Top().Z != 0 {
-		t.Fatalf("expected Esc to pop modal back to Z=0, got Z=%d", screen.Top().Z)
+	if screen.Top().Z() != 0 {
+		t.Fatalf("expected Esc to pop modal back to Z=0, got Z=%d", screen.Top().Z())
 	}
 
 	// Paint all 4 surfaces (terminal, text, html, json) with a Toast outside Z and verify single toast in HTML!
@@ -229,7 +229,7 @@ func TestPrototypePortalPaneToLaneResourceDiff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("portal step j: %v", err)
 	}
-	navRegion, _ := nextScreen.Top().Page.FocusedRegion()
+	navRegion, _ := nextScreen.Top().Page().FocusedRegion()
 	sel, ok := navRegion.Selected()
 	if !ok || sel.Kind() != "lane" {
 		t.Fatalf("expected Nav cursor to land on lane, got ok=%v ref=%s", ok, sel.Ref())
@@ -270,8 +270,8 @@ func TestPrototypeComposedStoreFetchWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("task.openLane (1 lane): %v", err)
 	}
-	if s1.Top().Page.Route.Ref == nil || s1.Top().Page.Route.Ref.Kind != "lane" {
-		t.Fatalf("expected 1-lane task to open lane tab, got route %+v", s1.Top().Page.Route)
+	if s1.Top().Page().Route().Ref == nil || s1.Top().Page().Route().Ref.Kind != "lane" {
+		t.Fatalf("expected 1-lane task to open lane tab, got route %+v", s1.Top().Page().Route())
 	}
 
 	// Case 2: task 2 has 2 linked lanes -> pushes Picker modal onto Z=1!
@@ -282,8 +282,8 @@ func TestPrototypeComposedStoreFetchWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("task.openLane (2 lanes): %v", err)
 	}
-	if s2.Top().Z != 1 || s2.Top().Page.ID != "modal.picker" {
-		t.Fatalf("expected 2-lane task to push picker modal at Z=1, got Z=%d id=%s", s2.Top().Z, s2.Top().Page.ID)
+	if s2.Top().Z() != 1 || s2.Top().Page().ID() != "modal.picker" {
+		t.Fatalf("expected 2-lane task to push picker modal at Z=1, got Z=%d id=%s", s2.Top().Z(), s2.Top().Page().ID())
 	}
 
 	// Case 3: task 3 has 0 linked lanes -> emits Toast notification outside Z!
@@ -294,8 +294,8 @@ func TestPrototypeComposedStoreFetchWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("task.openLane (0 lanes): %v", err)
 	}
-	if s3.Top().Z != 0 || len(s3.Notifications()) == 0 {
-		t.Fatalf("expected 0-lane task to stay on Z=0 with toast, got Z=%d toasts=%+v", s3.Top().Z, s3.Notifications())
+	if s3.Top().Z() != 0 || len(s3.Notifications()) == 0 {
+		t.Fatalf("expected 0-lane task to stay on Z=0 with toast, got Z=%d toasts=%+v", s3.Top().Z(), s3.Notifications())
 	}
 }
 

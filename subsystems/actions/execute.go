@@ -15,7 +15,7 @@ import (
 // An evaluation that is not Ready yields a completed run with no steps.
 func (e *Engine) Execute(eval values.Evaluation) values.ActionRun {
 	cmd, ok := eval.Command()
-	rs := values.RunState{Screen: eval.Screen(), Values: values.Map{"$subject": subjectOf(eval.Chain(), cmd)}}
+	rs := values.NewRunState(eval.Screen(), values.Map{"$subject": subjectOf(eval.Chain(), cmd)})
 	if !ok {
 		return values.NewActionRun(rs, true, nil)
 	}
@@ -25,7 +25,7 @@ func (e *Engine) Execute(eval values.Evaluation) values.ActionRun {
 // Cancel clears any pending chord on the run's Screen and marks it cancelled.
 func (e *Engine) Cancel(run values.ActionRun) values.ActionRun {
 	st := run.State()
-	st.Screen = st.Screen.WithChord(st.Screen.Chord().Clear())
+	st = st.WithScreen(st.Screen().WithChord(st.Screen().Chord().Clear()))
 	return values.NewActionRun(st, run.Completed(), nil).MarkCancelled()
 }
 
@@ -34,7 +34,7 @@ func subjectOf(chain values.ResponderChain, cmd values.Command) any {
 	if s, ok := cmd.Args["subject"]; ok {
 		return s
 	}
-	for _, obj := range chain.Path {
+	for _, obj := range chain.Path() {
 		if rec, ok := obj.(values.Record); ok {
 			return rec
 		}
@@ -61,12 +61,12 @@ func (e *Engine) expand(cmd values.Command) []values.StepSpec {
 // run until Resume delivers its EffectResultEvent.
 func (e *Engine) run(rs values.RunState, steps []values.StepSpec, chain values.ResponderChain) values.ActionRun {
 	for i, step := range steps {
-		before := len(rs.Effects)
+		before := len(rs.Effects())
 		rs = e.runStep(rs, step, chain)
-		if rs.Err != nil {
+		if rs.Err() != nil {
 			return values.NewActionRun(rs, true, nil)
 		}
-		if awaitsAsync(rs.Effects[before:]) {
+		if awaitsAsync(rs.Effects()[before:]) {
 			rest := steps[i+1:]
 			return values.NewActionRun(rs, false, func(st values.RunState, ev values.EffectResultEvent) values.ActionRun {
 				if ev.Err != nil {
@@ -89,7 +89,7 @@ func awaitsAsync(fx []values.Effect) bool {
 }
 
 func (e *Engine) runStep(rs values.RunState, step values.StepSpec, chain values.ResponderChain) values.RunState {
-	pass, err := evalWhen(step.When, rs.Values)
+	pass, err := evalWhen(step.When, rs.Values())
 	if err != nil {
 		return rs.WithStep(values.StepTrace{Verb: step.Verb, Err: err.Error()}).Fail(err)
 	}
@@ -101,15 +101,16 @@ func (e *Engine) runStep(rs values.RunState, step values.StepSpec, chain values.
 		err := fmt.Errorf("actions: no live capability or global step for %q", step.Verb)
 		return rs.WithStep(values.StepTrace{Verb: step.Verb, Err: err.Error()}).Fail(err)
 	}
-	next := apply(rs, resolveArgs(step.Args, rs.Values))
+	next := apply(rs, resolveArgs(step.Args, rs.Values()))
 	tr := values.StepTrace{Verb: step.Verb, Owner: owner}
-	if next.Err != nil {
-		tr.Err = next.Err.Error()
+	if next.Err() != nil {
+		tr.Err = next.Err().Error()
 		return next.WithStep(tr)
 	}
 	next = next.WithStep(tr)
 	if step.As != "" {
-		next = next.WithValue(step.As, next.Values["$prev"])
+		prev, _ := next.Value("$prev")
+		next = next.WithValue(step.As, prev)
 	}
 	return next
 }

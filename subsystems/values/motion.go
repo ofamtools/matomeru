@@ -1,6 +1,7 @@
 package values
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -277,16 +278,16 @@ type NavSpec struct {
 
 // Nav is a first-class grouped navigation value object.
 type Nav struct {
-	Title  string
-	Items  RecordSet
-	Groups []Group
-	Window Window
-	Filter Filter
+	title  string
+	items  RecordSet
+	groups []Group
+	window Window
+	filter Filter
 }
 
 // NewNav creates a flat Nav from items.
 func NewNav(title string, items RecordSet) Nav {
-	return Nav{Title: title, Items: items, Window: Window{Total: items.Len(), Height: 20}}
+	return Nav{title: title, items: items, window: Window{Total: items.Len(), Height: 20}}
 }
 
 // NewGroupedNav creates a grouped Nav from explicit Groups.
@@ -295,26 +296,32 @@ func NewGroupedNav(title string, groups ...Group) Nav {
 	for _, g := range groups {
 		all = append(all, g.Items.Items()...)
 	}
-	n := Nav{Title: title, Groups: slices.Clone(groups), Items: NewRecordSet(all, nil)}
-	n.Window = Window{Total: n.VisibleItems().Len(), Height: 20}
+	n := Nav{title: title, groups: slices.Clone(groups), items: NewRecordSet(all, nil)}
+	n.window = Window{Total: n.VisibleItems().Len(), Height: 20}
 	return n
 }
 
+func (n Nav) Title() string    { return n.title }
+func (n Nav) Items() RecordSet { return n.items }
+func (n Nav) Groups() []Group  { return slices.Clone(n.groups) }
+func (n Nav) Window() Window   { return n.window }
+func (n Nav) Filter() Filter   { return n.filter }
+
 // VisibleItems returns the flat filtered RecordSet across all groups.
 func (n Nav) VisibleItems() RecordSet {
-	if len(n.Groups) == 0 {
-		return n.Items.Filter(n.Filter)
+	if len(n.groups) == 0 {
+		return n.items.Filter(n.filter)
 	}
 	var all []Record
-	for _, g := range n.Groups {
-		all = append(all, g.Items.Filter(n.Filter).Items()...)
+	for _, g := range n.groups {
+		all = append(all, g.Items.Filter(n.filter).Items()...)
 	}
 	return NewRecordSet(all, nil)
 }
 
 // Selected returns the currently focused Record in Nav.
 func (n Nav) Selected() (Record, bool) {
-	return n.VisibleItems().At(n.Window.Cursor)
+	return n.VisibleItems().At(n.window.Cursor)
 }
 
 // ActiveRoute derives the Route of the currently selected item (with Preview: true).
@@ -330,23 +337,26 @@ func (n Nav) ActiveRoute() Route {
 
 // ApplyMotion moves Nav's cursor cleanly via the Motion value object.
 func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
-	n.Window.Total = n.VisibleItems().Len()
-	res := m.Apply(n.Window)
-	n.Window = res.Window
+	n.window.Total = n.VisibleItems().Len()
+	res := m.Apply(n.window)
+	n.window = res.Window
 	return n, res
 }
 
 // WithFilter applies a new Filter and clamps cursor.
 func (n Nav) WithFilter(f Filter) Nav {
-	n.Filter = f
-	n.Window.Total = n.VisibleItems().Len()
-	if n.Window.Total == 0 {
-		n.Window.Cursor = 0
-	} else if n.Window.Cursor >= n.Window.Total {
-		n.Window.Cursor = n.Window.Total - 1
+	n.filter = f
+	n.window.Total = n.VisibleItems().Len()
+	if n.window.Total == 0 {
+		n.window.Cursor = 0
+	} else if n.window.Cursor >= n.window.Total {
+		n.window.Cursor = n.window.Total - 1
 	}
 	return n
 }
+
+// WithWindow replaces the cursor/viewport Window.
+func (n Nav) WithWindow(w Window) Nav { n.window = w; return n }
 
 // ResourceMount represents one mounted live runtime resource (e.g. a PTY pane viewport).
 type ResourceMount struct {
@@ -363,18 +373,24 @@ type Rect struct {
 
 // Layout holds solved node rectangles and answers spatial neighbor queries.
 type Layout struct {
-	Rects map[string]Rect
+	rects map[string]Rect
 }
+
+// NewLayout constructs a Layout from solved rectangles (the map is cloned).
+func NewLayout(rects map[string]Rect) Layout { return Layout{rects: maps.Clone(rects)} }
+
+// Rects returns a clone of every solved rectangle.
+func (l Layout) Rects() map[string]Rect { return maps.Clone(l.rects) }
 
 // RectOf returns the solved Rect of nodeID.
 func (l Layout) RectOf(nodeID string) (Rect, bool) {
-	r, ok := l.Rects[nodeID]
+	r, ok := l.rects[nodeID]
 	return r, ok
 }
 
 // Neighbor finds the nearest node ID in dir among candidates inside the same Z layer.
 func (l Layout) Neighbor(fromID string, dir Dir, candidates []string) (string, bool) {
-	src, ok := l.Rects[fromID]
+	src, ok := l.rects[fromID]
 	if !ok {
 		return "", false
 	}
@@ -384,7 +400,7 @@ func (l Layout) Neighbor(fromID string, dir Dir, candidates []string) (string, b
 		if id == fromID {
 			continue
 		}
-		dst, ok := l.Rects[id]
+		dst, ok := l.rects[id]
 		if !ok {
 			continue
 		}

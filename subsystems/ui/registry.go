@@ -152,7 +152,7 @@ func inputRecord(in values.ViewInput) (values.Record, error) {
 
 func cursor(in values.ViewInput) int {
 	if in.Nav != nil {
-		return in.Nav.Window.Cursor
+		return in.Nav.Window().Cursor
 	}
 	return 0
 }
@@ -440,10 +440,10 @@ func (r *ViewRegistry) buildTree(in values.ViewInput) (ochazukeui.ViewNode, erro
 
 // inputGroups returns the Nav's groups, or the set grouped by Params["groupBy"].
 func inputGroups(in values.ViewInput) []values.Group {
-	if in.Nav != nil && len(in.Nav.Groups) > 0 {
-		groups := make([]values.Group, 0, len(in.Nav.Groups))
-		for _, g := range in.Nav.Groups {
-			groups = append(groups, values.NewGroup(g.Label, g.Items.Filter(in.Nav.Filter)))
+	if in.Nav != nil && len(in.Nav.Groups()) > 0 {
+		groups := make([]values.Group, 0, len(in.Nav.Groups()))
+		for _, g := range in.Nav.Groups() {
+			groups = append(groups, values.NewGroup(g.Label, g.Items.Filter(in.Nav.Filter())))
 		}
 		return groups
 	}
@@ -529,7 +529,7 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	}
 	query := ""
 	if in.Nav != nil {
-		query = in.Nav.Filter.Query
+		query = in.Nav.Filter().Query
 	}
 	id := nodeID(in, "picker")
 	return ochazukeui.ViewNode{

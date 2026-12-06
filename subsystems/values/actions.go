@@ -101,22 +101,36 @@ type LiveBinding struct {
 
 // ResponderChain is the walked live capability table (drives BOTH dispatch and ? Help).
 type ResponderChain struct {
-	Path     []Capable
-	ByName   map[string]Capability // first object to claim "Noun.method" wins
-	Bindings []LiveBinding
-	Shadowed []LiveBinding
+	path     []Capable
+	byName   map[string]Capability // first object to claim "Noun.method" wins
+	bindings []LiveBinding
+	shadowed []LiveBinding
 }
+
+// NewResponderChain constructs a ResponderChain (inputs are cloned).
+func NewResponderChain(path []Capable, byName map[string]Capability, bindings, shadowed []LiveBinding) ResponderChain {
+	return ResponderChain{
+		path:     slices.Clone(path),
+		byName:   maps.Clone(byName),
+		bindings: slices.Clone(bindings),
+		shadowed: slices.Clone(shadowed),
+	}
+}
+
+func (rc ResponderChain) Path() []Capable         { return slices.Clone(rc.path) }
+func (rc ResponderChain) Bindings() []LiveBinding { return slices.Clone(rc.bindings) }
+func (rc ResponderChain) Shadowed() []LiveBinding { return slices.Clone(rc.shadowed) }
 
 // Lookup finds the winning Capability for a Noun.method name.
 func (rc ResponderChain) Lookup(verb string) (Capability, bool) {
-	c, ok := rc.ByName[verb]
+	c, ok := rc.byName[verb]
 	return c, ok
 }
 
 // Hints returns formatted key hints for the footer / ? Help bar.
 func (rc ResponderChain) Hints() []Hint {
-	out := make([]Hint, 0, len(rc.Bindings))
-	for _, lb := range rc.Bindings {
+	out := make([]Hint, 0, len(rc.bindings))
+	for _, lb := range rc.bindings {
 		label := lb.Rule.Hint
 		if label == "" {
 			label = lb.Capability.Hint
@@ -146,22 +160,50 @@ func joinKeys(keys []string) string {
 
 // Chord is the pure value object for in-flight multi-key sequences and ambiguous fallback.
 type Chord struct {
-	Keys     []string
-	Fallback *Command
-	NextKeys map[string]LiveBinding
-	Token    uint64
+	keys     []string
+	fallback *Command
+	nextKeys map[string]LiveBinding
+	token    uint64
+}
+
+func (c Chord) Keys() []string                   { return slices.Clone(c.keys) }
+func (c Chord) NextKeys() map[string]LiveBinding { return maps.Clone(c.nextKeys) }
+func (c Chord) Token() uint64                    { return c.token }
+
+// Fallback returns the command fired when the sequence breaks or times out.
+func (c Chord) Fallback() (Command, bool) {
+	if c.fallback == nil {
+		return Command{}, false
+	}
+	return *c.fallback, true
+}
+
+// Extend appends key, advances the Token, replaces the continuation table,
+// and adopts fallback when non-nil (otherwise keeps the existing fallback).
+func (c Chord) Extend(key string, fallback *Command, nextKeys map[string]LiveBinding) Chord {
+	next := Chord{
+		keys:     append(slices.Clone(c.keys), key),
+		fallback: c.fallback,
+		nextKeys: maps.Clone(nextKeys),
+		token:    c.token + 1,
+	}
+	if fallback != nil {
+		fb := *fallback
+		next.fallback = &fb
+	}
+	return next
 }
 
 // Idle reports whether no multi-key sequence is in flight.
-func (c Chord) Idle() bool { return len(c.Keys) == 0 }
+func (c Chord) Idle() bool { return len(c.keys) == 0 }
 
 // Clear resets the Chord while preserving its monotonic Token counter.
-func (c Chord) Clear() Chord { return Chord{Token: c.Token} }
+func (c Chord) Clear() Chord { return Chord{token: c.token} }
 
 // Hints returns which-key continuation hints for an active Chord.
 func (c Chord) Hints() []Hint {
-	out := make([]Hint, 0, len(c.NextKeys))
-	for k, lb := range c.NextKeys {
+	out := make([]Hint, 0, len(c.nextKeys))
+	for k, lb := range c.nextKeys {
 		label := lb.Rule.Hint
 		if label == "" {
 			label = lb.Capability.Hint
@@ -214,42 +256,59 @@ type StepTrace struct {
 
 // RunState is the immutable value object threaded across composedOf steps.
 type RunState struct {
-	Screen  Screen
-	Values  Map
-	Effects []Effect
-	Steps   []StepTrace
-	Err     error
+	screen  Screen
+	values  Map
+	effects []Effect
+	steps   []StepTrace
+	err     error
+}
+
+// NewRunState constructs a RunState over screen seeded with initial values.
+func NewRunState(screen Screen, initial Map) RunState {
+	return RunState{screen: screen, values: maps.Clone(initial)}
+}
+
+func (rs RunState) Screen() Screen     { return rs.screen }
+func (rs RunState) Values() Map        { return maps.Clone(rs.values) }
+func (rs RunState) Effects() []Effect  { return slices.Clone(rs.effects) }
+func (rs RunState) Steps() []StepTrace { return slices.Clone(rs.steps) }
+func (rs RunState) Err() error         { return rs.err }
+
+// Value returns one threaded value by key.
+func (rs RunState) Value(key string) (any, bool) {
+	v, ok := rs.values[key]
+	return v, ok
 }
 
 // WithScreen returns a copy with s.
-func (rs RunState) WithScreen(s Screen) RunState { rs.Screen = s; return rs }
+func (rs RunState) WithScreen(s Screen) RunState { rs.screen = s; return rs }
 
 // WithValue stores v under "$prev" and (when name != "") "$step.<name>".
 func (rs RunState) WithValue(name string, v any) RunState {
-	next := make(Map, len(rs.Values)+2)
-	maps.Copy(next, rs.Values)
+	next := make(Map, len(rs.values)+2)
+	maps.Copy(next, rs.values)
 	next["$prev"] = v
 	if name != "" {
 		next["$step."+name] = v
 	}
-	rs.Values = next
+	rs.values = next
 	return rs
 }
 
 // WithEffect appends one or more side effects.
 func (rs RunState) WithEffect(fx ...Effect) RunState {
-	rs.Effects = append(slices.Clone(rs.Effects), fx...)
+	rs.effects = append(slices.Clone(rs.effects), fx...)
 	return rs
 }
 
 // WithStep appends one StepTrace entry.
 func (rs RunState) WithStep(st StepTrace) RunState {
-	rs.Steps = append(slices.Clone(rs.Steps), st)
+	rs.steps = append(slices.Clone(rs.steps), st)
 	return rs
 }
 
 // Fail records an error and short-circuits remaining steps.
-func (rs RunState) Fail(err error) RunState { rs.Err = err; return rs }
+func (rs RunState) Fail(err error) RunState { rs.err = err; return rs }
 
 // Evaluation is the rich result object returned by actions.Evaluate(ev, screen).
 type Evaluation struct {
@@ -282,8 +341,8 @@ func (e Evaluation) PassThrough() bool       { return e.outcome == OutcomePassTh
 func (e Evaluation) NeedsReplay() bool       { return e.replay }
 func (e Evaluation) Screen() Screen          { return e.screen }
 func (e Evaluation) Chain() ResponderChain   { return e.chain }
-func (e Evaluation) Help() []LiveBinding     { return slices.Clone(e.chain.Bindings) }
-func (e Evaluation) Shadowed() []LiveBinding { return slices.Clone(e.chain.Shadowed) }
+func (e Evaluation) Help() []LiveBinding     { return e.chain.Bindings() }
+func (e Evaluation) Shadowed() []LiveBinding { return e.chain.Shadowed() }
 func (e Evaluation) Trace() KeyTrace         { return e.trace }
 
 // Command returns the resolved Command when Ready().
@@ -315,26 +374,22 @@ func NewActionRun(state RunState, completed bool, resumeFn func(RunState, Effect
 	return ActionRun{state: state, completed: completed, resumeFn: resumeFn}
 }
 
-func (r ActionRun) Screen() Screen { return r.state.Screen }
-func (r ActionRun) Values() Map {
-	out := make(Map, len(r.state.Values))
-	maps.Copy(out, r.state.Values)
-	return out
-}
-func (r ActionRun) Effects() []Effect  { return slices.Clone(r.state.Effects) }
-func (r ActionRun) Steps() []StepTrace { return slices.Clone(r.state.Steps) }
+func (r ActionRun) Screen() Screen     { return r.state.Screen() }
+func (r ActionRun) Values() Map        { return r.state.Values() }
+func (r ActionRun) Effects() []Effect  { return r.state.Effects() }
+func (r ActionRun) Steps() []StepTrace { return r.state.Steps() }
 func (r ActionRun) Completed() bool    { return r.completed }
 func (r ActionRun) Cancelled() bool    { return r.cancelled }
-func (r ActionRun) Failed() bool       { return r.state.Err != nil }
-func (r ActionRun) Err() error         { return r.state.Err }
+func (r ActionRun) Failed() bool       { return r.state.Err() != nil }
+func (r ActionRun) Err() error         { return r.state.Err() }
 func (r ActionRun) State() RunState    { return r.state }
 
 // ErrorToast converts the run's error into a Toast notification.
 func (r ActionRun) ErrorToast() Toast {
-	if r.state.Err == nil {
+	if r.state.Err() == nil {
 		return Toast{}
 	}
-	return Toast{Message: r.state.Err.Error(), Tone: "error"}
+	return Toast{Message: r.state.Err().Error(), Tone: "error"}
 }
 
 // Resume continues an ActionRun after an async Effect completes.

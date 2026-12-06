@@ -37,9 +37,11 @@ Never spend Neon tokens on bulk file scanning, repetitive inventories, or routin
 
 > **Developers work only with simple, high-level data structs so that when handed to low-level systems, those systems have everything they need to do their job.**
 
-- **High-level surface:** Clean domain structs (`Record`, `Field`, `RecordSet`, `Nav`, `Pane`, `Route`, `Entry`, `Inbox`). Never raw `map[string]any`, string-parsed IDs, hidden side-tables, or manual tree/SQL/OS plumbing.
-- **Encapsulated low-level internals:** Schema metadata, read handles, hop ancestry, layout hints, and engine state live privately inside those structs.
-- **Closure under high-level methods:** Calling methods on a high-level struct yields **other high-level structs with the exact same properties** (e.g. `panes.Related("decision", "answer")` returns `RecordSet`; `nav.GroupBy("pane")` returns `Nav`; `pane.With(v)` returns `Pane`).
+- **High-level surface:** Clean domain structs (`Record`, `Field`, `RecordSet`, `Nav`, `Pane`, `Route`, `Page`, `Screen`, `Evaluation`, `ActionRun`). Never raw `map[string]any`, string-parsed IDs, hidden side-tables, or manual tree/SQL/OS plumbing.
+- **Strict Encapsulation (Zero Exported Fields on Stateful Objects):** Every stateful aggregate and result object has **zero exported fields** — it interacts with other objects **only through methods/functions**, manages **only its own internal data**, and is the **only** thing that manages its own internal data. (Plain flat input/spec DTOs like `Ref`, `KeyEvent`, `Route`, `QuerySpec`, `Size` stay flat data descriptors.)
+- **Aggregate-Centered High-Level Facades (ETL Principle):** Each subsystem facade (`subsystems/<name>.go`) exposes **only 1–3 high-level lifecycle verbs** (`Load`/`Query`/`Create`, `ForNoun`/`Open`, `Evaluate`/`Execute`/`Cancel`, `Open`/`Mount`/`Project`, `Paint`). Every mid-to-low-level operation lives on the returned Aggregate or Result Object — never on the facade.
+- **Object-Owned Capabilities & Z-Index Trapping:** Interactive objects implement `Capable` (owning their own `LocalMode` and live `Capabilities()`, omitting unavailable methods like `list.down` at bottom). Highest `Z` layer always owns focus and traps input; non-interactive notifications (`Toast`) render outside `Z`.
+- **Closure under high-level methods:** Calling methods on a high-level struct yields **other high-level structs with the exact same properties** (e.g. `panes.Related("decision", "answer")` returns `RecordSet`; `nav.GroupBy("pane")` returns `Nav`; `screen.Push(modal)` returns `Screen`).
 - **Sealed boundary:** Nothing outside the subsystem ever touches its underlying data, files, sockets, PTYs, or widget state by hand.
 
 ---
@@ -134,14 +136,16 @@ Write **ONE single-source-of-truth Markdown spec** to `~/hub/o-plans/docs/<YYYY-
 5. **Section 4 — Adapter Registry & Facade (`subsystems/<name>.go`)**
 6. **Section 5 — High-Level to Low-Level Bridge & 3 Real Usage Examples**
 7. **Section 6 — Pain-Point Resolution Matrix (`P1..Pn` mapped 1-to-1 to fixes)**
-8. **Section 7 — Coverage Audit (confirming 100% of existing repo surfaces)**
-9. **Section 8 — Folder Layout, Deterministic AST/Behavioral Tests, & 3–5 Incremental Slices**
+8. **Section 7 — Coverage Audit, `ochazuke` vs `matomeru` Ownership Table, Inbound/Outbound Peer Contracts & Retire/Delete Ledger**
+9. **Section 8 — Folder Layout, Deterministic AST/Behavioral Tests, & 3–5 Incremental Slices (ready for `subsystem-build`)**
 
 ### Standard Deterministic Tests to Specify
 - `TestSubsystemLayout`: `subsystems/<name>.go` + `subsystems/<name>/*` (never `facade.go`).
-- `TestFacadePurity`: Exported facade methods only delegate via `Adapters` (<=2 statements).
-- `TestValuesPurity`: `subsystems/<name>/values/` never imports low-level engines, `os`, `net`, or `sql`.
-- `TestLeafOnlySideEffects`: Mutations and I/O allowed only in `ops/` (or the designated leaf layer).
+- `TestFacadePurity`: Exported facade methods only delegate in <=3 statements (high-level lifecycle verbs only).
+- `TestUIValuesPure`: `subsystems/values/` imports stdlib only (never low-level engines, `os`, `net`, or `sql`).
+- `TestSubsystemsCleanRoom`: Zero imports of legacy `app/`, `views/`, or `mcpui/` anywhere under `subsystems/`.
+- `TestStatefulAggregatesEncapsulated`: Zero exported struct fields on every stateful aggregate/result object; callers interact strictly through methods.
+- `TestLeafOnlySideEffects`: Mutations and I/O allowed only in the designated leaf layer.
 - `TestNoBypassingSealedAPI`: Ratchet AST test banning direct caller access outside the subsystem's structs/facade.
 
 ---

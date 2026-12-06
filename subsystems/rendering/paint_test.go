@@ -50,7 +50,7 @@ func sampleRoot(cardText string) ui.ViewNode {
 }
 
 func sampleTree(cardText, focusID string) viewtree.ViewTree {
-	screen := values.NewScreen(values.Page{ID: "sample"}, "", testSize).
+	screen := values.NewScreen(values.NewPage(values.PageSpec{ID: "sample"}), "", testSize).
 		Notify(values.Toast{Message: "Saved <ok>", Tone: "success"})
 	return viewtree.New(sampleRoot(cardText), focusID, nil, nil, screen)
 }
@@ -197,7 +197,7 @@ func TestLayoutRectsAndNeighbors(t *testing.T) {
 		card, okCard := layout.RectOf("card")
 		notes, okNotes := layout.RectOf("notes")
 		if !okNav || !okDetail || !okCard || !okNotes {
-			t.Fatalf("%s: missing rects in %v", surface, layout.Rects)
+			t.Fatalf("%s: missing rects in %v", surface, layout.Rects())
 		}
 		if nav.W <= 0 || nav.H <= 0 || detail.X < nav.X+nav.W || nav.W >= detail.W {
 			t.Fatalf("%s: split not solved 40/60: nav=%+v detail=%+v", surface, nav, detail)

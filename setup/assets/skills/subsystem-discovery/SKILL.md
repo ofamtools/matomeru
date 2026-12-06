@@ -47,9 +47,11 @@ One subsystem calls another through its facade at runtime; it never nests or own
 
 ## 2b. Design both the Aggregate and the polymorphic Result
 
-Never model only inputs. For every high-level facade, design:
-- **Purpose-derived Aggregate:** Derived from the service's request/purpose (not storage plumbing).
-- **Polymorphic Result interfaces:** Value objects implementing overlapping interfaces (`Result`, `Iterable`, `Navigable`, `Addressable`, `Presentable`) so callers iterate, traverse trees, link refs, and render uniformly without type switches.
+Never model only inputs. For every high-level facade, apply the **ETL Aggregate-Centered Principle**:
+- **DB-Configured Aggregate (holds FKs):** One central aggregate configured in data/DB whose foreign keys point to the schemas, bindings, routes, settings, and adapters it needs (just as an ETL `Job` points to `Server`, `Credentials`, `FileFormat`, and `Compression`).
+- **Tiny High-Level Facade (1–3 lifecycle methods only):** Facades expose ONLY high-level entry verbs (e.g., `Load`/`Query`/`Create`, `Evaluate`/`Execute`/`Cancel`, `Open`/`Mount`/`Project`, `Paint`). All mid-to-low-level operations live on the **returned Aggregate or Result Object**.
+- **Strict Encapsulation:** Stateful aggregates and result objects have **zero exported fields**, interact only through methods, manage only their own internal data, and are the sole owner of their internal data.
+- **Polymorphic Result interfaces:** Value objects implement overlapping interfaces (`Capable`, `Viewable`, `Result`, `Iterable`, `Navigable`) so callers traverse, resolve, and render uniformly without type switches.
 
 ## 3. Separate levels of abstraction strictly
 

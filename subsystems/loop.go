@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"ofam.dev/matomeru/data"
-	"ofam.dev/matomeru/subsystems/catalog"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -29,7 +28,7 @@ func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype 
 		UI:        uiFacade,
 		Rendering: NewRendering(),
 	}
-	p.registerPrototypeVerbs(cat.engine)
+	p.registerPrototypeVerbs()
 	p.Actions = NewActions(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
 	return p
 }
@@ -60,7 +59,7 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 		if keyEv, ok := ev.(values.KeyEvent); ok {
 			effects = append(effects, values.Effect{
 				Kind:   "passToWidget",
-				NodeID: next.Top().Page.FocusID,
+				NodeID: next.Top().Page().FocusID(),
 				Key:    keyEv,
 			})
 		}
@@ -78,11 +77,8 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 
 // registerPrototypeVerbs adds the composedOf demo workflow (task.openLane) and
 // interactive prototype view-switch bindings to catalog.
-func (p *Prototype) registerPrototypeVerbs(eng *catalog.Engine) {
-	if eng == nil {
-		return
-	}
-	eng.RegisterVerb(values.VerbSpec{
+func (p *Prototype) registerPrototypeVerbs() {
+	_, _ = p.Catalog.Open().RegisterVerb(values.VerbSpec{
 		ID:          "task.openLane",
 		NounKind:    "task",
 		Method:      "openLane",
@@ -102,7 +98,7 @@ func (p *Prototype) registerPrototypeVerbs(eng *catalog.Engine) {
 		{NounKind: "app", Keys: []string{"c"}, Verb: "app.clearToasts", Hint: "clear toasts"},
 		{NounKind: "task", Keys: []string{"o"}, Verb: "task.openLane", Hint: "open linked lane"},
 	} {
-		_, _ = eng.Bind(rule)
+		_, _ = p.Catalog.ForNoun(rule.NounKind).Bind(rule)
 	}
 }
 
@@ -137,7 +133,7 @@ func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunS
 	if err != nil {
 		return rs.Fail(err)
 	}
-	return rs.WithScreen(rs.Screen.OpenTab(page))
+	return rs.WithScreen(rs.Screen().OpenTab(page))
 }
 
 func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
@@ -154,7 +150,7 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 	if view := a.String("view", ""); view != "" {
 		return values.Route{View: view, Params: values.Map{"kind": a.String("kind", "")}}, nil
 	}
-	if r, ok := rs.Screen.Top().Page.FocusedRegion(); ok {
+	if r, ok := rs.Screen().Top().Page().FocusedRegion(); ok {
 		if rec, ok := r.Selected(); ok {
 			return rec.DefaultRoute(), nil
 		}
@@ -165,26 +161,26 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 func (p *Prototype) stepUIPick(rs values.RunState, a values.Args) values.RunState {
 	set, _ := a["items"].(values.RecordSet)
 	title := a.String("title", "Pick")
-	modal := values.Page{
+	modal := values.NewPage(values.PageSpec{
 		ID:      "modal.picker",
 		Title:   title,
 		Route:   values.Route{View: "picker"},
 		FocusID: "modal.picker/list",
-		Regions: []values.Region{{
+		Regions: []values.Region{values.NewRegion(values.RegionSpec{
 			ID:      "modal.picker/list",
 			Title:   title,
 			Kind:    values.RegionList,
 			ViewKey: "picker",
 			Nav:     values.NewNav(title, set),
-		}},
-	}
-	return rs.WithScreen(rs.Screen.Push(modal))
+		})},
+	})
+	return rs.WithScreen(rs.Screen().Push(modal))
 }
 
 func (p *Prototype) stepUINotify(rs values.RunState, a values.Args) values.RunState {
 	msg := a.String("text", "")
 	tone := a.String("tone", "info")
-	return rs.WithScreen(rs.Screen.Notify(values.Toast{Message: msg, Tone: tone}))
+	return rs.WithScreen(rs.Screen().Notify(values.Toast{Message: msg, Tone: tone}))
 }
 
 // prototypeAppRoot provides root app-level capabilities (?, ctrl+q, ctrl+c).
@@ -203,22 +199,22 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "binding help",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				eval := a.proto.Actions.Evaluate(values.KeyEvent{}, rs.Screen)
+				eval := a.proto.Actions.Evaluate(values.KeyEvent{}, rs.Screen())
 				lines := formatHelpLines(eval.Help())
-				helpPage := values.Page{
+				helpPage := values.NewPage(values.PageSpec{
 					ID:      "modal.help",
 					Title:   "Binding Help",
 					Route:   values.Route{View: "markdown"},
 					FocusID: "modal.help/body",
-					Regions: []values.Region{{
+					Regions: []values.Region{values.NewRegion(values.RegionSpec{
 						ID:       "modal.help/body",
 						Title:    "Active Bindings",
 						Kind:     values.RegionMarkdown,
 						ViewKey:  "markdown",
 						Markdown: strings.Join(lines, "\n"),
-					}},
-				}
-				return rs.WithScreen(rs.Screen.Push(helpPage))
+					})},
+				})
+				return rs.WithScreen(rs.Screen().Push(helpPage))
 			},
 		},
 		{
@@ -226,7 +222,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "cancel",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				return rs.WithScreen(rs.Screen.WithChord(rs.Screen.Chord().Clear()).Pop())
+				return rs.WithScreen(rs.Screen().WithChord(rs.Screen().Chord().Clear()).Pop())
 			},
 		},
 		{
@@ -238,7 +234,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithScreen(rs.Screen.OpenTab(pg))
+				return rs.WithScreen(rs.Screen().OpenTab(pg))
 			},
 		},
 		{
@@ -250,7 +246,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithScreen(rs.Screen.OpenTab(pg))
+				return rs.WithScreen(rs.Screen().OpenTab(pg))
 			},
 		},
 		{
@@ -262,7 +258,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithScreen(rs.Screen.OpenTab(pg))
+				return rs.WithScreen(rs.Screen().OpenTab(pg))
 			},
 		},
 		{
@@ -270,7 +266,7 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			Hint:  "clear toasts",
 			Owner: a.Ref(),
 			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				return rs.WithScreen(rs.Screen.ClearToasts())
+				return rs.WithScreen(rs.Screen().ClearToasts())
 			},
 		},
 		{

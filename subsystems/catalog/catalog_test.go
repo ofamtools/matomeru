@@ -253,10 +253,10 @@ func TestBindRefusesARuleThatCannotFire(t *testing.T) {
 
 func TestRegisterVerbAndExpand(t *testing.T) {
 	e := newEngine(t)
-	if err := e.RegisterVerb(values.VerbSpec{}); err == nil {
+	if _, err := e.RegisterVerb(values.VerbSpec{}); err == nil {
 		t.Error("a verb with no id was registered")
 	}
-	err := e.RegisterVerb(values.VerbSpec{
+	_, err := e.RegisterVerb(values.VerbSpec{
 		ID:          "note.fileAway",
 		Description: "Star the note, then archive it",
 		ComposedOf: []values.StepSpec{
@@ -313,7 +313,7 @@ func TestRegisterVerbAndExpand(t *testing.T) {
 
 	// Registering an ID again replaces the verb in place.
 	before := len(e.Open().AllVerbs())
-	if err := e.RegisterVerb(values.VerbSpec{ID: "note.fileAway", Description: "atomic now"}); err != nil {
+	if _, err := e.RegisterVerb(values.VerbSpec{ID: "note.fileAway", Description: "atomic now"}); err != nil {
 		t.Fatal(err)
 	}
 	again, _ := e.Open().Verb("note.fileAway")

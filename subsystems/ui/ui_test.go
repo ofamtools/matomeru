@@ -337,19 +337,20 @@ func TestOpenIndexSplitsListAndFollowingDetail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Regions) != 2 || page.Regions[1].Follows != page.Regions[0].ID || page.Title != "Tasks" {
-		t.Fatalf("index regions = %+v", page.Regions)
+	regions := page.Regions()
+	if len(regions) != 2 || regions[1].Follows() != regions[0].ID() || page.Title() != "Tasks" {
+		t.Fatalf("index regions = %+v", regions)
 	}
 	tree := proj.Project(loader.Mount(page))
 	body, ok := findNode(tree.Root(), "z0/regions")
 	if !ok || body.Kind != ochazukeui.KindSplit {
 		t.Fatalf("index body = %+v", body.Kind)
 	}
-	detail, _ := findNode(tree.Root(), "z0/"+page.Regions[1].ID+"/view")
+	detail, _ := findNode(tree.Root(), "z0/"+regions[1].ID()+"/view")
 	if detail.Ref == nil || detail.Ref.ID != "t1" || detail.Facts["view"] != "show" {
 		t.Errorf("detail follows the first row: %+v", detail.Ref)
 	}
-	if tree.FocusID() != "z0/"+page.Regions[0].ID+"/view" {
+	if tree.FocusID() != "z0/"+regions[0].ID()+"/view" {
 		t.Errorf("focus = %s", tree.FocusID())
 	}
 	if _, ok := findNode(tree.Root(), "tabs"); !ok {
@@ -368,7 +369,7 @@ func TestOpenRecordViews(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", view, err)
 		}
-		if len(page.Regions) != 1 || page.Record.Ref() != ref {
+		if len(page.Regions()) != 1 || page.Record().Ref() != ref {
 			t.Fatalf("%s: page = %+v", view, page)
 		}
 		tree := proj.Project(loader.Mount(page))
@@ -387,16 +388,20 @@ func TestPortalFollowFlipsBetweenScreenAndShow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nav := page.Regions[0]
-	if len(nav.Nav.Groups) != 3 || nav.Nav.VisibleItems().Len() != 3 {
-		t.Fatalf("portal groups = %+v", nav.Nav.Groups)
+	nav := page.Regions()[0]
+	if len(nav.Nav().Groups()) != 3 || nav.Nav().VisibleItems().Len() != 3 {
+		t.Fatalf("portal groups = %+v", nav.Nav().Groups())
 	}
 	screen := loader.Mount(page)
-	rightID := "z0/" + page.Regions[1].ID + "/view"
+	rightID := "z0/" + page.Regions()[1].ID() + "/view"
 	views := []string{}
 	keys := []string{}
 	for i := range 3 {
-		cur := screen.UpdateRegion(nav.ID, func(r values.Region) values.Region { r.Nav.Window.Cursor = i; return r })
+		cur := screen.UpdateRegion(nav.ID(), func(r values.Region) values.Region {
+			w := r.Nav().Window()
+			w.Cursor = i
+			return r.WithNav(r.Nav().WithWindow(w))
+		})
 		right, ok := findNode(proj.Project(cur).Root(), rightID)
 		if !ok {
 			t.Fatal("no right region")
@@ -423,7 +428,7 @@ func TestOpenRich(t *testing.T) {
 		t.Fatal(err)
 	}
 	tree := proj.Project(loader.Mount(page))
-	n, _ := findNode(tree.Root(), "z0/"+page.Regions[0].ID+"/view")
+	n, _ := findNode(tree.Root(), "z0/"+page.Regions()[0].ID()+"/view")
 	if n.Facts["view"] != "rich" || len(n.Children) != 2 {
 		t.Errorf("rich = %+v", n)
 	}
@@ -464,7 +469,7 @@ func TestToastsAndChordPaintAfterLayers(t *testing.T) {
 	screen := overlayScreen(t, loader).
 		Notify(values.Toast{Message: "saved", Tone: "success"}).
 		Notify(values.Toast{Message: "odd", Tone: "weird"}).
-		WithChord(values.Chord{Keys: []string{"g"}})
+		WithChord(values.Chord{}.Extend("g", nil, nil))
 	tree := proj.Project(screen)
 	kids := tree.Root().Children
 	ids := make([]string, len(kids))
@@ -488,10 +493,10 @@ func TestToastsAndChordPaintAfterLayers(t *testing.T) {
 func TestFilterInputTakesFocus(t *testing.T) {
 	_, _, loader, proj := setup(t)
 	page, _ := loader.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
-	listID := page.Regions[0].ID
+	listID := page.Regions()[0].ID()
 	screen := loader.Mount(page).UpdateRegion(listID, func(r values.Region) values.Region {
-		r.Input = &values.TextInput{ID: listID + ".filter", Label: "/", Value: "Test", Mode: "insert"}
-		return r
+		in := values.NewTextInput(listID+".filter", "/", "Test", "insert", nil, nil)
+		return r.WithInput(&in)
 	})
 	tree := proj.Project(screen)
 	if tree.FocusID() != "z0/"+listID+"/input" {

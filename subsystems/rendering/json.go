@@ -26,8 +26,8 @@ type RectJSON struct {
 }
 
 func paintJSON(p Painted) ([]byte, error) {
-	rects := make(map[string]RectJSON, len(p.Layout.Rects))
-	for id, r := range p.Layout.Rects {
+	rects := make(map[string]RectJSON, len(p.Layout.Rects()))
+	for id, r := range p.Layout.Rects() {
 		rects[id] = RectJSON{X: r.X, Y: r.Y, W: r.W, H: r.H}
 	}
 	return json.MarshalIndent(Document{

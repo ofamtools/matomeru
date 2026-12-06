@@ -59,18 +59,36 @@ func tasks(n int) values.RecordSet {
 }
 
 func listPage(id string, n int) values.Page {
-	return values.Page{ID: id, Regions: []values.Region{{ID: id + ".list", Kind: values.RegionList, Nav: values.NewNav("Tasks", tasks(n))}}}
+	region := values.NewRegion(values.RegionSpec{ID: id + ".list", Kind: values.RegionList, Nav: values.NewNav("Tasks", tasks(n))})
+	return values.NewPage(values.PageSpec{ID: id, Regions: []values.Region{region}})
+}
+
+// withCursor moves the first region's cursor to n.
+func withCursor(p values.Page, n int) values.Page {
+	r := p.Regions()[0]
+	return p.UpdateRegion(r.ID(), func(cur values.Region) values.Region {
+		w := cur.Nav().Window()
+		w.Cursor = n
+		return cur.WithNav(cur.Nav().WithWindow(w))
+	})
+}
+
+// withFilterInput focuses an insert-mode filter TextInput in the first region.
+func withFilterInput(p values.Page) values.Page {
+	r := p.Regions()[0]
+	in := values.NewTextInput(r.ID()+".filter", "", "", "insert", nil, nil)
+	return p.UpdateRegion(r.ID(), func(cur values.Region) values.Region { return cur.WithInput(&in) })
 }
 
 func screenOf(p values.Page) values.Screen { return values.NewScreen(p, "", values.Size{}) }
 
 func cursor(t *testing.T, s values.Screen, regionID string) int {
 	t.Helper()
-	r, ok := s.Top().Page.RegionByID(regionID)
+	r, ok := s.Top().Page().RegionByID(regionID)
 	if !ok {
 		t.Fatalf("region %s missing", regionID)
 	}
-	return r.Nav.Window.Cursor
+	return r.Nav().Window().Cursor
 }
 
 func mustCommand(t *testing.T, ev values.Evaluation, verb string) values.Command {
@@ -88,8 +106,7 @@ func mustCommand(t *testing.T, ev values.Evaluation, verb string) values.Command
 func TestChildClassBeatsParentExactKey(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
 	page := listPage("p", 3)
-	page.Regions[0].Input = &values.TextInput{ID: "p.list.filter", Mode: "insert"}
-	s := screenOf(page)
+	s := screenOf(withFilterInput(page))
 
 	ev := eng.Evaluate(key("j"), s)
 	cmd := mustCommand(t, ev, "text.insert")
@@ -100,8 +117,9 @@ func TestChildClassBeatsParentExactKey(t *testing.T) {
 		t.Fatalf("owner = %v, want the text input", cmd.Owner)
 	}
 	run := eng.Execute(ev)
-	if r, _ := run.Screen().Top().Page.RegionByID("p.list"); r.Input == nil || r.Input.Value != "j" {
-		t.Fatalf("text input not updated: %+v", r.Input)
+	r, _ := run.Screen().Top().Page().RegionByID("p.list")
+	if in, ok := r.Input(); !ok || in.Value() != "j" {
+		t.Fatalf("text input not updated: %+v", in)
 	}
 
 	var shadowedJ bool
@@ -125,8 +143,7 @@ func TestChildClassBeatsParentExactKey(t *testing.T) {
 
 func TestOmittedCapabilityAtBottom(t *testing.T) {
 	page := listPage("p", 2)
-	page.Regions[0].Nav.Window.Cursor = 1
-	s := screenOf(page)
+	s := screenOf(withCursor(page, 1))
 
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
 	if ev := eng.Evaluate(key("j"), s); ev.Outcome() != values.OutcomeUnmatched {
@@ -144,17 +161,16 @@ func TestOmittedCapabilityAtBottom(t *testing.T) {
 func TestMultiKeySequence(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
 	page := listPage("p", 3)
-	page.Regions[0].Nav.Window.Cursor = 2
-	s := screenOf(page)
+	s := screenOf(withCursor(page, 2))
 
 	first := eng.Evaluate(key("g"), s)
 	if !first.Pending() {
 		t.Fatalf("g = %v, want Pending", first.Outcome())
 	}
-	if _, ok := first.Screen().Chord().NextKeys["g"]; !ok {
-		t.Fatalf("NextKeys missing g: %+v", first.Screen().Chord().NextKeys)
+	if _, ok := first.Screen().Chord().NextKeys()["g"]; !ok {
+		t.Fatalf("NextKeys missing g: %+v", first.Screen().Chord().NextKeys())
 	}
-	if fx, ok := first.TimeoutEffect(); !ok || fx.Token != first.Screen().Chord().Token {
+	if fx, ok := first.TimeoutEffect(); !ok || fx.Token != first.Screen().Chord().Token() {
 		t.Fatalf("timeout effect = %+v %v", fx, ok)
 	}
 	second := eng.Evaluate(key("g"), first.Screen())
@@ -181,22 +197,22 @@ func TestAmbiguousPrefix(t *testing.T) {
 		t.Fatalf("g = %v, want Pending", pending.Outcome())
 	}
 	chord := pending.Screen().Chord()
-	if chord.Fallback == nil || chord.Fallback.Verb != "list.bottom" {
-		t.Fatalf("fallback = %+v, want list.bottom", chord.Fallback)
+	if fb, ok := chord.Fallback(); !ok || fb.Verb != "list.bottom" {
+		t.Fatalf("fallback = %+v, want list.bottom", fb)
 	}
 
 	t.Run("continuation wins", func(t *testing.T) {
 		mustCommand(t, eng.Evaluate(key("g"), pending.Screen()), "list.top")
 	})
 	t.Run("timeout fires fallback", func(t *testing.T) {
-		ev := eng.Evaluate(values.TimeoutEvent{Token: chord.Token}, pending.Screen())
+		ev := eng.Evaluate(values.TimeoutEvent{Token: chord.Token()}, pending.Screen())
 		mustCommand(t, ev, "list.bottom")
 		if !ev.Screen().Chord().Idle() {
 			t.Fatalf("chord not cleared on timeout")
 		}
 	})
 	t.Run("stale timeout ignored", func(t *testing.T) {
-		ev := eng.Evaluate(values.TimeoutEvent{Token: chord.Token - 1}, pending.Screen())
+		ev := eng.Evaluate(values.TimeoutEvent{Token: chord.Token() - 1}, pending.Screen())
 		if ev.Outcome() != values.OutcomeUnmatched {
 			t.Fatalf("stale timeout = %v, want Unmatched", ev.Outcome())
 		}
@@ -216,7 +232,7 @@ func TestAmbiguousPrefix(t *testing.T) {
 		if ev.Outcome() != values.OutcomeCancelled || !ev.Screen().Chord().Idle() {
 			t.Fatalf("esc = %v idle=%v", ev.Outcome(), ev.Screen().Chord().Idle())
 		}
-		if ev.Screen().Chord().Token != chord.Token {
+		if ev.Screen().Chord().Token() != chord.Token() {
 			t.Fatalf("token reset on cancel")
 		}
 	})
@@ -225,14 +241,14 @@ func TestAmbiguousPrefix(t *testing.T) {
 func TestTopLayerTrapsInput(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
 	base := screenOf(listPage("base", 3))
-	modal := values.Page{ID: "modal", Regions: []values.Region{{ID: "modal.body", Kind: values.RegionMarkdown}}}
+	modal := values.NewPage(values.PageSpec{ID: "modal", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "modal.body", Kind: values.RegionMarkdown})}})
 	s := base.Push(modal)
 
 	ev := eng.Evaluate(key("j"), s)
 	if ev.Outcome() != values.OutcomeUnmatched {
 		t.Fatalf("j under modal = %v, want Unmatched", ev.Outcome())
 	}
-	for _, obj := range ev.Chain().Path {
+	for _, obj := range ev.Chain().Path() {
 		if obj.Ref().ID == "base.list" || obj.Ref().ID == "base" {
 			t.Fatalf("chain walked into Z=0 layer: %v", obj.Ref())
 		}
@@ -242,8 +258,8 @@ func TestTopLayerTrapsInput(t *testing.T) {
 	if c := mustCommand(t, closeEv, "page.close"); c.Owner.ID != "modal" {
 		t.Fatalf("close owner = %v, want modal", c.Owner)
 	}
-	if top := eng.Execute(closeEv).Screen().Top(); top.Z != 0 || top.Page.ID != "base" {
-		t.Fatalf("after close top = %d %s", top.Z, top.Page.ID)
+	if top := eng.Execute(closeEv).Screen().Top(); top.Z() != 0 || top.Page().ID() != "base" {
+		t.Fatalf("after close top = %d %s", top.Z(), top.Page().ID())
 	}
 }
 
@@ -266,9 +282,8 @@ func TestCaptureAndAppRoot(t *testing.T) {
 		bind("app", "", "app.quit", "Q"),
 	)
 	page := listPage("p", 3)
-	page.Regions[0].Input = &values.TextInput{ID: "p.list.filter", Mode: "insert"}
 	eng := actions.New(catalogOf(nil, rules...), appRoot{quit: &quit}, nil)
-	s := screenOf(page)
+	s := screenOf(withFilterInput(page))
 
 	ev := eng.Evaluate(key("ctrl+c"), s)
 	mustCommand(t, ev, "app.quit")
@@ -285,7 +300,7 @@ func TestCaptureAndAppRoot(t *testing.T) {
 
 func TestTerminalPassThrough(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
-	page := values.Page{ID: "t", Regions: []values.Region{{ID: "t.pty", Kind: values.RegionTerminal}}}
+	page := values.NewPage(values.PageSpec{ID: "t", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "t.pty", Kind: values.RegionTerminal})}})
 	if ev := eng.Evaluate(key("x"), screenOf(page)); !ev.PassThrough() {
 		t.Fatalf("terminal key = %v, want PassThrough", ev.Outcome())
 	}

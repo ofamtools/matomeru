@@ -109,11 +109,11 @@ func (m model) step(ev values.InputEvent, label string) (tea.Model, tea.Cmd) {
 func (m model) statusText(keyLabel string, fxNotes []string) string {
 	parts := []string{
 		fmt.Sprintf("key=%s", keyLabel),
-		fmt.Sprintf("Z=%d", m.screen.Top().Z),
+		fmt.Sprintf("Z=%d", m.screen.Top().Z()),
 		fmt.Sprintf("route=%s", m.screen.ActiveRoute().Key()),
 	}
 	if !m.screen.Chord().Idle() {
-		parts = append(parts, "chord="+strings.Join(m.screen.Chord().Keys, " "))
+		parts = append(parts, "chord="+strings.Join(m.screen.Chord().Keys(), " "))
 	}
 	if len(fxNotes) > 0 {
 		parts = append(parts, "effects="+strings.Join(fxNotes, ","))

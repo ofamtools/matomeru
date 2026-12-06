@@ -84,8 +84,9 @@ type RouteSpec struct {
 	IsDefault    bool     `json:"isDefault,omitempty"`
 }
 
-// CatalogWriter lets NounProfile persist Bind/Unbind changes.
+// CatalogWriter lets Catalog and NounProfile persist verb and binding changes.
 type CatalogWriter interface {
+	RegisterVerb(v VerbSpec) (SaveResult, error)
 	Bind(rule BindingRule) (SaveResult, error)
 	Unbind(rule BindingRule) (SaveResult, error)
 }
@@ -149,6 +150,17 @@ func (np NounProfile) Bind(rule BindingRule) (SaveResult, error) {
 	return np.writer.Bind(rule)
 }
 
+// RegisterVerb adds (or replaces) a verb of this noun kind via the catalog writer.
+func (np NounProfile) RegisterVerb(v VerbSpec) (SaveResult, error) {
+	if v.NounKind == "" {
+		v.NounKind = np.kind
+	}
+	if np.writer == nil {
+		return SaveResult{}, nil
+	}
+	return np.writer.RegisterVerb(v)
+}
+
 // Unbind removes a BindingRule via the catalog writer.
 func (np NounProfile) Unbind(rule BindingRule) (SaveResult, error) {
 	if rule.NounKind == "" {
@@ -205,6 +217,14 @@ func (c Catalog) AllVerbs() []VerbSpec {
 		out = append(out, v)
 	}
 	return out
+}
+
+// RegisterVerb adds (or replaces) a verb via the catalog writer.
+func (c Catalog) RegisterVerb(v VerbSpec) (SaveResult, error) {
+	if c.writer == nil {
+		return SaveResult{}, nil
+	}
+	return c.writer.RegisterVerb(v)
 }
 
 // CaptureBindings returns outer-first capture override bindings (e.g. ctrl+a, ctrl+c).

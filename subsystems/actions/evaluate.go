@@ -56,7 +56,7 @@ func (e *Engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Eva
 // path walks the focused path of the top Z layer only, then the app root.
 // Layers below Top().Z are never visited: the top layer traps input.
 func (e *Engine) path(screen values.Screen) []values.Capable {
-	path := screen.Top().Page.FocusedPath()
+	path := screen.Top().Page().FocusedPath()
 	if e.appRoot != nil {
 		path = append(path, e.appRoot)
 	}
@@ -80,7 +80,7 @@ func (e *Engine) Chain(screen values.Screen) values.ResponderChain {
 	}
 	sortByPrecedence(all)
 	live, shadowed := partitionShadowed(all)
-	return values.ResponderChain{Path: path, ByName: byName, Bindings: live, Shadowed: shadowed}
+	return values.NewResponderChain(path, byName, live, shadowed)
 }
 
 func (e *Engine) open() values.Catalog {
@@ -327,8 +327,8 @@ func (e *Engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if ev.Key == "esc" && !chord.Idle() {
 		return finish(values.OutcomeCancelled, ev, screen.WithChord(chord.Clear()), nil, chain, nil, "chord cancelled")
 	}
-	for _, lv := range groupLevels(chain.Bindings) {
-		if res := lv.exact.Step(chord.Keys, ev.Key); res.Kind != trie.None {
+	for _, lv := range groupLevels(chain.Bindings()) {
+		if res := lv.exact.Step(chord.Keys(), ev.Key); res.Kind != trie.None {
 			return stepResult(ev, screen, chain, res)
 		}
 		if !chord.Idle() {
@@ -342,7 +342,7 @@ func (e *Engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if !chord.Idle() {
 		return brokenChord(ev, screen, chain)
 	}
-	if len(chain.Path) > 0 && chain.Path[0].LocalMode() == "terminal" {
+	if path := chain.Path(); len(path) > 0 && path[0].LocalMode() == "terminal" {
 		return finish(values.OutcomePassThrough, ev, screen, nil, chain, nil, "terminal leaf")
 	}
 	return finish(values.OutcomeUnmatched, ev, screen, nil, chain, nil, "no live binding")
@@ -354,40 +354,36 @@ func stepResult(ev values.KeyEvent, screen values.Screen, chain values.Responder
 		cmd := commandFor(*res.Value, ev, false)
 		return finish(values.OutcomeMatched, ev, screen.WithChord(chord.Clear()), &cmd, chain, res.Value, "exact")
 	}
-	next := values.Chord{
-		Keys:     append(slices.Clone(chord.Keys), ev.Key),
-		Fallback: chord.Fallback,
-		NextKeys: res.NextKeys,
-		Token:    chord.Token + 1,
-	}
+	var fallback *values.Command
 	if res.Kind == trie.Ambiguous {
 		fb := commandFor(*res.Value, ev, false)
-		next.Fallback = &fb
+		fallback = &fb
 	}
-	fx := values.Effect{Kind: "timeout", Token: next.Token}
-	trace := traceFor(ev, chord.Keys, values.OutcomePending, chain, res.Value, res.Kind.String())
+	next := chord.Extend(ev.Key, fallback, res.NextKeys)
+	fx := values.Effect{Kind: "timeout", Token: next.Token()}
+	trace := traceFor(ev, chord.Keys(), values.OutcomePending, chain, res.Value, res.Kind.String())
 	return values.NewEvaluation(values.OutcomePending, screen.WithChord(next), nil, false, &fx, chain, trace)
 }
 
 func brokenChord(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {
 	chord := screen.Chord()
 	cleared := screen.WithChord(chord.Clear())
-	if chord.Fallback == nil {
+	cmd, ok := chord.Fallback()
+	if !ok {
 		return finish(values.OutcomeUnmatched, ev, cleared, nil, chain, nil, "broken prefix")
 	}
-	cmd := *chord.Fallback
-	trace := traceFor(ev, chord.Keys, values.OutcomeMatched, chain, nil, "fallback fired; replay key")
+	trace := traceFor(ev, chord.Keys(), values.OutcomeMatched, chain, nil, "fallback fired; replay key")
 	return values.NewEvaluation(values.OutcomeMatched, cleared, &cmd, true, nil, chain, trace)
 }
 
 func evalTimeout(ev values.TimeoutEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {
 	chord := screen.Chord()
-	if chord.Token != ev.Token || chord.Fallback == nil {
-		trace := values.KeyTrace{Prefix: chord.Keys, Outcome: values.OutcomeUnmatched, Note: "stale timeout"}
+	cmd, ok := chord.Fallback()
+	if chord.Token() != ev.Token || !ok {
+		trace := values.KeyTrace{Prefix: chord.Keys(), Outcome: values.OutcomeUnmatched, Note: "stale timeout"}
 		return values.NewEvaluation(values.OutcomeUnmatched, screen, nil, false, nil, chain, trace)
 	}
-	cmd := *chord.Fallback
-	trace := values.KeyTrace{Prefix: chord.Keys, Outcome: values.OutcomeMatched, Note: "timeout fallback"}
+	trace := values.KeyTrace{Prefix: chord.Keys(), Outcome: values.OutcomeMatched, Note: "timeout fallback"}
 	return values.NewEvaluation(values.OutcomeMatched, screen.WithChord(chord.Clear()), &cmd, false, nil, chain, trace)
 }
 
@@ -401,16 +397,16 @@ func commandFor(lb values.LiveBinding, ev values.KeyEvent, byClass bool) values.
 }
 
 func finish(out values.Outcome, ev values.KeyEvent, screen values.Screen, cmd *values.Command, chain values.ResponderChain, winner *values.LiveBinding, note string) values.Evaluation {
-	trace := traceFor(ev, screen.Chord().Keys, out, chain, winner, note)
+	trace := traceFor(ev, screen.Chord().Keys(), out, chain, winner, note)
 	return values.NewEvaluation(out, screen, cmd, false, nil, chain, trace)
 }
 
 func traceFor(ev values.KeyEvent, prefix []string, out values.Outcome, chain values.ResponderChain, winner *values.LiveBinding, note string) values.KeyTrace {
-	cands := make([]values.Candidate, 0, len(chain.Bindings)+len(chain.Shadowed))
-	for _, lb := range chain.Bindings {
+	cands := make([]values.Candidate, 0, len(chain.Bindings())+len(chain.Shadowed()))
+	for _, lb := range chain.Bindings() {
 		cands = append(cands, values.Candidate{Rule: lb.Rule, Depth: lb.Depth, Active: true})
 	}
-	for _, lb := range chain.Shadowed {
+	for _, lb := range chain.Shadowed() {
 		cands = append(cands, values.Candidate{Rule: lb.Rule, Depth: lb.Depth})
 	}
 	return values.KeyTrace{Key: ev.Key, Prefix: slices.Clone(prefix), Outcome: out, Winner: winner, Candidates: cands, Note: note}

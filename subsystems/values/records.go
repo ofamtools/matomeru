@@ -488,7 +488,7 @@ func (r Record) Capabilities() []Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen.AtRev(sr.Rev()))
+				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
 			},
 		},
 		{
@@ -500,7 +500,7 @@ func (r Record) Capabilities() []Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen.AtRev(sr.Rev()))
+				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
 			},
 		},
 		{
@@ -512,7 +512,7 @@ func (r Record) Capabilities() []Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen.AtRev(sr.Rev()))
+				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
 			},
 		},
 		{
@@ -528,7 +528,7 @@ func (r Record) Capabilities() []Capability {
 				if err != nil {
 					return rs.Fail(err)
 				}
-				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen.AtRev(sr.Rev()))
+				return rs.WithValue("record", sr.Record()).WithScreen(rs.Screen().AtRev(sr.Rev()))
 			},
 		},
 	}

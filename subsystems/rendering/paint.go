@@ -108,7 +108,7 @@ func layoutOf(solved layout.Solved) values.Layout {
 	for id, r := range solved.Rects {
 		rects[id] = values.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 	}
-	return values.Layout{Rects: rects}
+	return values.NewLayout(rects)
 }
 
 func paintTerminal(p Painted) ([]byte, error) { return []byte(p.ANSI), nil }

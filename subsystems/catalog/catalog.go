@@ -18,6 +18,9 @@ import (
 // BindingKind is the noun kind of the record a Bind or Unbind SaveResult carries.
 const BindingKind = "binding"
 
+// VerbKind is the noun kind of the record a RegisterVerb SaveResult carries.
+const VerbKind = "verb"
+
 // Engine is the live catalog. It implements values.CatalogReader and
 // values.CatalogWriter; every read is a snapshot of the current revision.
 //
@@ -55,7 +58,7 @@ func New() (*Engine, error) {
 		return nil, err
 	}
 	for _, v := range slices.Concat(seedVerbs, bundledVerbs) {
-		if err := e.RegisterVerb(v); err != nil {
+		if _, err := e.RegisterVerb(v); err != nil {
 			return nil, err
 		}
 	}
@@ -117,9 +120,9 @@ func (e *Engine) Open() values.Catalog {
 
 // RegisterVerb adds a verb (atomic or composedOf), or replaces the verb with
 // the same ID. NounKind and Method are read from the ID when left empty.
-func (e *Engine) RegisterVerb(v values.VerbSpec) error {
+func (e *Engine) RegisterVerb(v values.VerbSpec) (values.SaveResult, error) {
 	if v.ID == "" {
-		return errors.New("catalog: a verb needs an id")
+		return values.SaveResult{}, errors.New("catalog: a verb needs an id")
 	}
 	noun, method := SplitVerbID(v.ID)
 	if v.NounKind == "" {
@@ -137,7 +140,8 @@ func (e *Engine) RegisterVerb(v values.VerbSpec) error {
 		e.verbs = append(e.verbs, v)
 	}
 	e.rev++
-	return nil
+	rec := verbRecord(v)
+	return values.NewSaveResult(rec, e.rev, slices.Sorted(maps.Keys(rec.Raw()))), nil
 }
 
 // Bind adds a binding rule, or replaces the rule with the same noun kind,
@@ -279,4 +283,18 @@ func ruleRecord(rule values.BindingRule) values.Record {
 	}
 	ref := values.Ref{Kind: BindingKind, ID: ruleID(rule)}
 	return values.NewRecord(ref, values.Schema{Kind: BindingKind}, raw, nil, nil)
+}
+
+// verbRecord shows a verb as a record: every field of the verb is a field of the record.
+func verbRecord(v values.VerbSpec) values.Record {
+	raw := values.Map{
+		"id":          v.ID,
+		"nounKind":    v.NounKind,
+		"method":      v.Method,
+		"description": v.Description,
+		"params":      slices.Clone(v.Params),
+		"composedOf":  slices.Clone(v.ComposedOf),
+	}
+	ref := values.Ref{Kind: VerbKind, ID: v.ID}
+	return values.NewRecord(ref, values.Schema{Kind: VerbKind}, raw, nil, nil)
 }
