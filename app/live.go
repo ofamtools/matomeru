@@ -126,6 +126,7 @@ func (a *App) setupLive(opts Options) {
 		a.startHarnessDiscovery()
 		a.ensureAICatalogAsync()
 		a.backfillContextOccurrences()
+		a.optimizeStoreAsync()
 		l.sysStats = newSysStatsSampler("", DefaultSysStatsInterval, func() {
 			l.sysStatsSeq.Add(1)
 			a.Notify()

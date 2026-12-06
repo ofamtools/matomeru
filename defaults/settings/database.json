@@ -22,5 +22,11 @@
     "type": "bool",
     "default": true,
     "description": "in a table's rows list, j, G, ctrl+f (and k, g g, ctrl+b) at the loaded window's edge carry on into the neighbouring rows of the table; off stops at the window (} and { page)"
+  },
+  {
+    "name": "database.optimizeOnStart",
+    "type": "bool",
+    "default": false,
+    "description": "the live TUI refreshes the store's query planner statistics in the background after it starts (PRAGMA optimize with a bounded analysis_limit), so queries without a named index plan on real table sizes. Off by default: the first run on a large store that never had statistics holds the write lock for seconds (5.7 s measured on a 280 MB store); later runs only look at tables that grew"
   }
 ]

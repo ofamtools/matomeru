@@ -10,7 +10,9 @@ import (
 )
 
 // Anti-O(N) guards: the hot delta and dedupe lookups must seek an index, not
-// scan every row, on a store shaped like a long-lived one (ANALYZE run).
+// scan every row, on a store shaped like a long-lived one (with planner
+// statistics for the change-set delta, and without any for the context
+// lookups: the live store had none).
 
 func seedChangeTargets(t *testing.T, s *Store, n int) {
 	t.Helper()
@@ -87,8 +89,11 @@ func TestRescanGuardFindContextByCanonKeyIsIndexed(t *testing.T) {
 	t.Cleanup(func() { _ = s.Close() })
 	const n = 5000
 	seedBulkContext(t, s, n, []string{"t1", "t2"}, []string{"p1", "p2", "p3"})
-	if _, err := s.db.Exec("ANALYZE"); err != nil {
-		t.Fatal(err)
+	// No ANALYZE: a live store has no planner statistics until Optimize has
+	// run, and the lookup must seek its index on that shape too.
+	var stats int
+	if err := s.db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE name = 'sqlite_stat1'").Scan(&stats); err != nil || stats != 0 {
+		t.Fatalf("store has planner statistics (%d, err %v): the guard must run without them", stats, err)
 	}
 	key := "url:https://example.com/ctx/4242"
 
@@ -168,5 +173,47 @@ func TestRescanGuardQueryLimitPushdown(t *testing.T) {
 				t.Fatalf("%+v: item %d = %s, want %s", q, i, got.Items[i].ID, want[i].ID)
 			}
 		}
+	}
+}
+
+// The occurrence dedupe lookups seek their indexes without planner
+// statistics, and answer what a capture of a record or pane counted before.
+func TestRescanGuardOccurrenceLookupsAreIndexed(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	seedBulkContext(t, s, 2000, []string{"t1"}, []string{"p1"})
+	page, pane := core.Ref{Kind: KindPage, ID: "pg1"}, core.Ref{Kind: KindPane, ID: "p1"}
+	var ins []OccurrenceInput
+	for i := range 500 {
+		in := OccurrenceInput{Context: core.Ref{Kind: KindContext, ID: fmt.Sprintf("noise-ctx-%04d", i)}, Title: "x", Source: "response", Pane: pane}
+		if i < 3 {
+			in.Of = page
+		}
+		ins = append(ins, in)
+	}
+	if err := s.RecordOccurrences(ins); err != nil {
+		t.Fatal(err)
+	}
+	plan := explainPlan(t, s, occurrenceContextsOfSQL, page.ID)
+	assertNoScan(t, "OccurrenceContextsOf", plan, "records")
+	if !strings.Contains(plan, "idx_records_kind_ref_of") {
+		t.Fatalf("OccurrenceContextsOf does not use idx_records_kind_ref_of:\n%s", plan)
+	}
+	plan = explainPlan(t, s, contextsSeenInSQL, pane.Kind, pane.ID)
+	assertNoScan(t, "ContextsSeenIn", plan, "relations")
+
+	of, err := s.OccurrenceContextsOf(page)
+	if err != nil || len(of) != 3 || !of["noise-ctx-0001"] {
+		t.Fatalf("OccurrenceContextsOf = %v, err = %v, want the 3 read from the page", of, err)
+	}
+	seen, err := s.ContextsSeenIn(pane)
+	if err != nil || len(seen) != 500 {
+		t.Fatalf("ContextsSeenIn = %d, err = %v, want 500", len(seen), err)
+	}
+	if none, err := s.OccurrenceContextsOf(core.Ref{}); err != nil || none != nil {
+		t.Fatalf("no record = %v, err = %v", none, err)
 	}
 }

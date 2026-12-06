@@ -4,5 +4,11 @@
     "type": "bool",
     "default": true,
     "description": "the TUI writes the tree it draws to <dataDir>/view/<session>.json (debounced by page.exportDebounceMs), so mtm node list, MCP data.query {kind: node} and agents see the screen the owner sees (off: only the TUI itself serves node records)"
+  },
+  {
+    "name": "node.exportItemLimit",
+    "type": "int",
+    "default": 500,
+    "description": "a list node with more items than this exports only the items drawn on screen to <dataDir>/view/<session>.json (its itemCount property keeps the full count), so a 30,000-row table is not written on every focus move; 0 exports every item. The TUI's own node records always hold every item"
   }
 ]

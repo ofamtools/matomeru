@@ -68,6 +68,7 @@ type ContextController struct {
 	loadedStored    bool
 	storedRev       int64
 	syncedStored    bool
+	syncing         bool // a syncStoredContext pass is running (UI goroutine or background)
 	syncRev         int64
 	syncShowArch    bool
 	gen             uint64
@@ -203,7 +204,7 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 	var sighted []CollectedContextItem // existing items seen again: one occurrence each
 	captured, canons := a.contextCaptures(extracted)
 	idx.mu.Lock()
-	counted := idx.countSightings(sc, canons)
+	counted, baseline := idx.countSightings(sc, canons)
 	for _, c := range captured {
 		it, canon := c.it, c.canon
 		key := paneID + "\x00" + canon
@@ -278,14 +279,20 @@ func (a *App) indexContextItems(pane *data.Record, projID, projTitle string, ext
 		return
 	}
 	a.persistNewContext(idx, toPersist, pane, taskRef)
+	var first []CollectedContextItem // items new to the index: a first sighting each
 	idx.mu.RLock()
 	for _, item := range toPersist {
 		if cur, ok := idx.items[item.Key]; ok {
-			sighted = append(sighted, *cur) // a new item's first sighting
+			first = append(first, *cur)
 		}
 	}
 	idx.mu.RUnlock()
-	a.recordOccurrences(idx, sighted, pane, sc)
+	if baseline {
+		// Read again at a start: what the store counted there already is
+		// no new sighting.
+		first = a.dropCountedBefore(first, pane, sc)
+	}
+	a.recordOccurrences(idx, append(sighted, first...), pane, sc)
 }
 
 func stripInjectedPromptSections(text string) string {
@@ -412,6 +419,14 @@ func collectViewNodeText(n *ui.ViewNode, out *strings.Builder) {
 	}
 }
 
+// SetContextSyncInBackground hydrates the context index off the UI goroutine
+// in a live TUI: the first load of the stored context records and every
+// harvest of stored pages and documents (syncStoredContext). A frame draws
+// at once from what the index holds, and what the hydration adds shows when
+// it lands. Off, both run inside the frame that asks for context (the
+// behaviour before 1.129).
+const SetContextSyncInBackground = "context.syncInBackground"
+
 // syncContextItems harvests context items from stored ui.page records (including
 // Response pages), created documents, and current live terminal frames, caching
 // by record ChangeSetNumber / frame Revision so repeated calls are fast.
@@ -420,92 +435,39 @@ func (a *App) syncContextItems() {
 		return
 	}
 	idx := a.ensureContextIndex()
-	a.loadPersistedContextIndex(idx)
-
-	rev := a.storeRev()
+	async := a.opts.Live && a.settingBool(SetContextSyncInBackground)
 	idx.mu.RLock()
-	synced := idx.syncedStored && idx.syncRev == rev && idx.syncShowArch == a.nav.showArchived
+	loaded := idx.loadedStored
 	idx.mu.RUnlock()
-	if !synced {
-		// 1. Agent response / UI pages.
-		if pages, err := a.Store.Query(data.Query{Kind: data.KindPage, IncludeArchived: a.nav.showArchived}); err == nil {
-			for _, page := range pages.Items {
-				idx.mu.RLock()
-				seenRev, ok := idx.pageRevs[page.ID]
-				idx.mu.RUnlock()
-				if ok && seenRev == page.ChangeSetNumber {
-					continue
-				}
-				var sb strings.Builder
-				if root, err := mcpui.PageRoot(page); err == nil {
-					collectViewNodeText(&root, &sb)
-				}
-				var pane *data.Record
-				if paneRef, hasPane := page.RefField("pane"); hasPane {
-					if rec, err := a.Store.Get(paneRef); err == nil {
-						pane = rec
-					}
-				}
-				projID, projTitle := "", ""
-				if pane == nil {
-					if taskRef, hasTask := page.RefField("task"); hasTask {
-						if rec, err := a.Store.Get(taskRef); err == nil {
-							var ref core.Ref
-							projTitle, ref = a.resolveTaskRoot(*rec)
-							projID = ref.ID
-						}
-					}
-				}
-				if text := sb.String(); text != "" {
-					a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, a.contextExtractOptions(contextitems.SourceResponse, 0)), sightingScope{of: page.Ref(), replace: true, from: page.Ref()})
-				}
-				idx.mu.Lock()
-				idx.pageRevs[page.ID] = page.ChangeSetNumber
-				idx.mu.Unlock()
-			}
-		}
-		// 2. Documents with filePath / path.
-		if docs, err := a.Store.Query(data.Query{Kind: data.KindDocument, IncludeArchived: a.nav.showArchived}); err == nil {
-			for _, doc := range docs.Items {
-				if doc.Text("source") == data.DocumentSourceTool {
-					continue // The file was registered as a document by a tool hook.
-				}
-				idx.mu.RLock()
-				seenRev, ok := idx.docRevs[doc.ID]
-				idx.mu.RUnlock()
-				if ok && seenRev == doc.ChangeSetNumber {
-					continue
-				}
-				fp := strings.TrimSpace(doc.Text("filePath"))
-				if fp == "" {
-					fp = strings.TrimSpace(doc.Text("path"))
-				}
-				if fp != "" {
-					projID, projTitle := "", unassignedProjectLabel
-					if taskRef, hasTask := doc.RefField("task"); hasTask {
-						if rec, err := a.Store.Get(taskRef); err == nil {
-							var root core.Ref
-							projTitle, root = a.resolveTaskRoot(*rec)
-							projID = root.ID
-						}
-					}
-					a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
-						Kind: contextitems.KindFile, Value: fp, Path: fp,
-						Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
-					}}, sightingScope{of: doc.Ref(), replace: true, from: doc.Ref()})
-				}
-				idx.mu.Lock()
-				idx.docRevs[doc.ID] = doc.ChangeSetNumber
-				idx.mu.Unlock()
-			}
-		}
-		postRev := a.storeRev()
-		idx.mu.Lock()
-		idx.syncRev, idx.syncShowArch, idx.syncedStored = postRev, a.nav.showArchived, true
-		idx.mu.Unlock()
+	if loaded || !async {
+		// After the first load this merges only what changed since.
+		a.loadPersistedContextIndex(idx)
 	}
 
-	// 3. Cached live terminal screen frames (skip SQLite Get when frame already harvested).
+	rev, showArchived := a.storeRev(), a.nav.showArchived
+	idx.mu.Lock()
+	// An index invalidated while a pass ran is not loaded: hydrate it again.
+	start := !(idx.loadedStored && idx.syncedStored && idx.syncRev == rev && idx.syncShowArch == showArchived) && !idx.syncing
+	idx.syncing = idx.syncing || start
+	gen := idx.gen
+	idx.mu.Unlock()
+	if start {
+		opts := a.contextExtractOptions(contextitems.SourceResponse, 0)
+		if async {
+			a.background(func(context.Context) func(core.State) core.State {
+				a.loadPersistedContextIndex(idx)
+				a.syncStoredContext(idx, showArchived, opts)
+				if a.contextIndexGen() == gen {
+					return nil
+				}
+				return func(s core.State) core.State { return s } // wake: draw what the hydration added
+			})
+		} else {
+			a.syncStoredContext(idx, showArchived, opts)
+		}
+	}
+
+	// Cached live terminal screen frames (skip SQLite Get when frame already harvested).
 	now := a.now()
 	for paneID, frame := range a.rt.live.frames {
 		if len(frame.Lines) == 0 {
@@ -521,6 +483,89 @@ func (a *App) syncContextItems() {
 			a.harvestScreenLines(*pane, frame.Lines, frame.Cols, frame.Revision)
 		}
 	}
+}
+
+// syncStoredContext harvests the stored pages and documents that changed
+// since they were last read (one pass; idx.syncing guards it). It runs on
+// the UI goroutine or, in a live TUI with context.syncInBackground, off it:
+// it reads the store and the index only, like a live screen harvest.
+func (a *App) syncStoredContext(idx *ContextController, showArchived bool, opts contextitems.Options) {
+	// 1. Agent response / UI pages.
+	if pages, err := a.Store.Query(data.Query{Kind: data.KindPage, IncludeArchived: showArchived}); err == nil {
+		for _, page := range pages.Items {
+			idx.mu.RLock()
+			seenRev, ok := idx.pageRevs[page.ID]
+			idx.mu.RUnlock()
+			if ok && seenRev == page.ChangeSetNumber {
+				continue
+			}
+			var sb strings.Builder
+			if root, err := mcpui.PageRoot(page); err == nil {
+				collectViewNodeText(&root, &sb)
+			}
+			var pane *data.Record
+			if paneRef, hasPane := page.RefField("pane"); hasPane {
+				if rec, err := a.Store.Get(paneRef); err == nil {
+					pane = rec
+				}
+			}
+			projID, projTitle := "", ""
+			if pane == nil {
+				if taskRef, hasTask := page.RefField("task"); hasTask {
+					if rec, err := a.Store.Get(taskRef); err == nil {
+						var ref core.Ref
+						projTitle, ref = a.resolveTaskRoot(*rec)
+						projID = ref.ID
+					}
+				}
+			}
+			if text := sb.String(); text != "" {
+				a.indexContextItems(pane, projID, projTitle, contextitems.Extract(text, opts), sightingScope{of: page.Ref(), replace: true, from: page.Ref()})
+			}
+			idx.mu.Lock()
+			idx.pageRevs[page.ID] = page.ChangeSetNumber
+			idx.mu.Unlock()
+		}
+	}
+	// 2. Documents with filePath / path.
+	if docs, err := a.Store.Query(data.Query{Kind: data.KindDocument, IncludeArchived: showArchived}); err == nil {
+		for _, doc := range docs.Items {
+			if doc.Text("source") == data.DocumentSourceTool {
+				continue // The file was registered as a document by a tool hook.
+			}
+			idx.mu.RLock()
+			seenRev, ok := idx.docRevs[doc.ID]
+			idx.mu.RUnlock()
+			if ok && seenRev == doc.ChangeSetNumber {
+				continue
+			}
+			fp := strings.TrimSpace(doc.Text("filePath"))
+			if fp == "" {
+				fp = strings.TrimSpace(doc.Text("path"))
+			}
+			if fp != "" {
+				projID, projTitle := "", unassignedProjectLabel
+				if taskRef, hasTask := doc.RefField("task"); hasTask {
+					if rec, err := a.Store.Get(taskRef); err == nil {
+						var root core.Ref
+						projTitle, root = a.resolveTaskRoot(*rec)
+						projID = root.ID
+					}
+				}
+				a.indexContextItems(nil, projID, projTitle, []contextitems.Item{{
+					Kind: contextitems.KindFile, Value: fp, Path: fp,
+					Label: views.Title(a.schema(data.KindDocument), doc), Source: contextitems.SourceCreatedFile,
+				}}, sightingScope{of: doc.Ref(), replace: true, from: doc.Ref()})
+			}
+			idx.mu.Lock()
+			idx.docRevs[doc.ID] = doc.ChangeSetNumber
+			idx.mu.Unlock()
+		}
+	}
+	postRev := a.storeRev()
+	idx.mu.Lock()
+	idx.syncRev, idx.syncShowArch, idx.syncedStored, idx.syncing = postRev, showArchived, true, false
+	idx.mu.Unlock()
 }
 
 func (a *App) resolveTaskRoot(task data.Record) (string, core.Ref) {
