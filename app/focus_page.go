@@ -439,10 +439,12 @@ func (a *App) focusCapture(s core.State, _ core.Command) core.StepResult {
 		OnSubmit: func(vals map[string]any) modal.Result {
 			item := strings.TrimSpace(data.Text(vals["item"]))
 			if item == "" {
+				fm.HandleCommand(core.Command{ID: form.CmdEdit}) // the form is the truth for the mode (Stack.Sync)
 				return modal.Result{Handled: true, Mode: ModeFormEdit, Status: "type the item to capture", SetStatus: true}
 			}
 			if err := a.captureIntoBucket(item); err != nil {
 				a.fail("capture", err)
+				fm.HandleCommand(core.Command{ID: form.CmdEdit})
 				return modal.Result{Handled: true, Mode: ModeFormEdit}
 			}
 			msg := "captured into " + data.CaptureBucketTitle + ": " + item

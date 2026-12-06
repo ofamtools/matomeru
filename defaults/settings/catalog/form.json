@@ -237,6 +237,7 @@
     "form.boolBadge",
     "form.enumAutocomplete",
     "modal.stackUnder",
+    "modal.clickOutside",
     "refPicker.closeOnPick",
     "show.inlineEdit",
     "ui.captureComposeEnabled",

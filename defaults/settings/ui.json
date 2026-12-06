@@ -238,6 +238,16 @@
     "description": "how modals under the top one show: visible (each lower level a step larger with an unfocused border), overlap (each at its own size), hidden (only the top one)"
   },
   {
+    "name": "modal.clickOutside",
+    "type": "string",
+    "default": "ignore",
+    "enum": [
+      "ignore",
+      "close"
+    ],
+    "description": "what a mouse press outside the top modal does: ignore (nothing; the focus stays in the top modal) or close (closes the top modal, as esc does); neither moves the focus behind it"
+  },
+  {
     "name": "refPicker.closeOnPick",
     "type": "bool",
     "default": false,

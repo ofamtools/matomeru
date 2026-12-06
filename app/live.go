@@ -245,6 +245,7 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 	l.inboxMu.Unlock()
 	needGen := a.focusTick(s, c) || len(todo) > 0
 	changed := needGen
+	in := s
 	for _, fn := range todo {
 		s = fn(s)
 	}
@@ -287,7 +288,7 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 	if needGen {
 		a.viewMemo.gen++
 	}
-	return core.StepResult{State: a.settle(s), Effects: extraEffects}
+	return core.StepResult{State: a.settle(a.noteModalModes(in, s)), Effects: extraEffects}
 }
 
 // Start runs the app's background loops until stop is called: the wake pump

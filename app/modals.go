@@ -81,10 +81,7 @@ func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
 	if res.Close && res.CloseReason == modal.CloseCancel && !res.SetStatus {
 		a.say("")
 	}
-	if a.modals != nil {
-		s = a.modals.ApplyResult(s, res)
-	}
-	a.formOpened(res.Push) // a no-op unless it pushed a form modal
+	s = a.applyModalStack(s, res)
 	if res.SetStatus {
 		a.say("%s", res.Status)
 	}
@@ -95,12 +92,8 @@ func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
 			a.pushToast(res.Toast.Text, res.Toast.Level)
 		}
 	}
-	for len(a.pendingState) > 0 {
-		pending := a.pendingState
-		a.pendingState = nil
-		for _, fn := range pending {
-			s = fn(s)
-		}
+	if len(res.Emit) > 0 && (res.Close || res.Push != nil) {
+		s = a.withViewTrap(s) // emitted commands see the stack as it is now
 	}
 	effects := slices.Clone(res.Effects)
 	for _, cmd := range res.Emit {
@@ -117,6 +110,39 @@ func (a *App) applyModalResult(s core.State, res modal.Result) core.StepResult {
 		effects = append(effects, step.Effects...)
 	}
 	return core.Next(s, effects...)
+}
+
+// applyModalStack moves the modal stack as res says. The afterModal
+// functions the modal queued run after a close and before a push, so a
+// function written for the context under the closing modal never writes
+// the frame of a modal the same result opens. A result that neither closes
+// nor pushes applies its Mode and FocusID to the top frame first, as
+// modal.Stack.ApplyResult does.
+func (a *App) applyModalStack(s core.State, res modal.Result) core.State {
+	switch {
+	case a.modals == nil:
+	case res.Close:
+		s, _ = a.modals.Pop(s, res.CloseReason)
+	case res.Push == nil:
+		s = a.modals.ApplyResult(s, modal.Result{Mode: res.Mode, FocusID: res.FocusID})
+	}
+	s = a.runAfterModal(s)
+	if res.Push != nil {
+		s = a.pushModal(s, res.Push)
+	}
+	return s
+}
+
+// runAfterModal runs the queued afterModal functions, and those they queue.
+func (a *App) runAfterModal(s core.State) core.State {
+	for len(a.pendingState) > 0 {
+		pending := a.pendingState
+		a.pendingState = nil
+		for _, fn := range pending {
+			s = fn(s)
+		}
+	}
+	return s
 }
 
 // --- typed active modal accessors -----------------------------------------------
