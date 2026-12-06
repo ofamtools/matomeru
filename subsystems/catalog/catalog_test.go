@@ -147,7 +147,7 @@ func TestDefaultBindings(t *testing.T) {
 		"tab->page.focusNext", "l->page.focusNext", "esc->page.close")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
-	wantBound(t, e.ForNoun("app").Bindings("normal"), "?->app.help", "ctrl+q->app.quit")
+	wantBound(t, e.ForNoun("app").Bindings("normal"), "?->app.help", "5->route.open", "ctrl+q->app.quit")
 
 	wantBound(t, e.ForNoun("text").Bindings("normal"))
 	wantBound(t, e.ForNoun("list").Bindings("insert"))

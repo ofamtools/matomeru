@@ -1,0 +1,8 @@
+{
+  "id": "inspect",
+  "titleFrom": "region",
+  "description": "A record's raw properties for inspection.",
+  "regions": [
+    {"id": "inspect", "titleFrom": "record", "kind": "detail", "viewKey": "inspect", "source": {"from": "record"}}
+  ]
+}

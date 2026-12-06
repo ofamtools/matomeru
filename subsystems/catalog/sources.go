@@ -101,3 +101,20 @@ func readJSON[T any](files fs.FS, name string) ([]T, error) {
 	}
 	return rows, nil
 }
+
+// DefaultVerbs returns the verbs a new Engine registers, in order: this
+// package's own, then the bundled Matomeru verbs.
+func DefaultVerbs() ([]values.VerbSpec, error) {
+	seed, err := seedVerbs()
+	if err != nil {
+		return nil, err
+	}
+	bundled, err := bundledVerbs()
+	return slices.Concat(seed, bundled), err
+}
+
+// DefaultBindings returns the binding rules a new Engine binds.
+func DefaultBindings() ([]values.BindingRule, error) { return seedBindings() }
+
+// RuleID names a rule by where it fires: two rules with the same ID cannot both be bound.
+func RuleID(rule values.BindingRule) string { return ruleID(rule) }

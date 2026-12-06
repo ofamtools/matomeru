@@ -1,0 +1,24 @@
+[
+  {
+    "name": "default",
+    "description": "The preset's own palette: every tone names a role of ochazuke's token set.",
+    "tones": {
+      "focus": {"fg": "accent", "bold": true},
+      "muted": {"fg": "muted"},
+      "heading": {"fg": "accent", "bold": true, "reverse": true},
+      "warning": {"fg": "warning"},
+      "error": {"fg": "error", "bold": true}
+    }
+  },
+  {
+    "name": "quiet",
+    "description": "Fewer accents: focus by weight, headings by underline.",
+    "tones": {
+      "focus": {"fg": "text", "bold": true},
+      "muted": {"fg": "muted"},
+      "heading": {"fg": "text", "underline": true},
+      "warning": {"fg": "warning"},
+      "error": {"fg": "error"}
+    }
+  }
+]

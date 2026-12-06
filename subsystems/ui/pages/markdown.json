@@ -1,0 +1,8 @@
+{
+  "id": "markdown",
+  "titleFrom": "region",
+  "description": "A record's Markdown field (markdown.field names it) rendered as a document.",
+  "regions": [
+    {"id": "markdown", "titleFrom": "record", "kind": "markdown", "viewKey": "markdown", "source": {"from": "record"}}
+  ]
+}

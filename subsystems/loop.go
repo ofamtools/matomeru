@@ -7,6 +7,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems/actions"
 	"ofam.dev/matomeru/subsystems/catalog"
+	"ofam.dev/matomeru/subsystems/config"
 	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/registry"
 	"ofam.dev/matomeru/subsystems/rendering"
@@ -14,7 +15,7 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Prototype bundles the 6 subsystem entry points over a real data.Store.
+// Prototype bundles the 7 subsystem entry points over a real data.Store.
 type Prototype struct {
 	Records   *records.Records
 	Catalog   *catalog.Catalog
@@ -22,25 +23,40 @@ type Prototype struct {
 	UI        *ui.UI
 	Rendering *rendering.Rendering
 	Registry  *registry.Registry
+	Config    *config.Config
 
 	settings values.SettingsReader
 }
 
-// NewPrototype wires all 6 subsystems together over store (and optional settings).
+// NewPrototype wires every subsystem together over store (and optional
+// settings), with the built-in config kept in memory.
 func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype {
+	cfg, err := config.New("")
+	if err != nil {
+		panic("subsystems: built-in config: " + err.Error())
+	}
+	return NewConfiguredPrototype(store, settings, cfg)
+}
+
+// NewConfiguredPrototype wires every subsystem together over store and cfg:
+// pages, settings and config records come from cfg, and every config change
+// reaches the running catalog, records hierarchy, UI and registry at once.
+func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config) *Prototype {
 	rec := records.New(store)
 	cat := catalog.New()
-	view := ui.New(rec.Reader(), settings)
+	live := layeredSettings{first: settings, then: cfg.Settings()}
 	p := &Prototype{
 		Records:   rec,
 		Catalog:   cat,
-		UI:        view,
+		UI:        ui.NewConfigured(cfg.Over(rec.Reader()), live, cfg.Pages()),
 		Rendering: rendering.New(),
 		Registry:  registry.New(),
-		settings:  settings,
+		Config:    cfg,
+		settings:  live,
 	}
 	p.registerPrototypeVerbs()
 	p.registerNouns()
+	p.registerConfigs()
 	p.Actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
 	return p
 }

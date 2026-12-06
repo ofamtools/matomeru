@@ -1,0 +1,8 @@
+{
+  "id": "record",
+  "titleFrom": "region",
+  "description": "The page any view with a record and no page of its own opens: the record drawn by the view adapter of the route's view.",
+  "regions": [
+    {"titleFrom": "record", "kind": "detail", "viewKeyFrom": "route", "source": {"from": "record"}}
+  ]
+}

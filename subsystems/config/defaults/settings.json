@@ -1,0 +1,10 @@
+[
+  {"key": "show.layout", "value": "classic", "description": "Show page layout: classic, ledger or stacked."},
+  {"key": "index.view", "value": "table", "description": "View adapter an index list draws with (table, tree, cards)."},
+  {"key": "index.listWidth", "value": 55, "description": "Width, in percent, of an index page's list region."},
+  {"key": "explorer.previewDelayMs", "value": 100, "description": "How long the explorer's selection rests before its preview loads."},
+  {"key": "markdown.field", "value": "body", "description": "Field a markdown page renders."},
+  {"key": "theme", "value": "default", "description": "Theme in use: the name of a theme record."},
+  {"key": "screen.width", "value": 120, "description": "Screen width before the terminal reports its size."},
+  {"key": "screen.height", "value": 40, "description": "Screen height before the terminal reports its size."}
+]

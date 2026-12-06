@@ -45,15 +45,20 @@ func (p *Prototype) recordBuilder(kind string) func(values.Map) (values.Instance
 	}
 }
 
-// recordSource reads one window of kind's records, asking the records
-// subsystem for only the pages that cover it: one page when offset is a
-// multiple of limit, else the two pages the window straddles. limit <= 0
-// answers the total alone.
+// recordSource reads one window of kind's stored records.
 func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.Instance, int, error) {
+	return pagedSource(p.Records.Query, kind)
+}
+
+// pagedSource reads one window of kind's records through query, asking
+// for only the pages that cover it: one page when offset is a multiple of
+// limit, else the two pages the window straddles. limit <= 0 answers the
+// total alone.
+func pagedSource(query func(values.QuerySpec) (values.RecordSet, error), kind string) func(offset, limit int) ([]values.Instance, int, error) {
 	return func(offset, limit int) ([]values.Instance, int, error) {
 		offset = max(offset, 0)
 		if limit <= 0 {
-			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
+			set, err := query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
 			return nil, set.TotalItems(), err
 		}
 		first := offset/limit + 1
@@ -61,7 +66,7 @@ func (p *Prototype) recordSource(kind string) func(offset, limit int) ([]values.
 		var recs []values.Record
 		total := 0
 		for number := first; number <= first+min(skip, 1); number++ {
-			set, err := p.Records.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(number, limit)})
+			set, err := query(values.QuerySpec{Kind: kind, Page: values.NewPagination(number, limit)})
 			if err != nil {
 				return nil, 0, err
 			}

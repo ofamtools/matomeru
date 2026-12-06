@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "noun", "file": "nouns.json", "idField": "kind", "bases": ["data.nouns", "records.hierarchy"],
+    "schema": {
+      "kind": "noun", "title": "Noun", "plural": "Nouns", "icon": "◆", "summaryField": "kind",
+      "defaultColumns": ["kind", "title", "plural", "parent"],
+      "fields": [
+        {"name": "kind", "label": "Kind", "kind": "text"},
+        {"name": "title", "label": "Title", "kind": "text"},
+        {"name": "plural", "label": "Plural", "kind": "text"},
+        {"name": "icon", "label": "Icon", "kind": "text"},
+        {"name": "parent", "label": "Parent", "kind": "ref", "refKind": "noun"},
+        {"name": "refs", "label": "Refs", "kind": "list"},
+        {"name": "paths", "label": "Paths", "kind": "text"},
+        {"name": "defaultColumns", "label": "Default columns", "kind": "list"},
+        {"name": "fields", "label": "Fields", "kind": "list"}
+      ]
+    }
+  },
+  {
+    "kind": "page", "dir": "pages", "idField": "id", "bases": ["ui.pages"],
+    "schema": {
+      "kind": "page", "title": "Page", "plural": "Pages", "icon": "▤", "summaryField": "id",
+      "defaultColumns": ["id", "title", "description"],
+      "fields": [
+        {"name": "id", "label": "ID", "kind": "text"},
+        {"name": "title", "label": "Title", "kind": "text"},
+        {"name": "titleFrom", "label": "Title from", "kind": "choice", "choices": [{"value": "", "label": "own title"}, {"value": "region", "label": "first region"}]},
+        {"name": "description", "label": "Description", "kind": "text"},
+        {"name": "focus", "label": "Focus", "kind": "text"},
+        {"name": "regions", "label": "Regions", "kind": "list"}
+      ]
+    }
+  },
+  {
+    "kind": "verb", "file": "verbs.json", "idField": "id", "bases": ["catalog.verbs"],
+    "schema": {
+      "kind": "verb", "title": "Verb", "plural": "Verbs", "icon": "▶", "summaryField": "id",
+      "defaultColumns": ["id", "nounKind", "method", "description"],
+      "fields": [
+        {"name": "id", "label": "ID", "kind": "text"},
+        {"name": "nounKind", "label": "Noun", "kind": "ref", "refKind": "noun"},
+        {"name": "method", "label": "Method", "kind": "text"},
+        {"name": "description", "label": "Description", "kind": "text"},
+        {"name": "params", "label": "Params", "kind": "list"},
+        {"name": "composedOf", "label": "Composed of", "kind": "list"}
+      ]
+    }
+  },
+  {
+    "kind": "binding", "file": "bindings.json", "idField": "id", "bases": ["catalog.bindings"],
+    "schema": {
+      "kind": "binding", "title": "Binding", "plural": "Bindings", "icon": "⌨", "summaryField": "id",
+      "defaultColumns": ["nounKind", "mode", "keys", "class", "verb", "hint"],
+      "fields": [
+        {"name": "id", "label": "ID", "kind": "text"},
+        {"name": "nounKind", "label": "Noun", "kind": "ref", "refKind": "noun"},
+        {"name": "mode", "label": "Mode", "kind": "text"},
+        {"name": "keys", "label": "Keys", "kind": "list"},
+        {"name": "class", "label": "Class", "kind": "choice", "choices": [{"value": "", "label": "keys"}, {"value": "digit", "label": "digit"}, {"value": "alpha", "label": "alpha"}, {"value": "printable", "label": "printable"}, {"value": "paste", "label": "paste"}, {"value": "any", "label": "any"}]},
+        {"name": "verb", "label": "Verb", "kind": "ref", "refKind": "verb"},
+        {"name": "args", "label": "Args", "kind": "text"},
+        {"name": "capture", "label": "Capture", "kind": "bool"},
+        {"name": "unbind", "label": "Unbind", "kind": "bool"},
+        {"name": "hint", "label": "Hint", "kind": "text"}
+      ]
+    }
+  },
+  {
+    "kind": "route", "file": "routes.json", "idField": "path", "bases": ["defaults.routes"],
+    "schema": {
+      "kind": "route", "title": "Route", "plural": "Routes", "icon": "↗", "summaryField": "path",
+      "defaultColumns": ["path", "subjectKind", "label", "pageTemplate"],
+      "fields": [
+        {"name": "path", "label": "Path", "kind": "text"},
+        {"name": "subjectKind", "label": "Subject", "kind": "ref", "refKind": "noun"},
+        {"name": "name", "label": "Name", "kind": "text"},
+        {"name": "label", "label": "Label", "kind": "text"},
+        {"name": "pageTemplate", "label": "Page template", "kind": "text"},
+        {"name": "priority", "label": "Priority", "kind": "number"},
+        {"name": "isDefault", "label": "Default", "kind": "bool"}
+      ]
+    }
+  },
+  {
+    "kind": "theme", "file": "themes.json", "idField": "name", "bases": ["config.themes"],
+    "schema": {
+      "kind": "theme", "title": "Theme", "plural": "Themes", "icon": "◐", "summaryField": "name",
+      "defaultColumns": ["name", "description"],
+      "fields": [
+        {"name": "name", "label": "Name", "kind": "text"},
+        {"name": "description", "label": "Description", "kind": "text"},
+        {"name": "tones", "label": "Tones", "kind": "text"}
+      ]
+    }
+  },
+  {
+    "kind": "setting", "file": "settings.json", "idField": "key", "bases": ["config.settings"],
+    "schema": {
+      "kind": "setting", "title": "Setting", "plural": "Settings", "icon": "⚙", "summaryField": "key",
+      "defaultColumns": ["key", "value", "description"],
+      "fields": [
+        {"name": "key", "label": "Key", "kind": "text"},
+        {"name": "value", "label": "Value", "kind": "text"},
+        {"name": "description", "label": "Description", "kind": "text"}
+      ]
+    }
+  }
+]

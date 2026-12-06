@@ -1,0 +1,21 @@
+{
+  "id": "configs",
+  "title": "Configs",
+  "description": "Every config record (nouns, pages, verbs, bindings, routes, themes, settings) grouped by kind; the right region edits the selection, and each change is written to its JSON file.",
+  "regions": [
+    {
+      "id": "catalog",
+      "title": "Configs",
+      "kind": "nav",
+      "viewKey": "grouped",
+      "source": {"from": "kinds", "kinds": ["noun", "page", "verb", "binding", "route", "theme", "setting"]}
+    },
+    {
+      "id": "editor",
+      "title": "Edit",
+      "kind": "form",
+      "viewKey": "edit",
+      "follows": "catalog"
+    }
+  ]
+}

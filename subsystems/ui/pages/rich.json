@@ -1,0 +1,15 @@
+{
+  "id": "rich",
+  "titleFrom": "region",
+  "description": "A queried set as grouped headings over compact cards (route param groupBy names the field).",
+  "regions": [
+    {
+      "id": "rich",
+      "titleFrom": "plural",
+      "kind": "nav",
+      "viewKey": "rich",
+      "decorators": ["flag_gutter"],
+      "source": {"from": "query", "groupByParam": "groupBy"}
+    }
+  ]
+}

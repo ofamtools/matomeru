@@ -282,3 +282,7 @@ func (e *engine) insertEdge(from values.Ref, kind string, to values.Ref, meta ma
 	_, _, err := e.store.Relate(data.RelateInput{From: coreRef(from), Kind: kind, To: coreRef(to), Meta: meta}, e.actor)
 	return err
 }
+
+// DefaultHierarchy returns hierarchy.json: the noun hierarchy every records
+// instance starts with, one row per noun.
+func DefaultHierarchy() []byte { return slices.Clone(defaultHierarchy) }

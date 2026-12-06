@@ -17,6 +17,12 @@ func New(reader values.GraphReader, settings values.SettingsReader) *UI {
 	return &UI{loader: NewLoader(reader, settings, views), projector: NewProjector(views, settings)}
 }
 
+// NewConfigured is New opening the pages pages answers.
+func NewConfigured(reader values.GraphReader, settings values.SettingsReader, pages values.PageSource) *UI {
+	views := NewViewRegistry(NewDecoratorRegistry())
+	return &UI{loader: NewConfigLoader(reader, settings, views, pages), projector: NewProjector(views, settings)}
+}
+
 // Open loads route into a Page aggregate.
 func (u *UI) Open(route values.Route) (values.Page, error) { return u.loader.Open(route) }
 

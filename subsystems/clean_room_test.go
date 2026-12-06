@@ -16,6 +16,7 @@ import (
 var entryPoints = map[string]string{
 	"records": "Records", "catalog": "Catalog", "actions": "Actions",
 	"ui": "UI", "rendering": "Rendering", "registry": "Registry",
+	"config": "Config",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -231,11 +232,12 @@ var statefulAggregates = []string{
 	"Evaluation", "ActionRun", "ResponderChain", "Chord", "RunState",
 	"Nav", "Layout", "HintManager", "TextInput", "Region", "Page",
 	"Layer", "TabBar", "JumpList", "Screen", "Frame", "ViewTree",
-	"Records", "Actions", "UI", "Rendering", "Registry",
+	"Records", "Actions", "UI", "Rendering", "Registry", "Config",
 	"engine", "Loader", "Projector",
 	"PagedSet", "Named",
 	"Pagination", "DataPage",
 	"QueryResult", "Scope", "LineageItem",
+	"union", "Change",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports

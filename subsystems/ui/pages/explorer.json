@@ -1,0 +1,24 @@
+{
+  "id": "explorer",
+  "title": "Explorer",
+  "description": "Every noun kind with its record count; the right region previews the selected noun's first page once the selection rests.",
+  "regions": [
+    {
+      "id": "nouns",
+      "title": "Nouns",
+      "kind": "list",
+      "viewKey": "table",
+      "source": {"from": "nouns"}
+    },
+    {
+      "id": "preview",
+      "title": "Preview",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "follows": "nouns",
+      "followMode": "debounced",
+      "decorators": ["flag_gutter"]
+    }
+  ]
+}

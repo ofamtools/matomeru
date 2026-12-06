@@ -1,0 +1,8 @@
+{
+  "id": "screen",
+  "titleFrom": "region",
+  "description": "A pane record's live terminal.",
+  "regions": [
+    {"id": "screen", "titleFrom": "record", "kind": "terminal", "viewKey": "screen", "source": {"from": "record"}}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "portal",
+  "title": "Portal",
+  "description": "Panes with the lanes and pages they link to; the right region draws the selection's own default view.",
+  "regions": [
+    {
+      "id": "nav",
+      "title": "Portal",
+      "kind": "nav",
+      "viewKey": "grouped",
+      "decorators": ["lane_strip", "lane_bars", "needs_me_strip"],
+      "source": {
+        "from": "query",
+        "kind": "pane",
+        "groups": [
+          {"label": "Panes"},
+          {"label": "Lanes", "related": ["lane"]},
+          {"label": "Pages", "related": ["ui.page"]}
+        ]
+      }
+    },
+    {
+      "id": "focus",
+      "title": "Focus",
+      "kind": "detail",
+      "follows": "nav"
+    }
+  ]
+}

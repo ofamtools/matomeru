@@ -26,6 +26,7 @@
   {"nounKind": "*", "keys": ["enter"], "verb": "route.open", "hint": "open"},
 
   {"nounKind": "app", "keys": ["?"], "verb": "app.help", "hint": "help"},
+  {"nounKind": "app", "keys": ["5"], "verb": "route.open", "args": {"view": "configs"}, "hint": "configs"},
   {"nounKind": "app", "keys": ["ctrl+q"], "verb": "app.quit", "hint": "quit"},
 
   {"nounKind": "app", "keys": ["ctrl+c"], "verb": "app.cancel", "capture": true, "hint": "cancel"},
