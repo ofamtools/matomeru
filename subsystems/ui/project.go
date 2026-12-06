@@ -1,0 +1,229 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"ofam.dev/matomeru/subsystems/values"
+	"ofam.dev/matomeru/subsystems/viewtree"
+	"ofam.dev/ochazuke/core"
+	ochazukeui "ofam.dev/ochazuke/ui"
+)
+
+// Projector compiles a Screen into a ViewTree through the view registry.
+type Projector struct {
+	views    *ViewRegistry
+	settings values.SettingsReader
+}
+
+// NewProjector returns a Projector drawing with views and settings.
+func NewProjector(views *ViewRegistry, settings values.SettingsReader) *Projector {
+	return &Projector{views: views, settings: settingsOrDefault(settings)}
+}
+
+// projection accumulates the focus target and warnings while compiling.
+type projection struct {
+	focusID  string
+	warnings []string
+}
+
+// Project compiles every Z layer (Z=0 the active tab, Z>=1 isolating
+// overlays), then the chord bar and the toasts, outside the Z order and last.
+func (p *Projector) Project(screen values.Screen) viewtree.ViewTree {
+	var acc projection
+	var kids []ochazukeui.ViewNode
+	// Each layer resets the focus, so the highest Z ends up owning it.
+	for _, layer := range screen.Layers() {
+		acc.focusID = ""
+		kids = append(kids, p.layerNode(screen, layer, &acc))
+	}
+	if !screen.Chord().Idle() {
+		kids = append(kids, chordBar(screen.Chord()))
+	}
+	if toasts := screen.Notifications(); len(toasts) > 0 {
+		kids = append(kids, p.toastStack(toasts))
+	}
+	root := ochazukeui.ViewNode{ID: "screen", Kind: ochazukeui.KindVStack, Scope: "screen", Children: kids}
+	topZ := screen.Top().Z
+	chain := ochazukeui.ContextChain(root, acc.focusID, map[string]any{"z": topZ, "theme": screen.Theme()})
+	warnings := append(acc.warnings, screen.Top().Page.Warnings...)
+	return viewtree.New(root, acc.focusID, chain, warnings, screen)
+}
+
+func (p *Projector) layerNode(screen values.Screen, layer values.Layer, acc *projection) ochazukeui.ViewNode {
+	prefix := fmt.Sprintf("z%d/", layer.Z)
+	page := p.pageNode(layer.Page, prefix, acc)
+	if layer.Z == 0 {
+		page.Children = append([]ochazukeui.ViewNode{tabStrip(screen.Tabs()), trailNode(screen, layer)}, page.Children...)
+		return page
+	}
+	return ochazukeui.ViewNode{
+		ID: fmt.Sprintf("z%d", layer.Z), Kind: ochazukeui.KindOverlay, Title: layer.Page.Title, Border: true,
+		Facts:    map[string]any{"isolate": true, "z": layer.Z},
+		Children: []ochazukeui.ViewNode{page},
+	}
+}
+
+func tabStrip(tabs values.TabBar) ochazukeui.ViewNode {
+	kids := make([]ochazukeui.ViewNode, 0, len(tabs.Pages))
+	for i, pg := range tabs.Pages {
+		tone := "muted"
+		if i == tabs.Active {
+			tone = "accent"
+		}
+		kids = append(kids, textNode(fmt.Sprintf("tabs/%d", i), pg.Title, tone))
+	}
+	return ochazukeui.ViewNode{
+		ID: "tabs", Kind: ochazukeui.KindHStack, Gap: 2, Children: kids,
+		Facts: map[string]any{"active": tabs.Active, "tabs": len(tabs.Pages)},
+	}
+}
+
+// trailNode draws the breadcrumbs of the base layer (its own focus, not the top's).
+func trailNode(screen values.Screen, layer values.Layer) ochazukeui.ViewNode {
+	crumbs := values.NewScreen(layer.Page, screen.Theme(), screen.Size()).Trail()
+	labels := make([]string, len(crumbs))
+	for i, c := range crumbs {
+		labels[i] = c.Label
+	}
+	return textNode("trail", strings.Join(labels, " › "), "muted")
+}
+
+func (p *Projector) pageNode(page values.Page, prefix string, acc *projection) ochazukeui.ViewNode {
+	regions := make([]ochazukeui.ViewNode, 0, len(page.Regions))
+	for _, r := range page.Regions {
+		regions = append(regions, p.regionNode(page, r, prefix, acc))
+	}
+	body := ochazukeui.ViewNode{ID: prefix + "regions", Kind: ochazukeui.KindVStack, Children: regions}
+	if len(regions) == 2 {
+		body.Kind = ochazukeui.KindSplit
+		body.Ratio = float64(p.settings.Int("index.listWidth", 55)) / 100
+		body.Gap = 1
+	}
+	return ochazukeui.ViewNode{
+		ID: prefix + "page", Kind: ochazukeui.KindVStack, Scope: "page", Title: page.Title,
+		Ref:      &core.Ref{Kind: "ui.page", ID: page.ID},
+		Facts:    map[string]any{"route": page.Route.Key()},
+		Children: []ochazukeui.ViewNode{body},
+	}
+}
+
+// followInput resolves a Follows region from its sibling's live selection:
+// the record, the view drawing it, and the route that keys its scroll state.
+func (p *Projector) followInput(page values.Page, r values.Region) (values.ViewInput, string, values.Route, bool) {
+	src, ok := page.RegionByID(r.Follows)
+	if !ok {
+		return values.ViewInput{}, "", values.Route{}, false
+	}
+	rec, ok := src.Selected()
+	if !ok {
+		return values.ViewInput{}, "", values.Route{}, false
+	}
+	route := rec.DefaultRoute()
+	view := r.ViewKey
+	if view == "" {
+		view = route.View
+	}
+	if _, has := p.views.Lookup(view); !has {
+		view = "show"
+	}
+	route.View = view
+	return values.ViewInput{Record: &rec, Route: &route}, view, route, true
+}
+
+func (p *Projector) regionInput(page values.Page, r values.Region) (values.ViewInput, string, values.Route, bool) {
+	if r.Follows != "" {
+		return p.followInput(page, r)
+	}
+	nav := r.Nav
+	in := values.ViewInput{Nav: &nav, Route: &page.Route}
+	if rec, ok := nav.Selected(); ok {
+		in.Record = &rec
+	}
+	return in, r.ViewKey, page.Route, true
+}
+
+func (p *Projector) regionParams(r values.Region, contentID, routeKey string) values.Map {
+	state := r.Cache[routeKey]
+	return values.Map{
+		"id":       contentID,
+		"layout":   p.settings.String("show.layout", "classic"),
+		"markdown": r.Markdown,
+		"paneID":   r.PaneID,
+		"title":    r.Title,
+		"scroll":   state.Window.Offset,
+	}
+}
+
+func (p *Projector) regionContent(page values.Page, r values.Region, contentID string, acc *projection) ochazukeui.ViewNode {
+	in, view, route, ok := p.regionInput(page, r)
+	if !ok {
+		return textNode(contentID, "Nothing is selected.", "muted")
+	}
+	in.Decorators = r.Decorators
+	in.Params = p.regionParams(r, contentID, route.Key())
+	node, err := p.views.Build(view, in)
+	if err != nil {
+		acc.warnings = append(acc.warnings, err.Error())
+		return textNode(contentID, err.Error(), "error")
+	}
+	if node.Props == nil {
+		node.Props = map[string]any{}
+	}
+	// Scroll state is keyed by route so it never bleeds across selections.
+	node.Props["scrollKey"] = r.ID + "@" + route.Key()
+	if node.Facts == nil {
+		node.Facts = map[string]any{}
+	}
+	node.Facts["view"] = view
+	return node
+}
+
+func (p *Projector) regionNode(page values.Page, r values.Region, prefix string, acc *projection) ochazukeui.ViewNode {
+	id := prefix + r.ID
+	content := p.regionContent(page, r, id+"/view", acc)
+	kids := []ochazukeui.ViewNode{content}
+	focus := content.ID
+	if r.Input != nil {
+		input := ochazukeui.ViewNode{
+			ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
+			Props: map[string]any{"value": r.Input.Value, "prefix": r.Input.Label},
+			Facts: map[string]any{"mode": r.Input.Mode},
+		}
+		kids = append([]ochazukeui.ViewNode{input}, kids...)
+		focus = input.ID
+	}
+	if r.ID == page.FocusID || (page.FocusID == "" && acc.focusID == "") {
+		acc.focusID = focus
+	}
+	return ochazukeui.ViewNode{
+		ID: id, Kind: ochazukeui.KindPanel, Title: r.Title, Border: true, Scope: string(r.Kind),
+		Ref:      &core.Ref{Kind: r.NounKind(), ID: r.ID},
+		Facts:    map[string]any{"focusRegion": true, "regionKind": string(r.Kind), "focused": r.ID == page.FocusID},
+		Children: kids,
+	}
+}
+
+func chordBar(c values.Chord) ochazukeui.ViewNode {
+	hints := c.Hints()
+	kids := []ochazukeui.ViewNode{textNode("chord/prefix", strings.Join(c.Keys, " "), "accent")}
+	for i, h := range hints {
+		n := textNode(fmt.Sprintf("chord/%d", i), h.Label, "")
+		n.Badges = []ochazukeui.Badge{{Text: h.Key, Tone: "accent"}}
+		kids = append(kids, n)
+	}
+	return ochazukeui.ViewNode{ID: "chord", Kind: ochazukeui.KindHStack, Gap: 2, Children: kids, Facts: map[string]any{"chord": true}}
+}
+
+func (p *Projector) toastStack(toasts []values.Toast) ochazukeui.ViewNode {
+	kids := make([]ochazukeui.ViewNode, 0, len(toasts))
+	for i, t := range toasts {
+		in := values.ViewInput{Params: values.Map{"id": fmt.Sprintf("toasts/%d", i), "message": t.Message, "tone": t.Tone}}
+		node, err := p.views.Build("toast", in)
+		if err != nil {
+			node = textNode(fmt.Sprintf("toasts/%d", i), t.Message, "error")
+		}
+		kids = append(kids, node)
+	}
+	return ochazukeui.ViewNode{ID: "toasts", Kind: ochazukeui.KindVStack, Facts: map[string]any{"notifications": len(toasts)}, Children: kids}
+}
