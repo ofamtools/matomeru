@@ -1,0 +1,29 @@
+[
+  {"nounKind": "text", "mode": "insert", "class": "printable", "verb": "text.insert", "hint": "type"},
+  {"nounKind": "text", "mode": "insert", "keys": ["backspace"], "verb": "text.backspace", "hint": "delete back"},
+  {"nounKind": "text", "mode": "insert", "keys": ["enter"], "verb": "text.submit", "hint": "submit"},
+  {"nounKind": "text", "mode": "insert", "keys": ["esc"], "verb": "text.cancel", "hint": "cancel"},
+
+  {"nounKind": "list", "mode": "browse", "keys": ["j"], "verb": "list.down", "hint": "down"},
+  {"nounKind": "list", "mode": "browse", "keys": ["down"], "verb": "list.down", "hint": "down"},
+  {"nounKind": "list", "mode": "browse", "keys": ["k"], "verb": "list.up", "hint": "up"},
+  {"nounKind": "list", "mode": "browse", "keys": ["up"], "verb": "list.up", "hint": "up"},
+  {"nounKind": "list", "mode": "browse", "keys": ["g", "g"], "verb": "list.top", "hint": "top"},
+  {"nounKind": "list", "mode": "browse", "keys": ["G"], "verb": "list.bottom", "hint": "bottom"},
+  {"nounKind": "list", "mode": "browse", "keys": ["/"], "verb": "list.filter", "hint": "filter"},
+
+  {"nounKind": "page", "mode": "normal", "keys": ["tab"], "verb": "page.focusNext", "hint": "next focus"},
+  {"nounKind": "page", "mode": "normal", "keys": ["l"], "verb": "page.focusNext", "hint": "next focus"},
+  {"nounKind": "page", "mode": "normal", "keys": ["esc"], "verb": "page.close", "hint": "close"},
+
+  {"nounKind": "*", "keys": ["a"], "verb": "record.archive", "hint": "archive"},
+  {"nounKind": "*", "keys": ["s"], "verb": "record.star", "hint": "star"},
+  {"nounKind": "*", "keys": ["@"], "verb": "route.open", "hint": "open route"},
+  {"nounKind": "*", "keys": ["enter"], "verb": "route.open", "hint": "open"},
+
+  {"nounKind": "app", "keys": ["?"], "verb": "app.help", "hint": "help"},
+  {"nounKind": "app", "keys": ["ctrl+q"], "verb": "app.quit", "hint": "quit"},
+
+  {"nounKind": "app", "keys": ["ctrl+c"], "verb": "app.cancel", "capture": true, "hint": "cancel"},
+  {"nounKind": "terminal", "keys": ["ctrl+a"], "verb": "terminal.leader", "capture": true, "hint": "leader"}
+]
