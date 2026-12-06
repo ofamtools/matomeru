@@ -317,62 +317,101 @@ func (h *HostAdapter) closeWriteConnLocked() {
 	}
 }
 
-// Resize implements ptyhost.Host.
+// Resize implements ptyhost.Host. The cached frame is kept: while subscribed
+// the daemon pushes the resized frame, and it takes the new size at once so the
+// caller does not resize again before the push lands. Without a subscription
+// the entry only goes stale, so the next Snapshot asks the daemon and the old
+// frame is still there if that call fails.
 func (h *HostAdapter) Resize(id string, cols, rows int) error {
 	err := h.client.Resize(context.Background(), id, cols, rows)
-	if err == nil {
-		h.expire(id)
+	if err != nil {
+		return err
 	}
-	return err
+	h.mu.Lock()
+	if c, ok := h.cache[id]; ok {
+		if h.subConnected.Load() {
+			c.frame.Cols, c.frame.Rows = cols, rows
+		} else {
+			c.at = time.Time{}
+		}
+		h.cache[id] = c
+	}
+	h.mu.Unlock()
+	return nil
 }
 
-// Snapshot implements ptyhost.Host. When subscribed via Changes(), Snapshot
-// serves the latest daemon-pushed Frame directly from memory without blocking
-// on socket I/O.
-func (h *HostAdapter) Snapshot(id string) (ptyhost.Frame, bool) {
-	subscribed := h.subConnected.Load()
-	if subscribed {
-		h.mu.Lock()
-		if c, ok := h.cache[id]; ok {
-			h.mu.Unlock()
-			return c.frame, true
-		}
-		h.mu.Unlock()
-	} else if h.MinInterval > 0 {
-		h.mu.Lock()
-		if c, ok := h.cache[id]; ok && time.Since(c.at) < h.MinInterval {
-			h.mu.Unlock()
-			return c.frame, true
-		}
-		h.mu.Unlock()
-	}
+// fresh reports whether a cached frame can be served without asking the
+// daemon: the subscribe stream keeps it current, or it is within MinInterval.
+func (h *HostAdapter) fresh(c cachedFrame) bool {
+	return h.subConnected.Load() || (h.MinInterval > 0 && time.Since(c.at) < h.MinInterval)
+}
 
-	f, ok, err := h.client.Snapshot(context.Background(), id)
-	if err != nil || !ok {
-		h.expire(id)
-		return ptyhost.Frame{}, false
+func (h *HostAdapter) cached(id string) (cachedFrame, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	c, ok := h.cache[id]
+	return c, ok
+}
+
+// SnapshotErr is Snapshot with the daemon's answer and a failed call told
+// apart. ok false with a nil error means the daemon answered and holds no such
+// pane. A non-nil error means the call failed (timeout, closed socket, daemon
+// restarting): nothing is known about the pane, and its cached frame is kept.
+func (h *HostAdapter) SnapshotErr(id string) (ptyhost.Frame, bool, error) {
+	if c, ok := h.cached(id); ok && h.fresh(c) {
+		return c.frame, true, nil
 	}
-	if subscribed || h.MinInterval > 0 {
+	f, ok, err := h.client.Snapshot(context.Background(), id)
+	if err != nil {
+		return ptyhost.Frame{}, false, err
+	}
+	if !ok {
+		h.expire(id)
+		return ptyhost.Frame{}, false, nil
+	}
+	if h.subConnected.Load() || h.MinInterval > 0 {
 		h.mu.Lock()
 		h.cache[id] = cachedFrame{frame: f, at: time.Now()}
 		h.mu.Unlock()
 	}
-	return f, true
+	return f, true, nil
 }
 
-// ExitStatus reports whether the pane's process has exited, and its exit code,
-// from the frame the daemon last pushed, without copying the screen. Only a
-// pane with no cached frame costs a Snapshot. It reports ok false for a pane
-// the daemon does not hold.
-func (h *HostAdapter) ExitStatus(id string) (exited bool, code int, ok bool) {
-	h.mu.Lock()
-	c, cached := h.cache[id]
-	h.mu.Unlock()
-	if cached && (h.subConnected.Load() || (h.MinInterval > 0 && time.Since(c.at) < h.MinInterval)) {
-		return c.frame.Exited, c.frame.ExitCode, true
+// Snapshot implements ptyhost.Host. When subscribed via Changes(), Snapshot
+// serves the latest daemon-pushed Frame directly from memory without blocking
+// on socket I/O. When the daemon call fails, the last frame it gave is served:
+// a failed call is not a vanished pane.
+func (h *HostAdapter) Snapshot(id string) (ptyhost.Frame, bool) {
+	f, ok, err := h.SnapshotErr(id)
+	if err != nil {
+		c, cached := h.cached(id)
+		return c.frame, cached
 	}
-	f, ok := h.Snapshot(id)
-	return f.Exited, f.ExitCode, ok
+	return f, ok
+}
+
+// ExitStatusErr reports whether the pane's process has exited, and its exit
+// code, from the frame the daemon last pushed, without copying the screen.
+// Only a pane with no fresh cached frame costs a Snapshot. ok false with a nil
+// error means the daemon holds no such pane; a non-nil error means the call
+// failed and nothing is known.
+func (h *HostAdapter) ExitStatusErr(id string) (exited bool, code int, ok bool, err error) {
+	if c, cached := h.cached(id); cached && h.fresh(c) {
+		return c.frame.Exited, c.frame.ExitCode, true, nil
+	}
+	f, ok, err := h.SnapshotErr(id)
+	return f.Exited, f.ExitCode, ok, err
+}
+
+// ExitStatus is ExitStatusErr for callers that take the last known frame when
+// the daemon call fails.
+func (h *HostAdapter) ExitStatus(id string) (exited bool, code int, ok bool) {
+	exited, code, ok, err := h.ExitStatusErr(id)
+	if err != nil {
+		c, cached := h.cached(id)
+		return c.frame.Exited, c.frame.ExitCode, cached
+	}
+	return exited, code, ok
 }
 
 // Close implements ptyhost.Host by closing one pane in the daemon.

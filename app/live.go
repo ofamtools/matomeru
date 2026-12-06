@@ -259,7 +259,7 @@ func (a *App) wakeUp(s core.State, c core.Command) core.StepResult {
 	if moved, exited := a.screenMoved(s); moved {
 		needGen, changed = true, true
 		for _, ex := range exited {
-			s = a.handlePaneExited(s, ex.id, ex.code)
+			s = a.handlePaneExitedWith(s, ex.id, ex.code, !ex.gone)
 		}
 	}
 	if telGen, telChanged := a.wakeUpTelemetry(s); telChanged {
@@ -572,46 +572,6 @@ func (a *App) attachSized(pane data.Record, cols, rows int) error {
 	return err
 }
 
-type paneExit struct {
-	id   string
-	code int
-}
-
-// pollShownSession re-reads one session's screen and reports whether its
-// revision or size changed, and the session when it exited or vanished.
-func (a *App) pollShownSession(id string) (moved bool, exitedID string, exitCode int) {
-	if id == "" {
-		return false, "", 0
-	}
-	old, had := a.rt.live.frames[id]
-	f, ok := a.panes.Host.Snapshot(id)
-	switch {
-	case !ok:
-		delete(a.rt.live.frames, id)
-		if had {
-			return true, id, -1
-		}
-		return false, "", 0
-	case had && f.Revision == old.Revision && f.Cols == old.Cols && f.Rows == old.Rows && f.Exited == old.Exited:
-		return false, "", 0
-	}
-	a.rt.live.frames[id] = f
-	if f.Exited && (!had || !old.Exited) {
-		exitedID = id
-		exitCode = f.ExitCode
-	}
-	if !a.opts.Live {
-		if pane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id}); err == nil {
-			a.harvestScreenLines(*pane, f.Lines, f.Cols, f.Revision)
-		}
-	} else if a.shouldHarvestScreen(id) {
-		if pane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id}); err == nil {
-			a.harvestScreenLines(*pane, f.Lines, f.Cols, f.Revision)
-		}
-	}
-	return true, exitedID, exitCode
-}
-
 func (a *App) shouldHarvestScreen(paneID string) bool {
 	idx := a.ensureContextIndex()
 	idx.mu.RLock()
@@ -650,6 +610,12 @@ func (a *App) nextRailRowIDBeforeExit(paneID string) string {
 // terminal.autoArchiveOnExit is enabled, and moves focus back to the left pane
 // rail selecting the next item when terminal.focusRailOnExit is enabled.
 func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.State {
+	return a.handlePaneExitedWith(s, paneID, exitCode, true)
+}
+
+// handlePaneExitedWith is handlePaneExited; closeHost false leaves the host
+// alone, for a session the host already said it no longer holds.
+func (a *App) handlePaneExitedWith(s core.State, paneID string, exitCode int, closeHost bool) core.State {
 	if paneID == "" {
 		return s
 	}
@@ -731,7 +697,7 @@ func (a *App) handlePaneExited(s core.State, paneID string, exitCode int) core.S
 	if a.Store == nil {
 		return s
 	}
-	title, archived, ok := a.finishPaneExit(paneID, exitCode, true)
+	title, archived, ok := a.finishPaneExit(paneID, exitCode, closeHost)
 	if !ok {
 		return s
 	}
@@ -812,21 +778,19 @@ func (a *App) liveScreen(pane data.Record, node string) (lines []string, cursor 
 		return nil, nil, nil, false
 	}
 	f, ok := a.rt.live.frames[pane.ID]
+	shown := &a.rt.live.shown
 	if node == sideScreen {
-		if !ok || a.rt.live.shownSide != pane.ID {
-			a.rt.live.shownSide = pane.ID
-			if f, ok = a.panes.Host.Snapshot(pane.ID); ok {
+		shown = &a.rt.live.shownSide
+	}
+	if !ok || *shown != pane.ID {
+		*shown = pane.ID
+		// A failed read says nothing about the session: the frame held stays.
+		if nf, held, err := a.snapshotHost(pane.ID); err == nil {
+			if f, ok = nf, held; ok {
 				a.rt.live.frames[pane.ID] = f
 			} else {
 				delete(a.rt.live.frames, pane.ID)
 			}
-		}
-	} else if !ok || a.rt.live.shown != pane.ID {
-		a.rt.live.shown = pane.ID
-		if f, ok = a.panes.Host.Snapshot(pane.ID); ok {
-			a.rt.live.frames[pane.ID] = f
-		} else {
-			delete(a.rt.live.frames, pane.ID)
 		}
 	}
 	if !ok {

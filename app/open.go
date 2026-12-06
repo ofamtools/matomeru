@@ -312,7 +312,7 @@ func (a *App) runHandler(s core.State, rule handlers.Rule, t openTarget) core.St
 // it and goes into its terminal. A side pane keeps the pane it was opened
 // beside as its parentPane, and the task of what it was opened from.
 func (a *App) newPane(s core.State, from *core.Ref, title, command, dir, role string) core.State {
-	fields := map[string]any{"title": title, "runStatus": "running", "role": role}
+	fields := map[string]any{"title": title, "runStatus": a.paneStartStatus(), "role": role}
 	harness := command
 	if harness == "" {
 		harness = "shell"

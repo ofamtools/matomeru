@@ -350,6 +350,13 @@ func (a *App) attachSizedWithPrompt(pane data.Record, cols, rows int, prompt str
 	if a.panes.Host == nil {
 		return false, nil
 	}
+	// A pane opened again is in use again: an archived record would have its
+	// session stopped by the next archive reap, here and in the daemon.
+	if a.Store != nil {
+		if rec, err := a.Store.Get(pane.Ref()); err == nil && rec.IsArchived() {
+			_, _, _ = a.Store.Restore(pane.Ref(), daemonSyncActor)
+		}
+	}
 	if f, ok := a.panes.Host.Snapshot(pane.ID); ok {
 		if !f.Exited {
 			a.rt.live.frames[pane.ID] = f
@@ -366,6 +373,7 @@ func (a *App) attachSizedWithPrompt(pane data.Record, cols, rows int, prompt str
 	if err := a.openPaneHostSession(pane, cmd, cwd, cols, rows, env); err != nil {
 		return false, err
 	}
+	a.markPaneStarted(pane.Ref())
 	if f, ok := a.panes.Host.Snapshot(pane.ID); ok {
 		a.rt.live.frames[pane.ID] = f
 	}
@@ -378,6 +386,36 @@ func (a *App) attachSizedWithPrompt(pane data.Record, cols, rows int, prompt str
 	}
 	a.recordLaunchedPrompt(pane, prompt)
 	return true, nil
+}
+
+// paneStartStatus is the runStatus a pane record is created with. With a host
+// the process does not exist until the session is opened, so the record says
+// "unknown" until then (markPaneStarted): a record that claims "running" with
+// no session behind it reads as stale to any client reconciling in between.
+func (a *App) paneStartStatus() string {
+	if a.panes != nil && a.panes.Host != nil {
+		return "unknown"
+	}
+	return "running"
+}
+
+// markPaneStarted records that the host now holds the pane's process.
+func (a *App) markPaneStarted(ref core.Ref) {
+	if a.Store == nil {
+		return
+	}
+	rec, err := a.Store.Get(ref)
+	if err != nil {
+		return
+	}
+	if st := rec.Text("runStatus"); st != "unknown" && st != "" {
+		return
+	}
+	_, _, _ = a.Store.Patch(data.PatchInput{
+		Ref:     ref,
+		Fields:  map[string]any{"runStatus": "running"},
+		Summary: "pane process started",
+	}, daemonSyncActor)
 }
 
 func (a *App) openPaneHostSession(pane data.Record, cmd, cwd string, cols, rows int, env map[string]string) error {

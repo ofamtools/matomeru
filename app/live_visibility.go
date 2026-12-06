@@ -7,8 +7,97 @@ import (
 	"sync/atomic"
 	"time"
 
+	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ptyhost"
 	"ofam.dev/ochazuke/core"
 )
+
+// snapshotErrHost is a Host that tells a session it does not hold (ok false,
+// nil error) apart from a read that failed (non-nil error: a timeout, a closed
+// socket, a daemon restarting), which says nothing about the session.
+type snapshotErrHost interface {
+	SnapshotErr(id string) (ptyhost.Frame, bool, error)
+}
+
+// paneExitErrProber is paneExitProber with the same distinction.
+type paneExitErrProber interface {
+	ExitStatusErr(id string) (exited bool, code int, ok bool, err error)
+}
+
+// snapshotHost reads one session's screen. A Host without SnapshotErr never
+// fails: its answer is taken as it is.
+func (a *App) snapshotHost(id string) (ptyhost.Frame, bool, error) {
+	if h, ok := a.panes.Host.(snapshotErrHost); ok {
+		return h.SnapshotErr(id)
+	}
+	f, ok := a.panes.Host.Snapshot(id)
+	return f, ok, nil
+}
+
+// probeExit asks the prober for a session's exit state. known is false when
+// the question could not be answered, so nothing may be concluded from it.
+func probeExit(p paneExitProber, id string) (exited, held, known bool) {
+	if ep, ok := p.(paneExitErrProber); ok {
+		exited, _, held, err := ep.ExitStatusErr(id)
+		return exited, held, err == nil
+	}
+	exited, _, held = p.ExitStatus(id)
+	return exited, held, true
+}
+
+// paneExit is a session that ended: its process exited with code, or (gone)
+// the host answered that it no longer holds the session.
+type paneExit struct {
+	id   string
+	code int
+	gone bool
+}
+
+// pollShownSession re-reads one session's screen and reports whether its
+// revision or size changed, and the session when it exited or vanished. A
+// read that failed changes nothing: the frame stays and nothing has ended.
+func (a *App) pollShownSession(id string) (moved bool, exit paneExit) {
+	if id == "" {
+		return false, paneExit{}
+	}
+	old, had := a.rt.live.frames[id]
+	f, ok, err := a.snapshotHost(id)
+	switch {
+	case err != nil:
+		return false, paneExit{}
+	case !ok:
+		delete(a.rt.live.frames, id)
+		if had {
+			return true, paneExit{id: id, code: paneExitUnknown, gone: true}
+		}
+		return false, paneExit{}
+	case had && sameScreen(old, f):
+		return false, paneExit{}
+	}
+	a.rt.live.frames[id] = f
+	if f.Exited && (!had || !old.Exited) {
+		exit = paneExit{id: id, code: f.ExitCode}
+	}
+	a.harvestPolledScreen(id, f)
+	return true, exit
+}
+
+// sameScreen reports whether two reads of a session draw the same: nothing
+// was written, resized or ended between them.
+func sameScreen(a, b ptyhost.Frame) bool {
+	return a.Revision == b.Revision && a.Cols == b.Cols && a.Rows == b.Rows && a.Exited == b.Exited
+}
+
+// harvestPolledScreen harvests context from a screen just read, at the live
+// app's harvest pace.
+func (a *App) harvestPolledScreen(id string, f ptyhost.Frame) {
+	if a.opts.Live && !a.shouldHarvestScreen(id) {
+		return
+	}
+	if pane, err := a.Store.Get(core.Ref{Kind: data.KindPane, ID: id}); err == nil {
+		a.harvestScreenLines(*pane, f.Lines, f.Cols, f.Revision)
+	}
+}
 
 // paneExitProber is the cheap exit probe a Host may offer: whether a session's
 // process has exited, without rendering or copying its screen.
@@ -103,7 +192,7 @@ func (a *App) hiddenPanesNeedWake() bool {
 		return true // no cheap probe: the wake-up reads the sessions itself
 	}
 	for id, wasExited := range *hidden {
-		if exited, _, ok := w.prober.ExitStatus(id); !ok || exited != wasExited {
+		if exited, held, known := probeExit(w.prober, id); known && (!held || exited != wasExited) {
 			return true
 		}
 	}
@@ -124,7 +213,7 @@ func (a *App) hiddenPaneNeedsRead(id string) bool {
 	if w.prober == nil {
 		return true
 	}
-	if exited, _, ok := w.prober.ExitStatus(id); !ok || exited != a.rt.live.frames[id].Exited {
+	if exited, held, known := probeExit(w.prober, id); known && (!held || exited != a.rt.live.frames[id].Exited) {
 		return true
 	}
 	w.mu.Lock()
@@ -192,15 +281,15 @@ func (a *App) screenMoved(s core.State) (bool, []paneExit) {
 		if id == "" {
 			continue
 		}
-		m, exID, code := a.pollShownSession(id)
+		m, exit := a.pollShownSession(id)
 		// Background PTY output on hidden panes (e.g. while sitting on a Project Page
 		// with no live terminal open) must not force full-page UI rebuilds.
 		if m && visible[id] {
 			moved = true
 		}
-		if exID != "" {
+		if exit.id != "" {
 			moved = true
-			exited = append(exited, paneExit{id: exID, code: code})
+			exited = append(exited, exit)
 		}
 	}
 	if fed {
