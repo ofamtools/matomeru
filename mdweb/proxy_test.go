@@ -66,11 +66,11 @@ func TestProxyStripsFrameBlockingHeaders(t *testing.T) {
 
 func TestRewriteCSPKeepsUpgradeOverTLS(t *testing.T) {
 	u, _ := url.Parse("https://example.test/a")
-	got := rewriteCSP("upgrade-insecure-requests; frame-ancestors 'self'; script-src 'nonce-x'", u, false)
+	got := rewriteCSP("upgrade-insecure-requests; frame-ancestors 'self'; script-src 'nonce-x'", u, false, "")
 	if want := "upgrade-insecure-requests; script-src 'nonce-x' " + proxyShimHash; got != want {
 		t.Errorf("rewriteCSP = %q, want %q", got, want)
 	}
-	if got := rewriteCSP("frame-ancestors 'none'", u, true); got != "" {
+	if got := rewriteCSP("frame-ancestors 'none'", u, true, ""); got != "" {
 		t.Errorf("a policy of only frame-ancestors: want empty, got %q", got)
 	}
 }
@@ -332,8 +332,42 @@ func TestProxySandboxesEveryResponse(t *testing.T) {
 	}
 	// 'unsafe-inline' already allows the shim; a hash would switch it off.
 	rec := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL+"/permissive", nil)
-	if got, want := rec.Header().Values("Content-Security-Policy")[0], "script-src "+up.URL+" 'unsafe-inline' https://cdn.example.test"; got != want {
+	if got, want := rec.Header().Values("Content-Security-Policy")[0], "script-src "+up.URL+" 'unsafe-inline' https://cdn.example.test http://example.com"; got != want {
 		t.Errorf("permissive upstream policy = %q, want %q", got, want)
+	}
+}
+
+func TestProxyStripsCrossOriginStylesAndProxiesModules(t *testing.T) {
+	up := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".js") {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			_, _ = w.Write([]byte("export const ok = true;"))
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(`<!doctype html><html><head><link rel="stylesheet" href="/_nuxt/entry.css" crossorigin><link rel="modulepreload" href="/_nuxt/chunk.js" crossorigin><script type="module" src="/_nuxt/app.js" crossorigin integrity="sha384-abc"></script></head><body>hi</body></html>`))
+	})
+	rec := proxyGet(t, Config{BasePath: "/md", ProxyClient: up.Client()}, http.MethodGet, up.URL+"/page", nil)
+	body := rec.Body.String()
+	if strings.Contains(body, `entry.css" crossorigin`) {
+		t.Fatalf("expected crossorigin stripped from stylesheet link: %s", body)
+	}
+	if !strings.Contains(body, `href="/_nuxt/entry.css"`) {
+		t.Fatalf("expected stylesheet href preserved: %s", body)
+	}
+	wantMod := `src="http://example.com/md/proxy?url=` + url.QueryEscape(up.URL+"/_nuxt/app.js") + `"`
+	if !strings.Contains(body, wantMod) {
+		t.Fatalf("expected module script proxied (%s), got: %s", wantMod, body)
+	}
+	if strings.Contains(body, "integrity=") {
+		t.Fatalf("expected integrity stripped on proxied module tag: %s", body)
+	}
+	if rec.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatalf("HTML proxy response must not set ACAO, got %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+	jsRec := proxyGet(t, Config{BasePath: "/md", ProxyClient: up.Client()}, http.MethodGet, up.URL+"/_nuxt/app.js", nil)
+	if got := jsRec.Header().Get("Access-Control-Allow-Origin"); got != "*" {
+		t.Fatalf("non-HTML proxy asset ACAO = %q, want *", got)
 	}
 }
 
@@ -351,7 +385,7 @@ func TestAllowProxyShim(t *testing.T) {
 		"default-src 'unsafe-inline' c.test":        "default-src 'unsafe-inline' c.test",
 		"default-src 'none'":                        "default-src 'none'; script-src " + proxyShimHash,
 	} {
-		if got := rewriteCSP(policy, u, false); got != want {
+		if got := rewriteCSP(policy, u, false, ""); got != want {
 			t.Errorf("rewriteCSP(%q) = %q, want %q", policy, got, want)
 		}
 	}

@@ -71,12 +71,20 @@ var proxyShimHash = func() string {
 }()
 
 var (
-	proxyBaseTagRE  = regexp.MustCompile(`(?is)<base\b[^>]*\bhref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)[^>]*>`)
-	proxyHeadTagRE  = regexp.MustCompile(`(?is)<head\b[^>]*>`)
-	proxyHTMLTagRE  = regexp.MustCompile(`(?is)<html\b[^>]*>`)
-	proxyDoctypeRE  = regexp.MustCompile(`(?is)<!doctype\b[^>]*>`)
-	proxyMetaCSPRE  = regexp.MustCompile(`(?is)<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy["']?[^>]*>`)
-	proxyMetaAttrRE = regexp.MustCompile(`(?is)\bcontent\s*=\s*("[^"]*"|'[^']*')`)
+	proxyBaseTagRE      = regexp.MustCompile(`(?is)<base\b[^>]*\bhref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)[^>]*>`)
+	proxyHeadTagRE      = regexp.MustCompile(`(?is)<head\b[^>]*>`)
+	proxyHTMLTagRE      = regexp.MustCompile(`(?is)<html\b[^>]*>`)
+	proxyDoctypeRE      = regexp.MustCompile(`(?is)<!doctype\b[^>]*>`)
+	proxyMetaCSPRE      = regexp.MustCompile(`(?is)<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy["']?[^>]*>`)
+	proxyMetaAttrRE     = regexp.MustCompile(`(?is)\bcontent\s*=\s*("[^"]*"|'[^']*')`)
+	proxyLinkOrImgTagRE = regexp.MustCompile(`(?is)<(?:link|img)\b[^>]*>`)
+	proxyScriptTagRE    = regexp.MustCompile(`(?is)<script\b[^>]*>`)
+	proxyCrossOriginRE  = regexp.MustCompile(`(?is)\s+\bcrossorigin(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?`)
+	proxyIntegrityRE    = regexp.MustCompile(`(?is)\s+\bintegrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)`)
+	proxyTypeModuleRE   = regexp.MustCompile(`(?is)\btype\s*=\s*(?:"module"|'module'|module(?:\s|>))`)
+	proxyRelModPreRE    = regexp.MustCompile(`(?is)\brel\s*=\s*(?:"[^"]*\bmodulepreload\b[^"]*"|'[^']*\bmodulepreload\b[^']*'|modulepreload(?:\s|>))`)
+	proxySrcAttrRE      = regexp.MustCompile(`(?is)(\bsrc\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)`)
+	proxyHrefAttrRE     = regexp.MustCompile(`(?is)(\bhref\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)`)
 )
 
 // parseProxyTarget accepts only an absolute http or https URL with a host.
@@ -173,9 +181,10 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 		}
 		out[name] = append([]string(nil), values...)
 	}
+	proxyOrigin, proxyEndpoint := proxySelfURLs(r, h.basePath)
 	for _, policy := range resp.Header.Values("Content-Security-Policy") {
 		for _, one := range strings.Split(policy, ",") {
-			if rewritten := rewriteCSP(one, final, r.TLS == nil); rewritten != "" {
+			if rewritten := rewriteCSP(one, final, r.TLS == nil, proxyOrigin); rewritten != "" {
 				out.Add("Content-Security-Policy", rewritten)
 			}
 		}
@@ -185,7 +194,10 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 
 	// Only an HTML body the proxy can read is rewritten. Go's transport has
 	// already undone gzip; any other encoding passes through untouched.
+	// Non-HTML assets (ES modules, CSS, fonts) get ACAO: * so opaque-origin
+	// proxied frames can load them; /md/view and /md/api/* never send ACAO.
 	if !isHTMLContentType(resp.Header.Get("Content-Type")) || resp.Header.Get("Content-Encoding") != "" {
+		out.Set("Access-Control-Allow-Origin", "*")
 		w.WriteHeader(resp.StatusCode)
 		if r.Method != http.MethodHead {
 			_, _ = io.Copy(w, io.LimitReader(resp.Body, proxyMaxBody))
@@ -209,7 +221,20 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(resp.StatusCode)
-	_, _ = w.Write(rewriteProxiedHTML(body, final, r.TLS == nil))
+	_, _ = w.Write(rewriteProxiedHTML(body, final, r.TLS == nil, proxyOrigin, proxyEndpoint))
+}
+
+func proxySelfURLs(r *http.Request, basePath string) (origin, endpoint string) {
+	path := basePath + "/proxy"
+	if r == nil || r.Host == "" {
+		return "", path
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	origin = scheme + "://" + r.Host
+	return origin, origin + path
 }
 
 func isHTMLContentType(contentType string) bool {
@@ -227,7 +252,7 @@ func isHTMLContentType(contentType string) bool {
 // 'self' at the upstream origin so the site's own scripts, styles and images
 // still load, and allows the injected shim by its hash (allowProxyShim). Every
 // other directive is kept.
-func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool) string {
+func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool, proxyOrigin string) string {
 	origin := upstream.Scheme + "://" + upstream.Host
 	var kept [][]string
 	for _, directive := range strings.Split(policy, ";") {
@@ -249,6 +274,9 @@ func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool) string {
 				fields[i] = origin
 			}
 		}
+		if proxyOrigin != "" && (fields[0] == "script-src" || fields[0] == "script-src-elem") {
+			fields = appendUnique(fields, proxyOrigin)
+		}
 		kept = append(kept, fields)
 	}
 	kept = allowProxyShim(kept)
@@ -257,6 +285,15 @@ func rewriteCSP(policy string, upstream *url.URL, servedInsecure bool) string {
 		out[i] = strings.Join(fields, " ")
 	}
 	return strings.Join(out, "; ")
+}
+
+func appendUnique(slice []string, v string) []string {
+	for _, s := range slice[1:] {
+		if s == v || s == "*" {
+			return slice
+		}
+	}
+	return append(slice, v)
 }
 
 // allowProxyShim adds proxyShimHash to the directive that governs inline
@@ -315,15 +352,34 @@ func allowProxyShim(directives [][]string) [][]string {
 // like the header. An existing <base> is kept; a relative one is resolved
 // against the upstream.
 // (A <meta> X-Frame-Options needs no handling: browsers ignore it.)
-func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool) []byte {
+func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool, proxyOrigin, proxyEndpoint string) []byte {
 	body = proxyMetaCSPRE.ReplaceAllFunc(body, func(tag []byte) []byte {
 		return proxyMetaAttrRE.ReplaceAllFunc(tag, func(attr []byte) []byte {
 			value := attr[bytes.IndexByte(attr, '=')+1:]
 			value = bytes.TrimSpace(value)
 			policy := html.UnescapeString(string(value[1 : len(value)-1]))
-			return []byte(`content="` + html.EscapeString(rewriteCSP(policy, final, servedInsecure)) + `"`)
+			return []byte(`content="` + html.EscapeString(rewriteCSP(policy, final, servedInsecure, proxyOrigin)) + `"`)
 		})
 	})
+
+	// Strip crossorigin from <link> and <img> so stylesheets (e.g. Nuxt/Vite
+	// <link rel="stylesheet" crossorigin>) load in no-cors mode instead of being
+	// dropped when the upstream omits Access-Control-Allow-Origin. Module
+	// preloads route through /proxy (which adds ACAO: *) so ES modules load.
+	body = proxyLinkOrImgTagRE.ReplaceAllFunc(body, func(tag []byte) []byte {
+		if proxyEndpoint != "" && proxyRelModPreRE.Match(tag) {
+			return rewriteTagAttrToProxy(tag, proxyHrefAttrRE, final, proxyEndpoint)
+		}
+		return proxyCrossOriginRE.ReplaceAll(tag, nil)
+	})
+	if proxyEndpoint != "" {
+		body = proxyScriptTagRE.ReplaceAllFunc(body, func(tag []byte) []byte {
+			if !proxyTypeModuleRE.Match(tag) {
+				return tag
+			}
+			return rewriteTagAttrToProxy(tag, proxySrcAttrRE, final, proxyEndpoint)
+		})
+	}
 
 	inject := []byte("<script>" + string(ProxyShimJS) + "</script>")
 	if loc := proxyBaseTagRE.FindSubmatchIndex(body); loc != nil {
@@ -344,4 +400,23 @@ func rewriteProxiedHTML(body []byte, final *url.URL, servedInsecure bool) []byte
 		}
 	}
 	return bytes.Join([][]byte{body[:at], inject, body[at:]}, nil)
+}
+
+func rewriteTagAttrToProxy(tag []byte, attrRE *regexp.Regexp, final *url.URL, proxyEndpoint string) []byte {
+	loc := attrRE.FindSubmatchIndex(tag)
+	if loc == nil {
+		return tag
+	}
+	raw := strings.Trim(string(tag[loc[4]:loc[5]]), `"'`)
+	ref, err := url.Parse(strings.TrimSpace(html.UnescapeString(raw)))
+	if err != nil {
+		return tag
+	}
+	resolved := final.ResolveReference(ref)
+	if resolved.Scheme != "http" && resolved.Scheme != "https" {
+		return tag
+	}
+	proxied := proxyEndpoint + "?url=" + url.QueryEscape(resolved.String())
+	out := bytes.Join([][]byte{tag[:loc[4]], []byte(`"` + html.EscapeString(proxied) + `"`), tag[loc[5]:]}, nil)
+	return proxyIntegrityRE.ReplaceAll(out, nil)
 }
