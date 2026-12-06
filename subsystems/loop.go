@@ -1,0 +1,243 @@
+package subsystems
+
+import (
+	"fmt"
+	"strings"
+
+	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/subsystems/catalog"
+	"ofam.dev/matomeru/subsystems/values"
+)
+
+// Prototype bundles the 5 aggregate-centered facades over a real data.Store.
+type Prototype struct {
+	Records   *RecordsFacade
+	Catalog   *CatalogFacade
+	Actions   *ActionsFacade
+	UI        *UIFacade
+	Rendering *RenderingFacade
+}
+
+// NewPrototype wires all 5 subsystems together over store (and optional settings).
+func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype {
+	rec := NewRecords(store)
+	cat := NewCatalog()
+	uiFacade := NewUI(rec.Reader(), settings)
+	p := &Prototype{
+		Records:   rec,
+		Catalog:   cat,
+		UI:        uiFacade,
+		Rendering: NewRendering(),
+	}
+	p.registerPrototypeVerbs(cat.engine)
+	p.Actions = NewActions(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
+	return p
+}
+
+// Step runs one complete input-to-frame turn using ONLY the high-level facade APIs:
+// actions.Evaluate -> actions.Execute -> ui.Project -> rendering.Paint -> ResourceDiff.
+func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
+	eval := p.Actions.Evaluate(ev, prev)
+	next := eval.Screen()
+
+	var effects []values.Effect
+	if fx, ok := eval.TimeoutEffect(); ok {
+		effects = append(effects, fx)
+	}
+
+	if eval.Ready() {
+		run := p.Actions.Execute(eval)
+		next = run.Screen()
+		effects = append(effects, run.Effects()...)
+		if run.Failed() {
+			next = next.Notify(run.ErrorToast())
+		}
+		if eval.NeedsReplay() {
+			replayScreen, replayFrame, fx2, err := p.Step(next, ev, target)
+			return replayScreen, replayFrame, append(effects, fx2...), err
+		}
+	} else if eval.PassThrough() {
+		if keyEv, ok := ev.(values.KeyEvent); ok {
+			effects = append(effects, values.Effect{
+				Kind:   "passToWidget",
+				NodeID: next.Top().Page.FocusID,
+				Key:    keyEv,
+			})
+		}
+	}
+
+	tree := p.UI.Project(next)
+	frame, err := p.Rendering.Paint(tree, target)
+	if err != nil {
+		return next, frame, effects, err
+	}
+	next = next.WithLayout(frame.Layout())
+	effects = append(effects, prev.ResourceDiff(next)...)
+	return next, frame, effects, nil
+}
+
+// registerPrototypeVerbs adds the composedOf demo workflow (task.openLane) to catalog.
+func (p *Prototype) registerPrototypeVerbs(eng *catalog.Engine) {
+	if eng == nil {
+		return
+	}
+	eng.RegisterVerb(values.VerbSpec{
+		ID:          "task.openLane",
+		NounKind:    "task",
+		Method:      "openLane",
+		Description: "Fetch linked lanes from records and open, pick, or notify",
+		ComposedOf: []values.StepSpec{
+			{Verb: "records.related", Args: values.Args{"from": "$subject", "hops": []string{"lane"}}, As: "lanes"},
+			{Verb: "route.open", When: "$step.lanes.len == 1", Args: values.Args{"ref": "$step.lanes.first"}},
+			{Verb: "ui.pick", When: "$step.lanes.len > 1", Args: values.Args{"items": "$step.lanes", "title": "Pick lane", "onPick": "route.open"}},
+			{Verb: "ui.notify", When: "$step.lanes.len == 0", Args: values.Args{"text": "No lanes linked to this task", "tone": "info"}},
+		},
+	})
+}
+
+func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
+	return map[string]func(values.RunState, values.Args) values.RunState{
+		"records.related": p.stepRecordsRelated,
+		"route.open":      p.stepRouteOpen,
+		"ui.pick":         p.stepUIPick,
+		"ui.notify":       p.stepUINotify,
+	}
+}
+
+func (p *Prototype) stepRecordsRelated(rs values.RunState, a values.Args) values.RunState {
+	ref, ok := a.Ref("from")
+	if !ok {
+		return rs.Fail(fmt.Errorf("records.related: missing from ref"))
+	}
+	rec, err := p.Records.Load(ref)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	set := rec.Related(a.Strings("hops")...)
+	return rs.WithValue(a.String("as", ""), set)
+}
+
+func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunState {
+	route, err := p.resolveRouteArg(rs, a)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	page, err := p.UI.Open(route)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	return rs.WithScreen(rs.Screen.OpenTab(page))
+}
+
+func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
+	if ref, ok := a.Ref("ref"); ok {
+		rec, err := p.Records.Load(ref)
+		if err != nil {
+			return values.Route{}, err
+		}
+		if view := a.String("view", ""); view != "" {
+			return rec.Route(view), nil
+		}
+		return rec.DefaultRoute(), nil
+	}
+	if view := a.String("view", ""); view != "" {
+		return values.Route{View: view, Params: values.Map{"kind": a.String("kind", "")}}, nil
+	}
+	if r, ok := rs.Screen.Top().Page.FocusedRegion(); ok {
+		if rec, ok := r.Selected(); ok {
+			return rec.DefaultRoute(), nil
+		}
+	}
+	return values.Route{}, fmt.Errorf("route.open: no target ref or view")
+}
+
+func (p *Prototype) stepUIPick(rs values.RunState, a values.Args) values.RunState {
+	set, _ := a["items"].(values.RecordSet)
+	title := a.String("title", "Pick")
+	modal := values.Page{
+		ID:      "modal.picker",
+		Title:   title,
+		Route:   values.Route{View: "picker"},
+		FocusID: "modal.picker/list",
+		Regions: []values.Region{{
+			ID:      "modal.picker/list",
+			Title:   title,
+			Kind:    values.RegionList,
+			ViewKey: "picker",
+			Nav:     values.NewNav(title, set),
+		}},
+	}
+	return rs.WithScreen(rs.Screen.Push(modal))
+}
+
+func (p *Prototype) stepUINotify(rs values.RunState, a values.Args) values.RunState {
+	msg := a.String("text", "")
+	tone := a.String("tone", "info")
+	return rs.WithScreen(rs.Screen.Notify(values.Toast{Message: msg, Tone: tone}))
+}
+
+// prototypeAppRoot provides root app-level capabilities (?, ctrl+q, ctrl+c).
+type prototypeAppRoot struct {
+	proto *Prototype
+}
+
+func (a prototypeAppRoot) NounKind() string  { return "app" }
+func (a prototypeAppRoot) LocalMode() string { return "" }
+func (a prototypeAppRoot) Ref() values.Ref   { return values.Ref{Kind: "app", ID: "root"} }
+
+func (a prototypeAppRoot) Capabilities() []values.Capability {
+	return []values.Capability{
+		{
+			Name:  "app.help",
+			Hint:  "binding help",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				eval := a.proto.Actions.Evaluate(values.KeyEvent{}, rs.Screen)
+				lines := formatHelpLines(eval.Help())
+				helpPage := values.Page{
+					ID:      "modal.help",
+					Title:   "Binding Help",
+					Route:   values.Route{View: "markdown"},
+					FocusID: "modal.help/body",
+					Regions: []values.Region{{
+						ID:       "modal.help/body",
+						Title:    "Active Bindings",
+						Kind:     values.RegionMarkdown,
+						ViewKey:  "markdown",
+						Markdown: strings.Join(lines, "\n"),
+					}},
+				}
+				return rs.WithScreen(rs.Screen.Push(helpPage))
+			},
+		},
+		{
+			Name:  "app.cancel",
+			Hint:  "cancel",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				return rs.WithScreen(rs.Screen.WithChord(rs.Screen.Chord().Clear()).Pop())
+			},
+		},
+		{
+			Name:  "app.quit",
+			Hint:  "quit",
+			Owner: a.Ref(),
+			Apply: func(rs values.RunState, _ values.Args) values.RunState {
+				return rs.WithEffect(values.Effect{Kind: "quit"})
+			},
+		},
+	}
+}
+
+func formatHelpLines(bindings []values.LiveBinding) []string {
+	lines := make([]string, 0, len(bindings)+1)
+	lines = append(lines, "# Active Bindings")
+	for _, b := range bindings {
+		key := b.Class
+		if len(b.Keys) > 0 {
+			key = strings.Join(b.Keys, " ")
+		}
+		lines = append(lines, fmt.Sprintf("- `%s`: %s (%s)", key, b.Capability.Name, b.Capability.Owner))
+	}
+	return lines
+}

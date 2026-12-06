@@ -70,7 +70,7 @@ func (a Args) Strings(key string) []string {
 	return nil
 }
 
-// Ref returns key as Ref when present.
+// Ref returns key as Ref when present (accepting Ref, Record, or "kind:id" string).
 func (a Args) Ref(key string) (Ref, bool) {
 	if a == nil {
 		return Ref{}, false
@@ -78,6 +78,8 @@ func (a Args) Ref(key string) (Ref, bool) {
 	switch v := a[key].(type) {
 	case Ref:
 		return v, !v.IsZero()
+	case Record:
+		return v.Ref(), !v.Ref().IsZero()
 	case string:
 		return ParseRef(v)
 	}
