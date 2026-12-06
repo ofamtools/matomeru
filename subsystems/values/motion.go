@@ -355,9 +355,6 @@ func (n Nav) WithFilter(f Filter) Nav {
 	return n
 }
 
-// WithWindow replaces the cursor/viewport Window.
-func (n Nav) WithWindow(w Window) Nav { n.window = w; return n }
-
 // ResourceMount represents one mounted live runtime resource (e.g. a PTY pane viewport).
 type ResourceMount struct {
 	Kind   string // "pty"

@@ -1,9 +1,6 @@
 package values
 
-import (
-	"maps"
-	"slices"
-)
+import "slices"
 
 // RegionKind classifies the interactive view hosted in a Region.
 type RegionKind string
@@ -81,35 +78,6 @@ func (r Region) Input() (TextInput, bool) {
 // CachedState returns the remembered per-route state for routeKey.
 func (r Region) CachedState(routeKey string) RegionState { return r.cache[routeKey] }
 
-func (r Region) WithViewKey(key string) Region      { r.viewKey = key; return r }
-func (r Region) WithFollows(id string) Region       { r.follows = id; return r }
-func (r Region) WithMarkdown(md string) Region      { r.markdown = md; return r }
-func (r Region) WithPaneID(id string) Region        { r.paneID = id; return r }
-func (r Region) WithNav(n Nav) Region               { r.nav = n; return r }
-func (r Region) WithDecorators(ds ...string) Region { r.decorators = slices.Clone(ds); return r }
-
-// WithCachedState remembers st for routeKey.
-func (r Region) WithCachedState(routeKey string, st RegionState) Region {
-	next := maps.Clone(r.cache)
-	if next == nil {
-		next = map[string]RegionState{}
-	}
-	next[routeKey] = st
-	r.cache = next
-	return r
-}
-
-// WithInput focuses (or, with nil, clears) an inline TextInput.
-func (r Region) WithInput(in *TextInput) Region {
-	if in == nil {
-		r.input = nil
-		return r
-	}
-	cp := *in
-	r.input = &cp
-	return r.syncFilter()
-}
-
 // UpdateInput applies fn to the inline TextInput (no-op when none) and keeps
 // the Nav filter synchronized with an inline filter input.
 func (r Region) UpdateInput(fn func(TextInput) TextInput) Region {
@@ -153,7 +121,8 @@ func (r Region) OpenFilter() Region {
 			return st.WithScreen(st.Screen().UpdateRegion(id, Region.CancelFilter))
 		},
 	)
-	return r.WithInput(&in)
+	r.input = &in
+	return r.syncFilter()
 }
 
 // AcceptFilter commits query as the filter and closes the inline input.

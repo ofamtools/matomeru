@@ -63,21 +63,21 @@ func listPage(id string, n int) values.Page {
 	return values.NewPage(values.PageSpec{ID: id, Regions: []values.Region{region}})
 }
 
-// withCursor moves the first region's cursor to n.
+// withCursor moves the first region's cursor to n via Motion.
 func withCursor(p values.Page, n int) values.Page {
 	r := p.Regions()[0]
+	if n <= 0 {
+		return p
+	}
 	return p.UpdateRegion(r.ID(), func(cur values.Region) values.Region {
-		w := cur.Nav().Window()
-		w.Cursor = n
-		return cur.WithNav(cur.Nav().WithWindow(w))
+		return cur.Move(values.Motion{Direction: values.DirDown, Unit: values.UnitItem, Count: n})
 	})
 }
 
 // withFilterInput focuses an insert-mode filter TextInput in the first region.
 func withFilterInput(p values.Page) values.Page {
 	r := p.Regions()[0]
-	in := values.NewTextInput(r.ID()+".filter", "", "", "insert", nil, nil)
-	return p.UpdateRegion(r.ID(), func(cur values.Region) values.Region { return cur.WithInput(&in) })
+	return p.UpdateRegion(r.ID(), values.Region.OpenFilter)
 }
 
 func screenOf(p values.Page) values.Screen { return values.NewScreen(p, "", values.Size{}) }

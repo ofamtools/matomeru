@@ -73,15 +73,6 @@ func (p Page) NounKind() string  { return "page" }
 func (p Page) LocalMode() string { return "normal" }
 func (p Page) Ref() Ref          { return Ref{Kind: "ui.page", ID: p.id} }
 
-// WithRecord returns a copy bound to rec.
-func (p Page) WithRecord(rec Record) Page { p.record = rec; return p }
-
-// WithWarnings returns a copy with warnings appended.
-func (p Page) WithWarnings(ws ...string) Page {
-	p.warnings = append(slices.Clone(p.warnings), ws...)
-	return p
-}
-
 // withDefaultFocus focuses the first Region when nothing is focused yet.
 func (p Page) withDefaultFocus() Page {
 	if p.focusID == "" && len(p.regions) > 0 {
@@ -191,7 +182,7 @@ func (p Page) Capabilities() []Capability {
 			Owner: p.Ref(),
 			Apply: func(rs RunState, _ Args) RunState {
 				s := rs.Screen()
-				return rs.WithScreen(s.WithTop(s.Top().Page().FocusNextRegion()))
+				return rs.WithScreen(s.withTop(s.Top().Page().FocusNextRegion()))
 			},
 		},
 		{
@@ -200,7 +191,7 @@ func (p Page) Capabilities() []Capability {
 			Owner: p.Ref(),
 			Apply: func(rs RunState, _ Args) RunState {
 				s := rs.Screen()
-				return rs.WithScreen(s.WithTop(s.Top().Page().FocusNeighbor(s.Layout(), DirDown)))
+				return rs.WithScreen(s.withTop(s.Top().Page().FocusNeighbor(s.Layout(), DirDown)))
 			},
 		},
 		{

@@ -396,12 +396,13 @@ func TestPortalFollowFlipsBetweenScreenAndShow(t *testing.T) {
 	rightID := "z0/" + page.Regions()[1].ID() + "/view"
 	views := []string{}
 	keys := []string{}
+	cur := screen
 	for i := range 3 {
-		cur := screen.UpdateRegion(nav.ID(), func(r values.Region) values.Region {
-			w := r.Nav().Window()
-			w.Cursor = i
-			return r.WithNav(r.Nav().WithWindow(w))
-		})
+		if i > 0 {
+			cur = cur.UpdateRegion(nav.ID(), func(r values.Region) values.Region {
+				return r.Move(values.Motion{Direction: values.DirDown, Unit: values.UnitItem, Count: 1})
+			})
+		}
 		right, ok := findNode(proj.Project(cur).Root(), rightID)
 		if !ok {
 			t.Fatal("no right region")
@@ -495,8 +496,9 @@ func TestFilterInputTakesFocus(t *testing.T) {
 	page, _ := loader.Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
 	listID := page.Regions()[0].ID()
 	screen := loader.Mount(page).UpdateRegion(listID, func(r values.Region) values.Region {
-		in := values.NewTextInput(listID+".filter", "/", "Test", "insert", nil, nil)
-		return r.WithInput(&in)
+		return r.OpenFilter().UpdateInput(func(in values.TextInput) values.TextInput {
+			return in.Insert("Test")
+		})
 	})
 	tree := proj.Project(screen)
 	if tree.FocusID() != "z0/"+listID+"/input" {

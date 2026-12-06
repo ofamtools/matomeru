@@ -152,17 +152,21 @@ func (l *Loader) openRecord(route values.Route) (values.Page, error) {
 	if !ok {
 		kind = values.RegionDetail
 	}
-	region := values.NewRegion(values.RegionSpec{
+	spec := values.RegionSpec{
 		ID: route.Key() + "/" + route.View, Title: rec.Title(), Kind: kind, ViewKey: route.View,
 		Nav: values.NewNav(rec.Title(), values.NewRecordSet([]values.Record{rec}, l.reader)),
-	})
+	}
 	if kind == values.RegionTerminal {
-		region = region.WithPaneID(rec.Ref().ID)
+		spec.PaneID = rec.Ref().ID
 	}
 	if kind == values.RegionMarkdown {
-		region = region.WithMarkdown(rec.Field(l.settings.String("markdown.field", "body")).DisplayText())
+		spec.Markdown = rec.Field(l.settings.String("markdown.field", "body")).DisplayText()
 	}
-	return l.page(route, rec.Title(), region).WithRecord(rec), nil
+	return values.NewPage(values.PageSpec{
+		ID: route.Key(), Title: rec.Title(), Record: rec, Route: route,
+		FocusID: spec.ID, Regions: []values.Region{values.NewRegion(spec)},
+		Reader: l.reader, Settings: l.settings, Loader: l,
+	}), nil
 }
 
 // openPortal lists panes with the lanes and pages they link to; the right

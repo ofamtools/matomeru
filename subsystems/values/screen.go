@@ -155,8 +155,8 @@ func (s Screen) OpenTab(page Page) Screen {
 	return s
 }
 
-// WithTop replaces the Page on the highest-Z layer (and syncs active tab when at Z=0).
-func (s Screen) WithTop(page Page) Screen {
+// withTop replaces the Page on the highest-Z layer (and syncs active tab when at Z=0).
+func (s Screen) withTop(page Page) Screen {
 	if len(s.layers) == 0 {
 		s.layers = []Layer{NewLayer(0, page)}
 		return s
@@ -173,7 +173,7 @@ func (s Screen) WithTop(page Page) Screen {
 
 // UpdateRegion applies fn to region id on the top Z layer.
 func (s Screen) UpdateRegion(id string, fn func(Region) Region) Screen {
-	return s.WithTop(s.Top().Page().UpdateRegion(id, fn))
+	return s.withTop(s.Top().Page().UpdateRegion(id, fn))
 }
 
 // UpdateFocusedText applies fn to the focused Region's TextInput on the top Z layer.
