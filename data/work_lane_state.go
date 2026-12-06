@@ -1,6 +1,7 @@
 package data
 
 import (
+	"slices"
 	"time"
 
 	"ofam.dev/ochazuke/core"
@@ -26,38 +27,15 @@ func (s *Store) LanesOfTask(task core.Ref) ([]Record, error) { return s.lanesOfT
 
 // TaskLaneStates returns the state of every lane working on task: the lanes
 // whose "task" field names it first, then the lanes that only track it. A
-// lane linked both ways is listed once, and an archived lane is never listed. Pane is the first pane claiming the
-// lane.
+// lane linked both ways is listed once, and an archived lane is never listed. A lane a
+// descendant task also owns is not listed: the child-most owner wins. Pane is
+// the first pane claiming the lane.
 func TaskLaneStates(s *Store, task core.Ref) ([]LaneState, error) {
-	lanes, err := s.LanesOfTask(task)
+	out, err := TaskLaneStatesFor(s, []string{task.ID})
 	if err != nil {
 		return nil, err
 	}
-	tracked, err := s.RelatedRecords(task, RelTrack, Incoming)
-	if err != nil {
-		return nil, err
-	}
-	seen := map[string]bool{}
-	var out []LaneState
-	for _, lane := range append(lanes, tracked...) {
-		if lane.Kind != KindLane || lane.ArchiveStatus != ArchiveActive || seen[lane.ID] {
-			continue
-		}
-		seen[lane.ID] = true
-		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), UpdatedAt: lane.UpdatedAt}
-		claims, err := s.Related(lane.Ref(), RelClaim, Outgoing)
-		if err != nil {
-			return nil, err
-		}
-		for _, claim := range claims {
-			if claim.To.Kind == KindPane {
-				state.Pane = claim.To.ID
-				break
-			}
-		}
-		out = append(out, state)
-	}
-	return out, nil
+	return out[task.ID], nil
 }
 
 // TaskLaneStatesFor batches TaskLaneStates for taskIDs. Nil selects all tasks;
@@ -81,6 +59,11 @@ func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, erro
 	}
 	panes := firstClaimedPanes(rels)
 	states := make(map[string]LaneState, len(lanes.Items))
+	owners, _, err := childMostLaneTasks(s, lanes.Items, rels)
+	if err != nil {
+		return nil, err
+	}
+	owns := func(laneID, taskID string) bool { return slices.Contains(owners[laneID], taskID) }
 	batch := laneStateBatch{out: out, restrict: taskIDs != nil, seen: map[string]map[string]bool{}}
 	for _, lane := range lanes.Items {
 		if lane.ArchiveStatus != ArchiveActive {
@@ -88,12 +71,12 @@ func TaskLaneStatesFor(s *Store, taskIDs []string) (map[string][]LaneState, erro
 		}
 		state := LaneState{ID: lane.ID, Status: lane.Text("laneStatus"), Pane: panes[lane.ID], UpdatedAt: lane.UpdatedAt}
 		states[lane.ID] = state
-		if task, ok := lane.RefField("task"); ok && task.Kind == KindTask {
+		if task, ok := lane.RefField("task"); ok && owns(lane.ID, task.ID) {
 			batch.add(task.ID, state)
 		}
 	}
 	for _, rel := range rels {
-		if state, exists := states[rel.From.ID]; exists && rel.Kind == RelTrack {
+		if state, exists := states[rel.From.ID]; exists && rel.Kind == RelTrack && owns(rel.From.ID, rel.To.ID) {
 			batch.add(rel.To.ID, state)
 		}
 	}
