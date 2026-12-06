@@ -18,6 +18,7 @@ func NewTextInput(id, label, value, mode string, onSubmit func(RunState, string)
 func (t TextInput) ID() string        { return t.id }
 func (t TextInput) Label() string     { return t.label }
 func (t TextInput) Value() string     { return t.value }
+func (t TextInput) Title() string     { return t.label }
 func (t TextInput) Mode() string      { return t.mode }
 func (t TextInput) NounKind() string  { return "text" }
 func (t TextInput) LocalMode() string { return t.mode }

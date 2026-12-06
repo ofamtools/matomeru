@@ -3,6 +3,7 @@ package subsystems_test
 import (
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -315,5 +316,85 @@ func TestPrototypeMultiHopAncestryPreserved(t *testing.T) {
 	}
 	if ancPane, ok := taskRec.Ancestor("pane"); !ok || ancPane != pane.Ref() {
 		t.Fatalf("expected root pane ancestor %s preserved across 2 hops, got %s (ok=%v)", pane.Ref(), ancPane, ok)
+	}
+}
+
+// TestPrototypeRegistryAndPagedSet walks the registry over real SQLite: the
+// known kinds, a paged task picker turned forwards and back, and a live UI
+// region made, listed and released.
+func TestPrototypeRegistryAndPagedSet(t *testing.T) {
+	_, proto := openPrototypeStore(t)
+	tasks, _, _ := seedPrototypeGraph(t, proto)
+
+	kinds := proto.Registry.Kinds()
+	for _, want := range []string{"ui.page", "region", "text", "task", "lane", "pane", "note", "question"} {
+		if !slices.Contains(kinds, want) {
+			t.Errorf("Registry.Kinds() lacks %q: %v", want, kinds)
+		}
+	}
+	if !slices.IsSorted(kinds) {
+		t.Errorf("Registry.Kinds() not sorted: %v", kinds)
+	}
+	active := proto.Registry.ActiveKinds()
+	if !slices.Contains(active, "task") || !slices.Contains(active, "lane") || slices.Contains(active, "region") {
+		t.Errorf("Registry.ActiveKinds() = %v", active)
+	}
+
+	all, err := proto.Registry.AllForKind("task")
+	if err != nil || len(all) != len(tasks) {
+		t.Fatalf("AllForKind(task) = %d items, %v", len(all), err)
+	}
+	page, err := proto.Registry.PageForKind("task", 2)
+	if err != nil {
+		t.Fatalf("PageForKind(task): %v", err)
+	}
+	if page.TotalItems() != 3 || page.TotalPages() != 2 || len(page.Items()) != 2 || page.HasPrev() || !page.HasNext() {
+		t.Fatalf("task page 1: items=%d pages=%d len=%d", page.TotalItems(), page.TotalPages(), len(page.Items()))
+	}
+	first := page.Items()
+	if page, err = page.NextPage(); err != nil || len(page.Items()) != 1 || page.HasNext() || !page.HasPrev() {
+		t.Fatalf("task page 2: len=%d next=%v err=%v", len(page.Items()), page.HasNext(), err)
+	}
+	if page.Items()[0].Ref() != all[2].Ref() {
+		t.Errorf("task page 2 holds %v, want %v", page.Items()[0].Ref(), all[2].Ref())
+	}
+	if page, err = page.PrevPage(); err != nil || page.PageNumber() != 1 || page.Items()[0].Ref() != first[0].Ref() {
+		t.Fatalf("PrevPage: page=%d err=%v", page.PageNumber(), err)
+	}
+	if page, err = page.LastPage(); err != nil || page.PageNumber() != 2 {
+		t.Fatalf("LastPage: page=%d err=%v", page.PageNumber(), err)
+	}
+	if page, err = page.FirstPage(); err != nil || page.PageNumber() != 1 {
+		t.Fatalf("FirstPage: page=%d err=%v", page.PageNumber(), err)
+	}
+
+	// A stored noun made through the registry is live and in SQLite, once.
+	made, err := subsystems.MakeAs[values.Record](proto.Registry, "task", values.Map{"title": "Made by registry"})
+	if err != nil {
+		t.Fatalf("MakeAs task: %v", err)
+	}
+	if _, err := proto.Records.Load(made.Ref()); err != nil {
+		t.Fatalf("made task not stored: %v", err)
+	}
+	if page, _ = page.LastPage(); page.TotalItems() != 4 || len(page.Items()) != 2 {
+		t.Fatalf("after Make: items=%d last page len=%d", page.TotalItems(), len(page.Items()))
+	}
+
+	region, err := subsystems.MakeAs[values.Region](proto.Registry, "region", values.Map{"id": "picker/body", "title": "Picker"})
+	if err != nil {
+		t.Fatalf("MakeAs region: %v", err)
+	}
+	regions, err := proto.Registry.AllForKind("region")
+	if err != nil || len(regions) != 1 || regions[0].Ref() != region.Ref() || regions[0].Title() != "Picker" {
+		t.Fatalf("AllForKind(region) = %v, %v", regions, err)
+	}
+	if _, err := subsystems.MakeAs[values.Page](proto.Registry, "text", values.Map{"id": "t"}); err == nil {
+		t.Error("MakeAs with the wrong type: want error")
+	}
+	if !proto.Registry.Release(region.Ref()) {
+		t.Fatal("Release(region) = false")
+	}
+	if regions, _ = proto.Registry.AllForKind("region"); len(regions) != 0 {
+		t.Fatalf("region still listed after Release: %v", regions)
 	}
 }

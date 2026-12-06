@@ -8,13 +8,14 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Prototype bundles the 5 aggregate-centered facades over a real data.Store.
+// Prototype bundles the 6 aggregate-centered facades over a real data.Store.
 type Prototype struct {
 	Records   *RecordsFacade
 	Catalog   *CatalogFacade
 	Actions   *ActionsFacade
 	UI        *UIFacade
 	Rendering *RenderingFacade
+	Registry  *RegistryFacade
 }
 
 // NewPrototype wires all 5 subsystems together over store (and optional settings).
@@ -27,8 +28,10 @@ func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype 
 		Catalog:   cat,
 		UI:        uiFacade,
 		Rendering: NewRendering(),
+		Registry:  NewRegistry(),
 	}
 	p.registerPrototypeVerbs()
+	p.registerNouns()
 	p.Actions = NewActions(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
 	return p
 }

@@ -115,6 +115,9 @@ func (s Screen) Top() Layer {
 	return s.layers[len(s.layers)-1]
 }
 
+func (s Screen) Ref() Ref               { return Ref{Kind: "screen", ID: "root"} }
+func (s Screen) NounKind() string       { return "screen" }
+func (s Screen) Title() string          { return s.Top().Page().Title() }
 func (s Screen) Layers() []Layer        { return slices.Clone(s.layers) }
 func (s Screen) Notifications() []Toast { return slices.Clone(s.notifications) }
 func (s Screen) Chord() Chord           { return s.chord }

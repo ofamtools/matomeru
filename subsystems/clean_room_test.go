@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-var expectedSubsystems = []string{"records", "catalog", "actions", "ui", "rendering"}
+var expectedSubsystems = []string{"records", "catalog", "actions", "ui", "rendering", "registry"}
 
 // TestSubsystemLayout enforces that every subsystem has subsystems/<name>.go
 // beside subsystems/<name>/ and NEVER a subsystems/<name>/facade.go file.
@@ -116,6 +116,28 @@ var statefulAggregates = []string{
 	"Layer", "TabBar", "JumpList", "Screen", "Frame", "ViewTree",
 	"RecordsFacade", "CatalogFacade", "ActionsFacade", "UIFacade", "RenderingFacade",
 	"Engine", "Loader", "Projector",
+	"PagedSet", "RegistryFacade",
+}
+
+// TestRegistryEngineSealed pins the registry's own Engine: the name-keyed
+// walk above is satisfied by any package's Engine, so this one is checked by
+// path.
+func TestRegistryEngineSealed(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join("registry", "registry.go"), nil, 0)
+	if err != nil {
+		t.Fatalf("parse registry/registry.go: %v", err)
+	}
+	found := false
+	ast.Inspect(file, func(n ast.Node) bool {
+		if name, st, ok := aggregateStruct(n, map[string]bool{"Engine": true}); ok {
+			found = true
+			checkSealed(t, "registry/registry.go", name, st)
+		}
+		return true
+	})
+	if !found {
+		t.Error("registry/registry.go declares no Engine struct")
+	}
 }
 
 // TestStatefulAggregatesEncapsulated walks every non-test Go file under
