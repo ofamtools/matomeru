@@ -72,7 +72,7 @@ var sources = map[string]source{
 	values.SourceKinds:    (*PageAssembler).kindsSource,
 	values.SourceItems:    (*PageAssembler).itemsSource,
 	values.SourcePages:    (*PageAssembler).pagesSource,
-	values.SourceProperty: (*PageAssembler).emptySource,
+	values.SourceProperty: (*PageAssembler).propertySource,
 }
 
 // build turns cfg into the Page route opens.
@@ -194,7 +194,7 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 	}
 	spec := values.RegionSpec{
 		ID: regionID(a.route, id), Title: a.regionTitle(rc), Kind: rc.Kind,
-		ViewKey: a.viewKey(rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators, Columns: rc.Columns,
+		ViewKey: a.viewKey(rc), ViewParams: rc.ViewParams, FollowMode: rc.FollowMode, Decorators: rc.Decorators, Columns: rc.Columns,
 		Mode: rc.Mode, BaseMode: rc.BaseMode, ViewKeys: rc.ViewKeys, Source: rc.Source,
 		InnerTabs: rc.InnerTabs, ScopeKind: rc.ScopeKind,
 		ItemMode: rc.ItemMode, FilterSubmit: values.Command{Verb: rc.FilterSubmit},

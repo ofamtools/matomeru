@@ -101,13 +101,15 @@ func (r Region) collectionFor(record Record, route Route, reader GraphReader) (N
 		if record.Ref().IsZero() {
 			return NewNav(r.title, NewRecordSet(nil, reader)), nil
 		}
-		rows, err := r.source.propertyRows(record, route, reader)
+		rows, err := r.source.PropertyRows(record, route, reader, nil)
 		return NewNav(r.title, NewRecordSet(rows, reader)), err
 	}
 	return r.source.RelatedNav(r.title, record, route, reader)
 }
 
-func (s SourceConfig) propertyRows(record Record, route Route, reader GraphReader) ([]Record, error) {
+// PropertyRows projects the items of a record property as collection rows.
+// Optional metadata fills missing fields for items with matching IDs.
+func (s SourceConfig) PropertyRows(record Record, route Route, reader GraphReader, metadata map[string]Map) ([]Record, error) {
 	rows, err := propertyItems(record, s.Property)
 	if err != nil {
 		return nil, err
@@ -124,17 +126,19 @@ func (s SourceConfig) propertyRows(record Record, route Route, reader GraphReade
 	}
 	out := make([]Record, 0, len(rows))
 	for i, item := range rows {
-		raw := maps.Clone(item)
+		id := Args(item).String("id", "")
+		raw := Map{}
+		maps.Copy(raw, metadata[id])
+		maps.Copy(raw, item)
 		raw["parentRecord"] = record.Ref()
 		if s.Selection != "" {
-			id := Args(raw).String("id", "")
 			raw["selected"] = id != "" && id == record.Field(s.Selection).DisplayText()
 		}
 		if Args(raw).String("title", "") == "" {
 			raw["title"] = Args(raw).String("label", "")
 		}
 		ref := Ref{Kind: s.Kind, ID: fmt.Sprintf("%s/%s/%d", record.Ref().ID, s.Property, i+1)}
-		out = append(out, NewRecord(ref, Schema{}, raw, nil, nil))
+		out = append(out, NewRecord(ref, Schema{}, raw, reader, nil))
 	}
 	return out, nil
 }
@@ -156,6 +160,16 @@ func propertyItems(record Record, field string) ([]Map, error) {
 		payload = string(encoded)
 	}
 	var items []Map
-	err := json.Unmarshal([]byte(payload), &items)
-	return items, err
+	if err := json.Unmarshal([]byte(payload), &items); err == nil {
+		return items, nil
+	}
+	var names []string
+	if err := json.Unmarshal([]byte(payload), &names); err != nil {
+		return nil, err
+	}
+	items = make([]Map, 0, len(names))
+	for _, name := range names {
+		items = append(items, Map{"id": name, "value": name})
+	}
+	return items, nil
 }

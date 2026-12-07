@@ -72,7 +72,7 @@
     }
   },
   {
-    "kind": "route", "file": "routes.json", "idField": "path", "bases": ["defaults.routes"],
+    "kind": "route", "file": "routes.json", "idField": "path", "bases": ["defaults.routes", "config.routes"],
     "schema": {
       "kind": "route", "title": "Route", "plural": "Routes", "icon": "↗", "summaryField": "path",
       "defaultColumns": ["path", "subjectKind", "label", "pageTemplate"],
@@ -103,11 +103,12 @@
     "kind": "setting", "file": "settings.json", "idField": "key", "bases": ["config.settings"],
     "schema": {
       "kind": "setting", "title": "Setting", "plural": "Settings", "icon": "⚙", "summaryField": "key",
-      "defaultColumns": ["key", "value", "description"],
+      "defaultColumns": ["key", "value", "description", "options"],
       "fields": [
         {"name": "key", "label": "Key", "kind": "text"},
         {"name": "value", "label": "Value", "kind": "text"},
-        {"name": "description", "label": "Description", "kind": "text"}
+        {"name": "description", "label": "Description", "kind": "text"},
+        {"name": "options", "label": "Options", "kind": "list"}
       ]
     }
   }

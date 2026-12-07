@@ -1,0 +1,63 @@
+{
+  "id": "focus_preview",
+  "title": "Focus Presets Preview",
+  "description": "Compare the focus color on cards, list rows, and inputs. Press Enter on a preset to apply it.",
+  "live": true,
+  "regions": [
+    {
+      "id": "presets",
+      "title": "Focus presets · Enter to apply",
+      "kind": "list",
+      "itemMode": "setting-options",
+      "viewKey": "theme-samples",
+      "source": {
+        "from": "property",
+        "record": "setting:focus.color",
+        "kind": "action",
+        "property": "options",
+        "selectionProperty": "value",
+        "metadata": "ochazuke.focusPresets"
+      },
+      "viewParams": {
+        "label": "Applied",
+        "labelWidth": 10,
+        "selectorWidth": 14,
+        "sampleHeight": 3,
+        "variationField": "id",
+        "samples": [
+          {
+            "label": "Card",
+            "focus": "example",
+            "node": {
+              "id": "example",
+              "kind": "card",
+              "title": "Card",
+              "focusable": true,
+              "props": {"cardBorder": "subtle"}
+            }
+          },
+          {
+            "label": "List row",
+            "focus": "example",
+            "node": {
+              "id": "example",
+              "kind": "tree",
+              "focusable": true,
+              "traits": ["filter"],
+              "props": {"selected": 0, "nodes": [{"label": "Row"}, {"label": "Other"}]}
+            }
+          },
+          {
+            "label": "Dim",
+            "node": {"id": "example", "kind": "input", "focusable": true, "props": {"value": "Text"}}
+          },
+          {
+            "label": "Bright",
+            "focus": "example",
+            "node": {"id": "example", "kind": "input", "focusable": true, "props": {"value": "Text"}}
+          }
+        ]
+      }
+    }
+  ]
+}

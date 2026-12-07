@@ -87,25 +87,26 @@ type buildFn = func(in values.ViewInput) (ochazukeui.ViewNode, error)
 
 func (r *ViewRegistry) builtins() map[string]buildFn {
 	return map[string]buildFn{
-		"show":     buildShow,
-		"edit":     buildEdit,
-		"table":    r.buildTable,
-		"tree":     r.buildTree,
-		"grouped":  r.buildGrouped,
-		"tabs":     buildTabs,
-		"chips":    buildChips,
-		"picker":   buildPicker,
-		"markdown": buildMarkdown,
-		"rich":     r.buildRich,
-		"cards":    r.buildCards,
-		"screen":   buildScreen,
-		"confirm":  buildConfirm,
-		"help":     buildHelp,
-		"inspect":  buildInspect,
-		"code":     buildCode,
-		"diff":     buildDiff,
-		"composer": buildComposer,
-		"toast":    buildToast,
+		"show":          buildShow,
+		"edit":          buildEdit,
+		"table":         r.buildTable,
+		"tree":          r.buildTree,
+		"grouped":       r.buildGrouped,
+		"tabs":          buildTabs,
+		"chips":         buildChips,
+		"picker":        buildPicker,
+		"markdown":      buildMarkdown,
+		"rich":          r.buildRich,
+		"cards":         r.buildCards,
+		"screen":        buildScreen,
+		"confirm":       buildConfirm,
+		"help":          buildHelp,
+		"inspect":       buildInspect,
+		"code":          buildCode,
+		"diff":          buildDiff,
+		"composer":      buildComposer,
+		"toast":         buildToast,
+		"theme-samples": r.buildThemeSamples,
 	}
 }
 
@@ -753,16 +754,18 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 
 func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	id := nodeID(in, "cards")
-	set, _ := viewportSet(in)
+	set, selected := viewportSet(in)
 	cards := make([]ochazukeui.ViewNode, 0, set.Len())
+	var focusTarget string
 	offset := viewportOffset(in)
 	var headings map[int]string
 	if in.Nav != nil && in.Nav.GroupField() != "" {
 		headings = collectionHeadings(in, offset, set.Len())
 	}
 	fields := values.Args(in.Params).Strings("columns")
+	focused, _ := in.Params["focused"].(bool)
 	for i, rec := range set.Items() {
-		cid := fmt.Sprintf("%s/%d", id, i)
+		cid := fmt.Sprintf("%s/%d", id, offset+i)
 		if heading, exists := headings[i]; exists {
 			cards = append(cards, textNode(cid+"/group", heading, "accent"))
 		}
@@ -770,24 +773,30 @@ func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, err
 		if searchMatch(in, offset+i) {
 			badges = append(badges, ochazukeui.Badge{Text: "•", Tone: "match"})
 		}
-		active := in.Nav != nil && in.Nav.Window().Cursor == offset+i && len(fields) > 0
+		active := in.Nav != nil && i == selected
+		var body []ochazukeui.ViewNode
 		if active {
-			badges = append(badges, ochazukeui.Badge{Text: "▸", Tone: "accent"})
+			focusTarget = cid
+			body = cardFields(cid, rec, fields)
+			if focused {
+				badges = append(badges, ochazukeui.Badge{Text: "▸", Tone: "focus"})
+			}
 		}
 		cards = append(cards, ochazukeui.ViewNode{
 			ID: cid, Kind: ochazukeui.KindCard, Title: rec.Title(), Ref: coreRef(rec.Ref()),
 			Focusable: true, Badges: badges,
-			Props:    map[string]any{"collapsed": !active, "seam": "collapsed"},
-			Children: cardFields(cid, rec, fields),
+			Facts:    map[string]any{"active": active},
+			Props:    map[string]any{"collapsed": len(body) == 0, "seam": "collapsed"},
+			Children: body,
 		})
 	}
-	return ochazukeui.ViewNode{ID: id, Kind: ochazukeui.KindVStack, Traits: []string{"scroll"}, Children: cards}, nil
+	return ochazukeui.ViewNode{
+		ID: id, Kind: ochazukeui.KindScroll, Traits: []string{"scroll"},
+		Props: map[string]any{"focusTarget": focusTarget}, Children: cards,
+	}, nil
 }
 
 func cardFields(id string, record values.Record, names []string) []ochazukeui.ViewNode {
-	if len(names) == 0 {
-		return []ochazukeui.ViewNode{textNode(id+"/summary", record.Ref().String(), "muted")}
-	}
 	var fields []ochazukeui.ViewNode
 	for _, name := range names {
 		if name == "title" {
@@ -825,6 +834,7 @@ func (r *ViewRegistry) buildRich(in values.ViewInput) (ochazukeui.ViewNode, erro
 	}
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindVStack, Facts: map[string]any{"view": "rich"},
+		Props:    map[string]any{"focusTarget": cards.Props["focusTarget"]},
 		Children: []ochazukeui.ViewNode{tree, cards},
 	}, nil
 }

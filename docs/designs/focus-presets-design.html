@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus presets</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
+  body { max-width: 62rem; margin: auto; padding: 1.5rem; }
+  header, article, nav, figure { border: 1px solid GrayText; border-radius: .5rem; padding: .7rem 1.25rem; margin: 1rem 0; }
+  h1, h2, h3 { line-height: 1.2; }
+  label, button { display: inline-block; margin: .25rem .7rem .25rem 0; }
+  input, button { font: inherit; }
+  a { text-underline-offset: .2em; }
+  code, .file { color: light-dark(#075873, #ace4ff); }
+  .member { color: light-dark(#6d2788, #e7b7fa); }
+  .badge { margin-left: .4rem; border: 1px solid; padding: .1rem .35rem; border-radius: .25rem; font: .73rem ui-monospace, monospace; color: light-dark(#795015, #ffd591); white-space: nowrap; }
+  th, td { text-align: left; border-bottom: 1px solid GrayText; padding: .35rem .8rem; }
+  figure svg { display: block; max-width: 100%; height: auto; margin: auto; }
+  [data-hit] { outline: 2px solid Highlight; outline-offset: 2px; }
+</style>
+<body>
+<header>
+  <h1>Focus presets</h1>
+  <p>Matomeru Next uses ochazuke’s focus role for the current widget. The Focus Preview page compares preset variants using the active theme and applies the selected preset through the setting record.</p>
+</header>
+<nav aria-label="Symbol index">
+  <h2>Symbol index</h2>
+  <label>Filter <input id="filter" type="search"></label>
+  <label>Highlight <input id="highlight" type="search"></label>
+  <label><input id="boundary" type="checkbox"> Cross-boundary only</label>
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <ul>
+    <li><details open><summary class="file">config defaults</summary><ul><li><a href="#setting"><code class="member">focus.color</code></a></li></ul></details></li>
+    <li><details open><summary class="file">ui/registry.go and ui/project.go</summary><ul><li><a href="#cards"><code class="member">buildCards</code> and focus target</a></li></ul></details></li>
+    <li><details open><summary class="file">rendering/paint.go and rendering/theme_samples.go</summary><ul><li>engine<ul><li><a href="#theme"><code class="member">Paint</code></a></li><li><a href="#sample-render"><code class="member">renderThemeSamples</code></a></li></ul></li></ul></details></li>
+    <li><details open><summary class="file">ui/property_source.go</summary><ul><li>PageAssembler<ul><li><a href="#property-source"><code class="member">propertySource</code></a></li></ul></li></ul></details></li>
+    <li><details open><summary class="file">ui/pages/focus_preview.json</summary><ul><li><a href="#preview">Focus Preview definition</a></li></ul></details></li>
+  </ul>
+</nav>
+<main>
+  <h2>Configuration and calls</h2>
+  <article id="setting" data-cross>
+    <h3><code>focus.color</code><span class="badge">CONFIG DATA</span></h3>
+    <p>The setting defaults to <code>theme</code>. The ordered choices are <code>theme</code>, <code>amber</code>, <code>cyan</code>, <code>magenta</code>, <code>green</code>, <code>coral</code>, and <code>violet</code>. Ochazuke owns the variant colors, labels, and descriptions. The config test compares the default choices with its metadata.</p>
+  </article>
+  <article id="cards" data-cross>
+    <h3><code>buildCards</code><span class="badge">PURE</span></h3>
+    <p>A selected row provides the focus target’s card node ID when its region owns focus. The active marker works with empty and populated column definitions. Expansion depends on available fields.</p>
+    <ul><li><strong>INTERNAL</strong> · Project the selected item to its card node ID.</li><li><strong>CROSS-SUBSYSTEM</strong> · Carry that ID in the view tree to ochazuke.</li></ul>
+  </article>
+  <article id="theme" data-cross>
+    <h3><code>engine.Paint</code><span class="badge">CROSS-SUBSYSTEM</span></h3>
+    <p>Each frame reads the layered settings reader shared with the prototype’s config and UI subsystems. Ochazuke resolves the preset for the base theme’s light or dark variant and paints the exclusive focus role. The selected-row tone uses that role when the list owns focus.</p>
+    <ul><li><strong>INTERNAL</strong> · Resolve the target size and base theme, paint any samples, and measure the widget layout.</li><li><strong>CROSS-SUBSYSTEM</strong> · Read the setting, apply <code>Theme.WithFocusColor</code>, and render the frame.</li></ul>
+  </article>
+  <article id="sample-render" data-cross>
+    <h3><code>engine.renderThemeSamples</code><span class="badge">CROSS-SUBSYSTEM</span></h3>
+    <p>The painter measures the assembled view, then gives each raw sample cell its own native widget render at that cell’s size.</p>
+    <ul><li><strong>INTERNAL</strong> · Find sample declarations and place rendered cells back into the view.</li><li><strong>CROSS-SUBSYSTEM</strong> · Measure the outer view with ochazuke, then render each sample with a local theme and focus target.</li></ul>
+  </article>
+  <article id="property-source" data-cross>
+    <h3><code>PageAssembler.propertySource</code><span class="badge">CROSS-SUBSYSTEM</span></h3>
+    <p>The selector reads the options list from a regular record property. It uses ochazuke’s named metadata adapter and marks the currently applied value.</p>
+    <ul><li><strong>INTERNAL</strong> · Resolve the metadata adapter and supply labels and descriptions.</li><li><strong>CROSS-SUBSYSTEM</strong> · Load the record, project its property items, and initialize collection navigation.</li></ul>
+  </article>
+  <article id="preview" data-cross>
+    <h3>Focus Preview<span class="badge">CONFIG DATA</span></h3>
+    <p>The page declares its option source and sample layout. The binding composes Enter from ordinary property reads and a record write. Each sample renders with a local focus target and its preset applied to the base theme. The example columns show a card, a list row, and both input states. The selector owns the page’s live focus.</p>
+    <ul><li><strong>CROSS-SUBSYSTEM</strong> · Read preset metadata from <code>FocusColorPresets</code>.</li><li><strong>CROSS-SUBSYSTEM</strong> · Render each declared sample through ochazuke.</li><li><strong>CROSS-SUBSYSTEM</strong> · Apply the selected setting through the ordinary update and reload flow.</li></ul>
+  </article>
+  <figure aria-label="Focus preset flow">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 679.02 246.70000000000002" width="679.02" height="246.70000000000002" style="--bg:#f5f5f5;--fg:#333333;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Selection" data-to="Record" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="173.09300000000002,58.45 229.985,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Record" data-to="Settings" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="355.668,58.45 394.776,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Settings" data-to="Frame" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="511.567,58.45 523.567,58.45 523.567,107.975 535.567,107.975" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Theme" data-to="Frame" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="202.877,123.35000000000001 216.431,123.35000000000001 216.431,117.2 535.567,117.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Theme" data-to="Samples" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="202.877,123.35000000000001 216.431,123.35000000000001 216.431,188.25 229.985,188.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Presets" data-to="Samples" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="190.877,188.25 210.431,188.25 210.431,188.25 229.985,188.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Presets" data-to="Frame" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="190.877,188.25 210.431,188.25 210.431,117.2 535.567,117.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="node" data-id="Selection" data-label="Preset selector" data-shape="rectangle">
+  <rect x="40" y="40" width="133.09300000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="106.54650000000001" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Preset selector</text>
+</g>
+<g class="node" data-id="Record" data-label="Setting record" data-shape="rectangle">
+  <rect x="229.985" y="40" width="125.68299999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="292.8265" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Setting record</text>
+</g>
+<g class="node" data-id="Settings" data-label="Live settings" data-shape="rectangle">
+  <rect x="394.776" y="40" width="116.791" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="453.17150000000004" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Live settings</text>
+</g>
+<g class="node" data-id="Frame" data-label="Live frame" data-shape="rectangle">
+  <rect x="535.567" y="98.75" width="103.453" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="587.2935" y="117.2" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Live frame</text>
+</g>
+<g class="node" data-id="Theme" data-label="Base theme" data-shape="rectangle">
+  <rect x="93.49600000000001" y="104.9" width="109.381" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="148.18650000000002" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Base theme</text>
+</g>
+<g class="node" data-id="Samples" data-label="Isolated widget samples" data-shape="rectangle">
+  <rect x="229.985" y="169.8" width="178.29399999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="319.132" y="188.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Isolated widget samples</text>
+</g>
+<g class="node" data-id="Presets" data-label="Ochazuke presets" data-shape="rectangle">
+  <rect x="40" y="169.8" width="150.877" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="115.4385" y="188.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Ochazuke presets</text>
+</g>
+</svg>
+  </figure>
+  <h2>Boundary crossings matrix</h2>
+  <table>
+    <thead><tr><th>Caller</th><th>Target</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Preview selector</td><td>Config</td><td>Apply selection</td></tr>
+      <tr><td>UI projection</td><td>View tree</td><td>Set card target</td></tr>
+      <tr><td>Frame painter</td><td>Settings reader</td><td>Read preset</td></tr>
+      <tr><td>Frame painter</td><td>Ochazuke</td><td>Resolve and render</td></tr>
+    </tbody>
+  </table>
+</main>
+<script type="module">
+  const filter = document.querySelector('#filter');
+  const highlight = document.querySelector('#highlight');
+  const boundary = document.querySelector('#boundary');
+  const articles = [...document.querySelectorAll('article')];
+  function update() {
+    const match = filter.value.trim().toLowerCase();
+    const find = highlight.value.trim().toLowerCase();
+    for (const article of articles) {
+      const text = article.textContent.toLowerCase();
+      article.hidden = !text.includes(match) || (boundary.checked && !article.hasAttribute('data-cross'));
+      article.toggleAttribute('data-hit', Boolean(find) && text.includes(find));
+    }
+  }
+  for (const control of [filter, highlight, boundary]) control.addEventListener('input', update);
+  for (const id of ['expand', 'collapse']) {
+    document.querySelector('#' + id).addEventListener('click', () => {
+      for (const group of document.querySelectorAll('details')) group.open = id === 'expand';
+    });
+  }
+</script>
+</body>
+</html>

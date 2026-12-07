@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"ofam.dev/matomeru/subsystems/values"
@@ -280,8 +281,9 @@ func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string
 }
 
 func (p RegionProjector) regionParams(r values.Region, contentID, routeKey string) values.Map {
-	return values.Map{
-		"id":             contentID,
+	focused, _ := p.page.FocusedRegion()
+	_, hasInput := r.Input()
+	params := values.Map{
 		"layout":         p.projector.settings.String("show.layout", "classic"),
 		"markdown":       r.Markdown(),
 		"paneID":         r.PaneID(),
@@ -292,6 +294,10 @@ func (p RegionProjector) regionParams(r values.Region, contentID, routeKey strin
 		"terminalBadges": p.projector.settings.Bool("terminal.badges", true),
 		"scopeRef":       p.page.ScopeForRegion(r),
 	}
+	maps.Copy(params, r.ViewParams())
+	params["id"] = contentID
+	params["focused"] = focused.ID() == r.ID() && p.z == p.screen.Top().Z() && !hasInput
+	return params
 }
 
 // BuildContent draws the region's configured view or its loading state.
@@ -349,7 +355,11 @@ func (p RegionProjector) AttachInput(r values.Region, id string, content ochazuk
 	chips := collectionFilterChips(r.Nav(), id)
 	ti, has := r.Input()
 	if !has {
-		return append(chips, content), content.ID
+		focusID := content.ID
+		if target, _ := content.Props["focusTarget"].(string); target != "" {
+			focusID = target
+		}
+		return append(chips, content), focusID
 	}
 	input := ochazukeui.ViewNode{
 		ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,

@@ -73,7 +73,7 @@
   {"id": "app.clearToasts", "description": "Clear notifications"},
   {"id": "record.prop.toggle", "description": "Toggle a property between two values", "params": [{"name": "field", "type": "string", "required": true}, {"name": "on", "type": "any", "required": true}, {"name": "off", "type": "any", "required": true}]},
   {"id": "record.pin", "description": "Toggle the focused record’s pin", "composedOf": [{"verb": "record.prop.toggle", "args": {"field": "pinStatus", "on": "pinned", "off": "unpinned"}}]},
-  {"id": "record.set", "description": "Set a field on the focused record", "params": [{"name": "field", "type": "string", "description": "Field name", "required": true}, {"name": "value", "type": "any", "description": "Field value", "required": true}]},
+  {"id": "record.set", "description": "Set a field on a record", "params": [{"name": "record", "type": "ref", "description": "Target record, defaults to the focused record"}, {"name": "field", "type": "string", "description": "Field name", "required": true}, {"name": "value", "type": "any", "description": "Field value", "required": true}]},
   {"id": "records.related", "description": "Load related records from the record graph", "params": [{"name": "from", "type": "ref", "description": "Source record", "required": true}, {"name": "hops", "type": "list", "description": "Related noun kinds to visit"}]},
   {"id": "ui.pick", "description": "Open a picker for a collection of records", "params": [{"name": "items", "type": "list", "description": "Records to pick from"}, {"name": "title", "type": "string", "description": "Picker title"}, {"name": "onPick", "type": "string", "description": "Verb to run when picking"}, {"name": "page", "type": "string", "description": "Page config the picker opens in"}]},
   {"id": "ui.notify", "description": "Show a notification", "params": [{"name": "text", "type": "string", "description": "Message", "required": true}, {"name": "tone", "type": "string", "description": "Notification tone"}]},
@@ -99,6 +99,14 @@
   {"id": "aitools.prepare", "description": "Prepare a draft AI run"},
   {"id": "aitools.invoke", "description": "Start a configured AI run"},
   {"id": "aitools.record_artifact", "description": "Track a file or URL produced by an AI run"},
+  {"id": "record.applyOption", "description": "Set a record property from its selected option",
+    "params": [{"name": "field", "type": "string", "required": true}],
+    "composedOf": [
+      {"verb": "record.property", "args": {"record": "$subject", "property": "parentRecord"}, "as": "parent"},
+      {"verb": "record.property", "args": {"record": "$subject", "property": "value"}, "as": "choice"},
+      {"verb": "record.set", "args": {"record": "$step.parent", "value": "$step.choice"}}
+    ]
+  },
   {"id": "record.property", "description": "Read the value of a named property",
     "params": [{"name": "record", "type": "ref", "required": true}, {"name": "property", "type": "string", "required": true}]},
   {"id": "filesystem.cd", "description": "Change the current directory",

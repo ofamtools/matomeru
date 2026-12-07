@@ -13,6 +13,7 @@
   {"key": "markdown.field", "value": "body", "description": "Field a markdown page renders."},
   {"key": "skillRunner.layout", "value": "columns", "description": "Skill Runner region layout: columns or rows."},
   {"key": "theme", "value": "default", "description": "Theme in use: the name of a theme record."},
+  {"key": "focus.color", "value": "theme", "options": ["theme", "amber", "cyan", "magenta", "green", "coral", "violet"], "description": "Color of the focused element."},
   {"key": "screen.width", "value": 120, "description": "Screen width before the terminal reports its size."},
   {"key": "screen.height", "value": 40, "description": "Screen height before the terminal reports its size."}
 ]

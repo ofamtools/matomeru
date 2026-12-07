@@ -53,10 +53,11 @@ func (a Args) Bool(key string, fallback bool) bool {
 
 // Strings returns key as []string.
 func (a Args) Strings(key string) []string {
-	if a == nil {
-		return nil
-	}
-	switch v := a[key].(type) {
+	return stringList(a[key])
+}
+
+func stringList(raw any) []string {
+	switch v := raw.(type) {
 	case []string:
 		return slices.Clone(v)
 	case []any:
@@ -185,6 +186,10 @@ func (f Field) DisplayText() string {
 		return v.String()
 	case []string:
 		return strings.Join(v, ", ")
+	case []any:
+		if parts := stringList(v); len(parts) == len(v) {
+			return strings.Join(parts, ", ")
+		}
 	case Map:
 		if f.Kind == FieldObject {
 			if encoded, err := json.Marshal(v); err == nil {
@@ -587,6 +592,20 @@ func (r Record) Capabilities() []Capability {
 }
 
 func (r Record) setProperty(rs RunState, args Args) RunState {
+	target, valid := args.Ref("record")
+	if args["record"] != nil && !valid {
+		return rs.Fail(fmt.Errorf("record.set: expected a target record ref"))
+	}
+	if valid && target != r.ref {
+		if r.reader == nil {
+			return rs.Fail(fmt.Errorf("record.set: cannot resolve %s without a reader", target))
+		}
+		var err error
+		r, err = r.reader.Load(target)
+		if err != nil {
+			return rs.Fail(err)
+		}
+	}
 	saved, err := r.Set(args.String("prop", args.String("field", "")), args["value"])
 	return r.applyRecordChange(rs, saved, err)
 }

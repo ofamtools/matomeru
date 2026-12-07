@@ -93,7 +93,7 @@ func newConfiguredPrototype(store *data.Store, settings values.SettingsReader, c
 		records:   rec,
 		catalog:   cat,
 		ui:        ui.NewConfigured(reader, live, cfg.Pages()),
-		rendering: rendering.New(),
+		rendering: rendering.NewWithSettings(live),
 		registry:  registry.New(),
 		config:    cfg,
 		settings:  live,
