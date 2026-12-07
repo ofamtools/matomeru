@@ -194,10 +194,11 @@ func joinKeys(keys []string) string {
 
 // Chord is the pure value object for in-flight multi-key sequences and ambiguous fallback.
 type Chord struct {
-	keys     []string
-	fallback *Command
-	nextKeys map[string]LiveBinding
-	token    uint64
+	keys      []string
+	fallback  *Command
+	character *Command
+	nextKeys  map[string]LiveBinding
+	token     uint64
 }
 
 func (c Chord) Keys() []string                   { return slices.Clone(c.keys) }
@@ -228,6 +229,22 @@ func (c Chord) Extend(key string, fallback *Command, nextKeys map[string]LiveBin
 	return next
 }
 
+// AwaitCharacter stores a resolved command until the next printable rune arrives.
+func (c Chord) AwaitCharacter(key string, command Command) Chord {
+	command.Args = maps.Clone(command.Args)
+	return Chord{keys: append(slices.Clone(c.keys), key), character: &command, token: c.token + 1}
+}
+
+// CharacterCommand returns the pending command without sharing its argument map.
+func (c Chord) CharacterCommand() (Command, bool) {
+	if c.character == nil {
+		return Command{}, false
+	}
+	command := *c.character
+	command.Args = maps.Clone(command.Args)
+	return command, true
+}
+
 // Idle reports whether no multi-key sequence is in flight.
 func (c Chord) Idle() bool { return len(c.keys) == 0 }
 
@@ -236,6 +253,9 @@ func (c Chord) Clear() Chord { return Chord{token: c.token} }
 
 // Hints returns which-key continuation hints for an active Chord.
 func (c Chord) Hints() []Hint {
+	if command, ok := c.CharacterCommand(); ok {
+		return []Hint{{Key: joinKeys(c.keys) + "<char>", Label: "type a character; esc cancels", Target: command.Owner}}
+	}
 	out := make([]Hint, 0, len(c.nextKeys))
 	for k, lb := range c.nextKeys {
 		label := lb.Rule.Hint

@@ -92,7 +92,7 @@ func (e *engine) open() values.Catalog {
 func (t BindingTable) captureBindings(path []values.Capable, byName map[string]values.Capability) []values.LiveBinding {
 	var out []values.LiveBinding
 	for _, rule := range t.catalog.CaptureBindings() {
-		if rule.Unbind {
+		if rule.Unbind || !captureInPath(rule, path) {
 			continue
 		}
 		c, ok := byName[rule.Verb]
@@ -105,6 +105,18 @@ func (t BindingTable) captureBindings(path []values.Capable, byName map[string]v
 		}
 	}
 	return out
+}
+
+func captureInPath(rule values.BindingRule, path []values.Capable) bool {
+	if rule.NounKind == "" {
+		return true
+	}
+	for _, responder := range path {
+		if responder.NounKind() == rule.NounKind && (rule.Mode == "" || rule.Mode == responder.LocalMode()) {
+			return true
+		}
+	}
+	return false
 }
 
 func captureDepth(path []values.Capable, owner values.Ref, noun string) int {
@@ -398,6 +410,16 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if ev.Key == "esc" && !chord.Idle() {
 		return finish(values.OutcomeCancelled, ev, screen.WithChord(chord.Clear()), nil, chain, nil, "chord cancelled")
 	}
+	if command, ok := chord.CharacterCommand(); ok {
+		if !KeyClass("printable").Matches(ev) {
+			return finish(values.OutcomePending, ev, screen, nil, chain, nil, "awaiting one printable character")
+		}
+		if command.Args == nil {
+			command.Args = values.Args{}
+		}
+		command.Args["char"] = keyText(ev)
+		return finish(values.OutcomeMatched, ev, screen.WithChord(chord.Clear()), &command, chain, nil, "character captured")
+	}
 	dispatch := compileDispatch(chain.Bindings())
 	exact, byClass := dispatch.Step(chord, ev)
 	if exact.Kind != trie.None {
@@ -405,6 +427,9 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	}
 	if byClass != nil {
 		cmd := commandFor(*byClass, ev, true)
+		if byClass.Rule.AwaitChar {
+			return awaitCharacter(ev, screen, chain, *byClass, cmd)
+		}
 		return finish(values.OutcomeMatched, ev, screen, &cmd, chain, byClass, "class "+byClass.Class)
 	}
 	if !chord.Idle() {
@@ -418,6 +443,9 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 
 func stepResult(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain, res trie.Result[values.LiveBinding]) values.Evaluation {
 	chord := screen.Chord()
+	if res.Value != nil && res.Value.Rule.AwaitChar {
+		return awaitCharacter(ev, screen, chain, *res.Value, commandFor(*res.Value, ev, false))
+	}
 	if res.Kind == trie.Exact {
 		cmd := commandFor(*res.Value, ev, false)
 		return finish(values.OutcomeMatched, ev, screen.WithChord(chord.Clear()), &cmd, chain, res.Value, "exact")
@@ -431,6 +459,11 @@ func stepResult(ev values.KeyEvent, screen values.Screen, chain values.Responder
 	fx := values.Effect{Kind: "timeout", Token: next.Token()}
 	trace := traceFor(ev, chord.Keys(), values.OutcomePending, chain, res.Value, res.Kind.String())
 	return values.NewEvaluation(values.OutcomePending, screen.WithChord(next), nil, false, &fx, chain, trace)
+}
+
+func awaitCharacter(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain, binding values.LiveBinding, command values.Command) values.Evaluation {
+	next := screen.Chord().AwaitCharacter(ev.Key, command)
+	return finish(values.OutcomePending, ev, screen.WithChord(next), nil, chain, &binding, "awaiting one printable character")
 }
 
 func brokenChord(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {

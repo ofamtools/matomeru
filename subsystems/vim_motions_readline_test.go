@@ -1,0 +1,218 @@
+package subsystems_test
+
+import (
+	"fmt"
+	"testing"
+	"unicode/utf8"
+
+	"ofam.dev/matomeru/subsystems"
+	"ofam.dev/matomeru/subsystems/values"
+)
+
+func vimRows(titles ...string) values.RecordSet {
+	rows := make([]values.Record, 0, len(titles))
+	for i, title := range titles {
+		rows = append(rows, values.NewRecord(values.Ref{Kind: "task", ID: fmt.Sprint(i)}, values.Schema{Kind: "task"}, values.Map{"title": title}, nil, nil))
+	}
+	return values.NewRecordSet(rows, nil)
+}
+
+func vimScreen(nav values.Nav) values.Screen {
+	return values.NewScreen(values.NewPage(values.PageSpec{ID: "vim", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "rows", Kind: values.RegionList, Nav: nav})}}), "", values.Size{Width: 80, Height: 24})
+}
+
+func vimStep(t *testing.T, p *subsystems.Prototype, s values.Screen, keys ...string) values.Screen {
+	t.Helper()
+	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 80, Height: 24}}
+	for _, key := range keys {
+		event := values.KeyEvent{Key: key}
+		if utf8.RuneCountInString(key) == 1 {
+			event.Text = key
+		}
+		next, _, _, err := p.Step(s, event, target)
+		if err != nil {
+			t.Fatalf("key %q: %v", key, err)
+		}
+		s = next
+	}
+	return s
+}
+
+func vimWindow(t *testing.T, s values.Screen) values.Window {
+	t.Helper()
+	region, ok := s.Top().Page().FocusedRegion()
+	if !ok {
+		t.Fatal("no focused region")
+	}
+	return region.Nav().Window()
+}
+
+func TestPrototypeVimViewportMotions(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	titles := make([]string, 80)
+	for i := range titles {
+		titles[i] = fmt.Sprintf("row %02d", i)
+	}
+	base := vimScreen(values.NewNav("rows", vimRows(titles...)))
+	for _, tc := range []struct {
+		down, up string
+		stride   int
+	}{{"ctrl+d", "ctrl+u", 10}, {"ctrl+f", "ctrl+b", 20}} {
+		moved := vimStep(t, p, base, tc.down)
+		if got := vimWindow(t, moved).Cursor; got != tc.stride {
+			t.Fatalf("%s cursor=%d want %d", tc.down, got, tc.stride)
+		}
+		restored := vimStep(t, p, moved, tc.up)
+		if got := vimWindow(t, restored).Cursor; got != 0 {
+			t.Fatalf("%s cursor=%d", tc.up, got)
+		}
+	}
+	s := vimStep(t, p, base, "ctrl+d")
+	before := vimWindow(t, s)
+	s = vimStep(t, p, s, "ctrl+e")
+	after := vimWindow(t, s)
+	if after.Offset != before.Offset+1 || after.Cursor != before.Cursor {
+		t.Fatalf("scroll down: %v -> %v", before, after)
+	}
+	s = vimStep(t, p, s, "ctrl+y")
+	if got := vimWindow(t, s); got.Offset != before.Offset || got.Cursor != before.Cursor {
+		t.Fatalf("scroll up: %v", got)
+	}
+	for _, tc := range []struct {
+		keys   []string
+		anchor string
+	}{{[]string{"z", "t"}, "top"}, {[]string{"z", "z"}, "center"}, {[]string{"z", "b"}, "bottom"}} {
+		start := vimStep(t, p, base, "ctrl+f", "ctrl+d")
+		got := vimWindow(t, vimStep(t, p, start, tc.keys...))
+		expected := got.Cursor
+		if tc.anchor == "center" {
+			expected -= got.Height / 2
+		}
+		if tc.anchor == "bottom" {
+			expected -= got.Height - 1
+		}
+		if got.Offset != expected {
+			t.Fatalf("%s offset=%d want %d", tc.anchor, got.Offset, expected)
+		}
+	}
+	s = vimStep(t, p, base, "ctrl+f", "z", "t")
+	win := vimWindow(t, s)
+	for _, tc := range []struct {
+		keys []string
+		want int
+	}{{[]string{"g", "H"}, win.Offset + win.ScrollOff}, {[]string{"M"}, win.Offset + (win.Height-1)/2}, {[]string{"g", "L"}, win.Offset + win.Height - 1 - win.ScrollOff}} {
+		if got := vimWindow(t, vimStep(t, p, s, tc.keys...)).Cursor; got != tc.want {
+			t.Fatalf("%v cursor=%d want %d", tc.keys, got, tc.want)
+		}
+	}
+}
+
+func TestPrototypeVimFindAndLineMotions(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	base := vimScreen(values.NewNav("rows", vimRows("alpha", "bravo", "cider", "delta", "cobalt", "echo", "cypress")))
+	for _, tc := range []struct {
+		keys []string
+		want int
+	}{{[]string{"f", "c"}, 2}, {[]string{"t", "c"}, 1}, {[]string{"G", "F", "c"}, 4}, {[]string{"G", "T", "c"}, 5}, {[]string{"f", "c", ";"}, 4}, {[]string{"f", "c", ";", ","}, 2}, {[]string{"$"}, 6}, {[]string{"G", "^"}, 0}, {[]string{"G", "0"}, 0}} {
+		if got := vimWindow(t, vimStep(t, p, base, tc.keys...)).Cursor; got != tc.want {
+			t.Fatalf("%v cursor=%d want %d", tc.keys, got, tc.want)
+		}
+	}
+	pending := vimStep(t, p, base, "f")
+	if pending.Chord().Idle() {
+		t.Fatal("find must await a character")
+	}
+	cancelled := vimStep(t, p, pending, "esc")
+	if !cancelled.Chord().Idle() || vimWindow(t, cancelled).Cursor != 0 {
+		t.Fatal("escape changed the collection")
+	}
+}
+
+func TestPrototypeReadlineRealBindings(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	input := values.NewTextInput("line", "Line", "one two", "insert", nil, nil)
+	base := vimScreen(values.NewNav("rows", vimRows("alpha"))).UpdateFocusedRegion(func(r values.Region) values.Region { return r.WithInput(input) })
+	s := vimStep(t, p, base, "ctrl+a", "X")
+	region, _ := s.Top().Page().FocusedRegion()
+	text, _ := region.Input()
+	if text.Value() != "Xone two" || text.Cursor() != 1 {
+		t.Fatalf("ctrl+a failed Readline insertion: %q cursor %d", text.Value(), text.Cursor())
+	}
+	s = vimStep(t, p, s, "ctrl+e", "ctrl+w", "ctrl+y", "ctrl+a", "ctrl+d")
+	region, _ = s.Top().Page().FocusedRegion()
+	text, _ = region.Input()
+	if text.Value() != "one two" || text.Cursor() != 0 {
+		t.Fatalf("kill/yank/delete = %q cursor %d", text.Value(), text.Cursor())
+	}
+	s = vimStep(t, p, s, "ctrl+g", "f", "t")
+	region, _ = s.Top().Page().FocusedRegion()
+	text, _ = region.Input()
+	if text.Mode() != "normal" || text.Cursor() != 4 {
+		t.Fatalf("normal find = mode %s cursor %d", text.Mode(), text.Cursor())
+	}
+	s = vimStep(t, p, s, "0", "i", "Z")
+	region, _ = s.Top().Page().FocusedRegion()
+	text, _ = region.Input()
+	if text.Value() != "Zone two" {
+		t.Fatalf("return to insert = %q", text.Value())
+	}
+	// The existing cancellation contract remains immediate in insert mode.
+	s = vimStep(t, p, vimScreen(values.NewNav("rows", vimRows("alpha", "beta"))), "/", "a", "esc")
+	region, _ = s.Top().Page().FocusedRegion()
+	if _, ok := region.Input(); ok {
+		t.Fatal("insert escape did not cancel the filter")
+	}
+}
+
+func TestPrototypePolymorphicGroupAndOutlineMotions(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	groups := values.NewGroupedNav("groups", values.NewGroup("first", vimRows("alpha", "bravo")), values.NewGroup("second", vimRows("cider", "delta", "echo")))
+	for _, tc := range []struct {
+		keys []string
+		want int
+	}{{[]string{"}"}, 2}, {[]string{"}", "{"}, 0}, {[]string{"}", "$"}, 4}, {[]string{"G", "^"}, 2}, {[]string{"G", "0"}, 2}} {
+		if got := vimWindow(t, vimStep(t, p, vimScreen(groups), tc.keys...)).Cursor; got != tc.want {
+			t.Fatalf("group %v cursor=%d want %d", tc.keys, got, tc.want)
+		}
+	}
+	rows := []values.Record{}
+	for _, row := range []struct{ id, parent string }{{"root", ""}, {"first", "root"}, {"second", "root"}, {"other", ""}} {
+		fields := values.Map{"title": row.id}
+		if row.parent != "" {
+			fields["above"] = values.Ref{Kind: "task", ID: row.parent}
+		}
+		rows = append(rows, values.NewRecord(values.Ref{Kind: "task", ID: row.id}, values.Schema{}, fields, nil, nil))
+	}
+	nav := values.NewNav("outline", values.NewRecordSet(rows, nil)).WithOutline(values.OutlineConfig{Parent: "above"})
+	for _, tc := range []struct {
+		keys []string
+		want int
+	}{{[]string{"l"}, 1}, {[]string{"l", "}"}, 2}, {[]string{"l", "}", "{"}, 1}, {[]string{"l", "$"}, 2}, {[]string{"l", "$", "^"}, 1}, {[]string{"l", "h"}, 0}} {
+		if got := vimWindow(t, vimStep(t, p, vimScreen(nav), tc.keys...)).Cursor; got != tc.want {
+			t.Fatalf("outline %v cursor=%d want %d", tc.keys, got, tc.want)
+		}
+	}
+	folded := vimStep(t, p, vimScreen(nav), "h")
+	r, _ := folded.Top().Page().FocusedRegion()
+	if r.Nav().VisibleItems().Len() != 2 {
+		t.Fatal("h did not fold the root")
+	}
+	opened := vimStep(t, p, folded, "l")
+	r, _ = opened.Top().Page().FocusedRegion()
+	if r.Nav().VisibleItems().Len() != 4 {
+		t.Fatal("l did not reopen the root")
+	}
+	// Flat lists delegate h/l through the existing page focus capability.
+	for _, key := range []string{"h", "l"} {
+		flat := vimScreen(values.NewNav("flat", vimRows("alpha", "bravo")))
+		cmd, ok := p.Actions().Evaluate(values.KeyEvent{Key: key, Text: key}, flat).Command()
+		want := "page.focusLeft"
+		if key == "l" {
+			want = "page.focusRight"
+		}
+		if !ok || cmd.Verb != want {
+			t.Fatalf("flat %s dispatched %q want %q", key, cmd.Verb, want)
+		}
+		vimStep(t, p, flat, key)
+	}
+}
