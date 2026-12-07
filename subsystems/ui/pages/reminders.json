@@ -1,0 +1,28 @@
+{
+  "id": "reminders",
+  "title": "Reminders",
+  "description": "Browse reminders and inspect their due times, status, and related records.",
+  "live": true,
+  "regions": [
+    {
+      "id": "reminders",
+      "title": "Reminders",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "columns": ["title", "dueAt", "status", "priority", "targetRef", "snoozedUntil"],
+      "source": {
+        "from": "query",
+        "kind": "reminder",
+        "queryFilter": true
+      }
+    },
+    {
+      "id": "detail",
+      "title": "Detail",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "reminders"
+    }
+  ]
+}

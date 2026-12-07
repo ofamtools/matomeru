@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent work queues</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --accent: #4f46e5;
+    --inline-bg: #eef2f6;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --accent: #818cf8;
+    --inline-bg: #1e293b;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    flex: 1;
+    min-width: 210px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 12.5px;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .idx-tree, .idx-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
+  }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
+
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .file-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--kw-struct-fg);
+  }
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .hidden { display: none !important; }
+  #indexRoot.collapsed .idx-file > ul { display: none; }
+  .diagram { margin: 12px 0; overflow: auto; }
+  .diagram svg { display: block; width: 100%; height: auto; min-width: 560px; }
+  .config-sample { margin: 10px 0; }
+  .config-sample summary { cursor: pointer; font-weight: 600; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Agent work queues <span class="kw kw-file">subsystems/queue</span> <span class="badge b-t1">TIER 1 ENTRY</span></h1>
+        <p class="verdict">Queue records group work by their editable parent reference.</p>
+        <p class="sub">Dispatch claims one item at a time according to priority, order, and the queue's available capacity.</p>
+      </div>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+    </div>
+  </header>
+  <div class="toolbar">
+    <input class="search" id="filterBox" type="search" placeholder="Filter (hides non-matching): e.g. ClaimNext, QueueView, events">
+    <input class="search" id="highlightBox" type="search" placeholder="Search highlight (keeps full structure): e.g. priority, Record, engine">
+    <button class="btn" id="prevHit" type="button" title="Previous match">Prev</button>
+    <button class="btn" id="nextHit" type="button" title="Next match">Next</button>
+    <span class="match-stat" id="matchStat"></span>
+    <button class="btn" id="expandIndex" type="button">Expand All</button>
+    <button class="btn" id="collapseIndex" type="button">Collapse All</button>
+    <button class="btn" id="boundaryOnly" type="button">Cross-Boundary Only</button>
+  </div>
+
+  <h2 class="sec-hd">1. Symbol Index <span class="sub">Nested file, type, and member outline — click any symbol to jump to its details</span></h2>
+  <nav class="index-card" aria-label="Symbol index">
+    <ul class="idx-tree" id="indexRoot"></ul>
+  </nav>
+
+  <h2 class="sec-hd">2. Detailed Architecture &amp; Call Graph <span class="sub">Flat scannable cards with inline badges and outgoing boundary calls</span></h2>
+  <div id="detailRoot"></div>
+
+  <h2 class="sec-hd">3. Boundary Crossings Matrix <span class="sub">Every invocation crossing into another peer subsystem</span></h2>
+  <table>
+    <thead><tr><th>Caller</th><th>Boundary Target</th><th>Reason</th></tr></thead>
+    <tbody id="matrixBody"></tbody>
+  </table>
+
+  <h2 class="sec-hd">4. Dispatch and configuration</h2>
+  <section class="file-sec">
+    <p>A queue may contain work records and those records can contain their own work. Each row uses the same noun schema and property editor. Only direct children participate in the selected queue's dispatch.</p>
+    <p>A positive maximum caps running work. Zero leaves capacity open. Pausing preserves work in flight. Dispatch sorts by descending priority, ascending order, creation time, then ref.</p>
+    <p>Each registered queue instance serializes claims against its own engine. The engine rereads the queue and its running children under that lock, so stale handles share the same capacity accounting. Successful writes publish events after the engine releases the lock.</p>
+    <p>Queue records keep the existing <code>defaultHarness</code> and <code>promptOverride</code> properties. Opening the page uses the shared query and Show regions. The <code>index.view</code> setting selects the collection presentation.</p>
+    <p>Queue creation and field updates use the record store. The configured host applies noun hierarchy from its bundle. Callers can install the embedded bundle's typed schema through the record store registry, as the SQLite tests do.</p>
+    <figure class="diagram"><svg role="img" aria-label="Queue API, records, events, pure views, and shared TUI" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 863.077 311.6" width="863.077" height="311.6" style="--bg:#ffffff;--fg:#1f2328;--line:#d1d9e0;--accent:#0969da;--muted:#59636e;background:var(--bg)">
+<style>
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Client" data-to="Queue" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="134.561,126.42500000000001 182.561,126.42500000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Queue" data-to="Engine" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="303.057,126.42500000000001 326.244,126.42500000000001 326.244,90.9 349.43100000000004,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Engine" data-to="Records" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="472.15000000000003,90.9 505.711,90.9 505.711,58.45 539.416,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Engine" data-to="Bus" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="472.15000000000003,90.9 505.711,90.9 505.711,123.35000000000001 539.2719999999999,123.35000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Queue" data-to="Snapshot" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="303.057,126.42500000000001 326.244,126.42500000000001 326.244,188.25 349.43100000000004,188.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Snapshot" data-to="View" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="510.682,188.25 539.416,188.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Bundles" data-to="UI" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="706.595,253.15000000000003 710.516,253.15000000000003 710.516,155.8 713.6959999999999,155.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Records" data-to="UI" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="707.336,58.45 710.516,58.45 710.516,155.8 713.6959999999999,155.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="node" data-id="Client" data-label="Go caller" data-shape="rectangle">
+  <rect x="40" y="107.97500000000001" width="94.561" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="87.2805" y="126.42500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Go caller</text>
+</g>
+<g class="node" data-id="Queue" data-label="queue.Queue" data-shape="rectangle">
+  <rect x="182.561" y="107.97500000000001" width="120.49600000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="242.80900000000003" y="126.42500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">queue.Queue</text>
+</g>
+<g class="node" data-id="Engine" data-label="Queue engine" data-shape="rectangle">
+  <rect x="349.43100000000004" y="72.45" width="122.71900000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="410.79050000000007" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Queue engine</text>
+</g>
+<g class="node" data-id="Records" data-label="Shared record graph" data-shape="rectangle">
+  <rect x="539.416" y="40" width="167.92" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="623.3760000000001" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Shared record graph</text>
+</g>
+<g class="node" data-id="Bus" data-label="events.Events" data-shape="rectangle">
+  <rect x="539.2719999999999" y="104.9" width="126.424" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="602.4839999999999" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">events.Events</text>
+</g>
+<g class="node" data-id="Snapshot" data-label="WorkQueue and Item" data-shape="rectangle">
+  <rect x="349.43100000000004" y="169.8" width="161.251" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="430.0565" y="188.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">WorkQueue and Item</text>
+</g>
+<g class="node" data-id="View" data-label="QueueView" data-shape="rectangle">
+  <rect x="539.416" y="169.8" width="108.64" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="593.7360000000001" y="188.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">QueueView</text>
+</g>
+<g class="node" data-id="Bundles" data-label="Noun and page JSON" data-shape="rectangle">
+  <rect x="539.416" y="234.70000000000002" width="167.17899999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="623.0055" y="253.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Noun and page JSON</text>
+</g>
+<g class="node" data-id="UI" data-label="Shared TUI" data-shape="rectangle">
+  <rect x="713.6959999999999" y="137.35000000000002" width="109.381" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="768.3865" y="155.8" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Shared TUI</text>
+</g>
+</svg></figure>
+    <p>Dispatch follows the current properties. Every child record is independently selectable and editable in the shared TUI.</p>
+    <details class="config-sample"><summary>Queue noun fields and hierarchy</summary><pre><code>{
+  &quot;kind&quot;: &quot;queue&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;name&quot;: &quot;project&quot;,
+      &quot;type&quot;: &quot;ref&quot;,
+      &quot;refKinds&quot;: [
+        &quot;task&quot;,
+        &quot;project&quot;
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;defaultHarness&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    {
+      &quot;name&quot;: &quot;promptOverride&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    {
+      &quot;name&quot;: &quot;parent&quot;,
+      &quot;type&quot;: &quot;ref&quot;,
+      &quot;refKinds&quot;: [
+        &quot;queue&quot;
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;task&quot;,
+      &quot;type&quot;: &quot;ref&quot;,
+      &quot;refKinds&quot;: [
+        &quot;task&quot;
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;lane&quot;,
+      &quot;type&quot;: &quot;ref&quot;,
+      &quot;refKinds&quot;: [
+        &quot;lane&quot;
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;model&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    {
+      &quot;name&quot;: &quot;paused&quot;,
+      &quot;type&quot;: &quot;bool&quot;,
+      &quot;default&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;maxConcurrent&quot;,
+      &quot;type&quot;: &quot;int&quot;,
+      &quot;default&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;priority&quot;,
+      &quot;type&quot;: &quot;int&quot;,
+      &quot;default&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;order&quot;,
+      &quot;type&quot;: &quot;int&quot;,
+      &quot;default&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;status&quot;,
+      &quot;type&quot;: &quot;enum&quot;,
+      &quot;enum&quot;: [
+        &quot;pending&quot;,
+        &quot;running&quot;,
+        &quot;completed&quot;,
+        &quot;failed&quot;
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;reason&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    }
+  ],
+  &quot;defaultColumns&quot;: [
+    &quot;title&quot;,
+    &quot;parent&quot;,
+    &quot;status&quot;,
+    &quot;priority&quot;,
+    &quot;order&quot;,
+    &quot;paused&quot;,
+    &quot;maxConcurrent&quot;,
+    &quot;project&quot;,
+    &quot;lane&quot;
+  ],
+  &quot;summaryField&quot;: &quot;title&quot;,
+  &quot;parent&quot;: &quot;queue&quot;,
+  &quot;refs&quot;: [
+    &quot;project&quot;,
+    &quot;task&quot;,
+    &quot;lane&quot;
+  ]
+}</code></pre></details>
+    <details class="config-sample"><summary>Queue page</summary><pre><code>{
+  &quot;id&quot;: &quot;queue&quot;,
+  &quot;title&quot;: &quot;Agent Work Queues&quot;,
+  &quot;description&quot;: &quot;Browse work queues, their attached tasks and lanes, and each item&#x27;s dispatch state.&quot;,
+  &quot;live&quot;: true,
+  &quot;regions&quot;: [
+    {
+      &quot;id&quot;: &quot;work&quot;,
+      &quot;title&quot;: &quot;Queue records&quot;,
+      &quot;kind&quot;: &quot;list&quot;,
+      &quot;viewKey&quot;: &quot;table&quot;,
+      &quot;viewKeySetting&quot;: &quot;index.view&quot;,
+      &quot;source&quot;: {&quot;from&quot;: &quot;query&quot;, &quot;kind&quot;: &quot;queue&quot;, &quot;queryFilter&quot;: true},
+      &quot;columns&quot;: [&quot;title&quot;, &quot;parent&quot;, &quot;status&quot;, &quot;priority&quot;, &quot;order&quot;, &quot;paused&quot;, &quot;task&quot;, &quot;lane&quot;]
+    },
+    {
+      &quot;id&quot;: &quot;detail&quot;,
+      &quot;title&quot;: &quot;Selection&quot;,
+      &quot;kind&quot;: &quot;detail&quot;,
+      &quot;viewKey&quot;: &quot;show&quot;,
+      &quot;follows&quot;: &quot;work&quot;
+    }
+  ]
+}</code></pre></details>
+  </section>
+</div>
+
+<script>
+const DESIGN_FILES = [
+  {
+    "path": "subsystems/queue/queue.go",
+    "summary": "Entry point and pure package shortcuts.",
+    "badges": [],
+    "types": [
+      {
+        "name": "Queue",
+        "desc": "Creates and opens stored queues.",
+        "fields": [
+          {"name": "engine", "type": "*engine", "note": "Record and event coordinator.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "New", "params": "(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator, bus *events.Events)", "returns": "*Queue", "pure": true, "desc": "Injects record and event peers.", "calls": [{"kind": "INTERNAL", "target": "newEngine", "note": "Build the isolated coordinator."}]}
+        ],
+        "methods": [
+          {"name": "Create", "params": "(spec QueueSpec)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Creates a named queue.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.create", "note": "Persist one queue record."}]},
+          {"name": "Open", "params": "(ref values.Ref)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Reads a queue and its direct work.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.open", "note": "Load the record and items."}]},
+          {"name": "Enqueue", "params": "(ref values.Ref, spec ItemSpec)", "returns": "(Item, error)", "pure": false, "desc": "Attaches a new item to its queue.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.enqueue", "note": "Persist pending work."}]}
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED FIELDS",
+            "b-sealed"
+          ]
+        ],
+        "kw": "struct"
+      },
+      {
+        "name": "Package functions",
+        "desc": "Package-level operations.",
+        "fields": [],
+        "funcs": [
+          {"name": "Pending", "params": "(q WorkQueue)", "returns": "[]Item", "pure": true, "desc": "Pending returns the pending items in dispatch order.", "calls": [{"kind": "INTERNAL", "target": "NewView", "note": ""}, {"kind": "INTERNAL", "target": "Pending", "note": ""}]},
+          {"name": "Running", "params": "(q WorkQueue)", "returns": "[]Item", "pure": true, "desc": "Running returns the running items in dispatch order.", "calls": [{"kind": "INTERNAL", "target": "NewView", "note": ""}, {"kind": "INTERNAL", "target": "Running", "note": ""}]},
+          {"name": "Filter", "params": "(q WorkQueue, text string)", "returns": "[]Item", "pure": true, "desc": "Filter returns the items whose record properties match text.", "calls": [{"kind": "INTERNAL", "target": "NewView", "note": ""}, {"kind": "INTERNAL", "target": "Filter", "note": ""}]},
+          {"name": "SortBy", "params": "(q WorkQueue, field string, desc bool)", "returns": "[]Item", "pure": true, "desc": "SortBy sorts a copy of the queue's items by property.", "calls": [{"kind": "INTERNAL", "target": "NewView", "note": ""}, {"kind": "INTERNAL", "target": "SortBy", "note": ""}]}
+        ],
+        "methods": [],
+        "badges": [],
+        "kw": "iface"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/named.go",
+    "summary": "Named subsystem instances share the catalog pattern.",
+    "badges": [],
+    "types": [
+      {
+        "name": "instances",
+        "desc": "Catalog for I/O-backed queue instances.",
+        "fields": [
+          {"name": "instances", "type": "*values.Named[Queue]", "note": "Thread-safe lookup by name.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "Register", "params": "(key string, inst *Queue)", "returns": "*Queue", "pure": false, "desc": "Register one queue instance.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Register", "note": "Register one queue instance."}]},
+          {"name": "Get", "params": "(key string)", "returns": "(*Queue, bool)", "pure": false, "desc": "Find a named instance.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Get", "note": "Find a named instance."}]},
+          {"name": "Remove", "params": "(key string)", "returns": "bool", "pure": false, "desc": "Remove an instance registration.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Remove", "note": "Remove an instance registration."}]},
+          {"name": "Keys", "params": "()", "returns": "[]string", "pure": false, "desc": "List registered keys.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Keys", "note": "List registered keys."}]},
+          {"name": "Create", "params": "(spec QueueSpec)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Create stores a named queue through the default instance.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Default", "note": ""}, {"kind": "CROSS-TYPE", "target": "q.Create", "note": ""}]},
+          {"name": "Open", "params": "(ref values.Ref)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Open loads a work queue through the default instance.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Default", "note": ""}, {"kind": "CROSS-TYPE", "target": "q.Open", "note": ""}]},
+          {"name": "Enqueue", "params": "(ref values.Ref, spec ItemSpec)", "returns": "(Item, error)", "pure": false, "desc": "Enqueue adds pending work through the default instance.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.Named.Default", "note": ""}, {"kind": "CROSS-TYPE", "target": "q.Enqueue", "note": ""}]}
+        ],
+        "methods": [],
+        "badges": [],
+        "kw": "iface"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/engine.go",
+    "summary": "Fresh reads and serialized mutations.",
+    "badges": [],
+    "types": [
+      {
+        "name": "engine",
+        "desc": "Owns persistence and publishes events after releasing the lock.",
+        "fields": [
+          {"name": "mu", "type": "sync.RWMutex", "note": "Serializes this instance’s mutations.", "vis": "private"},
+          {"name": "reader", "type": "values.GraphReader", "note": "Loads queues and queries direct children.", "vis": "private"},
+          {"name": "writer", "type": "values.RecordWriter", "note": "Changes record properties.", "vis": "private"},
+          {"name": "creator", "type": "values.RecordCreator", "note": "Creates records.", "vis": "private"},
+          {"name": "bus", "type": "*events.Events", "note": "Publishes successful state transitions.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "newEngine", "params": "(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator, bus *events.Events)", "returns": "*engine", "pure": false, "desc": "", "calls": []},
+          {"name": "itemEvent", "params": "(topic string, queueRef values.Ref, item Item)", "returns": "events.Event", "pure": false, "desc": "", "calls": [{"kind": "CROSS-TYPE", "target": "item.Ref", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.Status", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.Reason", "note": ""}]}
+        ],
+        "methods": [
+          {"name": "create", "params": "(spec QueueSpec)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Writes queue properties.", "calls": [{"kind": "INTERNAL", "target": "e.mu.Lock", "note": ""}, {"kind": "INTERNAL", "target": "e.mu.Unlock", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.RecordCreator.Create", "note": "Persist the queue."}, {"kind": "CROSS-TYPE", "target": "spec.fields", "note": ""}, {"kind": "INTERNAL", "target": "newWorkQueue", "note": ""}]},
+          {"name": "open", "params": "(ref values.Ref)", "returns": "(WorkQueue, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.mu.RLock", "note": ""}, {"kind": "INTERNAL", "target": "e.mu.RUnlock", "note": ""}, {"kind": "INTERNAL", "target": "e.load", "note": ""}]},
+          {"name": "loadRecord", "params": "(ref values.Ref)", "returns": "(values.Record, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "fmt.Errorf", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.GraphReader.Load", "note": ""}]},
+          {"name": "load", "params": "(ref values.Ref)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Loads the target and reads direct children.", "calls": [{"kind": "INTERNAL", "target": "e.loadRecord", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.GraphReader.Query", "note": "Read children by parent reference."}, {"kind": "INTERNAL", "target": "itemsFromRecords", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "set.Items", "note": ""}, {"kind": "INTERNAL", "target": "slices.SortFunc", "note": ""}, {"kind": "INTERNAL", "target": "newWorkQueue", "note": ""}]},
+          {"name": "enqueue", "params": "(ref values.Ref, spec ItemSpec)", "returns": "(Item, error)", "pure": false, "desc": "Persists pending work.", "calls": [{"kind": "INTERNAL", "target": "e.beginMutation", "note": ""}, {"kind": "INTERNAL", "target": "e.loadRecord", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.RecordCreator.Create", "note": "Create a child record."}, {"kind": "CROSS-TYPE", "target": "spec.fields", "note": ""}, {"kind": "INTERNAL", "target": "newItem", "note": ""}, {"kind": "INTERNAL", "target": "itemEvent", "note": ""}]},
+          {"name": "setPaused", "params": "(ref values.Ref, paused bool)", "returns": "(WorkQueue, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.beginMutation", "note": ""}, {"kind": "INTERNAL", "target": "e.load", "note": ""}, {"kind": "CROSS-TYPE", "target": "current.IsPaused", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.RecordWriter.Patch", "note": ""}, {"kind": "CROSS-TYPE", "target": "current.withRecord", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "saved.Record", "note": ""}]},
+          {"name": "editAgent", "params": "(ref values.Ref, harness, prompt string)", "returns": "(WorkQueue, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.mu.Lock", "note": ""}, {"kind": "INTERNAL", "target": "e.mu.Unlock", "note": ""}, {"kind": "INTERNAL", "target": "e.load", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.RecordWriter.Patch", "note": ""}, {"kind": "CROSS-TYPE", "target": "current.withRecord", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "saved.Record", "note": ""}]},
+          {"name": "loadItem", "params": "(queueRef, itemRef values.Ref)", "returns": "(Item, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.loadRecord", "note": ""}, {"kind": "INTERNAL", "target": "newItem", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.QueueRef", "note": ""}, {"kind": "INTERNAL", "target": "fmt.Errorf", "note": ""}]},
+          {"name": "patchItem", "params": "(ref values.Ref, fields values.Map)", "returns": "(Item, error)", "pure": false, "desc": "Saves one item update.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "values.RecordWriter.Patch", "note": "Persist its ordinary properties."}, {"kind": "INTERNAL", "target": "newItem", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "result.Record", "note": ""}]},
+          {"name": "reorder", "params": "(queueRef, itemRef values.Ref, order int)", "returns": "(Item, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.mu.Lock", "note": ""}, {"kind": "INTERNAL", "target": "e.mu.Unlock", "note": ""}, {"kind": "INTERNAL", "target": "e.loadItem", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.Order", "note": ""}, {"kind": "INTERNAL", "target": "e.patchItem", "note": ""}]},
+          {"name": "claimNext", "params": "(ref values.Ref)", "returns": "(Item, bool, error)", "pure": false, "desc": "Claims the highest-ranked pending child if capacity is available.", "calls": [{"kind": "INTERNAL", "target": "e.beginMutation", "note": ""}, {"kind": "INTERNAL", "target": "e.load", "note": "Use current queue and item records."}, {"kind": "CROSS-TYPE", "target": "current.IsPaused", "note": ""}, {"kind": "CROSS-TYPE", "target": "current.View", "note": ""}, {"kind": "CROSS-TYPE", "target": "current.MaxConcurrent", "note": ""}, {"kind": "INTERNAL", "target": "len", "note": ""}, {"kind": "CROSS-TYPE", "target": "view.Running", "note": ""}, {"kind": "CROSS-TYPE", "target": "view.Pending", "note": ""}, {"kind": "INTERNAL", "target": "e.patchItem", "note": "Persist the running transition."}, {"kind": "INTERNAL", "target": "Ref", "note": ""}, {"kind": "INTERNAL", "target": "itemEvent", "note": ""}]},
+          {"name": "finish", "params": "(queueRef, itemRef values.Ref, status, reason string)", "returns": "(Item, error)", "pure": false, "desc": "", "calls": [{"kind": "INTERNAL", "target": "e.beginMutation", "note": ""}, {"kind": "INTERNAL", "target": "e.loadItem", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.Status", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.IsRunning", "note": ""}, {"kind": "INTERNAL", "target": "fmt.Errorf", "note": ""}, {"kind": "INTERNAL", "target": "e.patchItem", "note": ""}, {"kind": "INTERNAL", "target": "itemEvent", "note": ""}]},
+          {"name": "beginMutation", "params": "(event *events.Event)", "returns": "func()", "pure": false, "desc": "beginMutation begins a mutation. Its deferred closure publishes only after persistence and unlocking, because a subscriber may call back in.", "calls": [{"kind": "INTERNAL", "target": "e.mu.Lock", "note": ""}, {"kind": "INTERNAL", "target": "e.mu.Unlock", "note": ""}, {"kind": "INTERNAL", "target": "time.Now", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "events.Events.Emit", "note": ""}]}
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED FIELDS",
+            "b-sealed"
+          ]
+        ],
+        "kw": "struct"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/workqueue.go",
+    "summary": "Snapshot reads and scoped mutations.",
+    "badges": [],
+    "types": [
+      {
+        "name": "WorkQueue",
+        "desc": "Holds saved queue properties and the snapshot of its immediate work.",
+        "fields": [
+          {"name": "record", "type": "values.Record", "note": "Saved queue fields.", "vis": "private"},
+          {"name": "items", "type": "[]Item", "note": "Detached snapshot of direct children.", "vis": "private"},
+          {"name": "engine", "type": "*engine", "note": "Persistent operations for this reference.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "newWorkQueue", "params": "(record values.Record, items []Item, e *engine)", "returns": "WorkQueue", "pure": true, "desc": "", "calls": []}
+        ],
+        "methods": [
+          {"name": "withRecord", "params": "(rec values.Record)", "returns": "WorkQueue", "pure": true, "desc": "", "calls": []},
+          {"name": "Ref", "params": "()", "returns": "values.Ref", "pure": true, "desc": "Ref identifies this queue.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Ref", "note": ""}]},
+          {"name": "Title", "params": "()", "returns": "string", "pure": true, "desc": "Title returns the queue name.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Title", "note": ""}]},
+          {"name": "Record", "params": "()", "returns": "values.Record", "pure": true, "desc": "Record returns the queue's inspectable properties.", "calls": []},
+          {"name": "ProjectRef", "params": "()", "returns": "values.Ref", "pure": true, "desc": "ProjectRef returns the linked project.", "calls": [{"kind": "INTERNAL", "target": "refField", "note": ""}]},
+          {"name": "LaneRef", "params": "()", "returns": "values.Ref", "pure": true, "desc": "LaneRef returns the linked lane.", "calls": [{"kind": "INTERNAL", "target": "refField", "note": ""}]},
+          {"name": "Harness", "params": "()", "returns": "string", "pure": true, "desc": "Harness returns the queue's default agent harness.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}]},
+          {"name": "Model", "params": "()", "returns": "string", "pure": true, "desc": "Model returns the queue's agent model.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}]},
+          {"name": "PromptTemplate", "params": "()", "returns": "string", "pure": true, "desc": "PromptTemplate returns the queue's configured agent prompt.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}]},
+          {"name": "MaxConcurrent", "params": "()", "returns": "int", "pure": true, "desc": "MaxConcurrent returns the running item cap. Nonpositive values leave it uncapped.", "calls": [{"kind": "INTERNAL", "target": "numberField", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "q.record.Field", "note": ""}]},
+          {"name": "IsPaused", "params": "()", "returns": "bool", "pure": true, "desc": "IsPaused reports whether the snapshot has paused dispatch.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "q.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "AsBool", "note": ""}]},
+          {"name": "Items", "params": "()", "returns": "[]Item", "pure": true, "desc": "Return a copy of current items.", "calls": [{"kind": "INTERNAL", "target": "slices.Clone", "note": "Return a copy of current items."}]},
+          {"name": "View", "params": "()", "returns": "QueueView", "pure": true, "desc": "View returns a pure decorator over the current snapshot.", "calls": [{"kind": "INTERNAL", "target": "NewView", "note": ""}]},
+          {"name": "Pause", "params": "()", "returns": "(WorkQueue, error)", "pure": false, "desc": "Pause future claims.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.setPaused", "note": "Pause future claims."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "Resume", "params": "()", "returns": "(WorkQueue, error)", "pure": false, "desc": "Resume claims.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.setPaused", "note": "Resume claims."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "EditAgent", "params": "(harness, prompt string)", "returns": "(WorkQueue, error)", "pure": false, "desc": "Save dispatch preferences.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.editAgent", "note": "Save dispatch preferences."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "Reorder", "params": "(itemRef values.Ref, order int)", "returns": "(Item, error)", "pure": false, "desc": "Change one child’s order.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.reorder", "note": "Change one child’s order."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "ClaimNext", "params": "()", "returns": "(Item, bool, error)", "pure": false, "desc": "Claim the next eligible child.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.claimNext", "note": "Claim the next eligible child."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "Complete", "params": "(itemRef values.Ref)", "returns": "(Item, error)", "pure": false, "desc": "Mark running work completed.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.finish", "note": "Mark running work completed."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]},
+          {"name": "Fail", "params": "(itemRef values.Ref, reason string)", "returns": "(Item, error)", "pure": false, "desc": "Preserve the failure reason.", "calls": [{"kind": "CROSS-TYPE", "target": "q.engine.finish", "note": "Preserve the failure reason."}, {"kind": "INTERNAL", "target": "q.Ref", "note": ""}]}
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED FIELDS",
+            "b-sealed"
+          ]
+        ],
+        "kw": "struct"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/item.go",
+    "summary": "Queue item properties and lifecycle predicates.",
+    "badges": [],
+    "types": [
+      {
+        "name": "Item",
+        "desc": "A record stored under its parent queue.",
+        "fields": [
+          {"name": "record", "type": "values.Record", "note": "Saved work properties.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "newItem", "params": "(record values.Record)", "returns": "Item", "pure": true, "desc": "", "calls": []}
+        ],
+        "methods": [
+          {"name": "Record", "params": "()", "returns": "values.Record", "pure": true, "desc": "Record returns the item's inspectable properties.", "calls": []},
+          {"name": "Ref", "params": "()", "returns": "values.Ref", "pure": true, "desc": "Ref identifies this work item.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "i.record.Ref", "note": ""}]},
+          {"name": "Title", "params": "()", "returns": "string", "pure": true, "desc": "Title returns the work label.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "i.record.Title", "note": ""}]},
+          {"name": "QueueRef", "params": "()", "returns": "values.Ref", "pure": true, "desc": "QueueRef identifies the direct containing queue.", "calls": [{"kind": "INTERNAL", "target": "refField", "note": ""}]},
+          {"name": "TaskRef", "params": "()", "returns": "values.Ref", "pure": true, "desc": "TaskRef returns the work's linked task.", "calls": [{"kind": "INTERNAL", "target": "refField", "note": ""}]},
+          {"name": "LaneRef", "params": "()", "returns": "values.Ref", "pure": true, "desc": "LaneRef returns the work's linked lane.", "calls": [{"kind": "INTERNAL", "target": "refField", "note": ""}]},
+          {"name": "Priority", "params": "()", "returns": "int", "pure": true, "desc": "Priority returns the primary dispatch rank.", "calls": [{"kind": "INTERNAL", "target": "numberField", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "i.record.Field", "note": ""}]},
+          {"name": "Order", "params": "()", "returns": "int", "pure": true, "desc": "Order returns the dispatch rank within its priority.", "calls": [{"kind": "INTERNAL", "target": "numberField", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "i.record.Field", "note": ""}]},
+          {"name": "Reason", "params": "()", "returns": "string", "pure": true, "desc": "Reason returns the recorded failure reason.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "i.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}]},
+          {"name": "Status", "params": "()", "returns": "string", "pure": true, "desc": "Status returns the current work state.", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "i.record.Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}]},
+          {"name": "IsPending", "params": "()", "returns": "bool", "pure": true, "desc": "IsPending reports whether the item is waiting to be claimed.", "calls": [{"kind": "INTERNAL", "target": "i.Status", "note": ""}]},
+          {"name": "IsRunning", "params": "()", "returns": "bool", "pure": true, "desc": "IsRunning reports whether the item has been claimed.", "calls": [{"kind": "INTERNAL", "target": "i.Status", "note": ""}]},
+          {"name": "IsCompleted", "params": "()", "returns": "bool", "pure": true, "desc": "IsCompleted reports whether the item finished successfully.", "calls": [{"kind": "INTERNAL", "target": "i.Status", "note": ""}]},
+          {"name": "IsFailed", "params": "()", "returns": "bool", "pure": true, "desc": "IsFailed reports whether the item stopped with a failure.", "calls": [{"kind": "INTERNAL", "target": "i.Status", "note": ""}]}
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED FIELDS",
+            "b-sealed"
+          ]
+        ],
+        "kw": "struct"
+      },
+      {
+        "name": "Package functions",
+        "desc": "Package-level operations.",
+        "fields": [],
+        "funcs": [
+          {"name": "refField", "params": "(rec values.Record, name string)", "returns": "values.Ref", "pure": true, "desc": "", "calls": [{"kind": "CROSS-SUBSYSTEM", "target": "rec.Field", "note": ""}, {"kind": "INTERNAL", "target": "AsRef", "note": ""}]},
+          {"name": "numberField", "params": "(field values.Field)", "returns": "int", "pure": true, "desc": "", "calls": [{"kind": "INTERNAL", "target": "int", "note": ""}, {"kind": "INTERNAL", "target": "strconv.Atoi", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "field.DisplayText", "note": ""}]}
+        ],
+        "methods": [],
+        "badges": [],
+        "kw": "iface"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/view.go",
+    "summary": "Pure reads and one-line package mirrors.",
+    "badges": [],
+    "types": [
+      {
+        "name": "QueueView",
+        "desc": "Filters and sorts the supplied snapshot.",
+        "fields": [
+          {"name": "items", "type": "[]Item", "note": "Local view of the current work.", "vis": "private"}
+        ],
+        "funcs": [
+          {"name": "NewView", "params": "(q WorkQueue)", "returns": "QueueView", "pure": true, "desc": "Capture items from the snapshot.", "calls": [{"kind": "CROSS-TYPE", "target": "q.Items", "note": "Get a detached snapshot."}]}
+        ],
+        "methods": [
+          {"name": "Pending", "params": "()", "returns": "[]Item", "pure": true, "desc": "Select pending items.", "calls": [{"kind": "INTERNAL", "target": "v.matching", "note": ""}]},
+          {"name": "Running", "params": "()", "returns": "[]Item", "pure": true, "desc": "Select running items.", "calls": [{"kind": "INTERNAL", "target": "v.matching", "note": ""}]},
+          {"name": "matching", "params": "(keep func(Item) bool)", "returns": "[]Item", "pure": true, "desc": "", "calls": [{"kind": "INTERNAL", "target": "keep", "note": ""}, {"kind": "INTERNAL", "target": "append", "note": ""}]},
+          {"name": "Filter", "params": "(text string)", "returns": "[]Item", "pure": true, "desc": "Match work item properties.", "calls": [{"kind": "INTERNAL", "target": "make", "note": ""}, {"kind": "INTERNAL", "target": "len", "note": ""}, {"kind": "INTERNAL", "target": "append", "note": ""}, {"kind": "CROSS-TYPE", "target": "item.Record", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "values.NewRecordSet", "note": ""}, {"kind": "INTERNAL", "target": "Filter", "note": ""}, {"kind": "INTERNAL", "target": "itemsFromRecords", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "filtered.Items", "note": ""}]},
+          {"name": "SortBy", "params": "(field string, desc bool)", "returns": "[]Item", "pure": true, "desc": "Return a sorted copy.", "calls": [{"kind": "INTERNAL", "target": "slices.Clone", "note": ""}, {"kind": "INTERNAL", "target": "slices.SortStableFunc", "note": ""}, {"kind": "INTERNAL", "target": "compareProperty", "note": ""}]}
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED FIELDS",
+            "b-sealed"
+          ]
+        ],
+        "kw": "struct"
+      },
+      {
+        "name": "Package functions",
+        "desc": "Package-level operations.",
+        "fields": [],
+        "funcs": [
+          {"name": "compareProperty", "params": "(a, b Item, name string)", "returns": "int", "pure": true, "desc": "", "calls": [{"kind": "CROSS-TYPE", "target": "a.Record", "note": ""}, {"kind": "INTERNAL", "target": "Field", "note": ""}, {"kind": "CROSS-TYPE", "target": "b.Record", "note": ""}, {"kind": "INTERNAL", "target": "sortNumber", "note": ""}, {"kind": "INTERNAL", "target": "cmp.Compare", "note": ""}, {"kind": "INTERNAL", "target": "strings.ToLower", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "left.DisplayText", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "right.DisplayText", "note": ""}]},
+          {"name": "sortNumber", "params": "(field values.Field)", "returns": "(float64, bool)", "pure": true, "desc": "", "calls": [{"kind": "INTERNAL", "target": "strconv.ParseFloat", "note": ""}, {"kind": "CROSS-SUBSYSTEM", "target": "field.DisplayText", "note": ""}]},
+          {"name": "itemsFromRecords", "params": "(records []values.Record)", "returns": "[]Item", "pure": true, "desc": "", "calls": [{"kind": "INTERNAL", "target": "make", "note": ""}, {"kind": "INTERNAL", "target": "len", "note": ""}, {"kind": "INTERNAL", "target": "append", "note": ""}, {"kind": "INTERNAL", "target": "newItem", "note": ""}]},
+          {"name": "compareDispatch", "params": "(a, b Item)", "returns": "int", "pure": true, "desc": "", "calls": [{"kind": "INTERNAL", "target": "cmp.Or", "note": ""}, {"kind": "INTERNAL", "target": "cmp.Compare", "note": ""}, {"kind": "CROSS-TYPE", "target": "b.Priority", "note": ""}, {"kind": "CROSS-TYPE", "target": "a.Priority", "note": ""}, {"kind": "CROSS-TYPE", "target": "a.Order", "note": ""}, {"kind": "CROSS-TYPE", "target": "b.Order", "note": ""}, {"kind": "CROSS-TYPE", "target": "a.Record", "note": ""}, {"kind": "INTERNAL", "target": "Field", "note": ""}, {"kind": "INTERNAL", "target": "DisplayText", "note": ""}, {"kind": "CROSS-TYPE", "target": "b.Record", "note": ""}, {"kind": "CROSS-TYPE", "target": "a.Ref", "note": ""}, {"kind": "CROSS-TYPE", "target": "b.Ref", "note": ""}]}
+        ],
+        "methods": [],
+        "badges": [],
+        "kw": "iface"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/queue/specs.go",
+    "summary": "Plain input descriptors.",
+    "badges": [],
+    "types": [
+      {
+        "name": "QueueSpec",
+        "desc": "Initial properties for a named queue.",
+        "fields": [
+          {"name": "Title", "type": "string", "note": "Queue name.", "vis": "public"},
+          {"name": "ProjectRef", "type": "values.Ref", "note": "Linked project.", "vis": "public"},
+          {"name": "LaneRef", "type": "values.Ref", "note": "Linked lane.", "vis": "public"},
+          {"name": "Harness", "type": "string", "note": "Agent harness.", "vis": "public"},
+          {"name": "Model", "type": "string", "note": "Agent model.", "vis": "public"},
+          {"name": "PromptTemplate", "type": "string", "note": "Prompt template.", "vis": "public"},
+          {"name": "MaxConcurrent", "type": "int", "note": "Maximum running items.", "vis": "public"},
+          {"name": "Paused", "type": "bool", "note": "Initial pause state.", "vis": "public"}
+        ],
+        "funcs": [],
+        "methods": [
+          {"name": "fields", "params": "()", "returns": "values.Map", "pure": true, "desc": "", "calls": []}
+        ],
+        "badges": [],
+        "kw": "struct"
+      },
+      {
+        "name": "ItemSpec",
+        "desc": "Initial properties for enqueued work.",
+        "fields": [
+          {"name": "Title", "type": "string", "note": "Item label.", "vis": "public"},
+          {"name": "TaskRef", "type": "values.Ref", "note": "Work’s task.", "vis": "public"},
+          {"name": "LaneRef", "type": "values.Ref", "note": "Work’s lane.", "vis": "public"},
+          {"name": "Priority", "type": "int", "note": "Dispatch priority.", "vis": "public"},
+          {"name": "Order", "type": "int", "note": "Position within a priority.", "vis": "public"}
+        ],
+        "funcs": [],
+        "methods": [
+          {"name": "fields", "params": "(parent values.Ref)", "returns": "values.Map", "pure": true, "desc": "", "calls": []}
+        ],
+        "badges": [],
+        "kw": "struct"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/config/defaults/nouns/queue.json",
+    "summary": "Editable schema for every queue record.",
+    "badges": [],
+    "types": [
+      {
+        "name": "queue",
+        "desc": "A parent reference groups work and ordinary fields describe dispatch.",
+        "fields": [
+          {"name": "parent", "type": "ref", "note": "Direct containing queue.", "vis": "public"},
+          {"name": "project", "type": "ref", "note": "Project context.", "vis": "public"},
+          {"name": "task", "type": "ref", "note": "Task context.", "vis": "public"},
+          {"name": "lane", "type": "ref", "note": "Lane context.", "vis": "public"},
+          {"name": "harness · model · promptTemplate", "type": "string", "note": "Agent preferences.", "vis": "public"},
+          {"name": "paused · maxConcurrent", "type": "bool · int", "note": "Dispatch state and available capacity.", "vis": "public"},
+          {"name": "status · reason", "type": "enum · string", "note": "Work state and failure context.", "vis": "public"},
+          {"name": "priority · order", "type": "int", "note": "Dispatch ordering.", "vis": "public"}
+        ],
+        "funcs": [],
+        "methods": [],
+        "badges": [],
+        "kw": "json"
+      }
+    ]
+  },
+  {
+    "path": "subsystems/ui/pages/queue.json",
+    "summary": "Live shared collection and Show region.",
+    "badges": [],
+    "types": [
+      {
+        "name": "queue",
+        "desc": "Uses the page configuration pipeline and the shared property presenter.",
+        "fields": [
+          {"name": "source", "type": "query", "note": "Queue records.", "vis": "public"},
+          {"name": "viewKeySetting", "type": "index.view", "note": "Shared list presentation.", "vis": "public"},
+          {"name": "follows", "type": "queue", "note": "Current selection shown in detail.", "vis": "public"}
+        ],
+        "funcs": [],
+        "methods": [],
+        "badges": [],
+        "kw": "json"
+      }
+    ]
+  }
+];
+const indexRoot = document.getElementById("indexRoot");
+const detailRoot = document.getElementById("detailRoot");
+const matrixBody = document.getElementById("matrixBody");
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function badge(label, cls) {
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function badgesInline(list) {
+  if (!list || !list.length) return "";
+  return `<span class="badges">${list.map(([l, c]) => badge(l, c)).join("")}</span>`;
+}
+function kwTag(kind) {
+  const map = { file: "kw-file", struct: "kw-struct", iface: "kw-iface", func: "kw-func", method: "kw-method", field: "kw-field", json: "kw-json" };
+  return `<span class="kw ${map[kind] || "kw-struct"}">${esc(kind)}</span>`;
+}
+function fmtReturns(ret) {
+  if (!ret) return "";
+  return `<span class="sym-type">${esc(ret).replace(/\berror\b/g, '<span class="sym-err">error</span>')}</span>`;
+}
+function callBadge(kind) {
+  if (kind === "CROSS-SUBSYSTEM") return badge("CROSS-SUBSYSTEM", "b-xsub");
+  if (kind === "CROSS-TYPE") return badge("CROSS-TYPE", "b-xtype");
+  return badge("INTERNAL", "b-internal");
+}
+function memberBadges(m) {
+  const out = [];
+  if (m.pure) out.push(["PURE", "b-pure"]);
+  if (m.argless) out.push(["ARGLESS", "b-argless"]);
+  if (m.badges) out.push(...m.badges);
+  const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+  const hasType = m.calls.some(c => c.kind === "CROSS-TYPE");
+  if (hasSub) out.push(["CROSS-SUBSYSTEM", "b-xsub"]);
+  else if (hasType) out.push(["CROSS-TYPE", "b-xtype"]);
+  else if (!m.pure) out.push(["INTERNAL", "b-internal"]);
+  return out;
+}
+
+function renderAll() {
+  indexRoot.innerHTML = "";
+  detailRoot.innerHTML = "";
+  const crossings = [];
+
+  DESIGN_FILES.forEach((f, fi) => {
+    const fileID = `file-${fi}-${slug(f.path)}`;
+
+    // --- 1. Index node ---
+    const idxFileLi = document.createElement("li");
+    idxFileLi.className = "idx-file";
+    idxFileLi.dataset.filterable = "file";
+    idxFileLi.innerHTML = `
+      <div class="idx-row">
+        <a href="#${fileID}">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span></a>
+        ${badgesInline(f.badges)}
+      </div>`;
+    const idxTypesUl = document.createElement("ul");
+
+    // --- 2. Detail section ---
+    const fileSec = document.createElement("section");
+    fileSec.className = "file-sec";
+    fileSec.id = fileID;
+    fileSec.dataset.filterable = "file";
+    fileSec.innerHTML = `
+      <h3 class="file-hd">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span>${badgesInline(f.badges)}</h3>
+      <p class="sub">${esc(f.summary)}</p>`;
+
+    f.types.forEach((t, ti) => {
+      const typeID = `${fileID}-t${ti}-${slug(t.name)}`;
+      const kw = t.kw || "struct";
+
+      // Index type node
+      const idxTypeLi = document.createElement("li");
+      idxTypeLi.dataset.filterable = "type";
+      idxTypeLi.innerHTML = `
+        <div class="idx-row">
+          <a href="#${typeID}">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span></a>
+          ${badgesInline(t.badges)}
+        </div>`;
+      const idxMembersUl = document.createElement("ul");
+
+      // Detail type block
+      const typeDiv = document.createElement("div");
+      typeDiv.className = `type-block ${kw === "json" ? "is-json" : kw === "iface" ? "is-iface" : ""}`;
+      typeDiv.id = typeID;
+      typeDiv.dataset.filterable = "type";
+      typeDiv.innerHTML = `
+        <h4 class="type-hd">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span>${badgesInline(t.badges)}</h4>
+        <p class="sub">${esc(t.desc)}</p>`;
+
+      // Fields
+      if (t.fields.length) {
+        const fl = document.createElement("div");
+        fl.innerHTML = `<div class="group-label">Fields</div>`;
+        const ul = document.createElement("ul");
+        ul.className = "field-list";
+
+        t.fields.forEach((fld, j) => {
+          const fldID = `${typeID}-fld${j}`;
+          const visBadge = fld.vis === "private" ? [["PRIVATE", "b-priv"]] : [["PUBLIC", "b-pub"]];
+
+          // Index field
+          const idxFld = document.createElement("li");
+          idxFld.dataset.filterable = "member";
+          idxFld.dataset.cross = "0";
+          idxFld.innerHTML = `
+            <div class="idx-row">
+              <a href="#${fldID}">${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span></a>
+              ${badgesInline(visBadge)}
+            </div>`;
+          idxMembersUl.appendChild(idxFld);
+
+          // Detail field
+          const li = document.createElement("li");
+          li.className = "field-item";
+          li.id = fldID;
+          li.dataset.filterable = "member";
+          li.dataset.cross = "0";
+          li.innerHTML = `${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span>${badgesInline(visBadge)}<span class="sub">${esc(fld.note)}</span>`;
+          ul.appendChild(li);
+        });
+        fl.appendChild(ul);
+        typeDiv.appendChild(fl);
+      }
+
+      // Functions & Methods helper
+      const renderMembers = (label, kwKind, list) => {
+        if (!list.length) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<div class="group-label">${esc(label)}</div>`;
+        const box = document.createElement("div");
+        box.className = "member-list";
+
+        list.forEach((m, j) => {
+          const memID = `${typeID}-${kwKind}${j}-${slug(m.name)}`;
+          const hasCross = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+          const mb = memberBadges(m);
+
+          m.calls.filter(c => c.kind === "CROSS-SUBSYSTEM").forEach(c => {
+            crossings.push({ caller: `${t.name}.${m.name}`, target: c.target, note: c.note });
+          });
+
+          // Index member
+          const idxMem = document.createElement("li");
+          idxMem.dataset.filterable = "member";
+          idxMem.dataset.cross = hasCross ? "1" : "0";
+          idxMem.innerHTML = `
+            <div class="idx-row">
+              <a href="#${memID}">${kwTag(kwKind)}<span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span> ${fmtReturns(m.returns)}</a>
+              ${badgesInline(mb)}
+            </div>`;
+          idxMembersUl.appendChild(idxMem);
+
+          // Detail member card
+          const card = document.createElement("article");
+          card.className = `member-card ${kwKind === "func" ? "is-func" : ""}`;
+          card.id = memID;
+          card.dataset.filterable = "member";
+          card.dataset.cross = hasCross ? "1" : "0";
+
+          const recvHtml = m.recv ? `<span class="sym-recv">${esc(m.recv)}</span>` : "";
+          card.innerHTML = `
+            <div class="member-hd">
+              ${kwTag(kwKind)}
+              ${recvHtml}
+              <span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span>
+              ${fmtReturns(m.returns)}
+              ${badgesInline(mb)}
+            </div>
+            <p class="member-desc">${esc(m.desc)}</p>`;
+
+          if (m.calls.length) {
+            const cul = document.createElement("ul");
+            cul.className = "call-list";
+            m.calls.forEach(c => {
+              const cli = document.createElement("li");
+              cli.className = "call-row";
+              cli.innerHTML = `${callBadge(c.kind)}<code>${esc(c.target)}</code><span class="sub">${esc(c.note)}</span>`;
+              cul.appendChild(cli);
+            });
+            card.appendChild(cul);
+          }
+          box.appendChild(card);
+        });
+        wrap.appendChild(box);
+        typeDiv.appendChild(wrap);
+      };
+
+      renderMembers("Package Functions and Mirrors", "func", t.funcs);
+      renderMembers("Methods", "method", t.methods);
+
+      if (idxMembersUl.children.length) idxTypeLi.appendChild(idxMembersUl);
+      idxTypesUl.appendChild(idxTypeLi);
+      fileSec.appendChild(typeDiv);
+    });
+
+    idxFileLi.appendChild(idxTypesUl);
+    indexRoot.appendChild(idxFileLi);
+    detailRoot.appendChild(fileSec);
+  });
+
+  matrixBody.innerHTML = crossings.map(c =>
+    `<tr><td><code>${esc(c.caller)}</code></td><td><code>${esc(c.target)}</code></td><td>${esc(c.note)}</td></tr>`
+  ).join("");
+}
+
+renderAll();
+document.getElementById("expandIndex").onclick = () => indexRoot.classList.remove("collapsed");
+document.getElementById("collapseIndex").onclick = () => indexRoot.classList.add("collapsed");
+
+// Smooth highlight flash when jumping from Index to Detail
+indexRoot.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href^='#']");
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  target.classList.remove("jump-flash");
+  void target.offsetWidth;
+  target.classList.add("jump-flash");
+});
+
+// Theme toggle
+const root = document.documentElement;
+document.getElementById("themeBtn").onclick = () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = dark ? "Dark" : "Light";
+};
+
+// Filter (hides non-matching) + Non-filtering Highlight Search (prev/next jump) + Cross-Boundary toggle
+const filterBox = document.getElementById("filterBox");
+const highlightBox = document.getElementById("highlightBox");
+const boundaryBtn = document.getElementById("boundaryOnly");
+const matchStat = document.getElementById("matchStat");
+let boundaryOnly = false;
+let hits = [];
+let hitIdx = -1;
+
+function applyFilter() {
+  const q = filterBox.value.trim().toLowerCase();
+  document.querySelectorAll('[data-filterable="member"]').forEach(el => {
+    const matchB = !boundaryOnly || el.dataset.cross === "1";
+    const matchQ = !q || el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hidden", !(matchB && matchQ));
+  });
+  document.querySelectorAll('[data-filterable="file"]').forEach(el => {
+    const hasVisibleMember = el.querySelector('[data-filterable="member"]:not(.hidden)');
+    const selfMatch = !boundaryOnly && (!q || el.textContent.toLowerCase().includes(q));
+    el.classList.toggle("hidden", !(hasVisibleMember || selfMatch));
+  });
+}
+
+function applyHighlight() {
+  const q = highlightBox.value.trim().toLowerCase();
+  hits.forEach(el => el.classList.remove("hit-highlight"));
+  hits = [];
+  hitIdx = -1;
+  if (!q) {
+    matchStat.textContent = "";
+    return;
+  }
+  document.querySelectorAll('#detailRoot [data-filterable="member"]:not(.hidden), #detailRoot .type-hd').forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("hit-highlight");
+      hits.push(el);
+    }
+  });
+  matchStat.textContent = hits.length ? `0 / ${hits.length}` : "0 matches";
+}
+
+function jumpHit(delta) {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + delta + hits.length) % hits.length;
+  const el = hits[hitIdx];
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("jump-flash");
+  void el.offsetWidth;
+  el.classList.add("jump-flash");
+  matchStat.textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+filterBox.addEventListener("input", () => { applyFilter(); applyHighlight(); });
+highlightBox.addEventListener("input", applyHighlight);
+document.getElementById("nextHit").onclick = () => jumpHit(1);
+document.getElementById("prevHit").onclick = () => jumpHit(-1);
+boundaryBtn.onclick = () => {
+  boundaryOnly = !boundaryOnly;
+  boundaryBtn.classList.toggle("active", boundaryOnly);
+  applyFilter();
+  applyHighlight();
+};
+</script>
+</body>
+</html>
