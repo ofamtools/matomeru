@@ -1,6 +1,7 @@
 {
   "id": "skill_runner",
   "title": "Skill Runner",
+  "openWith": "app.openSkillRunner",
   "description": "Configure and launch an AI tool. Inspect tracked runs and open their artifacts.",
   "layout": "columns",
   "layoutSetting": "skillRunner.layout",

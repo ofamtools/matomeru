@@ -139,7 +139,7 @@ func statusHelp(dbMode, keyLabel string, screen values.Screen, fxNotes []string)
 	if len(fxNotes) > 0 {
 		parts = append(parts, "fx="+strings.Join(fxNotes, ","))
 	}
-	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer 5:Configs 6:Inbox 7:Files 8:AI 9:Runner ::Palette ?:Help ctrl+q:Quit")
+	parts = append(parts, "g p:Pages 1:Tasks 2:Portal 3:Rich 4:Explorer 5:Configs 6:Inbox 7:Files 8:AI 9:Runner ::Palette ?:Help ctrl+q:Quit")
 	return strings.Join(parts, " │ ")
 }
 

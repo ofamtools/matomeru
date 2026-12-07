@@ -70,6 +70,7 @@ var sources = map[string]source{
 	values.SourceNouns:   (*PageAssembler).nounsSource,
 	values.SourceKinds:   (*PageAssembler).kindsSource,
 	values.SourceItems:   (*PageAssembler).itemsSource,
+	values.SourcePages:   (*PageAssembler).pagesSource,
 }
 
 // build turns cfg into the Page route opens.
@@ -96,7 +97,7 @@ func (a *PageAssembler) Assemble() (values.Page, error) {
 // LoadSubjectRecord loads the route's record when any region draws it.
 func (a *PageAssembler) LoadSubjectRecord() error {
 	for _, rc := range a.config.Regions {
-		if rc.Source.From == values.SourceRecord {
+		if rc.Source.ForRoute(a.route).From == values.SourceRecord {
 			return a.loadRouteRecord()
 		}
 	}
@@ -171,6 +172,7 @@ func regionID(route values.Route, id string) string { return route.Key() + "/" +
 
 // AssembleRegion builds a region from its declared source and view.
 func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, error) {
+	rc.Source = rc.Source.ForRoute(a.route)
 	src, ok := sources[rc.Source.From]
 	if !ok {
 		return values.Region{}, fmt.Errorf("ui: region %q: no source %q", rc.ID, rc.Source.From)
@@ -197,6 +199,22 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 		spec.Markdown = values.Args(a.route.Params).String("markdown", "")
 	}
 	return values.NewRegion(spec), nil
+}
+
+// pagesSource reads the registered page collection without pagination.
+func (a *PageAssembler) pagesSource(_ values.RegionConfig, title string) (values.Nav, error) {
+	set, err := a.reader.Query(values.QuerySpec{Kind: "page"})
+	if err != nil {
+		return values.Nav{}, err
+	}
+	rows := make([]values.Record, 0, set.Len())
+	for _, rec := range set.Items() {
+		cfg, err := values.DecodePageConfig(rec)
+		if err == nil && cfg.CanOpenStandalone() {
+			rows = append(rows, rec)
+		}
+	}
+	return values.NewNav(title, values.NewRecordSet(rows, a.reader)), nil
 }
 
 // regionTitle is rc's own title, or the one its titleFrom names.

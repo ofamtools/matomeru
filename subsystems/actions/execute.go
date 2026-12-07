@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,7 +21,7 @@ func (e *engine) Execute(eval values.Evaluation) values.ActionRun {
 	if !ok {
 		return complete(rs)
 	}
-	return e.execute(rs, cmd, eval.Chain(), complete)
+	return e.execute(rs, cmd, eval.Chain(), nil, complete)
 }
 
 type continuation func(values.RunState) values.ActionRun
@@ -29,13 +30,25 @@ func complete(rs values.RunState) values.ActionRun {
 	return values.NewActionRun(rs, true, nil)
 }
 
-func (e *engine) execute(rs values.RunState, cmd values.Command, chain values.ResponderChain, after continuation) values.ActionRun {
+type invocation struct {
+	command values.Command
+	route   string
+}
+
+func (e *engine) execute(rs values.RunState, cmd values.Command, chain values.ResponderChain, stack []invocation, after continuation) values.ActionRun {
+	route := rs.Screen().ActiveRoute().Key()
+	for _, active := range stack {
+		if active.route == route && reflect.DeepEqual(active.command, cmd) {
+			return complete(rs.Fail(fmt.Errorf("actions: recursive invocation of %q on %s", cmd.Verb, route)))
+		}
+	}
+	stack = append(slices.Clone(stack), invocation{command: cmd, route: route})
 	steps := e.expand(cmd)
 	var owner values.Ref
 	if len(steps) == 1 && steps[0].Verb == cmd.Verb {
 		owner = cmd.Owner
 	}
-	return newStepRunner(e, chain, after).Run(rs.WithSubject(subjectOf(chain, cmd)), steps, owner)
+	return newStepRunner(e, chain, stack, after).Run(rs.WithSubject(subjectOf(chain, cmd)), steps, owner)
 }
 
 // Cancel clears any pending chord on the run's Screen and marks it cancelled.
@@ -86,11 +99,12 @@ func (e *engine) expand(cmd values.Command) []values.StepSpec {
 type StepRunner struct {
 	engine *engine
 	chain  values.ResponderChain
+	stack  []invocation
 	after  continuation
 }
 
-func newStepRunner(e *engine, chain values.ResponderChain, after continuation) StepRunner {
-	return StepRunner{engine: e, chain: chain, after: after}
+func newStepRunner(e *engine, chain values.ResponderChain, stack []invocation, after continuation) StepRunner {
+	return StepRunner{engine: e, chain: chain, stack: stack, after: after}
 }
 
 // Run advances through the steps until they complete, fail or ask for an
@@ -133,7 +147,7 @@ func (r StepRunner) resume(rs values.RunState, remaining []values.StepSpec) valu
 func (r StepRunner) invoke(rs values.RunState, cmd values.Command, remaining []values.StepSpec) values.ActionRun {
 	subject, _ := rs.Value("$subject")
 	chain := r.engine.Chain(rs.Screen())
-	return r.engine.execute(rs, cmd, chain, func(st values.RunState) values.ActionRun {
+	return r.engine.execute(rs, cmd, chain, r.stack, func(st values.RunState) values.ActionRun {
 		return r.Run(st.WithSubject(subject), remaining, values.Ref{})
 	})
 }

@@ -156,12 +156,8 @@ func (s *engine) PageConfig(id string) (values.PageConfig, bool, error) {
 	if err != nil {
 		return values.PageConfig{}, false, nil
 	}
-	b, err := json.Marshal(rec.Raw())
+	cfg, err := values.DecodePageConfig(rec)
 	if err != nil {
-		return values.PageConfig{}, false, fmt.Errorf("config: page %s: %w", id, err)
-	}
-	var cfg values.PageConfig
-	if err := json.Unmarshal(b, &cfg); err != nil {
 		return values.PageConfig{}, false, fmt.Errorf("config: page %s: %w", id, err)
 	}
 	return cfg, true, nil

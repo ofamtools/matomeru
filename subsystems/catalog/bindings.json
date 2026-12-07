@@ -27,6 +27,7 @@
   {"nounKind": "page", "mode": "normal", "keys": ["h"], "verb": "page.focusLeft", "hint": "focus left"},
   {"nounKind": "page", "mode": "normal", "keys": ["l"], "verb": "page.focusRight", "hint": "focus right"},
   {"nounKind": "page", "mode": "normal", "keys": ["esc"], "verb": "page.close", "hint": "close"},
+  {"nounKind": "page", "mode": "open-page", "keys": ["enter"], "verb": "page.openEntry", "hint": "open page"},
   {"nounKind": "screen", "keys": ["["], "verb": "screen.prevTab", "hint": "previous page"},
   {"nounKind": "screen", "keys": ["]"], "verb": "screen.nextTab", "hint": "next page"},
   {"nounKind": "screen", "keys": ["H"], "verb": "screen.prevTab", "hint": "previous page"},
@@ -46,6 +47,8 @@
   {"nounKind": "verb", "mode": "invoke-command", "keys": ["enter"], "verb": "ui.commands.choose", "args": {"keepOpen": true}, "hint": "select"},
 
   {"nounKind": "app", "keys": [":"], "verb": "app.palette", "hint": "command palette"},
+  {"nounKind": "app", "keys": ["g", "p"], "verb": "app.openPagePicker", "hint": "open pages"},
+  {"nounKind": "app", "keys": ["ctrl+p"], "verb": "app.openPagePicker", "hint": "open pages"},
   {"nounKind": "app", "keys": ["1"], "verb": "app.openTasks", "hint": "tasks"},
   {"nounKind": "app", "keys": ["2"], "verb": "app.openPortal", "hint": "portal"},
   {"nounKind": "app", "keys": ["3"], "verb": "app.openRich", "hint": "rich view"},
