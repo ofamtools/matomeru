@@ -274,3 +274,58 @@ func TestPrototypeMarkdownAndSpatialMotions(t *testing.T) {
 		t.Fatal("flat h did not focus the left region")
 	}
 }
+
+func TestPrototypeWrappedMarkdownMotions(t *testing.T) {
+	for _, scenario := range []string{"bottom", "blocks"} {
+		t.Run(scenario, func(t *testing.T) {
+			_, p := openPrototypeStore(t)
+			body := "STARTMARK " + strings.Repeat("wrapped words ", 110) + "FINALE"
+			if scenario == "blocks" {
+				body = "# OPENING\n\nPARASTART " + strings.Repeat("first paragraph words ", 90) + "\n\n# DESTINATION\n\nSECONDSTART " + strings.Repeat("second paragraph words ", 90) + "FINALE"
+			}
+			region := values.NewRegion(values.RegionSpec{ID: "wrapped", Kind: values.RegionMarkdown, Markdown: body})
+			screen := values.NewScreen(values.NewPage(values.PageSpec{ID: "wrapped-page", Regions: []values.Region{region}}), "", values.Size{Width: 40, Height: 14})
+			target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 40, Height: 14}}
+			step := func(key string) values.Frame {
+				t.Helper()
+				event := values.KeyEvent{Key: key}
+				if utf8.RuneCountInString(key) == 1 {
+					event.Text = key
+				}
+				next, frame, _, err := p.Step(screen, event, target)
+				if err != nil {
+					t.Fatal(err)
+				}
+				screen = next
+				return frame
+			}
+			initial := step("f12")
+			if strings.Contains(initial.String(), "FINALE") {
+				t.Fatal("fixture must wrap beyond the viewport")
+			}
+			if scenario == "bottom" {
+				bottom := step("G")
+				if !strings.Contains(bottom.String(), "FINALE") || strings.Contains(bottom.String(), "STARTMARK") {
+					t.Fatalf("G must reveal the final wrapped line, got:\n%s", bottom.String())
+				}
+				r, _ := screen.Top().Page().FocusedRegion()
+				if r.ScrollOffset() == 0 {
+					t.Fatal("wrapped document retained zero offset")
+				}
+				return
+			}
+			paragraph := step("}")
+			if !strings.Contains(paragraph.String(), "PARASTART") || strings.Contains(paragraph.String(), "OPENING") {
+				t.Fatalf("next block must align the wrapped paragraph, got:\n%s", paragraph.String())
+			}
+			heading := step("}")
+			if !strings.Contains(heading.String(), "DESTINATION") || strings.Contains(heading.String(), "PARASTART") {
+				t.Fatalf("next block must reach the rendered heading after wrapped rows, got:\n%s", heading.String())
+			}
+			previous := step("{")
+			if !strings.Contains(previous.String(), "PARASTART") || strings.Contains(previous.String(), "DESTINATION") {
+				t.Fatalf("previous block must return to the wrapped paragraph, got:\n%s", previous.String())
+			}
+		})
+	}
+}
