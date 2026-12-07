@@ -8,6 +8,7 @@
   {"key": "canvas.view", "value": "cards", "description": "Template for the review card collection."},
   {"key": "canvas.layout", "value": "", "description": "Canvas region layout: split by default, columns, or rows."},
   {"key": "explorer.previewDelayMs", "value": 100, "description": "How long the explorer's selection rests before its preview loads."},
+  {"key": "terminal.badges", "value": true, "description": "Show live status, input and scrollback badges on terminal panels."},
   {"key": "markdown.field", "value": "body", "description": "Field a markdown page renders."},
   {"key": "skillRunner.layout", "value": "columns", "description": "Skill Runner region layout: columns or rows."},
   {"key": "theme", "value": "default", "description": "Theme in use: the name of a theme record."},

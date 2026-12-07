@@ -532,3 +532,29 @@ func TestFilterInputTakesFocus(t *testing.T) {
 		t.Errorf("filter keeps %d rows, want 1", len(rows))
 	}
 }
+
+func TestTerminalBadgesSetting(t *testing.T) {
+	_, views, loader, _ := setup(t)
+	ref := values.Ref{Kind: "pane", ID: "p1"}
+	page, err := loader.Open(values.Route{View: "terminal", Ref: &ref})
+	if err != nil {
+		t.Fatal(err)
+	}
+	screen := loader.Mount(page).WithTerminalBuffer(
+		values.NewTerminalBuffer(ref.ID, []string{"shell output"}, nil, nil, values.Size{Width: 40, Height: 6}).
+			WithStatus("Shell", true, "", ""),
+	)
+	region := page.Regions()[0]
+	for _, enabled := range []bool{true, false} {
+		projector := NewProjector(views, mapSettings{"terminal.badges": enabled})
+		tree := projector.Project(screen)
+		panel, found := findNode(tree.Root(), values.RegionNodeID(0, region.ID()))
+		if !found || (len(panel.Badges) > 0) != enabled {
+			t.Fatalf("terminal.badges=%t, panel badges=%+v", enabled, panel.Badges)
+		}
+		node, _ := findNode(tree.Root(), values.RegionViewID(0, region.ID()))
+		if node.Kind != ochazukeui.KindTerminal || !slices.Equal(node.Props["lines"].([]string), []string{"shell output"}) {
+			t.Fatalf("terminal.badges=%t changed the terminal output: %+v", enabled, node)
+		}
+	}
+}

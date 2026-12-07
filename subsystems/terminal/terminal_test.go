@@ -297,6 +297,42 @@ func TestDaemonClientDrivesALivePTY(t *testing.T) {
 	if status, err := term.Status("live"); err != nil || !status.Running {
 		t.Errorf("the PTY should outlive its detach: %+v %v", status, err)
 	}
+
+	t.Run("application keyboard modes", func(t *testing.T) {
+		// Enable application cursor keys and bracketed paste, then print the
+		// next 16 bytes verbatim as decimal values for the test to read.
+		req := daemon.OpenRequest{
+			ID: "modes", Cols: 80, Rows: 8,
+			Cmd: `stty raw -echo; printf '\033[?1h\033[?2004hready\r\n'; od -An -tu1 -N 16`,
+		}
+		if err := daemon.NewClient(socket).Open(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		waitForScreenText(t, term, req.ID, "ready")
+		for _, key := range []values.KeyEvent{{Key: "up"}, {Key: "paste", Text: "x"}} {
+			if err := term.SendKey(req.ID, key); err != nil {
+				t.Fatalf("SendKey(%s): %v", key.Key, err)
+			}
+		}
+		want := "27 79 65 27 91 50 48 48 126 120 27 91 50 48 49 126"
+		waitForScreenText(t, term, req.ID, want)
+	})
+}
+
+func waitForScreenText(t *testing.T, term *terminal.Terminal, paneID, want string) {
+	t.Helper()
+	var got string
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(25 * time.Millisecond) {
+		frame, err := term.Snapshot(paneID, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = strings.Join(strings.Fields(frame.Text()), " ")
+		if strings.Contains(got, want) {
+			return
+		}
+	}
+	t.Fatalf("pane %s screen = %q, want %q", paneID, got, want)
 }
 
 func TestPaneLauncherReusesDaemonPane(t *testing.T) {
@@ -307,6 +343,7 @@ func TestPaneLauncherReusesDaemonPane(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	t.Setenv("HOME", dir)
 	t.Setenv("MTM_CONFIG_DIR", dir)
+	t.Setenv("SHELL", "/bin/sh")
 	socket := filepath.Join(dir, "mtm.sock")
 	srv, err := daemon.New(daemon.Config{SocketPath: socket, SchedulerInterval: -1})
 	if err != nil {
@@ -318,6 +355,17 @@ func TestPaneLauncherReusesDaemonPane(t *testing.T) {
 	t.Cleanup(func() { _ = srv.Shutdown(context.Background()) })
 
 	launcher := terminal.NewPaneLauncher(socket)
+	t.Run("default shell", func(t *testing.T) {
+		const paneID = "blank-harness"
+		if err := launcher.Launch(terminal.PaneLaunch{ID: paneID, Cwd: dir}); err != nil {
+			t.Fatal(err)
+		}
+		term := terminal.New(terminal.NewDaemonClient(socket))
+		if err := term.Send(paneID, "printf '%s-%s\\n' terminal default-shell\n"); err != nil {
+			t.Fatal(err)
+		}
+		waitForScreenText(t, term, paneID, "terminal-default-shell")
+	})
 	spec := terminal.PaneLaunch{
 		ID: "review-123", Harness: "sh", Cwd: dir,
 		Env: map[string]string{"MTM_TASK_ID": "isolated-task"},

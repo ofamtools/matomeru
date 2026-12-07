@@ -6,7 +6,8 @@ import (
 	"ofam.dev/matomeru/ext/daemon"
 )
 
-// PaneLaunch describes a pane to open with a configured harness.
+// PaneLaunch describes a pane to open with a configured harness. An empty
+// Harness runs the daemon's default shell.
 type PaneLaunch struct {
 	ID      string
 	Harness string

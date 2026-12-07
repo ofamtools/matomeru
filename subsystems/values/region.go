@@ -39,28 +39,30 @@ type RegionSpec struct {
 
 // Region is one interactive surface inside a Page (owns its own Cursor, Filter, and per-route Cache).
 type Region struct {
-	id         string
-	title      string
-	kind       RegionKind
-	viewKeys   []string
-	mode       string
-	baseMode   string
-	source     SourceConfig
-	viewKey    string
-	follows    string
-	decorators []string
-	columns    []string
-	nav        Nav
-	formField  int
-	onSelect   func(RunState, Record) RunState
-	input      *TextInput             // non-nil when inline filter/text input is focused inside this Region
-	markdown   string                 // static or loaded markdown content
-	paneID     string                 // for RegionTerminal
-	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
-	followRef  Ref
-	followRev  int64
-	followMode string
-	preview    PreviewSlot // the debounced preview this Region shows (see preview.go)
+	id           string
+	title        string
+	kind         RegionKind
+	viewKeys     []string
+	mode         string
+	baseMode     string
+	source       SourceConfig
+	viewKey      string
+	follows      string
+	decorators   []string
+	columns      []string
+	nav          Nav
+	formField    int
+	onSelect     func(RunState, Record) RunState
+	input        *TextInput // non-nil when inline filter/text input is focused inside this Region
+	markdown     string     // static or loaded markdown content
+	paneID       string     // for RegionTerminal
+	terminalPane string
+	terminalMode string
+	cache        map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
+	followRef    Ref
+	followRev    int64
+	followMode   string
+	preview      PreviewSlot // the debounced preview this Region shows (see preview.go)
 
 	itemMode     string
 	filterSubmit Command
@@ -138,6 +140,7 @@ func (r Region) refresh(fresh Region) Region {
 	}
 	fresh.input, fresh.formField, fresh.onSelect = r.input, r.formField, r.onSelect
 	fresh.cache, fresh.preview = r.cache, r.preview
+	fresh.terminalPane, fresh.terminalMode = r.terminalPane, r.terminalMode
 	return fresh
 }
 
@@ -373,7 +376,7 @@ func (r Region) NounKind() string {
 	case RegionList, RegionNav:
 		return "list"
 	case RegionTerminal:
-		return "pane"
+		return "terminal"
 	case RegionForm:
 		return "form"
 	default:
@@ -383,7 +386,7 @@ func (r Region) NounKind() string {
 
 func (r Region) LocalMode() string {
 	if r.kind == RegionTerminal {
-		return "terminal"
+		return r.terminalLocalMode()
 	}
 	if r.mode != "" {
 		return r.mode
@@ -424,6 +427,9 @@ func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capabili
 
 // Capabilities returns ONLY actions valid for this Region's current state (omits list.down at bottom!).
 func (r Region) Capabilities() []Capability {
+	if r.kind == RegionTerminal {
+		return r.terminalCapabilities()
+	}
 	if r.kind == RegionForm {
 		return r.formCapabilities()
 	}

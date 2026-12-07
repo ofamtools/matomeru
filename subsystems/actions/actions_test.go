@@ -301,7 +301,7 @@ func TestCaptureAndAppRoot(t *testing.T) {
 
 func TestTerminalPassThrough(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
-	page := values.NewPage(values.PageSpec{ID: "t", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "t.pty", Kind: values.RegionTerminal})}})
+	page := values.NewPage(values.PageSpec{ID: "t", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "t.pty", Kind: values.RegionTerminal, PaneID: "p1", Mode: values.TerminalInputMode})}})
 	if ev := eng.Evaluate(key("x"), screenOf(page)); !ev.PassThrough() {
 		t.Fatalf("terminal key = %v, want PassThrough", ev.Outcome())
 	}
