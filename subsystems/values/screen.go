@@ -170,6 +170,16 @@ func (t TabBar) open(page Page) TabBar {
 	return TabBar{pages: pages, active: len(pages) - 1}
 }
 
+// step moves the active tab by delta, wrapping across open tabs.
+func (t TabBar) step(delta int) (TabBar, Page, bool) {
+	if len(t.pages) <= 1 {
+		return t, Page{}, false
+	}
+	next := (t.active + delta + len(t.pages)) % len(t.pages)
+	t.active = next
+	return t, t.pages[next], true
+}
+
 func (t TabBar) refreshRecord(prior Ref, fresh Record) TabBar {
 	t.pages = t.Pages()
 	for i, page := range t.pages {
@@ -192,17 +202,44 @@ func NewJumpList(entries []Route, pos int) JumpList {
 func (j JumpList) Entries() []Route { return slices.Clone(j.entries) }
 func (j JumpList) Pos() int         { return j.pos }
 
-// Push records route into history.
+// Push records route into history, ignoring duplicate consecutive routes.
 func (j JumpList) Push(r Route) JumpList {
 	if r.View == "" {
 		return j
 	}
 	entries := slices.Clone(j.entries)
+	if j.pos >= 0 && j.pos < len(entries) && entries[j.pos].Key() == r.Key() {
+		return j
+	}
 	if j.pos >= 0 && j.pos+1 < len(entries) {
 		entries = entries[:j.pos+1]
 	}
 	entries = append(entries, r)
 	return JumpList{entries: entries, pos: len(entries) - 1}
+}
+
+// CanBack reports whether the jump list has an older route behind pos.
+func (j JumpList) CanBack() bool { return j.pos > 0 && j.pos < len(j.entries) }
+
+// CanForward reports whether the jump list has a newer route ahead of pos.
+func (j JumpList) CanForward() bool { return j.pos >= 0 && j.pos+1 < len(j.entries) }
+
+// Back moves the jump cursor one entry older and returns that route.
+func (j JumpList) Back() (JumpList, Route, bool) {
+	if !j.CanBack() {
+		return j, Route{}, false
+	}
+	j.pos--
+	return j, j.entries[j.pos], true
+}
+
+// Forward moves the jump cursor one entry newer and returns that route.
+func (j JumpList) Forward() (JumpList, Route, bool) {
+	if !j.CanForward() {
+		return j, Route{}, false
+	}
+	j.pos++
+	return j, j.entries[j.pos], true
 }
 
 // Screen is the root Z-index UI aggregate for the entire terminal at one instant.
@@ -221,31 +258,47 @@ type Screen struct {
 // NewScreen mounts a base Page at Z=0.
 func NewScreen(base Page, theme string, size Size) Screen {
 	layers := (LayerStack{}).OpenTab(base)
+	basePage := layers.Base().Page()
 	return Screen{
-		layers: layers,
-		tabs:   NewTabBar([]Page{layers.Base().Page()}, 0),
-		theme:  theme,
-		size:   size,
+		layers:  layers,
+		tabs:    NewTabBar([]Page{basePage}, 0),
+		history: (JumpList{}).Push(basePage.Route()),
+		theme:   theme,
+		size:    size,
 	}
 }
 
 // Top returns the highest-Z layer (ALWAYS owns focus and traps input).
 func (s Screen) Top() Layer { return s.layers.Top() }
 
-func (s Screen) Ref() Ref                   { return Ref{Kind: "screen", ID: "root"} }
-func (s Screen) NounKind() string           { return "screen" }
-func (s Screen) LocalMode() string          { return "" }
-func (s Screen) Capabilities() []Capability { return nil }
-func (s Screen) Title() string              { return s.Top().Page().Title() }
-func (s Screen) Layers() []Layer            { return s.layers.Layers() }
-func (s Screen) Notifications() []Toast     { return s.notifications.Active() }
-func (s Screen) Chord() Chord               { return s.chord }
-func (s Screen) Layout() Layout             { return s.layout }
-func (s Screen) Theme() string              { return s.theme }
-func (s Screen) Size() Size                 { return s.size }
-func (s Screen) StoreRev() int64            { return s.storeRev }
-func (s Screen) Tabs() TabBar               { return s.tabs }
-func (s Screen) ActiveRoute() Route         { return s.Top().Page().Route() }
+func (s Screen) Ref() Ref          { return Ref{Kind: "screen", ID: "root"} }
+func (s Screen) NounKind() string  { return "screen" }
+func (s Screen) LocalMode() string { return "" }
+func (s Screen) Capabilities() []Capability {
+	if len(s.tabs.pages) <= 1 {
+		return nil
+	}
+	return []Capability{
+		{
+			Name: "screen.prevTab", Hint: "previous page", Owner: s.Ref(),
+			Apply: func(rs RunState, _ Args) RunState { return rs.WithScreen(rs.Screen().PrevTab()) },
+		},
+		{
+			Name: "screen.nextTab", Hint: "next page", Owner: s.Ref(),
+			Apply: func(rs RunState, _ Args) RunState { return rs.WithScreen(rs.Screen().NextTab()) },
+		},
+	}
+}
+func (s Screen) Title() string          { return s.Top().Page().Title() }
+func (s Screen) Layers() []Layer        { return s.layers.Layers() }
+func (s Screen) Notifications() []Toast { return s.notifications.Active() }
+func (s Screen) Chord() Chord           { return s.chord }
+func (s Screen) Layout() Layout         { return s.layout }
+func (s Screen) Theme() string          { return s.theme }
+func (s Screen) Size() Size             { return s.size }
+func (s Screen) StoreRev() int64        { return s.storeRev }
+func (s Screen) Tabs() TabBar           { return s.tabs }
+func (s Screen) ActiveRoute() Route     { return s.Top().Page().Route() }
 
 // ResponderPath walks from the active leaf to app without visiting any page
 // below the top layer. The screen and app are roots shared by all layers.
@@ -285,7 +338,51 @@ func (s Screen) Pop() Screen {
 
 // OpenTab activates an existing tab matching page.Route.Key() or appends a new tab at Z=0.
 func (s Screen) OpenTab(page Page) Screen {
-	s.history = s.history.Push(s.ActiveRoute())
+	s.layers = s.layers.OpenTab(page)
+	base := s.layers.Base().Page()
+	s.tabs = s.tabs.open(base)
+	s.history = s.history.Push(base.Route())
+	return s
+}
+
+// NextTab switches to the next open base tab without adding a jump entry.
+func (s Screen) NextTab() Screen { return s.stepTab(1) }
+
+// PrevTab switches to the previous open base tab without adding a jump entry.
+func (s Screen) PrevTab() Screen { return s.stepTab(-1) }
+
+func (s Screen) stepTab(delta int) Screen {
+	tabs, page, ok := s.tabs.step(delta)
+	if !ok {
+		return s
+	}
+	s.tabs = tabs
+	s.layers = s.layers.OpenTab(page)
+	return s
+}
+
+// JumpBack moves one step older in the jump list and returns the target route.
+func (s Screen) JumpBack() (Screen, Route, bool) {
+	next, route, ok := s.history.Back()
+	if !ok {
+		return s, Route{}, false
+	}
+	s.history = next
+	return s, route, true
+}
+
+// JumpForward moves one step newer in the jump list and returns the target route.
+func (s Screen) JumpForward() (Screen, Route, bool) {
+	next, route, ok := s.history.Forward()
+	if !ok {
+		return s, Route{}, false
+	}
+	s.history = next
+	return s, route, true
+}
+
+// ActivateRoutePage mounts page at Z=0 and syncs TabBar without mutating JumpList.
+func (s Screen) ActivateRoutePage(page Page) Screen {
 	s.layers = s.layers.OpenTab(page)
 	s.tabs = s.tabs.open(s.layers.Base().Page())
 	return s

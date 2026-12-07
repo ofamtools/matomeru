@@ -22,6 +22,12 @@
   {"nounKind": "page", "mode": "normal", "keys": ["h"], "verb": "page.focusLeft", "hint": "focus left"},
   {"nounKind": "page", "mode": "normal", "keys": ["l"], "verb": "page.focusRight", "hint": "focus right"},
   {"nounKind": "page", "mode": "normal", "keys": ["esc"], "verb": "page.close", "hint": "close"},
+  {"nounKind": "screen", "keys": ["H"], "verb": "screen.prevTab", "hint": "previous page"},
+  {"nounKind": "screen", "keys": ["L"], "verb": "screen.nextTab", "hint": "next page"},
+  {"nounKind": "screen", "keys": ["g", "T"], "verb": "screen.prevTab", "hint": "previous page"},
+  {"nounKind": "screen", "keys": ["g", "t"], "verb": "screen.nextTab", "hint": "next page"},
+  {"nounKind": "screen", "keys": ["ctrl+o"], "verb": "screen.jumpBack", "hint": "jump back"},
+  {"nounKind": "screen", "keys": ["ctrl+i"], "verb": "screen.jumpForward", "hint": "jump forward"},
 
   {"nounKind": "*", "keys": ["a"], "verb": "record.archive", "hint": "archive"},
   {"nounKind": "*", "keys": ["s"], "verb": "record.star", "hint": "star"},

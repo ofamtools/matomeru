@@ -233,6 +233,8 @@ func (p *Prototype) baseSteps() map[string]func(values.RunState, values.Args) va
 		"registry.page":           p.stepRegistryPage,
 		"route.open":              p.stepRouteOpen,
 		"route.push":              p.stepRoutePush,
+		"navigation.jumpBack":     p.stepJumpBack,
+		"navigation.jumpForward":  p.stepJumpForward,
 		"aitools.prepare":         p.stepAIPrepare,
 		"aitools.invoke":          p.stepAIInvoke,
 		"aitools.launch_handler":  p.stepLaunchHandler,
@@ -279,6 +281,26 @@ func (p *Prototype) stepRoutePush(rs values.RunState, a values.Args) values.RunS
 		return rs.Fail(err)
 	}
 	return rs.WithScreen(rs.Screen().Push(page))
+}
+
+func (p *Prototype) stepJumpBack(rs values.RunState, _ values.Args) values.RunState {
+	return p.stepJump(rs, values.Screen.JumpBack)
+}
+
+func (p *Prototype) stepJumpForward(rs values.RunState, _ values.Args) values.RunState {
+	return p.stepJump(rs, values.Screen.JumpForward)
+}
+
+func (p *Prototype) stepJump(rs values.RunState, move func(values.Screen) (values.Screen, values.Route, bool)) values.RunState {
+	next, route, ok := move(rs.Screen())
+	if !ok {
+		return rs
+	}
+	page, err := p.ui.Open(route)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	return rs.WithScreen(next.ActivateRoutePage(page))
 }
 
 func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
