@@ -2,6 +2,7 @@ package subsystems_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -53,11 +54,12 @@ func TestPrototypeVimViewportMotions(t *testing.T) {
 	for i := range titles {
 		titles[i] = fmt.Sprintf("row %02d", i)
 	}
-	base := vimScreen(values.NewNav("rows", vimRows(titles...)))
+	base := vimStep(t, p, vimScreen(values.NewNav("rows", vimRows(titles...))), "f12")
+	height := vimWindow(t, base).Height
 	for _, tc := range []struct {
 		down, up string
 		stride   int
-	}{{"ctrl+d", "ctrl+u", 10}, {"ctrl+f", "ctrl+b", 20}} {
+	}{{"ctrl+d", "ctrl+u", max(1, height/2)}, {"ctrl+f", "ctrl+b", height}} {
 		moved := vimStep(t, p, base, tc.down)
 		if got := vimWindow(t, moved).Cursor; got != tc.stride {
 			t.Fatalf("%s cursor=%d want %d", tc.down, got, tc.stride)
@@ -214,5 +216,61 @@ func TestPrototypePolymorphicGroupAndOutlineMotions(t *testing.T) {
 			t.Fatalf("flat %s dispatched %q want %q", key, cmd.Verb, want)
 		}
 		vimStep(t, p, flat, key)
+	}
+}
+
+func TestPrototypeMarkdownAndSpatialMotions(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	body := "# First\n" + strings.Repeat("paragraph line\n", 25) + "\n# Second\n" + strings.Repeat("next line\n", 25)
+	markdown := values.NewRegion(values.RegionSpec{ID: "document", Kind: values.RegionMarkdown, Markdown: body})
+	start := values.NewScreen(values.NewPage(values.PageSpec{ID: "markdown", Regions: []values.Region{markdown}}), "", values.Size{Width: 80, Height: 24})
+	start = vimStep(t, p, start, "f12")
+	region, _ := start.Top().Page().FocusedRegion()
+	height := region.MarkdownWindow().Height
+	for _, tc := range []struct {
+		down, up string
+		want     int
+	}{{"j", "k", 1}, {"ctrl+d", "ctrl+u", max(1, height/2)}, {"ctrl+f", "ctrl+b", height}, {"ctrl+e", "ctrl+y", 1}} {
+		moved := vimStep(t, p, start, tc.down)
+		r, _ := moved.Top().Page().FocusedRegion()
+		if got := r.ScrollOffset(); got != tc.want {
+			t.Fatalf("markdown %s offset=%d want %d", tc.down, got, tc.want)
+		}
+		restored := vimStep(t, p, moved, tc.up)
+		r, _ = restored.Top().Page().FocusedRegion()
+		if r.ScrollOffset() != 0 {
+			t.Fatalf("markdown %s offset=%d", tc.up, r.ScrollOffset())
+		}
+	}
+	for _, top := range [][]string{{"g", "g"}, {"0"}, {"^"}} {
+		end := vimStep(t, p, start, "G")
+		r, _ := end.Top().Page().FocusedRegion()
+		if r.ScrollOffset() == 0 {
+			t.Fatal("markdown G did not scroll")
+		}
+		r, _ = vimStep(t, p, end, top...).Top().Page().FocusedRegion()
+		if r.ScrollOffset() != 0 {
+			t.Fatalf("markdown %v offset=%d", top, r.ScrollOffset())
+		}
+	}
+	block := vimStep(t, p, start, "}")
+	r, _ := block.Top().Page().FocusedRegion()
+	if r.ScrollOffset() == 0 {
+		t.Fatal("markdown next block did not move")
+	}
+	r, _ = vimStep(t, p, block, "{").Top().Page().FocusedRegion()
+	if r.ScrollOffset() != 0 {
+		t.Fatalf("markdown previous block offset=%d", r.ScrollOffset())
+	}
+	left := values.NewRegion(values.RegionSpec{ID: "left", Kind: values.RegionList, Nav: values.NewNav("left", vimRows("alpha"))})
+	right := values.NewRegion(values.RegionSpec{ID: "right", Kind: values.RegionList, Nav: values.NewNav("right", vimRows("beta"))})
+	spatial := values.NewScreen(values.NewPage(values.PageSpec{ID: "spatial", Layout: "columns", Regions: []values.Region{left, right}}), "", values.Size{Width: 80, Height: 24})
+	spatial = vimStep(t, p, spatial, "f12", "l")
+	if spatial.Top().Page().FocusID() != "right" {
+		t.Fatal("flat l did not focus the right region")
+	}
+	spatial = vimStep(t, p, spatial, "h")
+	if spatial.Top().Page().FocusID() != "left" {
+		t.Fatal("flat h did not focus the left region")
 	}
 }
