@@ -39,6 +39,8 @@
   {"nounKind": "task", "keys": ["o"], "verb": "task.openLane", "hint": "open linked lane"},
   {"nounKind": "app", "keys": ["?"], "verb": "app.help", "hint": "help"},
   {"nounKind": "app", "keys": ["5"], "verb": "route.open", "args": {"view": "configs"}, "hint": "configs"},
+  {"nounKind": "app", "keys": ["6"], "verb": "route.open", "args": {"view": "inbox"}, "hint": "inbox"},
+  {"nounKind": "app", "keys": ["7"], "verb": "route.open", "args": {"view": "files"}, "hint": "files"},
   {"nounKind": "app", "keys": ["ctrl+q"], "verb": "app.quit", "hint": "quit"},
 
   {"nounKind": "app", "keys": ["ctrl+c"], "verb": "app.cancel", "capture": true, "hint": "cancel"},

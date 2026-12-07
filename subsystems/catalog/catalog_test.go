@@ -149,7 +149,7 @@ func TestDefaultBindings(t *testing.T) {
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
 	wantBound(t, e.ForNoun("app").Bindings("normal"),
 		":->app.palette", "1->app.openTasks", "2->app.openPortal", "3->app.openRich", "4->app.openExplorer",
-		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "ctrl+q->app.quit", "8->route.open", "9->app.openSkillRunner")
+		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "6->route.open", "7->route.open", "ctrl+q->app.quit", "8->route.open", "9->app.openSkillRunner")
 	wantBound(t, e.ForNoun("verb").Bindings("choose-command"), "enter->ui.commands.choose", "tab->ui.commands.choose")
 
 	wantBound(t, e.ForNoun("text").Bindings("normal"))

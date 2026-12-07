@@ -313,6 +313,22 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
 	},
+	// The side-by-side clean-room binary: wires only subsystems/ and data/
+	// (subsystems/terminal brings daemon's transitive views/mcpui until ext/daemon
+	// splits out in lane:bde62e8ac8b4; allow guarantees zero direct imports).
+	mod + "/cmd/mtm-next": {
+		allow: []string{
+			mod + "/data",
+			mod + "/subsystems",
+			mod + "/subsystems/config",
+			mod + "/subsystems/filesystem",
+			mod + "/subsystems/terminal",
+			mod + "/subsystems/values",
+			ochazuke + "/tea",
+			bubbletea,
+		},
+		forbidDeps: []string{mod + "/app"},
+	},
 	mod + "/subsystems": {
 		allow: []string{
 			mod + "/subsystems/values", mod + "/subsystems/viewtree",
