@@ -384,7 +384,7 @@ func (r Region) collectionCapabilities() []Capability {
 
 func (r Region) NounKind() string {
 	switch r.kind {
-	case RegionList, RegionNav, RegionMarkdown:
+	case RegionList, RegionNav:
 		return "list"
 	case RegionTerminal:
 		return "terminal"
