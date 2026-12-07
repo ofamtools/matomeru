@@ -19,6 +19,9 @@ var entryPoints = map[string]string{
 	"config":   "Config",
 	"terminal": "Terminal", "messaging": "Messaging", "filesystem": "Filesystem",
 	"serving": "Serving", "aitools": "AITools",
+	"caching": "Caching", "scheduling": "Scheduling", "capabilities": "Capabilities",
+	"notifications": "Notifications", "navigation": "Navigation", "events": "Events",
+	"search": "Search",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -243,6 +246,10 @@ var statefulAggregates = []string{
 	"Terminal", "Messaging", "Filesystem",
 	"Serving", "Prototype", "AITools", "OpenerSpec",
 	"ScreenBuffer", "Session", "daemonClient", "draft", "peerReader",
+	"Caching", "Scheduling", "DebounceGate", "Capabilities", "Notifications", "ToastQueue",
+	"Navigation", "Axis", "SpatialGrid", "LayerStack", "JumpHistory",
+	"Events", "subscription", "Search", "QueryPlan", "FuzzyMatcher",
+	"cacheLoad", "entry", "deadline",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports

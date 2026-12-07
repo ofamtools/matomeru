@@ -81,6 +81,12 @@ var noTea = []string{"bubbletea", ochazuke + "/tea"}
 // noUI keeps a package free of every UI layer, not only Bubble Tea.
 var noUI = append([]string{"lipgloss", ochazuke + "/ui", ochazuke + "/widgets", ochazuke + "/buffer"}, noTea...)
 
+// Horizontal peers share only values and the standard library.
+var horizontalPeerPolicy = policy{
+	allow:      []string{mod + "/subsystems/values"},
+	forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
+}
+
 var policies = map[string]policy{
 	// The module root holds only tests: this one and the hygiene guards, which
 	// drive the app to render every registered page (hygiene_test.go).
@@ -313,6 +319,13 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
 	},
+	mod + "/subsystems/caching":       horizontalPeerPolicy,
+	mod + "/subsystems/scheduling":    horizontalPeerPolicy,
+	mod + "/subsystems/capabilities":  horizontalPeerPolicy,
+	mod + "/subsystems/notifications": horizontalPeerPolicy,
+	mod + "/subsystems/navigation":    horizontalPeerPolicy,
+	mod + "/subsystems/events":        horizontalPeerPolicy,
+	mod + "/subsystems/search":        horizontalPeerPolicy,
 	// The side-by-side clean-room binary: wires only subsystems/ and data/
 	// (subsystems/terminal brings daemon's transitive views/mcpui until ext/daemon
 	// splits out in lane:bde62e8ac8b4; allow guarantees zero direct imports).
