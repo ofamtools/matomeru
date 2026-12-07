@@ -234,13 +234,14 @@ func (s Schema) FieldDef(name string) (Field, bool) {
 
 // QuerySpec describes a record query across the records subsystem.
 type QuerySpec struct {
-	Kind   string   `json:"kind,omitempty"`
-	Query  string   `json:"query,omitempty"`
-	Where  Map      `json:"where,omitempty"`
-	SortBy string   `json:"sortBy,omitempty"`
-	Desc   bool     `json:"desc,omitempty"`
-	Limit  int      `json:"limit,omitempty"`
-	Hops   []string `json:"hops,omitempty"`
+	Kind   string      `json:"kind,omitempty"`
+	Query  string      `json:"query,omitempty"`
+	Filter *FilterSpec `json:"filter,omitempty"`
+	Where  Map         `json:"where,omitempty"`
+	SortBy string      `json:"sortBy,omitempty"`
+	Desc   bool        `json:"desc,omitempty"`
+	Limit  int         `json:"limit,omitempty"`
+	Hops   []string    `json:"hops,omitempty"`
 	// Page asks for one page of the result, cut where the records are
 	// stored. Nil means unpaged: every matching row. &Pagination{} is page 1
 	// at the default size; NewPagination names another.
@@ -672,37 +673,19 @@ func (s RecordSet) Related(hops ...string) RecordSet {
 	return NewRecordSet(cur, s.reader)
 }
 
-// Filter returns records matching f.
-func (s RecordSet) Filter(f Filter) RecordSet {
-	q := strings.ToLower(strings.TrimSpace(f.Query))
-	if q == "" {
+// Filter returns records matching spec.
+func (s RecordSet) Filter(spec FilterSpec) RecordSet {
+	if !spec.Active() {
 		return s
 	}
+	match := spec.matcher()
 	out := make([]Record, 0, len(s.items))
 	for _, rec := range s.items {
-		if recordMatchesFilter(rec, q, f.Field) {
+		if match(rec) {
 			out = append(out, rec)
 		}
 	}
 	return NewRecordSet(out, s.reader)
-}
-
-func recordMatchesFilter(rec Record, lowerQuery, field string) bool {
-	if field != "" {
-		return strings.Contains(strings.ToLower(rec.Field(field).DisplayText()), lowerQuery)
-	}
-	if strings.Contains(strings.ToLower(rec.Title()), lowerQuery) {
-		return true
-	}
-	if strings.Contains(strings.ToLower(rec.Ref().String()), lowerQuery) {
-		return true
-	}
-	for _, f := range rec.Fields() {
-		if strings.Contains(strings.ToLower(f.DisplayText()), lowerQuery) {
-			return true
-		}
-	}
-	return false
 }
 
 // Where filters records where field equals value (by DisplayText).

@@ -79,7 +79,10 @@ func (e *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 }
 
 func refine(set values.RecordSet, spec values.QuerySpec) values.RecordSet {
-	set = set.Filter(values.Filter{Query: spec.Query})
+	if spec.Filter != nil {
+		set = set.Filter(*spec.Filter)
+	}
+	set = set.Filter(values.FilterSpec{Query: spec.Query})
 	for _, field := range slices.Sorted(maps.Keys(spec.Where)) {
 		set = set.Where(field, spec.Where[field])
 	}

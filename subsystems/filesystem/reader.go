@@ -105,6 +105,9 @@ func (e *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 
 // refine applies spec's Where (but the directory), SortBy and Limit to set.
 func refine(set values.RecordSet, spec values.QuerySpec) values.RecordSet {
+	if spec.Filter != nil {
+		set = set.Filter(*spec.Filter)
+	}
 	for field, want := range spec.Where {
 		if field != dirField {
 			set = set.Where(field, want)

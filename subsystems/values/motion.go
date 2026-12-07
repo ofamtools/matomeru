@@ -224,30 +224,6 @@ func (a Axis) result(previous int, edge Dir) MotionResult {
 	return MotionResult{Window: a.Window(), Moved: a.Cursor() != previous, HitEdge: edge, Facts: a.Facts()}
 }
 
-// Filter is the pure value object for live filtering state.
-type Filter struct {
-	Query      string
-	SavedQuery string
-	Field      string
-	Editing    bool
-}
-
-func (f Filter) Open() Filter              { f.SavedQuery = f.Query; f.Editing = true; return f }
-func (f Filter) Insert(text string) Filter { f.Query += text; return f }
-func (f Filter) Accept() Filter            { f.Editing = false; return f }
-func (f Filter) Cancel() Filter            { f.Query = f.SavedQuery; f.Editing = false; return f }
-func (f Filter) Clear() Filter             { f.Query = ""; return f }
-func (f Filter) Active() bool              { return strings.TrimSpace(f.Query) != "" }
-
-// Backspace removes the last rune from Query.
-func (f Filter) Backspace() Filter {
-	runes := []rune(f.Query)
-	if len(runes) > 0 {
-		f.Query = string(runes[:len(runes)-1])
-	}
-	return f
-}
-
 // Hint is one key-hint badge emitted by HintManager, ResponderChain, or Chord.
 type Hint struct {
 	Key    string
@@ -432,5 +408,5 @@ func absInt(n int) int {
 // RegionState stores ephemeral per-route scroll/cursor/filter state inside a Region.
 type RegionState struct {
 	Window Window
-	Filter Filter
+	Filter FilterSpec
 }

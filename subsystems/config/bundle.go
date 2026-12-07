@@ -1,8 +1,11 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
-	"path/filepath"
+	"io/fs"
+	"os"
+	"path"
 	"strings"
 
 	"ofam.dev/matomeru/subsystems/catalog"
@@ -19,16 +22,12 @@ func (s *engine) readLayers() error {
 	}
 	staged := make([]*KindTable, 0, len(s.kinds))
 	for _, kind := range s.kinds {
-		current := s.tables[kind]
-		spec := current.specForFiles()
-		next := current
-		if s.Dir() != "" {
-			next, err = newKindTable(spec)
-			if err != nil {
-				return err
-			}
-			next.Lay(bundles[kind])
+		spec := s.tables[kind].specForFiles()
+		next, err := newKindTable(spec)
+		if err != nil {
+			return err
 		}
+		next.Lay(bundles[kind])
 		overrides, err := s.files.ReadOverrides(spec)
 		if err != nil {
 			return err
@@ -62,30 +61,43 @@ var bundleSections = [...]bundleSection{
 // that the file tables already know how to merge.
 func (s *engine) readNounBundles() (map[string][]values.Map, error) {
 	rows := map[string][]values.Map{}
-	if s.Dir() == "" {
-		return rows, nil
+	if err := s.readBundles(kindFiles, "defaults/nouns/*.json", rows); err != nil {
+		return nil, err
 	}
-	paths, err := filepath.Glob(filepath.Join(s.Dir(), "nouns", "*.json"))
-	if err != nil {
-		return nil, fmt.Errorf("config: %w", err)
-	}
-	for _, path := range paths {
-		if err := s.readNounBundle(path, rows); err != nil {
+	if dir := s.Dir(); dir != "" {
+		if err := s.readBundles(os.DirFS(dir), "nouns/*.json", rows); err != nil {
 			return nil, err
 		}
 	}
 	return rows, nil
 }
 
-func (s *engine) readNounBundle(path string, rows map[string][]values.Map) error {
+func (s *engine) readBundles(source fs.FS, pattern string, rows map[string][]values.Map) error {
+	names, err := fs.Glob(source, pattern)
+	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	for _, name := range names {
+		b, err := fs.ReadFile(source, name)
+		if err != nil {
+			return fmt.Errorf("config: %w", err)
+		}
+		if err := s.readNounBundle(name, b, rows); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *engine) readNounBundle(name string, b []byte, rows map[string][]values.Map) error {
 	var noun values.Map
-	if err := readFile(path, &noun); err != nil {
-		return err
+	if err := json.Unmarshal(b, &noun); err != nil {
+		return fmt.Errorf("config: %s: %w", name, err)
 	}
 	if noun == nil {
-		return fmt.Errorf("config: %s: expected a noun object", path)
+		return fmt.Errorf("config: %s: expected a noun object", name)
 	}
-	kind := setFallback(noun, "kind", strings.TrimSuffix(filepath.Base(path), ".json"))
+	kind := setFallback(noun, "kind", strings.TrimSuffix(path.Base(name), ".json"))
 
 	for _, section := range bundleSections {
 		entries := noun[section.property]
@@ -95,12 +107,12 @@ func (s *engine) readNounBundle(path string, rows map[string][]values.Map) error
 		}
 		list, ok := entries.([]any)
 		if !ok {
-			return fmt.Errorf("config: %s: %s must be an array", path, section.property)
+			return fmt.Errorf("config: %s: %s must be an array", name, section.property)
 		}
 		for i, entry := range list {
 			row, ok := entry.(values.Map)
 			if !ok {
-				return fmt.Errorf("config: %s: %s[%d] must be an object", path, section.property, i)
+				return fmt.Errorf("config: %s: %s[%d] must be an object", name, section.property, i)
 			}
 			if section.scope != "" {
 				setFallback(row, section.scope, kind)
@@ -112,7 +124,7 @@ func (s *engine) readNounBundle(path string, rows map[string][]values.Map) error
 			}
 			spec := s.tables[section.kind].specForFiles()
 			if fileRecordID(spec, row) == "" {
-				return fmt.Errorf("config: %s: %s[%d] needs its %s", path, section.property, i, spec.IDField)
+				return fmt.Errorf("config: %s: %s[%d] needs its %s", name, section.property, i, spec.IDField)
 			}
 			rows[section.kind] = append(rows[section.kind], row)
 		}
@@ -123,7 +135,7 @@ func (s *engine) readNounBundle(path string, rows map[string][]values.Map) error
 	if theme != nil {
 		row, ok := theme.(values.Map)
 		if !ok {
-			return fmt.Errorf("config: %s: theme must be an object", path)
+			return fmt.Errorf("config: %s: theme must be an object", name)
 		}
 		setFallback(row, "name", kind)
 		rows["theme"] = append(rows["theme"], row)

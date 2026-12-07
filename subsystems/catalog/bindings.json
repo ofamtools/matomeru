@@ -4,6 +4,8 @@
   {"nounKind": "text", "mode": "insert", "keys": ["backspace"], "verb": "text.backspace", "hint": "delete back"},
   {"nounKind": "text", "mode": "insert", "keys": ["enter"], "verb": "text.submit", "hint": "submit"},
   {"nounKind": "text", "mode": "insert", "keys": ["esc"], "verb": "text.cancel", "hint": "cancel"},
+  {"nounKind": "text", "mode": "insert", "keys": ["tab"], "verb": "text.cycleFilterMode", "hint": "cycle match mode"},
+  {"nounKind": "text", "mode": "insert", "keys": ["shift+tab"], "verb": "text.toggleSearchMode", "hint": "toggle filter and search"},
 
   {"nounKind": "list", "mode": "browse", "keys": ["j"], "verb": "list.down", "hint": "down"},
   {"nounKind": "list", "mode": "browse", "keys": ["down"], "verb": "list.down", "hint": "down"},

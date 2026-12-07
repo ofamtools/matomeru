@@ -36,7 +36,7 @@ func (p QueryPlan) Page() values.Pagination {
 
 // CanStorePage reports whether pagination can precede all in-memory steps.
 func (p QueryPlan) CanStorePage() bool {
-	return !p.IsTextSearch() && len(p.fields) == 0 && len(p.spec.Hops) == 0
+	return !p.IsTextSearch() && len(p.fields) == 0 && len(p.spec.Hops) == 0 && (p.spec.Filter == nil || !p.spec.Filter.Active())
 }
 
 // IncludesArchived reports whether Where mentions an archive property.
@@ -66,6 +66,10 @@ func (p QueryPlan) hasField(name string) bool {
 func copySpec(spec values.QuerySpec) values.QuerySpec {
 	spec.Where = maps.Clone(spec.Where)
 	spec.Hops = slices.Clone(spec.Hops)
+	if spec.Filter != nil {
+		filter := *spec.Filter
+		spec.Filter = &filter
+	}
 	if spec.Page != nil {
 		page := *spec.Page
 		spec.Page = &page

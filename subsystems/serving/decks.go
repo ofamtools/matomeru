@@ -19,7 +19,7 @@ import (
 // DeckHandler mounts the deck pages and API alongside the ordinary catalog
 // JSON-RPC handler. The deck service is shared with the host's DeckSteps.
 func (s *Serving) DeckHandler(service *decks.Decks) http.Handler {
-	return deckHandler(service, s.Handler())
+	return deckHandler(service, s.engine.mcpHandler())
 }
 
 func deckHandler(service *decks.Decks, rpc http.Handler) http.Handler {
@@ -236,8 +236,11 @@ func deckSubmissionJSON(s decks.Submission) values.Map {
 // DeckSteps supplies the atomic operations named in the review-deck noun
 // bundle. The host adds these to its ordinary action engine before wiring
 // Serving. baseURL is the web listener's public origin for returned links.
-func DeckSteps(service *decks.Decks, baseURL string) map[string]func(values.RunState, values.Args) values.RunState {
-	steps := deckSteps{service: service, baseURL: baseURL}
+func DeckSteps(service *decks.Decks, baseURL ...string) map[string]func(values.RunState, values.Args) values.RunState {
+	steps := deckSteps{service: service}
+	if len(baseURL) != 0 {
+		steps.baseURL = baseURL[0]
+	}
 	return map[string]func(values.RunState, values.Args) values.RunState{
 		"decks.create": steps.create, "decks.get": steps.get, "decks.decide": steps.decide,
 		"decks.add_entry": steps.add, "decks.submit": steps.submit,

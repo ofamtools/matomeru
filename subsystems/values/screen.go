@@ -412,16 +412,18 @@ func (s Screen) UpdateRegion(id string, fn func(Region) Region) Screen {
 	return s.withTop(s.Top().Page().UpdateRegion(id, fn))
 }
 
-// UpdateFocusedText applies fn to the focused Region's TextInput on the top Z layer.
-func (s Screen) UpdateFocusedText(fn func(TextInput) TextInput) Screen {
+// UpdateFocusedRegion applies fn to the focused region on the top Z layer.
+func (s Screen) UpdateFocusedRegion(fn func(Region) Region) Screen {
 	r, ok := s.Top().Page().FocusedRegion()
 	if !ok {
 		return s
 	}
-	if _, has := r.Input(); !has {
-		return s
-	}
-	return s.UpdateRegion(r.ID(), func(cur Region) Region { return cur.UpdateInput(fn) })
+	return s.UpdateRegion(r.ID(), fn)
+}
+
+// UpdateFocusedText applies fn to the focused Region's TextInput on the top Z layer.
+func (s Screen) UpdateFocusedText(fn func(TextInput) TextInput) Screen {
+	return s.UpdateFocusedRegion(func(cur Region) Region { return cur.UpdateInput(fn) })
 }
 
 func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {

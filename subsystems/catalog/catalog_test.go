@@ -139,7 +139,8 @@ func TestBundledRoutesLoad(t *testing.T) {
 func TestDefaultBindings(t *testing.T) {
 	e := newEngine(t)
 	wantBound(t, e.ForNoun("text").Bindings("insert"),
-		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel", "ctrl+u->text.clear")
+		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel",
+		"tab->text.cycleFilterMode", "shift+tab->text.toggleSearchMode", "ctrl+u->text.clear")
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
 		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
 		"g /->list.search", "n->list.nextMatch", "N->list.prevMatch", "g b->list.groupBy", "g s->list.sortBy",

@@ -11,6 +11,9 @@ import (
 type engine struct{}
 
 func (engine) refine(spec values.QuerySpec, fields []string, set values.RecordSet, sorted bool, limit int) values.RecordSet {
+	if spec.Filter != nil {
+		set = set.Filter(*spec.Filter)
+	}
 	for _, field := range fields {
 		set = set.Where(field, spec.Where[field])
 	}

@@ -280,14 +280,18 @@ func (s RecordSet) window(start, end int) RecordSet {
 	return NewRecordSet(s.items[start:end], s.reader)
 }
 
-// search asks the original query for the first page with a new search.
-func (s RecordSet) search(text string, size int) (RecordSet, error) {
+// filterPage applies a view filter alongside the original query and reads its first page.
+func (s RecordSet) filterPage(filter FilterSpec, size int) (RecordSet, error) {
 	if s.query == nil || s.reader == nil {
-		return s, nil
+		rows := s
+		if s.allItems != nil {
+			rows = NewRecordSet(s.allItems, s.reader)
+		}
+		return rows.Filter(filter).Page(1, size)
 	}
 	spec := *s.query
-	if text != "" {
-		spec.Query = text
+	if filter.Active() {
+		spec.Filter = &filter
 	}
 	spec.Page = NewPagination(1, size)
 	return s.reader.Query(spec)

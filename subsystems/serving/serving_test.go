@@ -43,7 +43,7 @@ func rpc(t *testing.T, server *httptest.Server, payload any) response {
 	if err != nil {
 		t.Fatal(err)
 	}
-	httpResponse, err := server.Client().Post(server.URL, "application/json", bytes.NewReader(body))
+	httpResponse, err := server.Client().Post(server.URL+"/mcp", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}

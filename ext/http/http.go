@@ -2,9 +2,12 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"time"
 )
 
 // JSONRPC turns a JSON message handler into a POST transport. An empty
@@ -34,6 +37,31 @@ func JSONRPC(handle func([]byte) []byte) http.Handler {
 // ListenAndServe listens at addr and serves handler until the server stops.
 func ListenAndServe(addr string, handler http.Handler) error {
 	err := http.ListenAndServe(addr, handler)
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+// Serve runs a server on an already-bound listener until ctx is canceled or
+// the listener fails. Shutdown gives requests already in flight time to finish.
+func Serve(ctx context.Context, listener net.Listener, handler http.Handler) error {
+	server := &http.Server{Handler: handler}
+	stopped := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		defer close(stopped)
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			_ = server.Close()
+		}
+	})
+	defer func() {
+		if !stop() {
+			<-stopped
+		}
+	}()
+	err := server.Serve(listener)
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}

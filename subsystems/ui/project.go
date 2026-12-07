@@ -292,9 +292,29 @@ func (p RegionProjector) AttachInput(r values.Region, id string, content ochazuk
 		Scope: ti.NounKind(), Ref: coreRef(ti.Ref()),
 		Box:   layout.Constraints{FixedH: 1},
 		Props: map[string]any{"value": ti.Value(), "prefix": ti.Label()},
-		Facts: map[string]any{"mode": ti.Mode()},
+		Facts: map[string]any{"mode": ti.Mode(), "empty": ti.Value() == ""},
+	}
+	if ti.IsCollectionQuery() {
+		return []ochazukeui.ViewNode{queryBar(r.Nav(), id, input), content}, input.ID
 	}
 	return []ochazukeui.ViewNode{input, content}, input.ID
+}
+
+func queryBar(nav values.Nav, id string, input ochazukeui.ViewNode) ochazukeui.ViewNode {
+	operation := "Filter"
+	if nav.Searching() {
+		operation = "Search"
+	}
+	label := fmt.Sprintf("%s · %s /", operation, nav.FilterMode())
+	chrome := textNode(id+"/query-label", label, "accent")
+	chrome.Box = layout.Constraints{FixedW: len([]rune(label))}
+	input.Box.Flex = 1
+	input.Facts["operation"] = operation
+	input.Facts["matchMode"] = string(nav.FilterMode())
+	return ochazukeui.ViewNode{
+		ID: id + "/query", Kind: ochazukeui.KindHStack,
+		Box: layout.Constraints{FixedH: 1}, Children: []ochazukeui.ViewNode{chrome, input},
+	}
 }
 
 // WrapContainer supplies the region context and, outside a single-region

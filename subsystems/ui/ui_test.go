@@ -153,7 +153,7 @@ func TestEveryAdapterBuildsValidNode(t *testing.T) {
 	wantKinds := map[string]string{
 		"show": ochazukeui.KindTable, "edit": ochazukeui.KindForm, "table": ochazukeui.KindTable,
 		"tree": ochazukeui.KindTree, "grouped": ochazukeui.KindTree, "tabs": ochazukeui.KindTabs,
-		"chips": ochazukeui.KindHStack, "picker": ochazukeui.KindPicker, "markdown": ochazukeui.KindMarkdown,
+		"chips": ochazukeui.KindHStack, "picker": ochazukeui.KindTable, "markdown": ochazukeui.KindMarkdown,
 		"rich": ochazukeui.KindVStack, "cards": ochazukeui.KindVStack, "screen": ochazukeui.KindTerminal,
 		"confirm": ochazukeui.KindCard, "help": ochazukeui.KindTable, "inspect": ochazukeui.KindTree,
 		"code": ochazukeui.KindMarkdown, "diff": ochazukeui.KindVStack, "composer": ochazukeui.KindVStack,
@@ -266,15 +266,33 @@ func TestGroupedAndRichUseNavGroups(t *testing.T) {
 
 func TestChipsPickerAndDiff(t *testing.T) {
 	g, views, _, _ := setup(t)
+	g.raw[values.Ref{Kind: "task", ID: "t1"}]["description"] = "Build the view"
 	set, _ := g.Query(values.QuerySpec{Kind: "task"})
 	chips, _ := views.Build("chips", values.ViewInput{Set: &set, Params: values.Map{"field": "status"}})
 	if len(chips.Children) != 2 || chips.Children[0].Badges[0].Text != "1" {
 		t.Errorf("chips = %+v", chips.Children)
 	}
-	picker, _ := views.Build("picker", values.ViewInput{Set: &set, Hints: values.NewHintManager("w")})
-	items := picker.Props["items"].([]map[string]any)
-	if items[0]["badge"] == "w" || items[0]["badge"] == items[1]["badge"] {
-		t.Errorf("hints collide: %v %v", items[0]["badge"], items[1]["badge"])
+	picker, err := views.Build("picker", values.ViewInput{Set: &set, Hints: values.NewHintManager("w")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cols, _ := picker.Props["columns"].([]string); !slices.Equal(cols, []string{"label", "desc", "badge"}) {
+		t.Errorf("picker columns = %v", cols)
+	}
+	if refs, _ := picker.Props["rowRefs"].([]string); !slices.Equal(refs, []string{"task:t1", "task:t2"}) {
+		t.Errorf("picker refs = %v", refs)
+	}
+	rows, _ := picker.Props["rows"].([]ochazukeui.TableRowSpec)
+	if len(rows) != 2 || len(rows[0].Cells) != 3 || len(rows[1].Cells) != 3 {
+		t.Fatalf("expected two picker rows with three cells each, got %+v", rows)
+	}
+	if !slices.Equal(rows[0].Cells[:2], []any{"Write ui", "Build the view"}) ||
+		!slices.Equal(rows[1].Cells[:2], []any{"Test ui", "task:t2"}) {
+		t.Errorf("picker labels and descriptions = %v, %v", rows[0].Cells[:2], rows[1].Cells[:2])
+	}
+	firstBadge, secondBadge := rows[0].Cells[2], rows[1].Cells[2]
+	if firstBadge == "" || secondBadge == "" || firstBadge == "w" || secondBadge == "w" || firstBadge == secondBadge {
+		t.Errorf("picker hints must be distinct and unreserved, got %v and %v", firstBadge, secondBadge)
 	}
 	diff, _ := views.Build("diff", values.ViewInput{Params: values.Map{"diff": "+a\n-b"}})
 	if diff.Children[0].Tone != "success" || diff.Children[1].Tone != "error" {

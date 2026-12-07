@@ -29,14 +29,16 @@ type Nav struct {
 	items       RecordSet
 	groups      []Group
 	window      Window
-	filter      Filter
+	filter      FilterSpec
 	querySource *RecordSet
 
-	searchQuery string
-	matches     []int
-	groupField  string
-	sortField   string
-	sortDesc    bool
+	search     FilterSpec
+	matchMode  MatchMode
+	queryEdit  *queryEdit
+	matches    []int
+	groupField string
+	sortField  string
+	sortDesc   bool
 
 	visible       RecordSet
 	visibleGroups []Group
@@ -65,8 +67,8 @@ func (n Nav) WithQueryFilter() Nav {
 func (n Nav) Title() string       { return n.title }
 func (n Nav) Items() RecordSet    { return n.items }
 func (n Nav) Window() Window      { return n.window }
-func (n Nav) Filter() Filter      { return n.filter }
-func (n Nav) SearchQuery() string { return n.searchQuery }
+func (n Nav) Filter() FilterSpec  { return n.filter }
+func (n Nav) SearchQuery() string { return n.search.Query }
 func (n Nav) GroupField() string  { return n.groupField }
 func (n Nav) SortField() string   { return n.sortField }
 func (n Nav) SortDesc() bool      { return n.sortDesc }
@@ -142,31 +144,16 @@ func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
 }
 
 // WithFilter applies a new Filter and clamps the cursor.
-func (n Nav) WithFilter(f Filter) Nav {
-	if n.querySource != nil && f.Query != n.filter.Query {
-		if found, err := n.querySource.search(f.Query, n.items.PageSize()); err == nil {
+func (n Nav) WithFilter(f FilterSpec) Nav {
+	selected, _ := n.Selected()
+	if n.querySource != nil && !f.equivalent(n.filter) {
+		if found, err := n.querySource.filterPage(f, n.items.PageSize()); err == nil {
 			n.items = found
 			n.window.Cursor, n.window.Offset = 0, 0
 		}
 	}
 	n.filter = f
-	return n.rebuild()
-}
-
-// Search records all matching visible rows and selects the first at or after
-// the cursor, wrapping to the start when needed.
-func (n Nav) Search(query string) Nav {
-	n.searchQuery = strings.TrimSpace(query)
-	n = n.updateMatches()
-	if n.Matches(n.window.Cursor) {
-		return n
-	}
-	return n.NextMatch()
-}
-
-func (n Nav) ClearSearch() Nav {
-	n.searchQuery, n.matches = "", nil
-	return n
+	return n.rebuild().restoreSelection(selected.Ref())
 }
 
 func (n Nav) NextMatch() Nav { return n.moveToMatch(1) }
@@ -184,19 +171,6 @@ func (n Nav) moveToMatch(direction int) Nav {
 	}
 	n.window.Cursor = n.matches[(index+len(n.matches))%len(n.matches)]
 	return n.normalizeWindow()
-}
-
-func (n Nav) updateMatches() Nav {
-	n.matches = nil
-	if n.searchQuery != "" {
-		query := strings.ToLower(n.searchQuery)
-		for i, rec := range n.visible.Items() {
-			if recordMatchesFilter(rec, query, "") {
-				n.matches = append(n.matches, i)
-			}
-		}
-	}
-	return n
 }
 
 // GroupBy partitions the visible rows by field while keeping the selected record.
@@ -308,7 +282,8 @@ func (n Nav) refresh(fresh Nav) Nav {
 		fresh, _ = fresh.GoToPage(page, n.items.PageSize())
 	}
 	fresh.window = n.window
-	fresh.searchQuery, fresh.groupField = n.searchQuery, n.groupField
+	fresh.search, fresh.groupField = n.search, n.groupField
+	fresh.matchMode, fresh.queryEdit = n.matchMode, n.queryEdit
 	fresh.sortField, fresh.sortDesc = n.sortField, n.sortDesc
 	selected, _ := n.Selected()
 	return fresh.rebuild().restoreSelection(selected.Ref())

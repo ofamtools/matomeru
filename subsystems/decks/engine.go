@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -28,7 +29,16 @@ type engine struct {
 	mail    *messaging.Messaging
 	bus     *events.Events
 	spawner Spawner
+	baseURL string
 	mu      sync.Mutex
+}
+
+func (e *engine) webURL(ref values.Ref) string {
+	path := "/deck/" + url.PathEscape(ref.ID)
+	if e == nil {
+		return path
+	}
+	return e.baseURL + path
 }
 
 func (e *engine) emit(topic string, subject values.Ref, payload values.Map) {

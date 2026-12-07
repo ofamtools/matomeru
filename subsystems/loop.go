@@ -2,6 +2,7 @@ package subsystems
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -9,6 +10,8 @@ import (
 	"ofam.dev/matomeru/subsystems/aitools"
 	"ofam.dev/matomeru/subsystems/catalog"
 	"ofam.dev/matomeru/subsystems/config"
+	"ofam.dev/matomeru/subsystems/decks"
+	"ofam.dev/matomeru/subsystems/events"
 	"ofam.dev/matomeru/subsystems/filesystem"
 	"ofam.dev/matomeru/subsystems/messaging"
 	"ofam.dev/matomeru/subsystems/navigation"
@@ -20,9 +23,8 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Prototype bundles the subsystem entry points over a real data.Store. The
-// terminal subsystem is not among them: it stands on the daemon, which the
-// host wires (terminal.New over terminal.NewDaemonClient).
+// Prototype bundles the subsystem entry points over a real data.Store.
+// The host can supply a daemon spawner for Review Deck submissions.
 type Prototype struct {
 	records   *records.Records
 	catalog   *catalog.Catalog
@@ -32,6 +34,7 @@ type Prototype struct {
 	registry  *registry.Registry
 	config    *config.Config
 
+	decks      *decks.Decks
 	messaging  *messaging.Messaging
 	filesystem *filesystem.Filesystem
 	serving    *serving.Serving
@@ -43,22 +46,41 @@ type Prototype struct {
 
 // NewPrototype wires every subsystem together over store (and optional
 // settings), with the built-in config kept in memory.
-func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype {
+func NewPrototype(store *data.Store, settings values.SettingsReader, options ...PrototypeOption) *Prototype {
 	cfg, err := config.New("")
 	if err != nil {
 		panic("subsystems: built-in config: " + err.Error())
 	}
-	return NewConfiguredPrototype(store, settings, cfg)
+	return NewConfiguredPrototype(store, settings, cfg, options...)
 }
 
 // NewConfiguredPrototype wires every subsystem together over store and cfg:
 // pages, settings and config records come from cfg, and every config change
 // reaches the running catalog, records hierarchy, UI and registry at once.
-func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config) *Prototype {
-	return newConfiguredPrototype(store, settings, cfg, aitools.New(aitools.Options{}))
+func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config, options ...PrototypeOption) *Prototype {
+	return newConfiguredPrototype(store, settings, cfg, aitools.New(aitools.Options{}), options...)
 }
 
-func newConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config, tools *aitools.AITools) *Prototype {
+// PrototypeOption configures the host's integration with a prototype.
+type PrototypeOption func(*prototypeOptions)
+
+type prototypeOptions struct {
+	deckBaseURL string
+	spawner     decks.Spawner
+}
+
+// WithDeckHost sets the public origin and optional new-agent spawner for Review Decks.
+func WithDeckHost(baseURL string, spawner decks.Spawner) PrototypeOption {
+	return func(opts *prototypeOptions) {
+		opts.deckBaseURL, opts.spawner = baseURL, spawner
+	}
+}
+
+func newConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config, tools *aitools.AITools, options ...PrototypeOption) *Prototype {
+	var opts prototypeOptions
+	for _, apply := range options {
+		apply(&opts)
+	}
 	rec := records.New(store)
 	cat := catalog.New()
 	live := layeredSettings{first: settings, then: cfg.Settings()}
@@ -80,13 +102,16 @@ func newConfiguredPrototype(store *data.Store, settings values.SettingsReader, c
 		filesystem: files,
 		aiTools:    tools,
 	}
+	p.decks = decks.NewAt(opts.deckBaseURL, rec.Reader(), rec.Writer(), rec.Creator(), p.messaging, events.New(), opts.spawner)
 	p.registerNouns()
 	for _, kind := range aitools.Kinds() {
 		p.registry.RegisterSource(kind, pagedSource(reader.Query, kind))
 	}
 	p.registerConfigs()
-	p.actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
-	p.serving = serving.New(cat.Reader(), p.actions, rec, p.registry)
+	steps := p.globalSteps()
+	maps.Copy(steps, serving.DeckSteps(p.Decks()))
+	p.actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, steps)
+	p.serving = serving.New(cat.Reader(), p.actions, rec, p.registry).WithDecks(p.Decks())
 	return p
 }
 
@@ -110,6 +135,9 @@ func (p *Prototype) Registry() *registry.Registry { return p.registry }
 
 // Config returns the config subsystem.
 func (p *Prototype) Config() *config.Config { return p.config }
+
+// Decks returns the review deck subsystem.
+func (p *Prototype) Decks() *decks.Decks { return p.decks }
 
 // Messaging returns the messaging subsystem.
 func (p *Prototype) Messaging() *messaging.Messaging { return p.messaging }

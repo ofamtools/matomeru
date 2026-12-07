@@ -75,3 +75,6 @@ func (r *Records) Reader() values.GraphReader { return r.engine }
 
 // Creator returns the handle other subsystems create records through.
 func (r *Records) Creator() values.RecordCreator { return r.engine }
+
+// Writer returns the mutation handle other subsystems use for records.
+func (r *Records) Writer() values.RecordWriter { return r.engine }

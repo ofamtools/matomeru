@@ -1,7 +1,6 @@
 package decks
 
 import (
-	"net/url"
 	"slices"
 
 	"ofam.dev/matomeru/subsystems/values"
@@ -29,7 +28,7 @@ func (d Deck) WebURL() string {
 	if stored := d.record.Field("webUrl").DisplayText(); stored != "" {
 		return stored
 	}
-	return "/deck/" + url.PathEscape(d.Ref().ID)
+	return d.engine.webURL(d.Ref())
 }
 
 func (d Deck) Entry(id string) (DeckEntry, bool) {

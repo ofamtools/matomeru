@@ -46,6 +46,17 @@
       ]
     },
     {
+      "id": "decks.open",
+      "nounKind": "decks",
+      "description": "Read a review deck and its counts, with an optional search or group filter",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "q", "type": "string"},
+        {"name": "group", "type": "string"}
+      ],
+      "composedOf": [{"verb": "decks.get"}]
+    },
+    {
       "id": "decks.decide",
       "nounKind": "decks",
       "description": "Set a card's decision and notes. Pass an empty decision to clear it.",
@@ -75,6 +86,24 @@
         {"name": "decision", "type": "string"},
         {"name": "notes", "type": "string"}
       ]
+    },
+    {
+      "id": "decks.addEntry",
+      "nounKind": "decks",
+      "description": "Add a custom card to a review deck",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "id", "type": "string"},
+        {"name": "title", "type": "string", "required": true},
+        {"name": "groupKey", "type": "string"},
+        {"name": "subtitle", "type": "string"},
+        {"name": "description", "type": "string"},
+        {"name": "meta", "type": "object"},
+        {"name": "actions", "type": "list"},
+        {"name": "decision", "type": "string"},
+        {"name": "notes", "type": "string"}
+      ],
+      "composedOf": [{"verb": "decks.add_entry"}]
     },
     {
       "id": "decks.submit",

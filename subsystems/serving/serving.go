@@ -5,7 +5,11 @@
 package serving
 
 import (
+	"context"
+	"net"
 	"net/http"
+
+	"ofam.dev/matomeru/subsystems/decks"
 
 	"ofam.dev/matomeru/subsystems/values"
 )
@@ -38,12 +42,22 @@ func New(catalog values.CatalogReader, actions Actions, records Records, registr
 	return &Serving{engine: newEngine(catalog, actions, records, registry)}
 }
 
-// Handler returns the HTTP transport: POST one JSON-RPC message or batch.
+// WithDecks returns a server that hosts the supplied deck service alongside MCP.
+func (s *Serving) WithDecks(service *decks.Decks) *Serving {
+	return &Serving{engine: s.engine.withDecks(service)}
+}
+
+// Handler returns the configured HTTP routes, including the JSON-RPC transport.
 func (s *Serving) Handler() http.Handler { return s.engine.handler() }
 
-// ListenAndServe serves JSON-RPC over HTTP at addr until the HTTP server stops.
+// ListenAndServe serves the configured HTTP routes until the server stops.
 func (s *Serving) ListenAndServe(addr string) error {
 	return s.engine.listenAndServe(addr)
+}
+
+// Serve serves the configured routes and shuts down when ctx is canceled.
+func (s *Serving) Serve(ctx context.Context, listener net.Listener) error {
+	return s.engine.serve(ctx, listener)
 }
 
 // HandleJSON handles one JSON-RPC message or batch and returns the response

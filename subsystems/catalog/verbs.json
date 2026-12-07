@@ -3,6 +3,8 @@
   {"id": "text.backspace", "description": "Delete the character before the cursor"},
   {"id": "text.submit", "description": "Submit the text"},
   {"id": "text.cancel", "description": "Leave the text without submitting it"},
+  {"id": "text.cycleFilterMode", "description": "Cycle substring, fuzzy and regex matching"},
+  {"id": "text.toggleSearchMode", "description": "Switch between filtering rows and highlighting search matches"},
   {"id": "list.down", "description": "Move the list cursor down", "params": [{"name": "count", "type": "int", "description": "How many rows to move"}]},
   {"id": "list.up", "description": "Move the list cursor up", "params": [{"name": "count", "type": "int", "description": "How many rows to move"}]},
   {"id": "list.top", "description": "Move the list cursor to the first row"},

@@ -143,18 +143,21 @@ func (r Region) UpdateInput(fn func(TextInput) TextInput) Region {
 }
 
 func (r Region) syncFilter() Region {
-	if r.input == nil || r.input.ID() != r.filterInputID() {
-		return r
+	if r.input != nil && r.input.IsCollectionQuery() {
+		r.nav = r.nav.updateQuery(r.input.Value())
 	}
-	r.nav = r.nav.WithFilter(Filter{
-		Query:      r.input.Value(),
-		SavedQuery: r.nav.Filter().SavedQuery,
-		Editing:    true,
-	})
 	return r
 }
 
-func (r Region) filterInputID() string { return r.id + ".filter" }
+func (r Region) cycleFilterMode() Region {
+	r.nav = r.nav.CycleFilterMode()
+	return r
+}
+
+func (r Region) toggleSearchMode() Region {
+	r.nav = r.nav.ToggleSearchMode()
+	return r
+}
 
 // Move applies m to this Region's Nav cursor.
 func (r Region) Move(m Motion) Region {
@@ -219,13 +222,20 @@ func (r Region) pageCapabilities() []Capability {
 }
 
 // OpenFilter opens the inline filter input bound to this Region.
-func (r Region) OpenFilter() Region {
+func (r Region) OpenFilter() Region { return r.openQuery(false) }
+
+func (r Region) openQuery(search bool) Region {
+	r.nav = r.nav.openQuery(search)
 	id := r.id
-	r.nav = r.nav.WithFilter(r.nav.Filter().Open())
-	in := NewTextInput(r.filterInputID(), "/", r.nav.Filter().Query, "insert",
+	in := NewTextInput(id+".filter", "/", r.nav.queryText(), "insert",
 		func(st RunState, val string) RunState {
-			st = st.WithScreen(st.Screen().UpdateRegion(id, func(rg Region) Region { return rg.AcceptFilter(val) }))
-			if r.filterSubmit.Verb != "" {
+			var submit bool
+			st = st.WithScreen(st.Screen().UpdateRegion(id, func(cur Region) Region {
+				submit = !cur.nav.Searching()
+				cur.nav = cur.nav.acceptQuery(val)
+				return cur.CloseInput()
+			}))
+			if submit && r.filterSubmit.Verb != "" {
 				return st.Invoke(r.filterSubmit)
 			}
 			return st
@@ -234,22 +244,19 @@ func (r Region) OpenFilter() Region {
 			return st.WithScreen(st.Screen().UpdateRegion(id, Region.CancelFilter))
 		},
 	)
-	r.input = &in
-	return r.syncFilter()
+	return r.WithInput(in.forCollectionQuery())
 }
 
 // AcceptFilter commits query as the filter and closes the inline input.
 func (r Region) AcceptFilter(query string) Region {
-	r.nav = r.nav.WithFilter(Filter{Query: query}.Accept())
-	r.input = nil
-	return r
+	r.nav = r.nav.acceptFilter(query)
+	return r.CloseInput()
 }
 
-// CancelFilter restores the saved filter and closes the inline input.
+// CancelFilter restores the saved query and closes the inline input.
 func (r Region) CancelFilter() Region {
-	r.nav = r.nav.WithFilter(r.nav.Filter().Cancel())
-	r.input = nil
-	return r
+	r.nav = r.nav.cancelQuery()
+	return r.CloseInput()
 }
 
 func (r Region) openCollectionInput(label, initial string, apply func(Nav, string) Nav) Region {
@@ -299,7 +306,7 @@ func (r Region) searchCollection(args Args) Region {
 		r.nav = r.nav.Search(query)
 		return r
 	}
-	return r.openCollectionInput("Search", r.nav.SearchQuery(), Nav.Search)
+	return r.openQuery(true)
 }
 
 func (r Region) groupCollection(args Args) Region {

@@ -298,3 +298,60 @@ func TestDaemonClientDrivesALivePTY(t *testing.T) {
 		t.Errorf("the PTY should outlive its detach: %+v %v", status, err)
 	}
 }
+
+func TestPaneLauncherReusesDaemonPane(t *testing.T) {
+	dir, err := os.MkdirTemp("/tmp", "mtml-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	t.Setenv("HOME", dir)
+	t.Setenv("MTM_CONFIG_DIR", dir)
+	socket := filepath.Join(dir, "mtm.sock")
+	srv, err := daemon.New(daemon.Config{SocketPath: socket, SchedulerInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.Shutdown(context.Background()) })
+
+	launcher := terminal.NewPaneLauncher(socket)
+	spec := terminal.PaneLaunch{
+		ID: "review-123", Harness: "sh", Cwd: dir,
+		Env: map[string]string{"MTM_TASK_ID": "isolated-task"},
+	}
+	if err := launcher.Launch(spec); err != nil {
+		t.Fatal(err)
+	}
+	term := terminal.New(terminal.NewDaemonClient(socket))
+	before, err := term.Status(spec.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !before.Running || before.PID == 0 {
+		t.Fatalf("launch did not start a running pane: %+v", before)
+	}
+	if err := launcher.Launch(spec); err != nil {
+		t.Fatal(err)
+	}
+	after, err := term.Status(spec.ID)
+	if err != nil || after.PID != before.PID {
+		t.Fatalf("repeat launch got PID %d, want %d (%v)", after.PID, before.PID, err)
+	}
+	if err := term.Send(spec.ID, "pwd -P; printenv MTM_TASK_ID\n"); err != nil {
+		t.Fatal(err)
+	}
+	canonicalDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(25 * time.Millisecond) {
+		frame, err := term.Snapshot(spec.ID, 0)
+		if err == nil && slices.Contains(frame.Lines(), canonicalDir) && slices.Contains(frame.Lines(), "isolated-task") {
+			return
+		}
+	}
+	t.Fatal("launched pane did not receive the requested cwd and task environment")
+}

@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,19 +13,31 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems"
 	"ofam.dev/matomeru/subsystems/decks"
-	"ofam.dev/matomeru/subsystems/serving"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
 func TestDeckHTTPRoundTrip(t *testing.T) {
-	proto, service, origin, spawner := newDeckHost(t)
-	deck, err := service.Create(servingDeckSpec(origin))
+	proto, origin, spawner := newDeckHost(t)
+	server := httptest.NewServer(proto.Serving().Handler())
+	t.Cleanup(server.Close)
+
+	spec := servingDeckSpec(origin)
+	created := invoke(t, server, "decks.create", values.Map{
+		"title": spec.Title, "groups": spec.Groups, "entries": spec.Entries,
+		"defaultActions": spec.DefaultActions, "originPane": origin.ID,
+	})["result"].(values.Map)
+	ref, ok := values.Args(created).Ref("ref")
+	if !ok {
+		t.Fatalf("create did not return a review deck: %v", created)
+	}
+	deck, err := proto.Decks().Open(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(proto.Serving().DeckHandler(service))
-	t.Cleanup(server.Close)
-	api := "/api/deck/" + deck.Ref().ID
+	if want := deckHostOrigin + "/deck/" + ref.ID; created["webUrl"] != want || deck.WebURL() != want {
+		t.Fatalf("web URL: create = %q, deck = %q, want %q", created["webUrl"], deck.WebURL(), want)
+	}
+	api := "/api/deck/" + ref.ID
 
 	page := deckHTTP(t, server, http.MethodGet, "/deck/"+deck.Ref().ID, "", "", http.StatusOK)
 	for _, text := range []string{"Missing &lt;verbs&gt;", "Record Actions", "Toggle the pinned flag", "id=\"highlight\"", "+ Add custom item", "Submit Answered (0)"} {
@@ -67,7 +78,7 @@ func TestDeckHTTPRoundTrip(t *testing.T) {
 	assertDeckMail(t, proto, batch, origin, 2, "Preserve the binding", "Apply this too")
 	assertDeckCounts(t, deckObject(t, deckHTTP(t, server, http.MethodGet, api, "", "", 200)), 4, 0)
 	deckHTTP(t, server, http.MethodPost, api+"/submit", "application/json", `{"mode":"original"}`, 409)
-	fresh, err := service.Open(deck.Ref())
+	fresh, err := proto.Decks().Open(deck.Ref())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,31 +125,33 @@ func TestDeckHTTPRoundTrip(t *testing.T) {
 }
 
 func TestDeckMCPUsesTheServingCatalog(t *testing.T) {
-	proto, service, origin, _ := newDeckHost(t)
-	loadDeckVerbs(t, proto)
-	actions := deckTestActions{Actions: proto.Actions(), steps: serving.DeckSteps(service, "http://127.0.0.1:64999")}
-	runner := serving.New(proto.Catalog().Reader(), actions, proto.Records(), proto.Registry())
-	server := httptest.NewServer(runner.DeckHandler(service))
+	proto, origin, _ := newDeckHost(t)
+	server := httptest.NewServer(proto.Serving().Handler())
 	t.Cleanup(server.Close)
 
 	listed := tools(t, server)
-	for _, name := range []string{"decks.create", "decks.get", "decks.add_entry", "decks.decide", "decks.submit", "records.query"} {
+	for _, name := range []string{"decks.create", "decks.open", "decks.get", "decks.addEntry", "decks.add_entry", "decks.decide", "decks.submit", "records.query"} {
 		if _, ok := listed[name]; !ok {
 			t.Errorf("catalog omitted %s", name)
 		}
 	}
 	spec := servingDeckSpec(origin)
+	const webURL = "https://review.example.invalid/current"
 	created := invoke(t, server, "decks.create", values.Map{
 		"title": spec.Title, "groups": spec.Groups, "entries": spec.Entries,
-		"defaultActions": spec.DefaultActions, "originPane": origin.ID,
+		"defaultActions": spec.DefaultActions, "originPane": origin.ID, "webUrl": webURL,
 	})["result"].(values.Map)
 	ref, ok := values.Args(created).Ref("ref")
-	if !ok || created["webUrl"] != "http://127.0.0.1:64999/deck/"+ref.ID {
+	if !ok || created["webUrl"] != webURL {
 		t.Fatalf("created deck = %v", created)
 	}
-	fetch := invoke(t, server, "decks.get", values.Map{"deck": ref.String(), "group": "files"})
+	deck, err := proto.Decks().Open(ref)
+	if err != nil || deck.WebURL() != webURL {
+		t.Fatalf("open deck URL = %q (%v)", deck.WebURL(), err)
+	}
+	fetch := invoke(t, server, "decks.open", values.Map{"deck": ref.String(), "group": "files"})
 	assertDeckEntries(t, fetch["result"].(values.Map), "files-diff")
-	added := invoke(t, server, "decks.add_entry", values.Map{"deck": ref.ID, "title": "Extra issue", "groupKey": "record"})
+	added := invoke(t, server, "decks.addEntry", values.Map{"deck": ref.ID, "title": "Extra issue", "groupKey": "record"})
 	entry := added["result"].(values.Map)
 	if entry["addedByOwner"] != true {
 		t.Fatalf("MCP-created entry = %v", entry)
@@ -159,14 +172,17 @@ func TestDeckMCPUsesTheServingCatalog(t *testing.T) {
 	assertDeckMail(t, proto, batch, origin, 2, "Decided through MCP", "Extra issue")
 }
 
-func newDeckHost(t *testing.T) (*subsystems.Prototype, *decks.Decks, values.Ref, *deckTestSpawner) {
+const deckHostOrigin = "http://127.0.0.1:64999"
+
+func newDeckHost(t *testing.T) (*subsystems.Prototype, values.Ref, *deckTestSpawner) {
 	t.Helper()
 	store, err := data.Open(filepath.Join(t.TempDir(), "decks.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	proto := subsystems.NewPrototype(store, nil)
+	spawner := &deckTestSpawner{requests: make(chan deckSpawnRequest, 2)}
+	proto := subsystems.NewPrototype(store, nil, subsystems.WithDeckHost(deckHostOrigin, spawner))
 	origin, err := proto.Records().Create("pane", values.Map{"title": "Original agent"})
 	if err != nil {
 		t.Fatal(err)
@@ -175,10 +191,8 @@ func newDeckHost(t *testing.T) (*subsystems.Prototype, *decks.Decks, values.Ref,
 	if err != nil {
 		t.Fatal(err)
 	}
-	spawner := &deckTestSpawner{target: newAgent.Ref(), requests: make(chan deckSpawnRequest, 2)}
-	reader := proto.Records().Reader()
-	service := decks.New(reader, reader.(values.RecordWriter), proto.Records().Creator(), proto.Messaging(), nil, spawner)
-	return proto, service, origin.Ref(), spawner
+	spawner.target = newAgent.Ref()
+	return proto, origin.Ref(), spawner
 }
 
 func servingDeckSpec(origin values.Ref) decks.DeckSpec {
@@ -211,44 +225,6 @@ type deckSpawnRequest struct {
 func (s deckTestSpawner) Spawn(submission values.Ref, target decks.SubmitTarget) (values.Ref, error) {
 	s.requests <- deckSpawnRequest{submission: submission, target: target}
 	return s.target, nil
-}
-
-// deckTestActions installs the transport's atomic steps in the fixture. The
-// prototype constructor's fixed action map is owned by its separate lane.
-type deckTestActions struct {
-	serving.Actions
-	steps map[string]func(values.RunState, values.Args) values.RunState
-}
-
-func (a deckTestActions) Execute(eval values.Evaluation) values.ActionRun {
-	cmd, ready := eval.Command()
-	if step, ok := a.steps[cmd.Verb]; ready && ok {
-		return values.NewActionRun(step(values.NewRunState(eval.Screen(), nil), cmd.Args), true, nil)
-	}
-	return a.Actions.Execute(eval)
-}
-
-func loadDeckVerbs(t *testing.T, proto *subsystems.Prototype) {
-	t.Helper()
-	bundle, err := os.ReadFile("../config/nouns/review_deck.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var noun struct {
-		Kind  string       `json:"kind"`
-		Verbs []values.Map `json:"verbs"`
-	}
-	if err := json.Unmarshal(bundle, &noun); err != nil {
-		t.Fatal(err)
-	}
-	for _, verb := range noun.Verbs {
-		if verb["id"] == nil {
-			verb["id"] = noun.Kind + "." + values.Args(verb).String("method", "")
-		}
-		if _, err := proto.Config().Create("verb", verb); err != nil {
-			t.Fatal(err)
-		}
-	}
 }
 
 func deckHTTP(t *testing.T, server *httptest.Server, method, path, media, body string, status int) []byte {

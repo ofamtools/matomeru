@@ -2,6 +2,8 @@
 package decks
 
 import (
+	"strings"
+
 	"ofam.dev/matomeru/subsystems/events"
 	"ofam.dev/matomeru/subsystems/messaging"
 	"ofam.dev/matomeru/subsystems/values"
@@ -16,7 +18,17 @@ type Decks struct {
 func New(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator,
 	mail *messaging.Messaging, bus *events.Events, spawner Spawner,
 ) *Decks {
-	return &Decks{engine: &engine{reader: reader, writer: writer, creator: creator, mail: mail, bus: bus, spawner: spawner}}
+	return NewAt("", reader, writer, creator, mail, bus, spawner)
+}
+
+// NewAt additionally sets the public origin for deck links.
+func NewAt(baseURL string, reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator,
+	mail *messaging.Messaging, bus *events.Events, spawner Spawner,
+) *Decks {
+	return &Decks{engine: &engine{
+		reader: reader, writer: writer, creator: creator, mail: mail, bus: bus,
+		spawner: spawner, baseURL: strings.TrimRight(baseURL, "/"),
+	}}
 }
 
 func (d *Decks) Create(spec DeckSpec) (Deck, error) { return d.engine.create(spec) }

@@ -674,13 +674,15 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 		hints = values.NewHintManager()
 	}
 	set, selected := viewportSet(in)
-	items := make([]map[string]any, 0, set.Len())
+	selection := selected
+	rows := make([]ochazukeui.TableRowSpec, 0, set.Len())
+	refs := make([]string, 0, set.Len())
 	offset := viewportOffset(in)
 	headings := collectionHeadings(in, offset, set.Len())
-	selection := selected
 	for i, rec := range set.Items() {
 		if label, exists := headings[i]; exists {
-			items = append(items, map[string]any{"label": label})
+			rows = append(rows, ochazukeui.TableRowSpec{Cells: []any{label}, Tone: "accent"})
+			refs = append(refs, "")
 			if i <= selected {
 				selection++
 			}
@@ -689,24 +691,19 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 		if description == "" {
 			description = rec.Ref().String()
 		}
-		badge := hints.Next(rec.Title())
+		row := ochazukeui.TableRowSpec{Cells: []any{rec.Title(), description, hints.Next(rec.Title())}}
 		if searchMatch(in, offset+i) {
-			badge = "• " + badge
+			row.Tone = "match"
 		}
-		items = append(items, map[string]any{
-			"label": rec.Title(), "desc": description,
-			"badge": badge, "ref": rec.Ref().String(),
-		})
-	}
-	query := ""
-	if in.Nav != nil {
-		query = in.Nav.Filter().Query
+		rows = append(rows, row)
+		refs = append(refs, rec.Ref().String())
 	}
 	id := nodeID(in, "picker")
+	columns := []string{"label", "desc", "badge"}
 	return ochazukeui.ViewNode{
-		ID: id, Kind: ochazukeui.KindPicker, Focusable: true, Title: param(in, "title", ""),
-		Traits: []string{"nav", "filter"}, Filter: &ochazukeui.FilterSpec{ID: id},
-		Props: map[string]any{"items": items, "query": query, "selected": selection},
+		ID: id, Kind: ochazukeui.KindTable, Focusable: true, Title: param(in, "title", ""),
+		Traits: []string{"nav", "filter"}, Filter: &ochazukeui.FilterSpec{ID: id, Fields: columns},
+		Props: map[string]any{"columns": columns, "rows": rows, "rowRefs": refs, "selected": selection},
 	}, nil
 }
 

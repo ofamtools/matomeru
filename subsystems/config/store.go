@@ -23,7 +23,7 @@ import (
 // kindFiles holds the config kinds (kinds.json) and the base layers this
 // package owns (defaults/).
 //
-//go:embed kinds.json defaults/*.json
+//go:embed kinds.json defaults/*.json defaults/nouns/*.json
 var kindFiles embed.FS
 
 // kindSpec declares one config kind: its schema, the record property that
@@ -350,7 +350,7 @@ func (s *engine) querySet(recs []values.Record, spec values.QuerySpec) values.Re
 	refinement := spec
 	refinement.Hops = nil
 	plan := search.NewPlan(refinement)
-	set := values.NewRecordSet(recs, s).Filter(values.Filter{Query: spec.Query})
+	set := values.NewRecordSet(recs, s).Filter(values.FilterSpec{Query: spec.Query})
 	items := plan.Refine(set, false, spec.Limit).Items()
 	if !plan.IsPaged() {
 		return values.NewQueriedRecordSet(items, s, spec)

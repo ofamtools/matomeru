@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	tea "ofam.dev/matomeru/ext/bubbletea"
@@ -135,7 +139,7 @@ func statusHelp(dbMode, keyLabel string, screen values.Screen, fxNotes []string)
 	if len(fxNotes) > 0 {
 		parts = append(parts, "fx="+strings.Join(fxNotes, ","))
 	}
-	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer 5:Configs 6:Inbox 7:Files 8:AI 9:Runner ::Palette ?:Help q:Quit")
+	parts = append(parts, "1:Tasks 2:Portal 3:Rich 4:Explorer 5:Configs 6:Inbox 7:Files 8:AI 9:Runner ::Palette ?:Help ctrl+q:Quit")
 	return strings.Join(parts, " │ ")
 }
 
@@ -253,22 +257,52 @@ func runSmoke(m model) error {
 	return nil
 }
 
+func listeningURL(addr *net.TCPAddr) string {
+	host, port, _ := net.SplitHostPort(addr.String())
+	if addr.IP.IsUnspecified() {
+		if addr.IP.To4() != nil {
+			host = "127.0.0.1"
+		} else {
+			host = "::1"
+		}
+	}
+	return "http://" + net.JoinHostPort(host, port)
+}
+
 func main() {
-	dbPath := flag.String("db", "", "path to a specific SQLite DB")
-	live := flag.Bool("live", false, "open live ~/.local/share/matomeru/mtm.db directly")
-	snapshot := flag.Bool("snapshot", false, "open a safe temporary copy of live ~/.local/share/matomeru/mtm.db")
-	dirFlag := flag.String("dir", "", "root directory for the filesystem browser (defaults to cwd)")
-	configDir := flag.String("config-dir", "", "directory for persisted live config edits (defaults to in-memory)")
-	theme := flag.String("theme", "", "ochazuke theme preset name")
-	socket := flag.String("socket", "", "Matomeru daemon socket path for terminal peer")
-	serveMCP := flag.String("serve-mcp", "", "optional HTTP listen address (e.g. 127.0.0.1:64999) for clean-room MCP JSON-RPC")
-	smoke := flag.Bool("smoke", false, "cycle all 9 pages, command palette, and help non-interactively and exit")
-	flag.Parse()
+	if err := run(context.Background(), os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string, stdout io.Writer) error {
+	flags := flag.NewFlagSet("mtm-next", flag.ContinueOnError)
+	flags.SetOutput(stdout)
+	dbPath := flags.String("db", "", "path to a specific SQLite DB")
+	live := flags.Bool("live", false, "open live ~/.local/share/matomeru/mtm.db directly")
+	snapshot := flags.Bool("snapshot", false, "open a safe temporary copy of live ~/.local/share/matomeru/mtm.db")
+	dirFlag := flags.String("dir", "", "root directory for the filesystem browser (defaults to cwd)")
+	configDir := flags.String("config-dir", "", "directory for persisted live config edits (defaults to in-memory)")
+	theme := flags.String("theme", "", "ochazuke theme preset name")
+	socket := flags.String("socket", "", "Matomeru daemon socket path for terminal peer")
+	serveMCP := flags.String("serve-mcp", "", "optional HTTP listen address for MCP and Review Decks")
+	serveOnly := flags.Bool("serve-only", false, "serve HTTP without starting the terminal UI")
+	baseURL := flags.String("base-url", "", "public base URL for Review Deck links (defaults to the listening URL)")
+	smoke := flags.Bool("smoke", false, "cycle all 9 pages, command palette, and help non-interactively and exit")
+	if err := flags.Parse(args); err != nil {
+		if err == flag.ErrHelp {
+			return nil
+		}
+		return err
+	}
+	if *serveOnly && *serveMCP == "" {
+		return fmt.Errorf("--serve-only requires --serve-mcp")
+	}
 
 	path, mode, cleanup, err := resolveDB(*dbPath, *live, *snapshot)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return err
 	}
 	defer cleanup()
 
@@ -279,44 +313,69 @@ func main() {
 
 	store, err := records.OpenStore(path)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return err
 	}
 	defer store.Close()
 
 	cfg, err := config.New(*configDir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return err
 	}
-	proto := subsystems.NewConfiguredPrototype(store, nil, cfg)
+	var listener net.Listener
+	var listenURL string
+	if *serveMCP != "" {
+		listener, err = net.Listen("tcp", *serveMCP)
+		if err != nil {
+			return err
+		}
+		defer listener.Close()
+		listenURL = listeningURL(listener.Addr().(*net.TCPAddr))
+		if *baseURL == "" {
+			*baseURL = listenURL
+		}
+	}
+
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	rec := records.New(store)
+	spawner := deckSpawner{
+		db: absPath, launcher: terminal.NewPaneLauncher(*socket),
+		records: rec.Reader(), creator: rec.Creator(),
+	}
+	proto := subsystems.NewConfiguredPrototype(store, nil, cfg, subsystems.WithDeckHost(*baseURL, spawner))
 	if mode == "demo" {
 		seedDemo(proto)
 	}
-
-	if *serveMCP != "" {
+	if *serveOnly {
+		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		fmt.Fprintln(stdout, "serving mtm-next on "+listenURL)
+		return proto.Serving().Serve(ctx, listener)
+	}
+	if listener != nil {
+		serveCtx, cancel := context.WithCancel(ctx)
+		stopped := make(chan struct{})
 		go func() {
-			if err := proto.Serving().ListenAndServe(*serveMCP); err != nil {
+			defer close(stopped)
+			if err := proto.Serving().Serve(serveCtx, listener); err != nil {
 				fmt.Fprintf(os.Stderr, "mcp server error: %v\n", err)
 			}
+		}()
+		defer func() {
+			cancel()
+			<-stopped
 		}()
 	}
 
 	m, err := newModel(proto, *theme, mode)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return err
 	}
 	if *smoke {
-		if err := runSmoke(m); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
+		return runSmoke(m)
 	}
-
-	if _, err := tea.Run(m); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	_, err = tea.Run(m)
+	return err
 }

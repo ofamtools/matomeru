@@ -2,12 +2,13 @@ package values
 
 // TextInput is a leaf Capable value object owning its own local "insert" mode.
 type TextInput struct {
-	id       string
-	label    string
-	value    string
-	mode     string // "insert" | "normal"
-	onSubmit func(RunState, string) RunState
-	onCancel func(RunState) RunState
+	id              string
+	label           string
+	value           string
+	mode            string // "insert" | "normal"
+	onSubmit        func(RunState, string) RunState
+	onCancel        func(RunState) RunState
+	collectionQuery bool
 }
 
 // NewTextInput constructs a TextInput with its submit and cancel continuations.
@@ -23,6 +24,14 @@ func (t TextInput) Mode() string      { return t.mode }
 func (t TextInput) NounKind() string  { return "text" }
 func (t TextInput) LocalMode() string { return t.mode }
 func (t TextInput) Ref() Ref          { return Ref{Kind: "text", ID: t.id} }
+
+// IsCollectionQuery reports whether this input edits a live filter or search.
+func (t TextInput) IsCollectionQuery() bool { return t.collectionQuery }
+
+func (t TextInput) forCollectionQuery() TextInput {
+	t.collectionQuery = true
+	return t
+}
 
 // Insert returns a copy with text appended to the value.
 func (t TextInput) Insert(text string) TextInput { t.value += text; return t }
@@ -60,7 +69,7 @@ func (t TextInput) Capabilities() []Capability {
 	if t.mode != "insert" {
 		return nil
 	}
-	return []Capability{
+	caps := []Capability{
 		{
 			Name:  "text.insert",
 			Hint:  "type",
@@ -77,6 +86,9 @@ func (t TextInput) Capabilities() []Capability {
 			Hint:  "backspace",
 			Owner: t.Ref(),
 			Apply: func(rs RunState, _ Args) RunState {
+				if t.IsCollectionQuery() && t.Value() == "" {
+					return t.Cancel(rs)
+				}
 				return rs.WithScreen(rs.Screen().UpdateFocusedText(TextInput.Backspace))
 			},
 		},
@@ -89,4 +101,17 @@ func (t TextInput) Capabilities() []Capability {
 		{Name: "text.submit", Hint: "accept", Owner: t.Ref(), Apply: func(rs RunState, _ Args) RunState { return t.Submit(rs) }},
 		{Name: "text.cancel", Hint: "cancel", Owner: t.Ref(), Apply: func(rs RunState, _ Args) RunState { return t.Cancel(rs) }},
 	}
+	if t.IsCollectionQuery() {
+		caps = append(caps,
+			t.queryCapability("text.cycleFilterMode", "cycle match mode", Region.cycleFilterMode),
+			t.queryCapability("text.toggleSearchMode", "toggle filter and search", Region.toggleSearchMode),
+		)
+	}
+	return caps
+}
+
+func (t TextInput) queryCapability(name, hint string, update func(Region) Region) Capability {
+	return Capability{Name: name, Hint: hint, Owner: t.Ref(), Apply: func(rs RunState, _ Args) RunState {
+		return rs.WithScreen(rs.Screen().UpdateFocusedRegion(update))
+	}}
 }
