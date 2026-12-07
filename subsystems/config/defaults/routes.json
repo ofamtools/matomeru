@@ -1,0 +1,10 @@
+[
+  {
+    "path": "app.focus-preview",
+    "subjectKind": "app",
+    "name": "focus-preview",
+    "label": "Focus Presets Preview",
+    "pageTemplate": "focus_preview",
+    "description": "Compare and apply focus color presets."
+  }
+]

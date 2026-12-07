@@ -154,16 +154,19 @@ func TestEveryAdapterBuildsValidNode(t *testing.T) {
 		"show": ochazukeui.KindTable, "edit": ochazukeui.KindForm, "table": ochazukeui.KindTable,
 		"tree": ochazukeui.KindTree, "grouped": ochazukeui.KindTree, "tabs": ochazukeui.KindTabs,
 		"chips": ochazukeui.KindHStack, "picker": ochazukeui.KindTable, "markdown": ochazukeui.KindScroll,
-		"rich": ochazukeui.KindVStack, "cards": ochazukeui.KindVStack, "screen": ochazukeui.KindTerminal,
+		"rich": ochazukeui.KindVStack, "cards": ochazukeui.KindScroll, "screen": ochazukeui.KindTerminal,
 		"confirm": ochazukeui.KindCard, "help": ochazukeui.KindTable, "inspect": ochazukeui.KindTree,
 		"code": ochazukeui.KindMarkdown, "diff": ochazukeui.KindVStack, "composer": ochazukeui.KindVStack,
-		"toast": ochazukeui.KindCard,
+		"toast": ochazukeui.KindCard, "theme-samples": ochazukeui.KindHStack,
 	}
 	if got := views.Keys(); len(got) != len(wantKinds) {
 		t.Fatalf("registered adapters = %v, want %d", got, len(wantKinds))
 	}
 	for key, kind := range wantKinds {
-		in := values.ViewInput{Record: &rec, Nav: &nav, Decorators: []string{"flag_gutter"}, Params: values.Map{"diff": "@@\n+a\n-b"}}
+		in := values.ViewInput{Record: &rec, Nav: &nav, Decorators: []string{"flag_gutter"}, Params: values.Map{
+			"diff":    "@@\n+a\n-b",
+			"samples": []map[string]any{{"label": "Text", "node": ochazukeui.ViewNode{Kind: ochazukeui.KindText}}},
+		}}
 		if key == "screen" {
 			in.Record = &pane
 		}
@@ -255,7 +258,7 @@ func TestGroupedAndRichUseNavGroups(t *testing.T) {
 		t.Errorf("grouped nodes = %+v", nodes)
 	}
 	rich, _ := views.Build("rich", values.ViewInput{Nav: &nav, Params: values.Map{"id": "r"}})
-	if rich.Children[0].Kind != ochazukeui.KindTree || rich.Children[1].Kind != ochazukeui.KindVStack {
+	if rich.Children[0].Kind != ochazukeui.KindTree || rich.Children[1].Kind != ochazukeui.KindScroll {
 		t.Fatalf("rich children = %s, %s", rich.Children[0].Kind, rich.Children[1].Kind)
 	}
 	card := rich.Children[1].Children[0]
@@ -555,6 +558,32 @@ func TestTerminalBadgesSetting(t *testing.T) {
 		node, _ := findNode(tree.Root(), values.RegionViewID(0, region.ID()))
 		if node.Kind != ochazukeui.KindTerminal || !slices.Equal(node.Props["lines"].([]string), []string{"shell output"}) {
 			t.Fatalf("terminal.badges=%t changed the terminal output: %+v", enabled, node)
+		}
+	}
+}
+
+func TestFocusPreviewUsesFrameworkPresetMetadata(t *testing.T) {
+	graph, views, _, _ := setup(t)
+	presets := ochazukeui.FocusColorPresets()
+	options := make([]string, len(presets))
+	for i, preset := range presets {
+		options[i] = preset.Name
+	}
+	graph.add("setting", "focus.color", values.Map{"options": options, "value": options[0]})
+	page, err := NewLoader(graph, nil, views).Open(values.Route{View: "focus_preview"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	region, _ := page.FocusedRegion()
+	rows := region.Nav().VisibleItems().Items()
+	if len(rows) != len(presets) {
+		t.Fatalf("selector has %d rows, framework supplies %d", len(rows), len(presets))
+	}
+	for i, preset := range presets {
+		row := rows[i]
+		if row.Field("id").DisplayText() != preset.Name || row.Title() != preset.Label ||
+			row.Field("description").DisplayText() != preset.Description {
+			t.Errorf("row %d = %v, want %v", i+1, row.Raw(), preset.Name)
 		}
 	}
 }

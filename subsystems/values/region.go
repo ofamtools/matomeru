@@ -1,6 +1,9 @@
 package values
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 // RegionKind classifies the interactive view hosted in a Region.
 type RegionKind string
@@ -23,6 +26,7 @@ type RegionSpec struct {
 	Mode       string
 	BaseMode   string
 	Source     SourceConfig
+	ViewParams Map
 	ViewKey    string // adapter key in ViewRegistry ("table", "tree", "grouped", "show", "edit", "screen", "rich", "cards", "markdown")
 	Follows    string // optional sibling Region ID (derives from sibling.Selected())
 	FollowMode string // "" follows at once; FollowDebounced previews the selected noun's records after a pause
@@ -46,6 +50,7 @@ type Region struct {
 	mode           string
 	baseMode       string
 	source         SourceConfig
+	viewParams     Map
 	viewKey        string
 	follows        string
 	decorators     []string
@@ -82,6 +87,7 @@ func NewRegion(spec RegionSpec) Region {
 		id:             spec.ID,
 		title:          spec.Title,
 		kind:           spec.Kind,
+		viewParams:     maps.Clone(spec.ViewParams),
 		viewKey:        spec.ViewKey,
 		viewKeys:       slices.Clone(spec.ViewKeys),
 		mode:           spec.Mode,
@@ -104,6 +110,7 @@ func NewRegion(spec RegionSpec) Region {
 func (r Region) ID() string           { return r.id }
 func (r Region) Title() string        { return r.title }
 func (r Region) Kind() RegionKind     { return r.kind }
+func (r Region) ViewParams() Map      { return maps.Clone(r.viewParams) }
 func (r Region) ViewKey() string      { return r.viewKey }
 func (r Region) Follows() string      { return r.follows }
 func (r Region) FollowMode() string   { return r.followMode }

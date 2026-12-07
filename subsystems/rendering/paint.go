@@ -34,6 +34,7 @@ type SurfaceAdapter func(p Painted) ([]byte, error)
 // remembered scroll offsets) and the surface adapter map.
 type engine struct {
 	renderer         *ui.Renderer
+	settings         values.SettingsReader
 	adapters         map[values.Surface]SurfaceAdapter
 	markdownGeometry map[string]markdownGeometryEntry
 }
@@ -71,9 +72,15 @@ func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (valu
 	if err != nil {
 		return values.Frame{}, err
 	}
-	theme := ResolveTheme(target.Theme)
-	frame, solved := e.renderer.Render(tree.Root(), theme, tree.FocusID(), size.Width, size.Height)
-	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: e.measuredLayout(solved, tree.Root(), theme)}
+	baseTheme := ResolveTheme(target.Theme)
+	choice := "theme"
+	if e.settings != nil {
+		choice = e.settings.String("focus.color", choice)
+	}
+	theme := baseTheme.WithFocusColor(choice)
+	root := e.renderThemeSamples(tree.Root(), baseTheme, tree.FocusID(), size)
+	frame, solved := e.renderer.Render(root, theme, tree.FocusID(), size.Width, size.Height)
+	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: e.measuredLayout(solved, root, theme)}
 	out, err := adapter(painted)
 	if err != nil {
 		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
@@ -98,12 +105,18 @@ func cursorShape(shape buffer.CursorShape) string {
 // ResolveTheme returns the ochazuke theme preset called name, or the default
 // dark theme when no preset has that name.
 func ResolveTheme(name string) ui.Theme {
-	for _, theme := range ui.ThemePresets() {
-		if theme.Name == name {
-			return theme
+	theme := ui.DefaultDarkTheme()
+	for _, preset := range ui.ThemePresets() {
+		if preset.Name == name {
+			theme = preset
+			break
 		}
 	}
-	return ui.DefaultDarkTheme()
+	// The focused row uses selected; other selections use selected.inactive.
+	selected := theme.Tones["selected"]
+	selected.Fg = "focus"
+	theme.Tones["selected"] = selected
+	return theme
 }
 
 func resolveSize(size values.Size) (values.Size, error) {

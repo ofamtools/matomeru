@@ -139,7 +139,7 @@ func assertQueryBar(t *testing.T, proto *subsystems.Prototype, screen values.Scr
 	if inputs != 1 || focusKind != "input" || inputValue != wantValue || labelTone != "accent" {
 		t.Fatalf("active picker inputs=%d, focus=%s, value=%v, chrome tone=%q", inputs, focusKind, inputValue, labelTone)
 	}
-	wantText := strings.TrimSpace(wantLabel + " " + wantValue)
+	wantText := wantLabel + "▎" + wantValue
 	if !strings.Contains(plain, wantText) || strings.Count(plain, wantLabel) != 1 {
 		t.Fatalf("expected exactly one bar with %q\n%s", wantText, plain)
 	}

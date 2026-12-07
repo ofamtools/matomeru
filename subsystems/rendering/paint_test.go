@@ -68,7 +68,7 @@ func TestPaintTerminalUsesRealRenderer(t *testing.T) {
 	tree := sampleTree("first body", "nav")
 	frame := paint(t, newEngine(), tree, values.SurfaceTerminal)
 
-	want, _ := ui.Render(tree.Root(), ui.DefaultLightTheme(), "nav", testSize.Width, testSize.Height)
+	want, _ := ui.Render(tree.Root(), ResolveTheme("ochazuke-light"), "nav", testSize.Width, testSize.Height)
 	if frame.String() != want.ANSI {
 		t.Fatalf("terminal frame differs from ochazuke ui.Render output")
 	}

@@ -89,6 +89,7 @@ type RegionConfig struct {
 	BaseMode       string         `json:"baseMode,omitempty"` // a mode whose bindings this region inherits
 	Mode           string         `json:"mode,omitempty"`
 	ViewKey        string         `json:"viewKey,omitempty"`
+	ViewParams     Map            `json:"viewParams,omitempty"`
 	ViewKeySetting string         `json:"viewKeySetting,omitempty"` // a setting that overrides ViewKey
 	ViewKeyFrom    string         `json:"viewKeyFrom,omitempty"`    // "" | "route" (the route's view)
 	Follows        string         `json:"follows,omitempty"`        // a sibling region id
@@ -131,6 +132,8 @@ type SourceConfig struct {
 	Selection    string        `json:"selectionProperty,omitempty"`
 	SortBy       string        `json:"sortBy,omitempty"`
 	Where        Map           `json:"where,omitempty"`
+	Record       string        `json:"record,omitempty"`   // fixed ref for property sources
+	Metadata     string        `json:"metadata,omitempty"` // catalog supplying item labels and descriptions
 	Property     string        `json:"property,omitempty"`
 	Fallback     string        `json:"fallbackProperty,omitempty"`
 	QueryFilter  bool          `json:"queryFilter,omitempty"`  // filter the whole query, across pages

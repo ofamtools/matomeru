@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"ofam.dev/matomeru/subsystems/values"
@@ -243,8 +244,9 @@ func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string
 }
 
 func (p RegionProjector) regionParams(r values.Region, contentID, routeKey string) values.Map {
-	return values.Map{
-		"id":             contentID,
+	focused, _ := p.page.FocusedRegion()
+	_, hasInput := r.Input()
+	params := values.Map{
 		"layout":         p.settings.String("show.layout", "classic"),
 		"markdown":       r.Markdown(),
 		"paneID":         r.PaneID(),
@@ -254,6 +256,10 @@ func (p RegionProjector) regionParams(r values.Region, contentID, routeKey strin
 		"active":         r.FormField(),
 		"terminalBadges": p.settings.Bool("terminal.badges", true),
 	}
+	maps.Copy(params, r.ViewParams())
+	params["id"] = contentID
+	params["focused"] = focused.ID() == r.ID() && p.z == p.screen.Top().Z() && !hasInput
+	return params
 }
 
 // BuildContent draws the region's configured view or its loading state.
@@ -310,7 +316,11 @@ func (p RegionProjector) buildView(r values.Region, contentID string, in values.
 func (p RegionProjector) AttachInput(r values.Region, id string, content ochazukeui.ViewNode) ([]ochazukeui.ViewNode, string) {
 	ti, has := r.Input()
 	if !has {
-		return []ochazukeui.ViewNode{content}, content.ID
+		focusID := content.ID
+		if target, _ := content.Props["focusTarget"].(string); target != "" {
+			focusID = target
+		}
+		return []ochazukeui.ViewNode{content}, focusID
 	}
 	input := ochazukeui.ViewNode{
 		ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,

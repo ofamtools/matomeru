@@ -36,6 +36,7 @@
   {"nounKind": "review_entry", "mode": "canvas", "keys": ["3"], "verb": "canvas.choose", "args": {"entry": "$subject", "choice": 3}, "hint": "third action"},
   {"nounKind": "review_entry", "mode": "canvas", "keys": ["e"], "verb": "canvas.note", "hint": "edit inline note"},
   {"nounKind": "review_entry", "mode": "canvas", "keys": ["enter"], "verb": "canvas.focusActions", "hint": "focus actions"},
+  {"nounKind": "action", "mode": "setting-options", "keys": ["enter"], "verb": "record.applyOption", "args": {"field": "value"}, "hint": "apply preset"},
   {"nounKind": "action", "mode": "canvas", "keys": ["enter"], "verb": "canvas.pickAction", "hint": "choose action"},
   {"nounKind": "action", "mode": "canvas", "keys": ["h"], "verb": "canvas.previousAction", "hint": "previous action"},
   {"nounKind": "action", "mode": "canvas", "keys": ["l"], "verb": "canvas.nextAction", "hint": "next action"},

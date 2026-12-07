@@ -22,6 +22,7 @@ var baseLayers = map[string]func() ([]values.Map, error){
 	"catalog.verbs":     verbBase,
 	"catalog.bindings":  bindingBase,
 	"defaults.routes":   func() ([]values.Map, error) { return fileRecords(routes.Files, "*.json") },
+	"config.routes":     func() ([]values.Map, error) { return fileRecords(kindFiles, "defaults/routes.json") },
 	"config.themes":     func() ([]values.Map, error) { return fileRecords(kindFiles, "defaults/themes.json") },
 	"config.settings":   func() ([]values.Map, error) { return fileRecords(kindFiles, "defaults/settings.json") },
 }
