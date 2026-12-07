@@ -21,6 +21,8 @@ type Config struct {
 	BasePath          string
 	AllowAnyLocalFile bool
 	IndexPath         string
+	// AssetsDir overrides MTM_MDWEB_DIR and ~/.config/matomeru/mdweb.
+	AssetsDir string
 	// IndexRefreshInterval polls registered index sources. Zero disables it.
 	IndexRefreshInterval time.Duration
 	// DisableSideBySide serves pages without the side-by-side lightbox.
@@ -94,6 +96,7 @@ var mimeByExt = map[string]string{
 
 // NewHandler constructs a new mdweb HTTP handler.
 func NewHandler(cfg Config) *Handler {
+	cfg.AssetsDir = resolveAssetsDir(cfg.AssetsDir)
 	root := cfg.RootDir
 	if root == "" && !cfg.AllowAnyLocalFile {
 		root = "."
@@ -159,7 +162,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasPrefix(path, "/static/") {
-		if serveStaticAsset(w, r, strings.TrimPrefix(path, "/static/")) {
+		if h.serveStaticAsset(w, r, strings.TrimPrefix(path, "/static/")) {
 			return
 		}
 		http.NotFound(w, r)
@@ -557,39 +560,6 @@ func requireMethod(w http.ResponseWriter, r *http.Request, methods ...string) bo
 	}
 	writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 	return false
-}
-
-func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet, http.MethodHead) {
-		return
-	}
-	fileParam := r.URL.Query().Get("file")
-	if fileParam == "" {
-		fileParam = h.pickDefaultFile()
-		if target := h.defaultFilesURL(fileParam); target != "" {
-			http.Redirect(w, r, target, http.StatusFound)
-			return
-		}
-	}
-	if fileParam == "" {
-		h.renderIndexResponse(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	doc, err := h.loadDocument(fileParam)
-	if err != nil {
-		writeHTTPError(w, err)
-		return
-	}
-	if r.Method == http.MethodHead {
-		return
-	}
-	_, _ = io.WriteString(w, RenderFullPage(PageRenderOptions{
-		IR: doc.ir, Source: doc.source, Files: h.filesForDocument(doc),
-		RootLabel: h.rootLabel(), BasePath: h.basePath,
-		PairedHTML: h.pairedHTMLForDoc(doc.absPath), DisableSideBySide: h.cfg.DisableSideBySide, DisableSideBySideProxy: h.cfg.DisableSideBySideProxy,
-	}))
 }
 
 func (h *Handler) handleFiles(w http.ResponseWriter, r *http.Request) {
