@@ -14,22 +14,39 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// persist writes the user's file of t with overrides: the kind's one file of
-// every override, or (for a directory kind) the one file of record id,
-// removing the file of oldID when the record moved. s.mu is held.
-func (s *engine) persist(t *table, overrides map[string]values.Map, id, oldID string) error {
-	if s.dir == "" {
+// KindFileStore reads and writes overrides in a config directory. When the
+// directory is empty, changes stay in memory.
+type KindFileStore struct {
+	dir string
+}
+
+func newKindFileStore(dir string) KindFileStore { return KindFileStore{dir: dir} }
+
+// Dir returns the config directory.
+func (f KindFileStore) Dir() string { return f.dir }
+
+// WriteOverrides writes the kind's file or just the changed record's file.
+func (f KindFileStore) WriteOverrides(spec kindSpec, overrides map[string]values.Map, id, oldID string) error {
+	if f.dir == "" {
 		return nil
 	}
-	if t.spec.Dir == "" {
-		rows := make([]values.Map, 0, len(overrides))
-		for _, key := range slices.Sorted(maps.Keys(overrides)) {
-			rows = append(rows, overrides[key])
-		}
-		return writeJSON(filepath.Join(s.dir, t.spec.File), rows)
+	if spec.Dir == "" {
+		return f.writeFileKind(spec, overrides)
 	}
-	dir := filepath.Join(s.dir, t.spec.Dir)
-	if err := writeJSON(filepath.Join(dir, id+".json"), overrides[id]); err != nil {
+	return f.writeDirKind(spec, overrides[id], id, oldID)
+}
+
+func (f KindFileStore) writeFileKind(spec kindSpec, overrides map[string]values.Map) error {
+	rows := make([]values.Map, 0, len(overrides))
+	for _, key := range slices.Sorted(maps.Keys(overrides)) {
+		rows = append(rows, overrides[key])
+	}
+	return writeJSON(filepath.Join(f.dir, spec.File), rows)
+}
+
+func (f KindFileStore) writeDirKind(spec kindSpec, row values.Map, id, oldID string) error {
+	dir := filepath.Join(f.dir, spec.Dir)
+	if err := writeJSON(filepath.Join(dir, id+".json"), row); err != nil {
 		return err
 	}
 	if oldID != "" && oldID != id {
@@ -64,48 +81,65 @@ func writeJSON(path string, v any) error {
 func (s *engine) readAll() error {
 	for _, kind := range s.kinds {
 		t := s.tables[kind]
-		overrides, err := s.readKind(t.spec)
+		overrides, err := s.files.ReadOverrides(t.specForFiles())
 		if err != nil {
 			return err
 		}
-		t.overrides = overrides
+		t.ReplaceOverrides(overrides)
 	}
 	return nil
 }
 
-// readKind reads one kind's user records from the config directory.
-func (s *engine) readKind(spec kindSpec) (map[string]values.Map, error) {
-	out := map[string]values.Map{}
-	if s.dir == "" {
-		return out, nil
+// ReadOverrides reads a kind's user records from the config directory.
+func (f KindFileStore) ReadOverrides(spec kindSpec) (map[string]values.Map, error) {
+	if f.dir == "" {
+		return map[string]values.Map{}, nil
 	}
 	if spec.Dir == "" {
-		rows, err := readRows(filepath.Join(s.dir, spec.File))
-		for _, row := range rows {
-			if id := recordID(spec, row); id != "" {
-				out[id] = row
-			}
-		}
-		return out, err
+		return f.readFileKind(spec)
 	}
-	paths, err := filepath.Glob(filepath.Join(s.dir, spec.Dir, "*.json"))
+	return f.readDirKind(spec)
+}
+
+func (f KindFileStore) readFileKind(spec kindSpec) (map[string]values.Map, error) {
+	rows, err := readRows(filepath.Join(f.dir, spec.File))
+	out := make(map[string]values.Map, len(rows))
+	for _, row := range rows {
+		if id := recordID(spec, row); id != "" {
+			out[id] = row
+		}
+	}
+	return out, err
+}
+
+func (f KindFileStore) readDirKind(spec kindSpec) (map[string]values.Map, error) {
+	paths, err := filepath.Glob(filepath.Join(f.dir, spec.Dir, "*.json"))
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}
+	out := make(map[string]values.Map, len(paths))
 	for _, path := range paths {
-		var row values.Map
-		if err := readFile(path, &row); err != nil {
+		row, err := readOverride(spec, path)
+		if err != nil {
 			return nil, err
-		}
-		if row == nil {
-			row = values.Map{}
-		}
-		if recordID(spec, row) == "" {
-			row[spec.IDField] = strings.TrimSuffix(filepath.Base(path), ".json")
 		}
 		out[recordID(spec, row)] = row
 	}
 	return out, nil
+}
+
+func readOverride(spec kindSpec, path string) (values.Map, error) {
+	var row values.Map
+	if err := readFile(path, &row); err != nil {
+		return nil, err
+	}
+	if row == nil {
+		row = values.Map{}
+	}
+	if recordID(spec, row) == "" {
+		row[spec.IDField] = strings.TrimSuffix(filepath.Base(path), ".json")
+	}
+	return row, nil
 }
 
 // readRows reads a JSON array of records; a missing file holds none.

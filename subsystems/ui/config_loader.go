@@ -46,128 +46,170 @@ func (e embeddedPages) PageConfig(id string) (values.PageConfig, bool, error) {
 	return cfg, true, nil
 }
 
-// pageBuild collects what one Open learns while building its regions.
-type pageBuild struct {
+// PageAssembler resolves the subject, regions and page metadata for one route.
+type PageAssembler struct {
+	loader   values.PageLoader
+	reader   values.GraphReader
+	settings values.SettingsReader
+	config   values.PageConfig
 	route    values.Route
 	record   *values.Record
 	warnings []string
 }
 
 // source builds the Nav a region draws, given its resolved title.
-type source func(l *Loader, b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error)
+type source func(*PageAssembler, values.RegionConfig, string) (values.Nav, error)
 
 // sources are the collections a RegionConfig can name (values.Source*).
 var sources = map[string]source{
-	values.SourceNone:    func(*Loader, *pageBuild, values.RegionConfig, string) (values.Nav, error) { return values.Nav{}, nil },
-	values.SourceQuery:   (*Loader).querySource,
-	values.SourceRelated: (*Loader).relatedSource,
-	values.SourceRecord:  (*Loader).recordSource,
-	values.SourceNouns:   (*Loader).nounsSource,
-	values.SourceKinds:   (*Loader).kindsSource,
-	values.SourceItems:   (*Loader).itemsSource,
+	values.SourceNone:    func(*PageAssembler, values.RegionConfig, string) (values.Nav, error) { return values.Nav{}, nil },
+	values.SourceQuery:   (*PageAssembler).querySource,
+	values.SourceRelated: (*PageAssembler).relatedSource,
+	values.SourceRecord:  (*PageAssembler).recordSource,
+	values.SourceNouns:   (*PageAssembler).nounsSource,
+	values.SourceKinds:   (*PageAssembler).kindsSource,
+	values.SourceItems:   (*PageAssembler).itemsSource,
 }
 
 // build turns cfg into the Page route opens.
 func (l *Loader) build(cfg values.PageConfig, route values.Route) (values.Page, error) {
-	b := &pageBuild{route: route}
-	if err := l.loadRecord(cfg, b); err != nil {
-		return values.Page{}, err
+	a := PageAssembler{
+		config: cfg, route: route,
+		loader: l, reader: l.reader, settings: l.settings,
 	}
-	regions := make([]values.Region, 0, len(cfg.Regions))
-	for _, rc := range cfg.Regions {
-		r, err := l.region(b, rc)
-		if err != nil {
-			return values.Page{}, err
-		}
-		regions = append(regions, r)
-	}
-	layout := cfg.Layout
-	if cfg.LayoutSetting != "" {
-		layout = l.settings.String(cfg.LayoutSetting, layout)
-	}
-	spec := values.PageSpec{
-		Layout: layout, Live: cfg.Live,
-		ID: route.Key(), Title: cfg.Title, Route: route, Regions: regions, Warnings: b.warnings,
-		Reader: l.reader, Settings: l.settings, Loader: l,
-	}
-	if cfg.TitleFrom == "region" && len(regions) > 0 {
-		spec.Title = regions[0].Title()
-	}
-	if len(regions) > 0 {
-		spec.FocusID = regions[0].ID()
-	}
-	if cfg.Focus != "" {
-		spec.FocusID = regionID(route, cfg.Focus)
-	}
-	if b.record != nil {
-		spec.Record = *b.record
-	}
-	return values.NewPage(spec), nil
+	return a.Assemble()
 }
 
-// loadRecord loads the route's record when a region of cfg draws it.
-func (l *Loader) loadRecord(cfg values.PageConfig, b *pageBuild) error {
-	for _, rc := range cfg.Regions {
-		if rc.Source.From != values.SourceRecord {
-			continue
+// Assemble loads the subject and assembles the page's regions and metadata.
+func (a *PageAssembler) Assemble() (values.Page, error) {
+	if err := a.LoadSubjectRecord(); err != nil {
+		return values.Page{}, err
+	}
+	regions, err := a.AssembleRegions()
+	if err != nil {
+		return values.Page{}, err
+	}
+	return values.NewPage(a.pageSpec(regions)), nil
+}
+
+// LoadSubjectRecord loads the route's record when any region draws it.
+func (a *PageAssembler) LoadSubjectRecord() error {
+	for _, rc := range a.config.Regions {
+		if rc.Source.From == values.SourceRecord {
+			return a.loadRouteRecord()
 		}
-		if b.route.Ref == nil {
-			return fmt.Errorf("ui: view %q needs a record", b.route.View)
-		}
-		rec, err := l.reader.Load(*b.route.Ref)
-		if err != nil {
-			return fmt.Errorf("ui: load %s: %w", b.route.Ref, err)
-		}
-		b.record = &rec
-		return nil
 	}
 	return nil
 }
 
+func (a *PageAssembler) loadRouteRecord() error {
+	if a.route.Ref == nil {
+		return fmt.Errorf("ui: view %q needs a record", a.route.View)
+	}
+	rec, err := a.reader.Load(*a.route.Ref)
+	if err != nil {
+		return fmt.Errorf("ui: load %s: %w", a.route.Ref, err)
+	}
+	a.record = &rec
+	return nil
+}
+
+// AssembleRegions builds the regions in the page's declared order.
+func (a *PageAssembler) AssembleRegions() ([]values.Region, error) {
+	regions := make([]values.Region, 0, len(a.config.Regions))
+	for _, rc := range a.config.Regions {
+		region, err := a.AssembleRegion(rc)
+		if err != nil {
+			return nil, err
+		}
+		regions = append(regions, region)
+	}
+	return regions, nil
+}
+
+func (a *PageAssembler) pageSpec(regions []values.Region) values.PageSpec {
+	spec := values.PageSpec{
+		Layout: a.resolveLayout(), Live: a.config.Live,
+		ID: a.route.Key(), Title: a.ResolveTitle(regions), Route: a.route,
+		Regions: regions, Warnings: a.warnings, FocusID: a.ResolveFocus(regions),
+		Reader: a.reader, Settings: a.settings, Loader: a.loader,
+	}
+	if a.record != nil {
+		spec.Record = *a.record
+	}
+	return spec
+}
+
+func (a *PageAssembler) resolveLayout() string {
+	if a.config.LayoutSetting != "" {
+		return a.settings.String(a.config.LayoutSetting, a.config.Layout)
+	}
+	return a.config.Layout
+}
+
+// ResolveTitle uses the configured title or takes it from the first region.
+func (a *PageAssembler) ResolveTitle(regions []values.Region) string {
+	if a.config.TitleFrom == "region" && len(regions) > 0 {
+		return regions[0].Title()
+	}
+	return a.config.Title
+}
+
+// ResolveFocus returns the configured region or the first region's ID.
+func (a *PageAssembler) ResolveFocus(regions []values.Region) string {
+	if a.config.Focus != "" {
+		return regionID(a.route, a.config.Focus)
+	}
+	if len(regions) > 0 {
+		return regions[0].ID()
+	}
+	return ""
+}
+
 func regionID(route values.Route, id string) string { return route.Key() + "/" + id }
 
-// region builds one Region of a page from rc.
-func (l *Loader) region(b *pageBuild, rc values.RegionConfig) (values.Region, error) {
+// AssembleRegion builds a region from its declared source and view.
+func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, error) {
 	src, ok := sources[rc.Source.From]
 	if !ok {
 		return values.Region{}, fmt.Errorf("ui: region %q: no source %q", rc.ID, rc.Source.From)
 	}
 	id := rc.ID
 	if id == "" {
-		id = b.route.View
+		id = a.route.View
 	}
 	spec := values.RegionSpec{
-		ID: regionID(b.route, id), Title: l.regionTitle(b, rc), Kind: rc.Kind,
-		ViewKey: l.viewKey(b.route, rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators,
+		ID: regionID(a.route, id), Title: a.regionTitle(rc), Kind: rc.Kind,
+		ViewKey: a.viewKey(rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators,
 		ItemMode: rc.ItemMode, FilterSubmit: values.Command{Verb: rc.FilterSubmit},
 	}
 	if rc.Follows != "" {
-		spec.Follows = regionID(b.route, rc.Follows)
+		spec.Follows = regionID(a.route, rc.Follows)
 	}
-	nav, err := src(l, b, rc, spec.Title)
+	nav, err := src(a, rc, spec.Title)
 	if err != nil {
 		return values.Region{}, err
 	}
 	spec.Nav = nav
-	l.recordContent(b, rc, &spec)
+	a.recordContent(rc, &spec)
 	if spec.Kind == values.RegionMarkdown && spec.Markdown == "" {
-		spec.Markdown = values.Args(b.route.Params).String("markdown", "")
+		spec.Markdown = values.Args(a.route.Params).String("markdown", "")
 	}
 	return values.NewRegion(spec), nil
 }
 
 // regionTitle is rc's own title, or the one its titleFrom names.
-func (l *Loader) regionTitle(b *pageBuild, rc values.RegionConfig) string {
+func (a *PageAssembler) regionTitle(rc values.RegionConfig) string {
 	switch rc.TitleFrom {
 	case "plural":
 		kind := rc.Source.Kind
 		if kind == "" {
-			kind = routeKind(b.route)
+			kind = routeKind(a.route)
 		}
-		return l.pluralTitle(kind)
+		return a.pluralTitle(kind)
 	case "record":
-		if b.record != nil {
-			return b.record.Title()
+		if a.record != nil {
+			return a.record.Title()
 		}
 	}
 	return rc.Title
@@ -175,34 +217,34 @@ func (l *Loader) regionTitle(b *pageBuild, rc values.RegionConfig) string {
 
 // viewKey is the adapter key rc draws with: the route's view, a setting's
 // value, or rc's own key.
-func (l *Loader) viewKey(route values.Route, rc values.RegionConfig) string {
+func (a *PageAssembler) viewKey(rc values.RegionConfig) string {
 	if rc.ViewKeyFrom == "route" {
-		return route.View
+		return a.route.View
 	}
 	if rc.ViewKeySetting != "" {
-		return l.settings.String(rc.ViewKeySetting, rc.ViewKey)
+		return a.settings.String(rc.ViewKeySetting, rc.ViewKey)
 	}
 	return rc.ViewKey
 }
 
 // recordContent fills what a record region of a terminal or markdown kind
 // draws from its record: the pane it mounts, or the Markdown it shows.
-func (l *Loader) recordContent(b *pageBuild, rc values.RegionConfig, spec *values.RegionSpec) {
-	if b.record == nil || rc.Source.From != values.SourceRecord {
+func (a *PageAssembler) recordContent(rc values.RegionConfig, spec *values.RegionSpec) {
+	if a.record == nil || rc.Source.From != values.SourceRecord {
 		return
 	}
 	switch spec.Kind {
 	case values.RegionTerminal:
-		spec.PaneID = b.record.Ref().ID
+		spec.PaneID = a.record.Ref().ID
 	case values.RegionMarkdown:
-		spec.Markdown = b.record.Field(l.settings.String("markdown.field", "body")).DisplayText()
+		spec.Markdown = a.record.Field(a.settings.String("markdown.field", "body")).DisplayText()
 	}
 }
 
 // itemsSource draws the records the route carries in its "items" param: a
 // RecordSet or a slice of records the opener computed.
-func (l *Loader) itemsSource(b *pageBuild, _ values.RegionConfig, title string) (values.Nav, error) {
-	switch items := b.route.Params["items"].(type) {
+func (a *PageAssembler) itemsSource(_ values.RegionConfig, title string) (values.Nav, error) {
+	switch items := a.route.Params["items"].(type) {
 	case values.RecordSet:
 		return values.NewNav(title, items), nil
 	case []values.Record:
@@ -211,44 +253,54 @@ func (l *Loader) itemsSource(b *pageBuild, _ values.RegionConfig, title string) 
 	return values.NewNav(title, values.NewRecordSet(nil, nil)), nil
 }
 
-func (l *Loader) recordSource(b *pageBuild, _ values.RegionConfig, title string) (values.Nav, error) {
-	return values.NewNav(title, values.NewRecordSet([]values.Record{*b.record}, l.reader)), nil
+func (a *PageAssembler) recordSource(_ values.RegionConfig, title string) (values.Nav, error) {
+	return values.NewNav(title, values.NewRecordSet([]values.Record{*a.record}, a.reader)), nil
 }
 
 // querySource draws page 1 of the route's set (or rc's fixed kind), as
 // labelled groups when rc names them or the route names a field to group by.
-func (l *Loader) querySource(b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error) {
-	set, _, err := l.querySet(b.route, rc.Source.Kind)
+func (a *PageAssembler) querySource(rc values.RegionConfig, title string) (values.Nav, error) {
+	set, err := a.querySet(rc.Source.Kind)
 	if err != nil {
 		return values.Nav{}, err
 	}
-	if len(rc.Source.Groups) > 0 {
-		groups := make([]values.Group, 0, len(rc.Source.Groups))
-		for _, g := range rc.Source.Groups {
-			items := set
-			if len(g.Related) > 0 {
-				items = set.Related(g.Related...)
-			}
-			groups = append(groups, values.NewGroup(g.Label, items))
-		}
-		return values.NewGroupedNav(title, groups...), nil
-	}
-	if field := values.Args(b.route.Params).String(rc.Source.GroupByParam, ""); rc.Source.GroupByParam != "" && field != "" {
-		return values.NewGroupedNav(title, set.GroupBy(field)...), nil
-	}
-	nav := values.NewNav(title, set)
-	if rc.Source.QueryFilter {
-		nav = nav.WithQueryFilter()
-	}
-	return nav, nil
+	return queryNav(set, a.route, rc.Source, title), nil
 }
 
-func (l *Loader) relatedSource(b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error) {
-	if b.route.Ref == nil {
+func queryNav(set values.RecordSet, route values.Route, src values.SourceConfig, title string) values.Nav {
+	switch {
+	case len(src.Groups) > 0:
+		return values.NewGroupedNav(title, configuredGroups(set, src.Groups)...)
+	case src.GroupByParam != "":
+		if field := values.Args(route.Params).String(src.GroupByParam, ""); field != "" {
+			return values.NewGroupedNav(title, set.GroupBy(field)...)
+		}
+	}
+	nav := values.NewNav(title, set)
+	if src.QueryFilter {
+		return nav.WithQueryFilter()
+	}
+	return nav
+}
+
+func configuredGroups(set values.RecordSet, specs []values.GroupConfig) []values.Group {
+	groups := make([]values.Group, 0, len(specs))
+	for _, spec := range specs {
+		items := set
+		if len(spec.Related) > 0 {
+			items = set.Related(spec.Related...)
+		}
+		groups = append(groups, values.NewGroup(spec.Label, items))
+	}
+	return groups
+}
+
+func (a *PageAssembler) relatedSource(rc values.RegionConfig, title string) (values.Nav, error) {
+	if a.route.Ref == nil {
 		return values.Nav{}, fmt.Errorf("ui: related source requires a record")
 	}
-	rows, err := l.reader.Related(*b.route.Ref, rc.Source.Kind)
-	return values.NewNav(title, values.NewRecordSet(rows, l.reader)), err
+	rows, err := a.reader.Related(*a.route.Ref, rc.Source.Kind)
+	return values.NewNav(title, values.NewRecordSet(rows, a.reader)), err
 }
 
 // sourceKinds are the kinds a nouns or kinds source lists: the route's
@@ -262,30 +314,30 @@ func sourceKinds(route values.Route, rc values.RegionConfig) []string {
 
 // nounsSource lists one row per kind with the count of its records (one
 // COUNT(*) and a one-row page: no noun's records are loaded).
-func (l *Loader) nounsSource(b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error) {
-	kinds := sourceKinds(b.route, rc)
+func (a *PageAssembler) nounsSource(rc values.RegionConfig, title string) (values.Nav, error) {
+	kinds := sourceKinds(a.route, rc)
 	nouns := make([]values.Record, 0, len(kinds))
 	for _, kind := range kinds {
-		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
+		set, err := a.reader.Query(values.QuerySpec{Kind: kind, Page: values.NewPagination(1, 1)})
 		if err != nil {
-			b.warnings = append(b.warnings, fmt.Sprintf("ui: count %s: %v", kind, err))
+			a.warnings = append(a.warnings, fmt.Sprintf("ui: count %s: %v", kind, err))
 		}
-		nouns = append(nouns, l.nounRecord(kind, set.TotalItems()))
+		nouns = append(nouns, a.nounRecord(kind, set.TotalItems()))
 	}
-	return values.NewNav(title, values.NewRecordSet(nouns, l.reader)), nil
+	return values.NewNav(title, values.NewRecordSet(nouns, a.reader)), nil
 }
 
 // kindsSource lists one group per kind, each page 1 of its records.
-func (l *Loader) kindsSource(b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error) {
-	kinds := sourceKinds(b.route, rc)
+func (a *PageAssembler) kindsSource(rc values.RegionConfig, title string) (values.Nav, error) {
+	kinds := sourceKinds(a.route, rc)
 	groups := make([]values.Group, 0, len(kinds))
 	for _, kind := range kinds {
-		set, err := l.reader.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{}})
+		set, err := a.reader.Query(values.QuerySpec{Kind: kind, Page: &values.Pagination{}})
 		if err != nil {
-			b.warnings = append(b.warnings, fmt.Sprintf("ui: query %s: %v", kind, err))
-			set = values.NewRecordSet(nil, l.reader)
+			a.warnings = append(a.warnings, fmt.Sprintf("ui: query %s: %v", kind, err))
+			set = values.NewRecordSet(nil, a.reader)
 		}
-		groups = append(groups, values.NewGroup(l.pluralTitle(kind), set))
+		groups = append(groups, values.NewGroup(a.pluralTitle(kind), set))
 	}
 	return values.NewGroupedNav(title, groups...), nil
 }

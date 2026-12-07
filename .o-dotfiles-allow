@@ -4,6 +4,6 @@ e2e112887498a8ab9f2ec9aaf793c35c60667824f8ae822b620b02368be65ddd  examples/subsy
 3416f6c1f15b4002123c81fa8dbab05392890da1ae08ceb624ae6bc16b157583  subsystems/pagination_test.go:383  # Exercise rejection of an older preview request generation.
 6ea8610837497a36bb80ab80c593412bc10a46e4107a161454c729b5bf88e74f  subsystems/pagination_test.go:384  # Exercise rejection of a preview generation for another noun.
 09eef9451f95a03300a3835a4e56038f59a73c17633bf4538f00a12cf8314830  subsystems/pagination_test.go:393  # Settle the test preview using the matching request generation.
-b76785a08df0ebe2b90ada9f917d5b9baec2830ab22d300aeb5dea1379c8846e  subsystems/preview.go:39  # Forward the preview request generation on the zero-delay path.
 bec39eddb4b3004e3b3d1e5b4f2d105ced80d6282ed400403e2148effcebbe99  subsystems/values/actions.go:222  # Advance the uint64 chord generation counter.
 f6f6b89422167423399e60e929360728fdff3f8ec2fd90f70f3317e017970b1e  subsystems/values/actions.go:235  # Preserve the uint64 chord generation when clearing the chord.
+77ff629755ee94f456c42edada1200af1787b829cf6b9eedc82577e690fe4aa0  subsystems/values/preview.go:339  # Forward the uint64 preview generation from its effect to the settle event.

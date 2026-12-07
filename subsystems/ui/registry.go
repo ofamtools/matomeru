@@ -171,22 +171,50 @@ func pageFacts(in values.ViewInput) (map[string]any, string) {
 	return facts, label
 }
 
+// NodeBuilder adds properties and facts to a view node, allocating their
+// maps on demand.
+type NodeBuilder struct {
+	node ochazukeui.ViewNode
+}
+
+func newNodeBuilder(node ochazukeui.ViewNode) NodeBuilder { return NodeBuilder{node: node} }
+
+// WithProp adds a property.
+func (b NodeBuilder) WithProp(key string, v any) NodeBuilder {
+	if b.node.Props == nil {
+		b.node.Props = map[string]any{}
+	}
+	b.node.Props[key] = v
+	return b
+}
+
+// WithFact adds a fact.
+func (b NodeBuilder) WithFact(key string, v any) NodeBuilder {
+	if b.node.Facts == nil {
+		b.node.Facts = map[string]any{}
+	}
+	b.node.Facts[key] = v
+	return b
+}
+
+// WithFacts adds a set of facts.
+func (b NodeBuilder) WithFacts(facts map[string]any) NodeBuilder {
+	for k, v := range facts {
+		b = b.WithFact(k, v)
+	}
+	return b
+}
+
+// Node returns the assembled view node.
+func (b NodeBuilder) Node() ochazukeui.ViewNode { return b.node }
+
 // withPageFacts adds the pagination facts, subtitle and badge to node.
 func withPageFacts(node ochazukeui.ViewNode, in values.ViewInput) ochazukeui.ViewNode {
 	facts, label := pageFacts(in)
 	if facts == nil {
 		return node
 	}
-	if node.Facts == nil {
-		node.Facts = map[string]any{}
-	}
-	for k, v := range facts {
-		node.Facts[k] = v
-	}
-	if node.Props == nil {
-		node.Props = map[string]any{}
-	}
-	node.Props["subtitle"] = label
+	node = newNodeBuilder(node).WithFacts(facts).WithProp("subtitle", label).Node()
 	node.Badges = append(node.Badges, ochazukeui.Badge{Text: label, Tone: "muted"})
 	return node
 }

@@ -2,6 +2,8 @@ package records
 
 import (
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ext/sqlite"
+	"ofam.dev/matomeru/subsystems/caching"
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/core"
 )
@@ -14,14 +16,19 @@ const universalPrefix = "*."
 // projector turns data.Records into values.Records for one read. It reads
 // each kind's schema and each workspace status's holders once.
 type projector struct {
-	engine    *engine
+	owner     *engine
+	store     *sqlite.Store
+	graph     *hierarchy
 	schemas   map[string]values.Schema
 	universal []data.FieldSpec
-	holders   map[string]map[core.Ref]bool // workspace status field -> records that hold it
+	statuses  StatusCache
 }
 
 func (e *engine) projector() *projector {
-	return &projector{engine: e, schemas: map[string]values.Schema{}}
+	return &projector{
+		owner: e, store: e.store, graph: e.graph, schemas: map[string]values.Schema{},
+		statuses: newStatusCache(e.store),
+	}
 }
 
 func (p *projector) records(recs []data.Record) []values.Record {
@@ -40,13 +47,13 @@ func (p *projector) record(rec data.Record) values.Record {
 	for name, v := range rec.MergedFields() {
 		raw[name] = liveValue(v)
 	}
-	for name, v := range data.UniversalValues(rec, p.statuses(rec.Ref())) {
+	for name, v := range data.UniversalValues(rec, p.statuses.For(rec.Ref())) {
 		if _, own := raw[name]; own {
 			name = universalPrefix + name
 		}
 		raw[name] = v
 	}
-	return values.NewRecord(valueRef(rec.Ref()), schema, raw, p.engine, p.engine)
+	return values.NewRecord(valueRef(rec.Ref()), schema, raw, p.owner, p.owner)
 }
 
 // liveValue turns a stored reference into a values.Ref; every other value
@@ -60,27 +67,41 @@ func liveValue(v any) any {
 	return v
 }
 
-// statuses returns ref's workspace statuses (pin, mark) by field name.
-func (p *projector) statuses(ref core.Ref) map[string]any {
-	if p.holders == nil {
-		p.holders = map[string]map[core.Ref]bool{}
-		for _, st := range data.WorkspaceStatuses {
-			p.holders[st.Field] = p.holdersOf(st.Rel)
-		}
-	}
+// StatusCache loads each workspace status holder set at most once for a
+// projection. Each read creates a fresh cache so subsequent reads see writes.
+type StatusCache struct {
+	store *sqlite.Store
+	cache *caching.Caching
+}
+
+func newStatusCache(store *sqlite.Store) StatusCache {
+	return StatusCache{store: store, cache: caching.New(caching.Policy{})}
+}
+
+// For returns the workspace statuses of ref by property name.
+func (s StatusCache) For(ref core.Ref) map[string]any {
 	out := map[string]any{}
 	for _, st := range data.WorkspaceStatuses {
 		out[st.Field] = st.Off
-		if p.holders[st.Field][ref] {
+		if s.holders(st.Rel)[ref] {
 			out[st.Field] = st.On
 		}
 	}
 	return out
 }
 
-func (p *projector) holdersOf(rel string) map[core.Ref]bool {
+func (s StatusCache) holders(rel string) map[core.Ref]bool {
+	if holders, ok := s.cache.Get(rel); ok {
+		return holders.(map[core.Ref]bool)
+	}
+	holders := s.loadHolders(rel)
+	s.cache.Put(rel, holders)
+	return holders
+}
+
+func (s StatusCache) loadHolders(rel string) map[core.Ref]bool {
 	out := map[core.Ref]bool{}
-	rels, err := p.engine.store.Related(data.WorkspaceRef, rel, data.Outgoing)
+	rels, err := s.store.Related(data.WorkspaceRef, rel, data.Outgoing)
 	if err != nil {
 		return out
 	}
@@ -96,36 +117,46 @@ func (p *projector) schemaOf(kind string) (values.Schema, bool) {
 	if s, ok := p.schemas[kind]; ok {
 		return s, true
 	}
-	reg := p.engine.store.Registry()
-	src, found := reg.Get(kind)
-	if p.universal == nil {
-		p.universal = reg.UniversalFields()
+	out, src, found := p.baseSchema(kind)
+	out.Fields = p.mergeFields(src)
+	if found {
+		p.schemas[kind] = out
 	}
+	return out, found
+}
+
+func (p *projector) baseSchema(kind string) (values.Schema, data.Schema, bool) {
+	src, found := p.store.Registry().Get(kind)
+	place := p.graph.spec(kind)
 	out := values.Schema{
 		Kind: src.Kind, Title: src.Title, Plural: src.Plural, Icon: src.Icon,
 		SummaryField: src.SummaryField, DefaultColumns: append([]string(nil), src.DefaultColumns...),
+		Parent: place.Parent, Refs: place.Refs, Paths: place.Paths,
 	}
 	if !found {
 		out.Kind, out.Title, out.Plural = kind, kind, kind
 	}
-	place := p.engine.graph.spec(kind)
-	out.Parent, out.Refs, out.Paths = place.Parent, place.Refs, place.Paths
+	return out, src, found
+}
+
+func (p *projector) mergeFields(src data.Schema) []values.Field {
+	if p.universal == nil {
+		p.universal = p.store.Registry().UniversalFields()
+	}
+	var fields []values.Field
 	own := map[string]bool{}
 	for _, f := range src.Fields {
 		own[f.Name] = true
-		out.Fields = append(out.Fields, fieldDef(src, f, f.Name, f.Name))
+		fields = append(fields, fieldDef(src, f, f.Name, f.Name))
 	}
 	for _, f := range p.universal {
 		name := f.Name
 		if own[name] {
 			name = universalPrefix + name
 		}
-		out.Fields = append(out.Fields, fieldDef(src, f, name, data.UniversalFieldTitle(f.Name)))
+		fields = append(fields, fieldDef(src, f, name, data.UniversalFieldTitle(f.Name)))
 	}
-	if found {
-		p.schemas[kind] = out
-	}
-	return out, found
+	return fields
 }
 
 // fieldDef is the values.Field definition of spec under name.

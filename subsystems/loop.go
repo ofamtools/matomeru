@@ -11,6 +11,7 @@ import (
 	"ofam.dev/matomeru/subsystems/config"
 	"ofam.dev/matomeru/subsystems/filesystem"
 	"ofam.dev/matomeru/subsystems/messaging"
+	"ofam.dev/matomeru/subsystems/navigation"
 	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/registry"
 	"ofam.dev/matomeru/subsystems/rendering"
@@ -123,59 +124,103 @@ func (p *Prototype) Serving() *serving.Serving { return p.serving }
 // AITools returns the AI tools discovery, Skill Runner, and artifact opener subsystem.
 func (p *Prototype) AITools() *aitools.AITools { return p.aiTools }
 
-// Step runs one complete input-to-frame turn using ONLY the subsystem entry-point APIs:
-// actions.Evaluate -> actions.Execute -> ui.Project -> rendering.Paint -> ResourceDiff.
+// Step runs one input-to-frame turn through the subsystem entry points.
 func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
-	ready, err := prev.RefreshTop()
-	if err != nil {
-		return prev, values.Frame{}, nil, err
-	}
-	eval := p.actions.Evaluate(ev, ready)
-	next := eval.Screen()
+	turn := p.newTurn(prev)
+	return turn.Run(ev, target)
+}
 
-	var effects []values.Effect
+// TurnCoordinator owns the current screen and ordered effects of an input turn.
+type TurnCoordinator struct {
+	proto    *Prototype
+	previous values.Screen
+	screen   values.Screen
+	effects  []values.Effect
+}
+
+func (p *Prototype) newTurn(prev values.Screen) TurnCoordinator {
+	return TurnCoordinator{proto: p, previous: prev, screen: prev}
+}
+
+// ApplyEvaluation refreshes live data, applies input, and reports whether the
+// same event must be evaluated again after completing a shorter chord.
+func (t *TurnCoordinator) ApplyEvaluation(ev values.InputEvent) (bool, error) {
+	ready, err := t.screen.RefreshTop()
+	if err != nil {
+		return false, err
+	}
+	eval := t.proto.Actions().Evaluate(ev, ready)
+	t.screen = eval.Screen()
 	if fx, ok := eval.TimeoutEffect(); ok {
-		effects = append(effects, fx)
+		t.effects = append(t.effects, fx)
 	}
+	if t.applyInput(eval, ev) {
+		return true, nil
+	}
+	t.screen, err = t.screen.RefreshTop()
+	return false, err
+}
 
+func (t *TurnCoordinator) applyInput(eval values.Evaluation, ev values.InputEvent) bool {
 	if eval.Ready() {
-		run := p.actions.Execute(eval)
-		next = run.Screen()
-		effects = append(effects, run.Effects()...)
-		if run.Failed() {
-			next = next.Notify(run.ErrorToast())
-		}
-		if eval.NeedsReplay() {
-			replayScreen, replayFrame, fx2, err := p.Step(next, ev, target)
-			return replayScreen, replayFrame, append(effects, fx2...), err
-		}
-	} else if eval.PassThrough() {
-		if keyEv, ok := ev.(values.KeyEvent); ok {
-			effects = append(effects, values.Effect{
-				Kind:   "passToWidget",
-				NodeID: next.Top().Page().FocusID(),
-				Key:    keyEv,
-			})
-		}
+		t.applyRun(t.proto.Actions().Execute(eval))
+		return eval.NeedsReplay()
 	}
+	if fx, ok := eval.PassThroughEffect(ev); ok {
+		t.effects = append(t.effects, fx)
+	}
+	return false
+}
 
-	if next, err = next.RefreshTop(); err != nil {
-		return next, values.Frame{}, effects, err
+func (t *TurnCoordinator) applyRun(run values.ActionRun) {
+	t.screen = run.Screen()
+	t.effects = append(t.effects, run.Effects()...)
+	if run.Failed() {
+		t.screen = t.screen.Notify(run.ErrorToast())
 	}
+}
+
+// Replay evaluates the same event against the action's result and preserves
+// effects emitted before the replay.
+func (t *TurnCoordinator) Replay(ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
+	screen, frame, effects, err := t.proto.Step(t.screen, ev, target)
+	return screen, frame, append(t.effects, effects...), err
+}
+
+// Run evaluates, advances previews, and renders one turn.
+func (t *TurnCoordinator) Run(ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
+	if replay, err := t.ApplyEvaluation(ev); err != nil {
+		return t.result(values.Frame{}, err)
+	} else if replay {
+		return t.Replay(ev, target)
+	}
+	t.AdvancePreviews(ev)
+	return t.Render(target)
+}
+
+// AdvancePreviews settles the event, then follows the current selection.
+func (t *TurnCoordinator) AdvancePreviews(ev values.InputEvent) {
 	if settle, ok := ev.(values.SettleEvent); ok {
-		next = p.settlePreview(next, settle)
+		t.screen = t.proto.settlePreview(t.screen, settle)
 	}
-	next, previewFx := p.syncPreviews(next)
-	effects = append(effects, previewFx...)
+	next, effects := t.proto.syncPreviews(t.screen)
+	t.screen = next
+	t.effects = append(t.effects, effects...)
+}
 
-	tree := p.ui.Project(next)
-	frame, err := p.rendering.Paint(tree, target)
+// Render paints the screen and emits resource effects after the layout is known.
+func (t *TurnCoordinator) Render(target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
+	frame, err := t.proto.Rendering().Paint(t.proto.UI().Project(t.screen), target)
 	if err != nil {
-		return next, frame, effects, err
+		return t.result(frame, err)
 	}
-	next = next.WithLayout(frame.Layout())
-	effects = append(effects, prev.ResourceDiff(next)...)
-	return next, frame, effects, nil
+	t.screen = t.screen.WithLayout(frame.Layout())
+	t.effects = append(t.effects, t.previous.ResourceDiff(t.screen)...)
+	return t.result(frame, nil)
+}
+
+func (t *TurnCoordinator) result(frame values.Frame, err error) (values.Screen, values.Frame, []values.Effect, error) {
+	return t.screen, frame, t.effects, err
 }
 
 func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
@@ -260,21 +305,43 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 
 func (p *Prototype) stepUIPick(rs values.RunState, a values.Args) values.RunState {
 	set, _ := a["items"].(values.RecordSet)
-	title := a.String("title", "Pick")
-	modal := values.NewPage(values.PageSpec{
-		ID:      "modal.picker",
-		Title:   title,
-		Route:   values.Route{View: "picker"},
-		FocusID: "modal.picker/list",
-		Regions: []values.Region{values.NewRegion(values.RegionSpec{
-			ID:      "modal.picker/list",
-			Title:   title,
-			Kind:    values.RegionList,
-			ViewKey: "picker",
-			Nav:     values.NewNav(title, set),
-		})},
-	})
+	modal := (ModalFactory{}).PickerModal(a.String("title", "Pick"), set)
 	return rs.WithScreen(rs.Screen().Push(modal))
+}
+
+// ModalFactory assembles the single-region pages used by standard overlays.
+type ModalFactory struct{}
+
+// PickerModal presents records with the picker bindings.
+func (ModalFactory) PickerModal(title string, set values.RecordSet) values.Page {
+	return modalPage("modal.picker", title, "picker", values.RegionSpec{
+		ID:      "modal.picker/list",
+		Title:   title,
+		Kind:    values.RegionList,
+		ViewKey: "picker",
+		Nav:     values.NewNav(title, set),
+	})
+}
+
+// HelpModal presents the evaluated bindings in responder order.
+func (ModalFactory) HelpModal(eval values.Evaluation) values.Page {
+	return modalPage("modal.help", "Binding Help", "markdown", values.RegionSpec{
+		ID:       "modal.help/body",
+		Title:    "Active Bindings",
+		Kind:     values.RegionMarkdown,
+		ViewKey:  "markdown",
+		Markdown: strings.Join(formatHelpLines(eval), "\n"),
+	})
+}
+
+func modalPage(id, title, view string, content values.RegionSpec) values.Page {
+	return values.NewPage(values.PageSpec{
+		ID:      id,
+		Title:   title,
+		Route:   values.Route{View: view},
+		FocusID: content.ID,
+		Regions: []values.Region{values.NewRegion(content)},
+	})
 }
 
 func (p *Prototype) stepUINotify(rs values.RunState, a values.Args) values.RunState {
@@ -294,101 +361,56 @@ func (a prototypeAppRoot) Ref() values.Ref   { return values.Ref{Kind: "app", ID
 
 func (a prototypeAppRoot) Capabilities() []values.Capability {
 	return []values.Capability{
-		{
-			Name:  "app.help",
-			Hint:  "binding help",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				eval := a.proto.Actions().Evaluate(values.KeyEvent{}, rs.Screen())
-				lines := formatHelpLines(eval)
-				helpPage := values.NewPage(values.PageSpec{
-					ID:      "modal.help",
-					Title:   "Binding Help",
-					Route:   values.Route{View: "markdown"},
-					FocusID: "modal.help/body",
-					Regions: []values.Region{values.NewRegion(values.RegionSpec{
-						ID:       "modal.help/body",
-						Title:    "Active Bindings",
-						Kind:     values.RegionMarkdown,
-						ViewKey:  "markdown",
-						Markdown: strings.Join(lines, "\n"),
-					})},
-				})
-				return rs.WithScreen(rs.Screen().Push(helpPage))
-			},
-		},
-		{
-			Name:  "app.cancel",
-			Hint:  "cancel",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				return rs.WithScreen(rs.Screen().WithChord(rs.Screen().Chord().Clear()).Pop())
-			},
-		},
-		{
-			Name:  "app.openTasks",
-			Hint:  "tasks index",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI().Open(values.Route{View: "index", Params: values.Map{"kind": "task"}})
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithScreen(rs.Screen().OpenTab(pg))
-			},
-		},
-		{
-			Name:  "app.openPortal",
-			Hint:  "project portal",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI().Open(values.Route{View: "portal"})
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithScreen(rs.Screen().OpenTab(pg))
-			},
-		},
-		{
-			Name:  "app.openRich",
-			Hint:  "rich view",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI().Open(values.Route{View: "rich", Params: values.Map{"kind": "task"}})
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithScreen(rs.Screen().OpenTab(pg))
-			},
-		},
-		{
-			Name:  "app.openExplorer",
-			Hint:  "noun explorer",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				pg, err := a.proto.UI().Open(values.Route{View: "explorer", Params: values.Map{"kinds": a.proto.Registry().Kinds()}})
-				if err != nil {
-					return rs.Fail(err)
-				}
-				return rs.WithScreen(rs.Screen().OpenTab(pg))
-			},
-		},
-		{
-			Name:  "app.clearToasts",
-			Hint:  "clear toasts",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				return rs.WithScreen(rs.Screen().ClearToasts())
-			},
-		},
-		{
-			Name:  "app.quit",
-			Hint:  "quit",
-			Owner: a.Ref(),
-			Apply: func(rs values.RunState, _ values.Args) values.RunState {
-				return rs.WithEffect(values.Effect{Kind: "quit"})
-			},
-		},
+		a.helpCapability(),
+		a.screenCap("app.cancel", "cancel", navigation.CancelOverlay),
+		a.openTabCap("app.openTasks", "tasks index", routeFor("index", "task")),
+		a.openTabCap("app.openPortal", "project portal", routeFor("portal", "")),
+		a.openTabCap("app.openRich", "rich view", routeFor("rich", "task")),
+		a.openTabCap("app.openExplorer", "noun explorer", a.explorerRoute),
+		a.screenCap("app.clearToasts", "clear toasts", values.Screen.ClearToasts),
+		a.capability("app.quit", "quit", func(rs values.RunState, _ values.Args) values.RunState {
+			return rs.WithEffect(values.Effect{Kind: "quit"})
+		}),
+	}
+}
+
+func (a prototypeAppRoot) helpCapability() values.Capability {
+	return a.capability("app.help", "binding help", func(rs values.RunState, _ values.Args) values.RunState {
+		eval := a.proto.Actions().Evaluate(values.KeyEvent{}, rs.Screen())
+		return rs.WithScreen(rs.Screen().Push((ModalFactory{}).HelpModal(eval)))
+	})
+}
+
+func (a prototypeAppRoot) screenCap(name, hint string, change func(values.Screen) values.Screen) values.Capability {
+	return a.capability(name, hint, func(rs values.RunState, _ values.Args) values.RunState {
+		return rs.WithScreen(change(rs.Screen()))
+	})
+}
+
+func (a prototypeAppRoot) openTabCap(name, hint string, route func() values.Route) values.Capability {
+	return a.capability(name, hint, func(rs values.RunState, _ values.Args) values.RunState {
+		page, err := a.proto.UI().Open(route())
+		if err != nil {
+			return rs.Fail(err)
+		}
+		return rs.WithScreen(rs.Screen().OpenTab(page))
+	})
+}
+
+func (a prototypeAppRoot) capability(name, hint string, apply func(values.RunState, values.Args) values.RunState) values.Capability {
+	return values.Capability{Name: name, Hint: hint, Owner: a.Ref(), Apply: apply}
+}
+
+func (a prototypeAppRoot) explorerRoute() values.Route {
+	return values.Route{View: "explorer", Params: values.Map{"kinds": a.proto.Registry().Kinds()}}
+}
+
+func routeFor(view, kind string) func() values.Route {
+	return func() values.Route {
+		if kind == "" {
+			return values.Route{View: view}
+		}
+		return values.Route{View: view, Params: values.Map{"kind": kind}}
 	}
 }
 

@@ -23,7 +23,7 @@ func (e *engine) push(t values.Toast) {
 
 func (e *engine) pushError(err error) {
 	if err != nil {
-		e.push(errorToast(err))
+		e.push(ErrorToast(err))
 	}
 }
 
@@ -50,7 +50,7 @@ func (e *engine) dismiss(index int) {
 	if index >= size-e.unread {
 		e.unread--
 	}
-	e.queue = e.queue.dismiss(index)
+	e.queue = e.queue.Dismiss(index)
 }
 
 func (e *engine) markRead() {

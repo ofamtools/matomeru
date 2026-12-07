@@ -409,6 +409,15 @@ func (e Evaluation) Help() []LiveBinding     { return e.chain.Help() }
 func (e Evaluation) Shadowed() []LiveBinding { return e.chain.Shadowed() }
 func (e Evaluation) Trace() KeyTrace         { return e.trace }
 
+// PassThroughEffect delivers an unmatched key to the focused widget.
+func (e Evaluation) PassThroughEffect(ev InputEvent) (Effect, bool) {
+	key, ok := ev.(KeyEvent)
+	if !ok || !e.PassThrough() {
+		return Effect{}, false
+	}
+	return Effect{Kind: "passToWidget", NodeID: e.Screen().Top().Page().FocusID(), Key: key}, true
+}
+
 // Command returns the resolved Command when Ready().
 func (e Evaluation) Command() (Command, bool) {
 	if e.command == nil {
@@ -449,12 +458,7 @@ func (r ActionRun) Err() error         { return r.state.Err() }
 func (r ActionRun) State() RunState    { return r.state }
 
 // ErrorToast converts the run's error into a Toast notification.
-func (r ActionRun) ErrorToast() Toast {
-	if r.state.Err() == nil {
-		return Toast{}
-	}
-	return Toast{Message: r.state.Err().Error(), Tone: "error"}
-}
+func (r ActionRun) ErrorToast() Toast { return ErrorToast(r.Err()) }
 
 // Resume continues an ActionRun after an async Effect completes.
 func (r ActionRun) Resume(ev EffectResultEvent) ActionRun {

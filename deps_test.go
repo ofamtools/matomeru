@@ -277,7 +277,10 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite}, noTea...),
 	},
 	mod + "/subsystems/records": {
-		allow:      []string{mod + "/subsystems/values", mod + "/data", externalDrivers + "sqlite", ochazuke + "/core", ochazuke + "/query"},
+		allow: []string{
+			mod + "/subsystems/values", mod + "/subsystems/caching", mod + "/subsystems/search",
+			mod + "/data", externalDrivers + "sqlite", ochazuke + "/core", ochazuke + "/query",
+		},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noUI...),
 	},
 	mod + "/subsystems/catalog": {
@@ -285,7 +288,7 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noUI...),
 	},
 	mod + "/subsystems/actions": {
-		allow:      []string{mod + "/subsystems/values", ochazuke + "/trie"},
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/capabilities", ochazuke + "/trie"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite}, noUI...),
 	},
 	mod + "/subsystems/ui": {
@@ -301,7 +304,11 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/config": {
-		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/catalog", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/defaults/routes", mod + "/data"},
+		allow: []string{
+			mod + "/subsystems/values", mod + "/subsystems/catalog", mod + "/subsystems/records",
+			mod + "/subsystems/ui", mod + "/subsystems/events", mod + "/subsystems/search",
+			mod + "/defaults/routes", mod + "/data",
+		},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),
 	},
 	// The runtime peers exchange values. The terminal daemon adapter uses
@@ -385,6 +392,7 @@ var policies = map[string]policy{
 			mod + "/subsystems/registry", mod + "/subsystems/config",
 			mod + "/subsystems/messaging", mod + "/subsystems/filesystem",
 			mod + "/subsystems/aitools", mod + "/subsystems/serving",
+			mod + "/subsystems/navigation", mod + "/subsystems/notifications", mod + "/subsystems/scheduling",
 			mod + "/data",
 		},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),

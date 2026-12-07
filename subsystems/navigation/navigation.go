@@ -12,7 +12,7 @@ type Navigation struct {
 func New() *Navigation { return &Navigation{} }
 
 // Axis constructs a cursor and viewport navigator.
-func (n *Navigation) Axis(win v.Window) Axis { return newAxis(win, n.engine) }
+func (n *Navigation) Axis(win v.Window) Axis { return n.engine.axis(win) }
 
 // Grid constructs a spatial focus navigator.
 func (n *Navigation) Grid(layout v.Layout) SpatialGrid { return newGrid(layout) }
@@ -43,3 +43,8 @@ func AtBottom(win v.Window) bool { return NewAxis(win).AtBottom() }
 
 // Neighbor finds the nearest node in dir.
 func Neighbor(l v.Layout, id string, dir v.Dir) (string, bool) { return NewGrid(l).Neighbor(id, dir) }
+
+// CancelOverlay clears the pending chord and closes the top overlay, if any.
+func CancelOverlay(screen v.Screen) v.Screen {
+	return screen.WithChord(screen.Chord().Clear()).Pop()
+}

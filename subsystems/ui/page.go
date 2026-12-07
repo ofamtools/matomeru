@@ -89,8 +89,9 @@ func routeKind(route values.Route) string {
 	return ""
 }
 
-// querySet reads page 1 of the route's set, or of fixed kind when named.
-func (l *Loader) querySet(route values.Route, fixed string) (values.RecordSet, string, error) {
+// pagedQuerySpec names the route's set or the requested fixed kind.
+// It supplies page 1 when the route gives no pagination.
+func pagedQuerySpec(route values.Route, fixed string) values.QuerySpec {
 	spec := values.QuerySpec{Kind: routeKind(route)}
 	if route.SetSpec != nil {
 		spec = *route.SetSpec
@@ -99,18 +100,22 @@ func (l *Loader) querySet(route values.Route, fixed string) (values.RecordSet, s
 		spec = values.QuerySpec{Kind: fixed}
 	}
 	if spec.Page == nil {
-		// A UI page never reads a whole noun: it asks for page 1.
 		spec.Page = &values.Pagination{}
 	}
-	set, err := l.reader.Query(spec)
-	if err != nil {
-		return values.RecordSet{}, spec.Kind, fmt.Errorf("ui: query %s: %w", spec.Kind, err)
-	}
-	return set, spec.Kind, nil
+	return spec
 }
 
-func (l *Loader) pluralTitle(kind string) string {
-	if s, ok := l.reader.Schema(kind); ok && s.Plural != "" {
+func (a *PageAssembler) querySet(fixed string) (values.RecordSet, error) {
+	spec := pagedQuerySpec(a.route, fixed)
+	set, err := a.reader.Query(spec)
+	if err != nil {
+		return values.RecordSet{}, fmt.Errorf("ui: query %s: %w", spec.Kind, err)
+	}
+	return set, nil
+}
+
+func (a *PageAssembler) pluralTitle(kind string) string {
+	if s, ok := a.reader.Schema(kind); ok && s.Plural != "" {
 		return s.Plural
 	}
 	if kind == "" {
@@ -123,9 +128,9 @@ func (l *Loader) pluralTitle(kind string) string {
 var nounColumns = []string{"kind", "plural", "count"}
 
 // nounRecord is the noun record naming kind, with the count of its records.
-func (l *Loader) nounRecord(kind string, count int) values.Record {
-	schema, _ := l.reader.Schema("noun")
+func (a *PageAssembler) nounRecord(kind string, count int) values.Record {
+	schema, _ := a.reader.Schema("noun")
 	schema.Kind, schema.SummaryField, schema.DefaultColumns = "noun", "kind", nounColumns
-	fields := values.Map{"kind": kind, "plural": l.pluralTitle(kind), "count": count}
-	return values.NewRecord(values.Ref{Kind: "noun", ID: kind}, schema, fields, l.reader, nil)
+	fields := values.Map{"kind": kind, "plural": a.pluralTitle(kind), "count": count}
+	return values.NewRecord(values.Ref{Kind: "noun", ID: kind}, schema, fields, a.reader, nil)
 }

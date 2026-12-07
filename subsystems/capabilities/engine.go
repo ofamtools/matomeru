@@ -2,6 +2,7 @@ package capabilities
 
 import (
 	"fmt"
+	"iter"
 	"slices"
 
 	"ofam.dev/matomeru/subsystems/values"
@@ -15,14 +16,16 @@ func newEngine(chain []values.Capable) engine {
 	return engine{chain: slices.Clone(chain)}
 }
 
-func (e engine) each(yield func(values.Capability) bool) {
-	for _, responder := range e.chain {
-		if responder == nil {
-			continue
-		}
-		for _, capability := range responder.Capabilities() {
-			if !yield(capability) {
-				return
+func (e engine) each(owner *values.Ref) iter.Seq[values.Capability] {
+	return func(yield func(values.Capability) bool) {
+		for _, responder := range e.chain {
+			if responder == nil || (owner != nil && responder.Ref() != *owner) {
+				continue
+			}
+			for _, capability := range responder.Capabilities() {
+				if !yield(capability) {
+					return
+				}
 			}
 		}
 	}
@@ -30,7 +33,7 @@ func (e engine) each(yield func(values.Capability) bool) {
 
 func (e engine) mapping() map[string]values.Capability {
 	mapping := make(map[string]values.Capability)
-	for capability := range e.each {
+	for capability := range e.each(nil) {
 		if _, exists := mapping[capability.Name]; !exists {
 			mapping[capability.Name] = capability
 		}
@@ -38,8 +41,8 @@ func (e engine) mapping() map[string]values.Capability {
 	return mapping
 }
 
-func (e engine) get(action string) (values.Capability, bool) {
-	for capability := range e.each {
+func (e engine) get(action string, owner *values.Ref) (values.Capability, bool) {
+	for capability := range e.each(owner) {
 		if capability.Name == action {
 			return capability, true
 		}
@@ -48,14 +51,14 @@ func (e engine) get(action string) (values.Capability, bool) {
 }
 
 func (e engine) has(action string) bool {
-	_, exists := e.get(action)
+	_, exists := e.get(action, nil)
 	return exists
 }
 
 func (e engine) names() []string {
 	seen := make(map[string]bool)
 	var names []string
-	for capability := range e.each {
+	for capability := range e.each(nil) {
 		if !seen[capability.Name] {
 			seen[capability.Name] = true
 			names = append(names, capability.Name)
@@ -68,7 +71,7 @@ func (e engine) run(action string, state values.RunState, args values.Args) valu
 	if state.Err() != nil {
 		return state
 	}
-	capability, ok := e.get(action)
+	capability, ok := e.get(action, nil)
 	if !ok || capability.Apply == nil {
 		return state.Fail(fmt.Errorf("capabilities: no callable capability for %q", action))
 	}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	"ofam.dev/matomeru/subsystems/capabilities"
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/trie"
 )
@@ -56,18 +57,25 @@ func (e *engine) Evaluate(ev values.InputEvent, screen values.Screen) values.Eva
 // Chain builds the live ResponderChain for screen.
 func (e *engine) Chain(screen values.Screen) values.ResponderChain {
 	path := screen.ResponderPath(e.appRoot)
-	cat := e.open()
-	byName := map[string]values.Capability{}
-	for _, obj := range path {
-		for _, c := range obj.Capabilities() {
-			if _, taken := byName[c.Name]; !taken {
-				byName[c.Name] = c
-			}
-		}
-	}
-	all := e.captureBindings(cat, path, byName)
+	return newBindingTable(e.open(), e.globals).Build(path)
+}
+
+// BindingTable combines live capabilities with the catalog's binding rules.
+type BindingTable struct {
+	catalog values.Catalog
+	globals map[string]StepFunc
+}
+
+func newBindingTable(cat values.Catalog, globals map[string]StepFunc) BindingTable {
+	return BindingTable{catalog: cat, globals: globals}
+}
+
+// Build resolves bindings in precedence order against the focused path.
+func (t BindingTable) Build(path []values.Capable) values.ResponderChain {
+	byName := capabilities.Mapping(path)
+	all := t.captureBindings(path, byName)
 	for depth, obj := range path {
-		all = append(all, e.objectBindings(cat, depth, obj)...)
+		all = append(all, t.objectBindings(depth, obj)...)
 	}
 	sortByPrecedence(all)
 	live, shadowed := partitionShadowed(all)
@@ -81,15 +89,15 @@ func (e *engine) open() values.Catalog {
 	return e.catalog.Open()
 }
 
-func (e *engine) captureBindings(cat values.Catalog, path []values.Capable, byName map[string]values.Capability) []values.LiveBinding {
+func (t BindingTable) captureBindings(path []values.Capable, byName map[string]values.Capability) []values.LiveBinding {
 	var out []values.LiveBinding
-	for _, rule := range cat.CaptureBindings() {
+	for _, rule := range t.catalog.CaptureBindings() {
 		if rule.Unbind {
 			continue
 		}
 		c, ok := byName[rule.Verb]
 		if !ok {
-			c, ok = e.staticCapability(cat, rule.Verb, "", values.Ref{})
+			c, ok = t.staticCapability(rule.Verb, "", values.Ref{})
 		}
 		if ok {
 			depth := captureDepth(path, c.Owner, rule.NounKind)
@@ -113,14 +121,14 @@ func captureDepth(path []values.Capable, owner values.Ref, noun string) int {
 	return len(path) - 1
 }
 
-func (e *engine) objectBindings(cat values.Catalog, depth int, obj values.Capable) []values.LiveBinding {
+func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.LiveBinding {
 	live := map[string]values.Capability{}
 	for _, c := range obj.Capabilities() {
 		live[c.Name] = c
 	}
-	rules := cat.Noun(obj.NounKind()).Bindings(obj.LocalMode())
+	rules := t.catalog.Noun(obj.NounKind()).Bindings(obj.LocalMode())
 	if _, isRecord := obj.(values.Record); isRecord {
-		rules = append(rules, cat.Noun(WildcardNoun).Bindings(obj.LocalMode())...)
+		rules = append(rules, t.catalog.Noun(WildcardNoun).Bindings(obj.LocalMode())...)
 	}
 	unbound := map[string]bool{}
 	for _, r := range rules {
@@ -135,7 +143,7 @@ func (e *engine) objectBindings(cat values.Catalog, depth int, obj values.Capabl
 		}
 		c, ok := live[r.Verb]
 		if !ok {
-			c, ok = e.staticCapability(cat, r.Verb, obj.NounKind(), obj.Ref())
+			c, ok = t.staticCapability(r.Verb, obj.NounKind(), obj.Ref())
 		}
 		if ok {
 			out = append(out, values.LiveBinding{Keys: r.Keys, Class: r.Class, Rule: r, Capability: c, Depth: depth})
@@ -146,11 +154,11 @@ func (e *engine) objectBindings(cat values.Catalog, depth int, obj values.Capabl
 
 // staticCapability makes a composed catalog verb or a global step bindable
 // by an object that does not offer it as a live method.
-func (e *engine) staticCapability(cat values.Catalog, verb, noun string, owner values.Ref) (values.Capability, bool) {
-	if vs, ok := cat.Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
+func (t BindingTable) staticCapability(verb, noun string, owner values.Ref) (values.Capability, bool) {
+	if vs, ok := t.catalog.Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
 		return values.Capability{Name: verb, Hint: vs.Description, Owner: owner}, true
 	}
-	if _, ok := e.globals[verb]; ok {
+	if _, ok := t.globals[verb]; ok {
 		return values.Capability{Name: verb, Owner: owner}, true
 	}
 	return values.Capability{}, false
@@ -169,14 +177,22 @@ func ruleSig(r values.BindingRule) string {
 
 func bindingSig(lb values.LiveBinding) string { return ruleSig(lb.Rule) }
 
+// KeyClass is a binding's named class of input.
+type KeyClass string
+
 // classRank orders key classes from most to least specific; exact keys rank 0.
-var classRank = map[string]int{"digit": 1, "alpha": 2, "printable": 3, "paste": 4, "any": 5}
+var classRank = map[KeyClass]int{"digit": 1, "alpha": 2, "printable": 3, "paste": 4, "any": 5}
 
 func specificity(lb values.LiveBinding) int {
 	if len(lb.Keys) > 0 {
 		return 0
 	}
-	if r, ok := classRank[lb.Class]; ok {
+	return KeyClass(lb.Class).Rank()
+}
+
+// Rank orders named classes by decreasing specificity.
+func (c KeyClass) Rank() int {
+	if r, ok := classRank[c]; ok {
 		return r
 	}
 	return len(classRank) + 1
@@ -243,7 +259,7 @@ func shadowingClass(classes []values.LiveBinding, lb values.LiveBinding) (values
 	}
 	probe := values.KeyEvent{Key: lb.Keys[0]}
 	for _, c := range classes {
-		if classMatches(c.Class, probe) {
+		if KeyClass(c.Class).Matches(probe) {
 			return c.Capability.Owner, true
 		}
 	}
@@ -265,8 +281,8 @@ func singleRune(ev values.KeyEvent) (rune, bool) {
 	return r[0], true
 }
 
-// classMatches reports whether a key class claims ev.
-func classMatches(class string, ev values.KeyEvent) bool {
+// Matches reports whether the key class claims ev.
+func (class KeyClass) Matches(ev values.KeyEvent) bool {
 	switch class {
 	case "any":
 		return true
@@ -295,7 +311,12 @@ type level struct {
 	classes []values.LiveBinding
 }
 
-func groupLevels(live []values.LiveBinding) []level {
+// DispatchLevels compiles each precedence level's exact keys and classes.
+type DispatchLevels struct {
+	levels []level
+}
+
+func compileDispatch(live []values.LiveBinding) DispatchLevels {
 	var out []level
 	var entries []trie.Entry[values.LiveBinding]
 	var classes []values.LiveBinding
@@ -316,16 +337,35 @@ func groupLevels(live []values.LiveBinding) []level {
 		}
 	}
 	flush()
-	return out
+	return DispatchLevels{levels: out}
+}
+
+func (lv level) stepExact(prefix []string, key string) trie.Result[values.LiveBinding] {
+	return lv.exact.Step(prefix, key)
 }
 
 func (lv level) classMatch(ev values.KeyEvent) (values.LiveBinding, bool) {
 	for _, lb := range lv.classes {
-		if classMatches(lb.Class, ev) {
+		if KeyClass(lb.Class).Matches(ev) {
 			return lb, true
 		}
 	}
 	return values.LiveBinding{}, false
+}
+
+// Step takes the first exact or class match in precedence order.
+func (d DispatchLevels) Step(chord values.Chord, ev values.KeyEvent) (trie.Result[values.LiveBinding], *values.LiveBinding) {
+	for _, lv := range d.levels {
+		if res := lv.stepExact(chord.Keys(), ev.Key); res.Kind != trie.None {
+			return res, nil
+		}
+		if chord.Idle() {
+			if binding, ok := lv.classMatch(ev); ok {
+				return trie.Result[values.LiveBinding]{}, &binding
+			}
+		}
+	}
+	return trie.Result[values.LiveBinding]{}, nil
 }
 
 func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {
@@ -333,17 +373,14 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if ev.Key == "esc" && !chord.Idle() {
 		return finish(values.OutcomeCancelled, ev, screen.WithChord(chord.Clear()), nil, chain, nil, "chord cancelled")
 	}
-	for _, lv := range groupLevels(chain.Bindings()) {
-		if res := lv.exact.Step(chord.Keys(), ev.Key); res.Kind != trie.None {
-			return stepResult(ev, screen, chain, res)
-		}
-		if !chord.Idle() {
-			continue
-		}
-		if lb, ok := lv.classMatch(ev); ok {
-			cmd := commandFor(lb, ev, true)
-			return finish(values.OutcomeMatched, ev, screen, &cmd, chain, &lb, "class "+lb.Class)
-		}
+	dispatch := compileDispatch(chain.Bindings())
+	exact, byClass := dispatch.Step(chord, ev)
+	if exact.Kind != trie.None {
+		return stepResult(ev, screen, chain, exact)
+	}
+	if byClass != nil {
+		cmd := commandFor(*byClass, ev, true)
+		return finish(values.OutcomeMatched, ev, screen, &cmd, chain, byClass, "class "+byClass.Class)
 	}
 	if !chord.Idle() {
 		return brokenChord(ev, screen, chain)

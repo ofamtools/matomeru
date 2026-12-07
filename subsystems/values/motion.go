@@ -85,62 +85,144 @@ func (m Motion) Delta(height int) int {
 
 // Apply applies Motion to win, clamping cursor, scrolling offset, and emitting truthful Facts.
 func (m Motion) Apply(win Window) MotionResult {
-	if win.Total <= 0 {
-		return MotionResult{
-			Window:  Window{Height: win.Height, ScrollOff: win.ScrollOff},
-			HitEdge: m.Direction,
-			Facts:   Map{"empty": true, "atTop": true, "atBottom": true},
-		}
+	axis := AxisFromWindow(win)
+	if axis.IsEmpty() {
+		return axis.reset().result(0, m.Direction)
 	}
-	target := win.Cursor
+	next, edge := axis.MoveTo(m.targetFor(axis), m.Wrap)
+	return next.result(axis.Cursor(), edge)
+}
+
+func (m Motion) targetFor(axis Axis) int {
 	switch m.Direction {
 	case DirTop:
-		target = 0
+		return 0
 	case DirBottom:
-		target = win.Total - 1
+		return axis.Total() - 1
 	default:
-		target = win.Cursor + m.Delta(win.Height)
-	}
-	var hitEdge Dir
-	if target < 0 {
-		if m.Wrap {
-			target = win.Total - 1
-		} else {
-			target = 0
-			hitEdge = DirTop
-		}
-	} else if target >= win.Total {
-		if m.Wrap {
-			target = 0
-		} else {
-			target = win.Total - 1
-			hitEdge = DirBottom
-		}
-	}
-	next := win
-	next.Cursor = target
-	next.Offset = adjustOffset(next)
-	return MotionResult{
-		Window:  next,
-		Moved:   next.Cursor != win.Cursor,
-		HitEdge: hitEdge,
-		Facts:   Map{"empty": false, "atTop": next.AtTop(), "atBottom": next.AtBottom()},
+		return axis.Cursor() + m.Delta(axis.Height())
 	}
 }
 
-func adjustOffset(w Window) int {
-	if w.Height <= 0 || w.Total <= w.Height {
+// Axis is an immutable cursor and viewport navigator.
+type Axis struct {
+	window Window
+}
+
+// AxisFromWindow constructs a navigator over a viewport descriptor.
+func AxisFromWindow(win Window) Axis { return Axis{window: win} }
+
+// Window returns the cursor and viewport descriptor.
+func (a Axis) Window() Window { return a.window }
+
+// IsEmpty reports whether the window contains no items.
+func (a Axis) IsEmpty() bool { return a.Total() <= 0 }
+
+// AtTop includes the empty window.
+func (a Axis) AtTop() bool { return a.window.AtTop() }
+
+// AtBottom includes the empty window.
+func (a Axis) AtBottom() bool { return a.window.AtBottom() }
+
+// Cursor is the current item index.
+func (a Axis) Cursor() int { return a.window.Cursor }
+
+// Offset is the first viewport index.
+func (a Axis) Offset() int { return a.window.Offset }
+
+// Height is the viewport capacity.
+func (a Axis) Height() int { return a.window.Height }
+
+// Total is the number of items.
+func (a Axis) Total() int { return a.window.Total }
+
+// JumpTop puts the cursor on the first item.
+func (a Axis) JumpTop() Axis { return a.at(0) }
+
+// JumpBottom puts the cursor on the last item.
+func (a Axis) JumpBottom() Axis { return a.at(max(a.Total(), 1) - 1) }
+
+// Move applies m and returns the new window and movement facts.
+func (a Axis) Move(m Motion) MotionResult { return m.Apply(a.Window()) }
+
+// MoveTo moves to an absolute index and reports the boundary if clamped.
+func (a Axis) MoveTo(target int, wrap bool) (Axis, Dir) {
+	if a.IsEmpty() {
+		return a.reset(), ""
+	}
+	cursor, edge := a.bound(target, wrap)
+	a.window.Cursor = cursor
+	return a.withVisibleCursor(), edge
+}
+
+// EnsureVisible adjusts the viewport around the cursor.
+func (a Axis) EnsureVisible() Axis { return a.at(a.Cursor()) }
+
+func (a Axis) at(target int) Axis {
+	next, _ := a.MoveTo(target, false)
+	return next
+}
+
+func (a Axis) bound(target int, wrap bool) (int, Dir) {
+	last := a.Total() - 1
+	switch {
+	case target < 0 && wrap:
+		return last, ""
+	case target < 0:
+		return 0, DirTop
+	case target > last && wrap:
+		return 0, ""
+	case target > last:
+		return last, DirBottom
+	default:
+		return target, ""
+	}
+}
+
+func (a Axis) reset() Axis {
+	a.window = Window{Height: a.Height(), ScrollOff: a.window.ScrollOff}
+	return a
+}
+
+func (a Axis) withVisibleCursor() Axis {
+	a.window.Offset = a.visibleOffset()
+	return a
+}
+
+func (a Axis) visibleOffset() int {
+	height, total := a.Height(), a.Total()
+	if height <= 0 || total <= height {
 		return 0
 	}
-	off := w.Offset
-	pad := min(w.ScrollOff, max(0, w.Height/2-1))
-	if w.Cursor < off+pad {
-		off = max(0, w.Cursor-pad)
+	off, cursor := a.Offset(), a.Cursor()
+	pad := min(a.window.ScrollOff, max(0, height/2-1))
+	if cursor < off+pad {
+		off = max(0, cursor-pad)
 	}
-	if w.Cursor >= off+w.Height-pad {
-		off = min(w.Total-w.Height, w.Cursor-w.Height+1+pad)
+	if cursor >= off+height-pad {
+		off = min(total-height, cursor-height+1+pad)
 	}
-	return max(0, min(off, w.Total-w.Height))
+	return max(0, min(off, total-height))
+}
+
+// VisibleRange is the half-open range of rows shown. A window with no height
+// shows every item, as with an unbounded viewport.
+func (a Axis) VisibleRange() (int, int) {
+	total := max(0, a.Total())
+	if a.Height() <= 0 {
+		return 0, total
+	}
+	start := min(max(0, a.Offset()), total)
+	return start, start + min(a.Height(), total-start)
+}
+
+// Facts returns the empty and cursor boundary states.
+func (a Axis) Facts() Map {
+	return Map{"empty": a.IsEmpty(), "atTop": a.AtTop(), "atBottom": a.AtBottom()}
+}
+
+func (a Axis) result(previous int, edge Dir) MotionResult {
+	return MotionResult{Window: a.Window(), Moved: a.Cursor() != previous, HitEdge: edge, Facts: a.Facts()}
 }
 
 // Filter is the pure value object for live filtering state.
@@ -408,7 +490,7 @@ func (n Nav) WithFilter(f Filter) Nav {
 	} else if n.window.Cursor >= n.window.Total {
 		n.window.Cursor = n.window.Total - 1
 	}
-	n.window.Offset = adjustOffset(n.window)
+	n.window = AxisFromWindow(n.window).withVisibleCursor().Window()
 	return n
 }
 

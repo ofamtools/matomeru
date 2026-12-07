@@ -22,6 +22,115 @@ func (l Layer) LocalMode() string          { return "" }
 func (l Layer) Ref() Ref                   { return Ref{Kind: l.NounKind(), ID: l.page.ID()} }
 func (l Layer) Capabilities() []Capability { return nil }
 
+// LayerStack holds the mounted base page and its overlays in ascending Z order.
+type LayerStack struct {
+	layers []Layer
+}
+
+// Top returns the active layer or the zero Layer when the stack is empty.
+func (s LayerStack) Top() Layer { return s.layer(s.Depth() - 1) }
+
+// Base returns the bottom layer or the zero Layer when the stack is empty.
+func (s LayerStack) Base() Layer { return s.layer(0) }
+
+// HasOverlay reports whether a layer sits above the base.
+func (s LayerStack) HasOverlay() bool { return s.Depth() > 1 }
+
+// Depth is the number of mounted layers, including the base.
+func (s LayerStack) Depth() int { return len(s.layers) }
+
+// Layers returns a copy of the mounted layers in Z order.
+func (s LayerStack) Layers() []Layer { return slices.Clone(s.layers) }
+
+// Push mounts page above the current layers as the new top layer.
+func (s LayerStack) Push(page Page) LayerStack {
+	s.layers = append(s.Layers(), NewLayer(s.Depth(), page.withDefaultFocus()))
+	return s
+}
+
+// Pop removes the top overlay, retaining the base when no overlay is open.
+func (s LayerStack) Pop() LayerStack {
+	if s.HasOverlay() {
+		s.layers = slices.Clone(s.layers[:s.Depth()-1])
+	}
+	return s
+}
+
+// OpenTab mounts page as the new base and closes the prior base's overlays.
+func (s LayerStack) OpenTab(page Page) LayerStack {
+	return LayerStack{layers: []Layer{NewLayer(0, page.withDefaultFocus())}}
+}
+
+func (s LayerStack) replaceTop(page Page) LayerStack {
+	if s.Depth() == 0 {
+		return LayerStack{layers: []Layer{NewLayer(0, page)}}
+	}
+	layers := s.Layers()
+	layers[s.Depth()-1] = NewLayer(s.Top().Z(), page)
+	return LayerStack{layers: layers}
+}
+
+func (s LayerStack) layer(index int) Layer {
+	if index < 0 || index >= s.Depth() {
+		return Layer{}
+	}
+	return s.layers[index]
+}
+
+func (s LayerStack) refreshRecord(prior Ref, fresh Record) LayerStack {
+	layers := s.Layers()
+	for i, layer := range layers {
+		layers[i] = NewLayer(layer.Z(), layer.Page().refreshRecord(prior, fresh))
+	}
+	return LayerStack{layers: layers}
+}
+
+// ToastQueue is an immutable, oldest-first queue of toast values.
+type ToastQueue struct {
+	items []Toast
+}
+
+// Push returns the queue with t appended.
+func (q ToastQueue) Push(t Toast) ToastQueue {
+	return ToastQueue{items: append(q.Active(), t)}
+}
+
+// Error returns the queue with an error toast appended for a non-nil err.
+func (q ToastQueue) Error(err error) ToastQueue {
+	if err == nil {
+		return q
+	}
+	return q.Push(ErrorToast(err))
+}
+
+// ErrorToast converts err into a toast. A nil error yields the zero toast.
+func ErrorToast(err error) Toast {
+	if err == nil {
+		return Toast{}
+	}
+	return Toast{Message: err.Error(), Tone: "error"}
+}
+
+// Clear returns an empty queue.
+func (q ToastQueue) Clear() ToastQueue { return ToastQueue{} }
+
+// Active returns a caller-owned snapshot.
+func (q ToastQueue) Active() []Toast { return slices.Clone(q.items) }
+
+// Empty reports whether the queue has no toasts.
+func (q ToastQueue) Empty() bool { return q.Len() == 0 }
+
+// Len returns the number of toasts.
+func (q ToastQueue) Len() int { return len(q.items) }
+
+// Dismiss returns a queue with the toast at index removed, if it exists.
+func (q ToastQueue) Dismiss(index int) ToastQueue {
+	if index < 0 || index >= q.Len() {
+		return q
+	}
+	return ToastQueue{items: slices.Delete(q.Active(), index, index+1)}
+}
+
 // TabBar holds open base-layer tabs (Z=0).
 type TabBar struct {
 	pages  []Page
@@ -61,6 +170,14 @@ func (t TabBar) open(page Page) TabBar {
 	return TabBar{pages: pages, active: len(pages) - 1}
 }
 
+func (t TabBar) refreshRecord(prior Ref, fresh Record) TabBar {
+	t.pages = t.Pages()
+	for i, page := range t.pages {
+		t.pages[i] = page.refreshRecord(prior, fresh)
+	}
+	return t
+}
+
 // JumpList records navigation history.
 type JumpList struct {
 	entries []Route
@@ -90,11 +207,11 @@ func (j JumpList) Push(r Route) JumpList {
 
 // Screen is the root Z-index UI aggregate for the entire terminal at one instant.
 type Screen struct {
-	layers        []Layer
+	layers        LayerStack
 	tabs          TabBar
 	history       JumpList
 	chord         Chord
-	notifications []Toast
+	notifications ToastQueue
 	layout        Layout
 	theme         string
 	size          Size
@@ -103,30 +220,25 @@ type Screen struct {
 
 // NewScreen mounts a base Page at Z=0.
 func NewScreen(base Page, theme string, size Size) Screen {
-	base = base.withDefaultFocus()
+	layers := (LayerStack{}).OpenTab(base)
 	return Screen{
-		layers: []Layer{NewLayer(0, base)},
-		tabs:   NewTabBar([]Page{base}, 0),
+		layers: layers,
+		tabs:   NewTabBar([]Page{layers.Base().Page()}, 0),
 		theme:  theme,
 		size:   size,
 	}
 }
 
 // Top returns the highest-Z layer (ALWAYS owns focus and traps input).
-func (s Screen) Top() Layer {
-	if len(s.layers) == 0 {
-		return Layer{}
-	}
-	return s.layers[len(s.layers)-1]
-}
+func (s Screen) Top() Layer { return s.layers.Top() }
 
 func (s Screen) Ref() Ref                   { return Ref{Kind: "screen", ID: "root"} }
 func (s Screen) NounKind() string           { return "screen" }
 func (s Screen) LocalMode() string          { return "" }
 func (s Screen) Capabilities() []Capability { return nil }
 func (s Screen) Title() string              { return s.Top().Page().Title() }
-func (s Screen) Layers() []Layer            { return slices.Clone(s.layers) }
-func (s Screen) Notifications() []Toast     { return slices.Clone(s.notifications) }
+func (s Screen) Layers() []Layer            { return s.layers.Layers() }
+func (s Screen) Notifications() []Toast     { return s.notifications.Active() }
 func (s Screen) Chord() Chord               { return s.chord }
 func (s Screen) Layout() Layout             { return s.layout }
 func (s Screen) Theme() string              { return s.theme }
@@ -139,7 +251,7 @@ func (s Screen) ActiveRoute() Route         { return s.Top().Page().Route() }
 // below the top layer. The screen and app are roots shared by all layers.
 func (s Screen) ResponderPath(app Capable) []Capable {
 	var path []Capable
-	if len(s.layers) > 0 {
+	if s.layers.Depth() > 0 {
 		top := s.Top()
 		path = top.Page().FocusedPath()
 		if top.Z() > 0 {
@@ -161,47 +273,30 @@ func (appScope) Capabilities() []Capability { return nil }
 
 // Push opens a modal/overlay page at Z = Top().Z + 1.
 func (s Screen) Push(page Page) Screen {
-	page = page.withDefaultFocus()
-	nextZ := 0
-	if len(s.layers) > 0 {
-		nextZ = s.layers[len(s.layers)-1].Z() + 1
-	}
-	s.layers = append(slices.Clone(s.layers), NewLayer(nextZ, page))
+	s.layers = s.layers.Push(page)
 	return s
 }
 
 // Pop closes the top Z layer (no-op when at Z=0).
 func (s Screen) Pop() Screen {
-	if len(s.layers) <= 1 {
-		return s
-	}
-	s.layers = slices.Clone(s.layers[:len(s.layers)-1])
+	s.layers = s.layers.Pop()
 	return s
 }
 
 // OpenTab activates an existing tab matching page.Route.Key() or appends a new tab at Z=0.
 func (s Screen) OpenTab(page Page) Screen {
-	page = page.withDefaultFocus()
 	s.history = s.history.Push(s.ActiveRoute())
-	s.tabs = s.tabs.open(page)
-	// Replace base Z=0 and drop modals on navigation.
-	s.layers = []Layer{NewLayer(0, page)}
+	s.layers = s.layers.OpenTab(page)
+	s.tabs = s.tabs.open(s.layers.Base().Page())
 	return s
 }
 
 // withTop replaces the Page on the highest-Z layer (and syncs active tab when at Z=0).
 func (s Screen) withTop(page Page) Screen {
-	if len(s.layers) == 0 {
-		s.layers = []Layer{NewLayer(0, page)}
-		return s
-	}
-	layers := slices.Clone(s.layers)
-	topIdx := len(layers) - 1
-	layers[topIdx] = NewLayer(layers[topIdx].Z(), page)
-	s.layers = layers
-	if topIdx == 0 {
+	if s.layers.Depth() == 1 {
 		s.tabs = s.tabs.withActivePage(page)
 	}
+	s.layers = s.layers.replaceTop(page)
 	return s
 }
 
@@ -209,7 +304,7 @@ func (s Screen) withTop(page Page) Screen {
 func (s Screen) RefreshTop() (Screen, error) {
 	page := s.Top().Page()
 	fresh, err := page.Refresh()
-	if err != nil || page.revision == fresh.revision {
+	if err != nil || page.Revision() == fresh.Revision() {
 		return s, err
 	}
 	return s.withTop(fresh), nil
@@ -234,14 +329,8 @@ func (s Screen) UpdateFocusedText(fn func(TextInput) TextInput) Screen {
 
 func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {
 	fresh := saved.Record()
-	s.layers = slices.Clone(s.layers)
-	for i := range s.layers {
-		s.layers[i].page = s.layers[i].page.refreshRecord(prior, fresh)
-	}
-	s.tabs.pages = slices.Clone(s.tabs.pages)
-	for i := range s.tabs.pages {
-		s.tabs.pages[i] = s.tabs.pages[i].refreshRecord(prior, fresh)
-	}
+	s.layers = s.layers.refreshRecord(prior, fresh)
+	s.tabs = s.tabs.refreshRecord(prior, fresh)
 	return s.AtRev(saved.Rev())
 }
 
@@ -249,15 +338,15 @@ func (s Screen) WithChord(c Chord) Screen   { s.chord = c; return s }
 func (s Screen) WithLayout(l Layout) Screen { s.layout = l; return s }
 func (s Screen) AtRev(rev int64) Screen     { s.storeRev = rev; return s }
 func (s Screen) Notify(t Toast) Screen {
-	s.notifications = append(slices.Clone(s.notifications), t)
+	s.notifications = s.notifications.Push(t)
 	return s
 }
-func (s Screen) ClearToasts() Screen { s.notifications = nil; return s }
+func (s Screen) ClearToasts() Screen { s.notifications = s.notifications.Clear(); return s }
 
 // MountedResources returns every live PTY viewport currently visible across Screen layers.
 func (s Screen) MountedResources() []ResourceMount {
 	var mounts []ResourceMount
-	for _, layer := range s.layers {
+	for _, layer := range s.Layers() {
 		page := layer.Page()
 		for _, r := range page.Regions() {
 			if m, ok := s.mountFor(page, r); ok {
@@ -287,31 +376,46 @@ func (s Screen) mountFor(page Page, r Region) (ResourceMount, bool) {
 	return ResourceMount{}, false
 }
 
+// ResourceTable indexes mounted viewports by pane ID, keeping the last mount
+// when a resource is shown twice.
+type ResourceTable struct {
+	mounts map[string]ResourceMount
+}
+
+func resourceTable(mounts []ResourceMount) ResourceTable {
+	indexed := make(map[string]ResourceMount, len(mounts))
+	for _, mount := range mounts {
+		indexed[mount.PaneID] = mount
+	}
+	return ResourceTable{mounts: indexed}
+}
+
+func (t ResourceTable) get(id string) (ResourceMount, bool) {
+	mount, ok := t.mounts[id]
+	return mount, ok
+}
+
+func (t ResourceTable) diff(next ResourceTable) []Effect {
+	var effects []Effect
+	for id, prior := range t.mounts {
+		if _, mounted := next.get(id); !mounted {
+			effects = append(effects, Effect{Kind: "pty.detach", PaneID: prior.PaneID})
+		}
+	}
+	for id, current := range next.mounts {
+		prior, existed := t.get(id)
+		if !existed {
+			effects = append(effects, Effect{Kind: "pty.attach", PaneID: current.PaneID, Width: current.Width, Height: current.Height})
+		} else if prior.Width != current.Width || prior.Height != current.Height {
+			effects = append(effects, Effect{Kind: "pty.resize", PaneID: current.PaneID, Width: current.Width, Height: current.Height})
+		}
+	}
+	return effects
+}
+
 // ResourceDiff computes PTY attach/detach/resize Effects between prev (s) and next.
 func (s Screen) ResourceDiff(next Screen) []Effect {
-	prevMap := map[string]ResourceMount{}
-	for _, m := range s.MountedResources() {
-		prevMap[m.PaneID] = m
-	}
-	nextMap := map[string]ResourceMount{}
-	for _, m := range next.MountedResources() {
-		nextMap[m.PaneID] = m
-	}
-	var fx []Effect
-	for id, prev := range prevMap {
-		if _, stillMounted := nextMap[id]; !stillMounted {
-			fx = append(fx, Effect{Kind: "pty.detach", PaneID: prev.PaneID})
-		}
-	}
-	for id, cur := range nextMap {
-		prev, existed := prevMap[id]
-		if !existed {
-			fx = append(fx, Effect{Kind: "pty.attach", PaneID: cur.PaneID, Width: cur.Width, Height: cur.Height})
-		} else if prev.Width != cur.Width || prev.Height != cur.Height {
-			fx = append(fx, Effect{Kind: "pty.resize", PaneID: cur.PaneID, Width: cur.Width, Height: cur.Height})
-		}
-	}
-	return fx
+	return resourceTable(s.MountedResources()).diff(resourceTable(next.MountedResources()))
 }
 
 // Trail builds breadcrumbs for the active layer.
@@ -341,5 +445,5 @@ type ViewInput struct {
 // FormatSummary returns a compact debug summary of Screen.
 func (s Screen) FormatSummary() string {
 	return fmt.Sprintf("layers=%d top=%s focus=%s rev=%d toasts=%d",
-		len(s.layers), s.Top().Page().ID(), s.Top().Page().FocusID(), s.storeRev, len(s.notifications))
+		s.layers.Depth(), s.Top().Page().ID(), s.Top().Page().FocusID(), s.StoreRev(), s.notifications.Len())
 }

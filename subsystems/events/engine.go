@@ -70,10 +70,23 @@ func (e *engine) unsubscribe(id string) bool {
 func (e *engine) emit(ev Event) []HookRule {
 	ev = ev.copy()
 	rules, subscribers := e.record(ev)
-	for _, subscriber := range subscribers {
-		subscriber.deliver(ev)
-	}
+	deliver(subscribers, []Event{ev})
 	return rules
+}
+
+func (e *engine) dispatch(batch []Event) {
+	e.mu.RLock()
+	subscribers := slices.Clone(e.subscribers)
+	e.mu.RUnlock()
+	deliver(subscribers, batch)
+}
+
+func deliver(subscribers []subscription, batch []Event) {
+	for _, ev := range batch {
+		for _, subscriber := range subscribers {
+			subscriber.deliver(ev)
+		}
+	}
 }
 
 func (e *engine) record(ev Event) ([]HookRule, []subscription) {

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"ofam.dev/matomeru/subsystems/capabilities"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -34,7 +35,7 @@ func (e *engine) execute(rs values.RunState, cmd values.Command, chain values.Re
 	if len(steps) == 1 && steps[0].Verb == cmd.Verb {
 		owner = cmd.Owner
 	}
-	return e.run(rs.WithSubject(subjectOf(chain, cmd)), steps, chain, owner, after)
+	return newStepRunner(e, chain, after).Run(rs.WithSubject(subjectOf(chain, cmd)), steps, owner)
 }
 
 // Cancel clears any pending chord on the run's Screen and marks it cancelled.
@@ -81,42 +82,59 @@ func (e *engine) expand(cmd values.Command) []values.StepSpec {
 	return []values.StepSpec{{Verb: cmd.Verb, Args: args}}
 }
 
-// run threads rs across steps; a step that emits an "async" Effect pauses the
-// run until Resume delivers its EffectResultEvent.
-func (e *engine) run(rs values.RunState, steps []values.StepSpec, chain values.ResponderChain, owner values.Ref, after continuation) values.ActionRun {
+// StepRunner threads action state through a command's steps and continuations.
+type StepRunner struct {
+	engine *engine
+	chain  values.ResponderChain
+	after  continuation
+}
+
+func newStepRunner(e *engine, chain values.ResponderChain, after continuation) StepRunner {
+	return StepRunner{engine: e, chain: chain, after: after}
+}
+
+// Run advances through the steps until they complete, fail or ask for an
+// asynchronous result or nested invocation.
+func (r StepRunner) Run(rs values.RunState, steps []values.StepSpec, owner values.Ref) values.ActionRun {
 	for i, step := range steps {
 		before := len(rs.Effects())
-		rs = e.runStep(rs, step, chain, owner)
+		rs = r.RunOne(rs, step, owner)
 		if rs.Err() != nil {
 			return complete(rs)
 		}
 		remaining := steps[i+1:]
 		if awaitsAsync(rs.Effects()[before:]) {
-			return values.NewActionRun(rs, false, func(st values.RunState, ev values.EffectResultEvent) values.ActionRun {
-				if ev.Err != nil {
-					return complete(st.Fail(ev.Err))
-				}
-				return e.resume(st.WithValue(ev.Slot, ev.Value), remaining, chain, after)
-			})
+			return r.PauseForAsync(rs, remaining)
 		}
 		if st, cmd, ok := rs.TakeInvocation(); ok {
-			return e.invoke(st, cmd, remaining, chain, after)
+			return r.invoke(st, cmd, remaining)
 		}
 	}
-	return after(rs)
+	return r.after(rs)
 }
 
-func (e *engine) resume(rs values.RunState, remaining []values.StepSpec, chain values.ResponderChain, after continuation) values.ActionRun {
+// PauseForAsync resumes the remaining steps after the result is available.
+func (r StepRunner) PauseForAsync(rs values.RunState, remaining []values.StepSpec) values.ActionRun {
+	return values.NewActionRun(rs, false, func(st values.RunState, ev values.EffectResultEvent) values.ActionRun {
+		if ev.Err != nil {
+			return complete(st.Fail(ev.Err))
+		}
+		return r.resume(st.WithValue(ev.Slot, ev.Value), remaining)
+	})
+}
+
+func (r StepRunner) resume(rs values.RunState, remaining []values.StepSpec) values.ActionRun {
 	if st, cmd, ok := rs.TakeInvocation(); ok {
-		return e.invoke(st, cmd, remaining, chain, after)
+		return r.invoke(st, cmd, remaining)
 	}
-	return e.run(rs, remaining, chain, values.Ref{}, after)
+	return r.Run(rs, remaining, values.Ref{})
 }
 
-func (e *engine) invoke(rs values.RunState, cmd values.Command, remaining []values.StepSpec, chain values.ResponderChain, after continuation) values.ActionRun {
+func (r StepRunner) invoke(rs values.RunState, cmd values.Command, remaining []values.StepSpec) values.ActionRun {
 	subject, _ := rs.Value("$subject")
-	return e.execute(rs, cmd, e.Chain(rs.Screen()), func(st values.RunState) values.ActionRun {
-		return e.run(st.WithSubject(subject), remaining, chain, values.Ref{}, after)
+	chain := r.engine.Chain(rs.Screen())
+	return r.engine.execute(rs, cmd, chain, func(st values.RunState) values.ActionRun {
+		return r.Run(st.WithSubject(subject), remaining, values.Ref{})
 	})
 }
 
@@ -129,26 +147,34 @@ func awaitsAsync(fx []values.Effect) bool {
 	return false
 }
 
-func (e *engine) runStep(rs values.RunState, step values.StepSpec, chain values.ResponderChain, target values.Ref) values.RunState {
-	pass, err := evalWhen(step.When, rs.Values())
+// RunOne guards, resolves and applies one step, then records its trace.
+func (r StepRunner) RunOne(rs values.RunState, step values.StepSpec, target values.Ref) values.RunState {
+	resolver := newRefResolver(rs.Values())
+	pass, err := parseGuard(step.When).Eval(resolver)
 	if err != nil {
-		return rs.WithStep(values.StepTrace{Verb: step.Verb, Err: err.Error()}).Fail(err)
+		return failStep(rs, step.Verb, err)
 	}
 	if !pass {
 		return rs.WithStep(values.StepTrace{Verb: step.Verb, Skipped: true})
 	}
-	apply, owner, ok := e.handler(step.Verb, chain, target)
+	apply, owner, ok := r.handler(step.Verb, target)
 	if !ok {
-		err := fmt.Errorf("actions: no live capability or global step for %q", step.Verb)
-		return rs.WithStep(values.StepTrace{Verb: step.Verb, Err: err.Error()}).Fail(err)
+		return failStep(rs, step.Verb, fmt.Errorf("actions: no live capability or global step for %q", step.Verb))
 	}
-	next := apply(rs, resolveArgs(step.Args, rs.Values()))
-	tr := values.StepTrace{Verb: step.Verb, Owner: owner}
-	if next.Err() != nil {
-		tr.Err = next.Err().Error()
-		return next.WithStep(tr)
+	return finishStep(apply(rs, resolver.ResolveArgs(step.Args)), step, owner)
+}
+
+func failStep(rs values.RunState, verb string, err error) values.RunState {
+	return rs.WithStep(values.StepTrace{Verb: verb, Err: err.Error()}).Fail(err)
+}
+
+func finishStep(next values.RunState, step values.StepSpec, owner values.Ref) values.RunState {
+	trace := values.StepTrace{Verb: step.Verb, Owner: owner}
+	if err := next.Err(); err != nil {
+		trace.Err = err.Error()
+		return next.WithStep(trace)
 	}
-	next = next.WithStep(tr)
+	next = next.WithStep(trace)
 	if step.As != "" {
 		prev, _ := next.Value("$prev")
 		next = next.WithValue(step.As, prev)
@@ -157,27 +183,39 @@ func (e *engine) runStep(rs values.RunState, step values.StepSpec, chain values.
 }
 
 // handler finds the live capability on the walked chain, else a global step.
-func (e *engine) handler(verb string, chain values.ResponderChain, target values.Ref) (StepFunc, values.Ref, bool) {
-	var c values.Capability
-	var ok bool
-	if target.IsZero() {
-		c, ok = chain.Lookup(verb)
-	} else {
-		c, ok = chain.OwnedCapability(verb, target)
-	}
+func (r StepRunner) handler(verb string, target values.Ref) (StepFunc, values.Ref, bool) {
+	c, ok := r.capability(verb, target)
 	if ok && c.Apply != nil {
 		return c.Apply, c.Owner, true
 	}
-	if g, ok := e.globals[verb]; ok && g != nil {
+	if g := r.engine.globalStep(verb); g != nil {
 		return g, values.Ref{}, true
 	}
 	return nil, values.Ref{}, false
 }
 
-func resolveArgs(args values.Args, vals values.Map) values.Args {
+func (r StepRunner) capability(verb string, target values.Ref) (values.Capability, bool) {
+	if target.IsZero() {
+		// Implicit commands see the winner recorded when the chain was evaluated.
+		return r.chain.Lookup(verb)
+	}
+	return capabilities.GetOwned(r.chain.Path(), verb, target)
+}
+
+func (e *engine) globalStep(verb string) StepFunc { return e.globals[verb] }
+
+// RefResolver resolves the values visible to a step.
+type RefResolver struct {
+	values values.Map
+}
+
+func newRefResolver(vals values.Map) RefResolver { return RefResolver{values: vals} }
+
+// ResolveArgs resolves the references in the step's named arguments.
+func (r RefResolver) ResolveArgs(args values.Args) values.Args {
 	out := make(values.Args, len(args))
 	for k, v := range args {
-		out[k] = resolveValue(v, vals)
+		out[k] = r.Resolve(v)
 	}
 	return out
 }
@@ -187,14 +225,14 @@ func isReference(s string) bool {
 		strings.HasPrefix(s, "$subject.") || strings.HasPrefix(s, "$prev.")
 }
 
-// resolveValue replaces "$subject", "$prev", "$step.<name>" and their
+// Resolve replaces "$subject", "$prev", "$step.<name>" and their
 // ".first" / ".len" accessors with values from earlier steps.
-func resolveValue(v any, vals values.Map) any {
+func (r RefResolver) Resolve(v any) any {
 	s, ok := v.(string)
 	if !ok || !isReference(s) {
 		return v
 	}
-	if val, found := vals[s]; found {
+	if val, found := r.values[s]; found {
 		return val
 	}
 	base, accessor, cut := cutLast(s, ".")
@@ -203,9 +241,9 @@ func resolveValue(v any, vals values.Map) any {
 	}
 	switch accessor {
 	case "first":
-		return firstOf(vals[base])
+		return firstOf(r.values[base])
 	case "len":
-		return lenOf(vals[base])
+		return lenOf(r.values[base])
 	}
 	return nil
 }
@@ -250,20 +288,27 @@ func lenOf(v any) int {
 	return 1
 }
 
-// evalWhen evaluates a step guard: "", "<ref>", or "<ref> <op> <literal>"
-// where op is ==, !=, >, <, >=, <= and literal is nil, true, false, an
-// integer, a reference, or a bare word.
-func evalWhen(expr string, vals values.Map) (bool, error) {
-	fields := strings.Fields(expr)
-	switch len(fields) {
+// GuardExpr holds the tokens of a step's When expression.
+type GuardExpr struct {
+	expr   string
+	fields []string
+}
+
+func parseGuard(expr string) GuardExpr {
+	return GuardExpr{expr: expr, fields: strings.Fields(expr)}
+}
+
+// Eval evaluates an empty guard, a truth test or a binary comparison.
+func (g GuardExpr) Eval(r RefResolver) (bool, error) {
+	switch len(g.fields) {
 	case 0:
 		return true, nil
 	case 1:
-		return truthy(resolveValue(fields[0], vals)), nil
+		return truthy(r.Resolve(g.fields[0])), nil
 	case 3:
-		return compare(fields[1], resolveValue(fields[0], vals), literal(fields[2], vals))
+		return compare(g.fields[1], r.Resolve(g.fields[0]), r.literal(g.fields[2]))
 	}
-	return false, fmt.Errorf("actions: cannot parse when guard %q", expr)
+	return false, fmt.Errorf("actions: cannot parse when guard %q", g.expr)
 }
 
 func truthy(v any) bool {
@@ -273,7 +318,7 @@ func truthy(v any) bool {
 	return !isNil(v)
 }
 
-func literal(s string, vals values.Map) any {
+func (r RefResolver) literal(s string) any {
 	switch s {
 	case "nil":
 		return nil
@@ -285,7 +330,7 @@ func literal(s string, vals values.Map) any {
 	if n, err := strconv.Atoi(s); err == nil {
 		return n
 	}
-	return resolveValue(s, vals)
+	return r.Resolve(s)
 }
 
 func isNil(v any) bool {

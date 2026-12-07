@@ -70,6 +70,10 @@ func (e *Events) Unsubscribe(subID string) bool { return e.engine.unsubscribe(su
 // deliver to the same subscriber concurrently.
 func (e *Events) Emit(ev Event) []HookRule { return e.engine.emit(ev) }
 
+// Dispatch delivers a batch in order to one snapshot of the subscribers.
+// Delivery is synchronous and does not record history or consume hook rules.
+func (e *Events) Dispatch(batch ...Event) { e.engine.dispatch(batch) }
+
 // RegisterRule adds r or replaces an existing rule with its ID.
 func (e *Events) RegisterRule(r HookRule) { e.engine.registerRule(r) }
 

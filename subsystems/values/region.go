@@ -48,7 +48,7 @@ type Region struct {
 	paneID     string                 // for RegionTerminal
 	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
 	followMode string
-	preview    previewState // the debounced preview this Region shows (see preview.go)
+	preview    PreviewSlot // the debounced preview this Region shows (see preview.go)
 
 	itemMode     string
 	filterSubmit Command

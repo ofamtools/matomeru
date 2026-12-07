@@ -94,15 +94,23 @@ func fileRecords(fsys fs.FS, pattern string) ([]values.Map, error) {
 		if err != nil {
 			return nil, err
 		}
-		var rows []values.Map
-		if json.Unmarshal(b, &rows) != nil {
-			var row values.Map
-			if err := json.Unmarshal(b, &row); err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
-			}
-			rows = []values.Map{row}
+		rows, err := decodeJSONRecords(b)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		out = append(out, rows...)
 	}
 	return out, nil
+}
+
+func decodeJSONRecords(b []byte) ([]values.Map, error) {
+	var rows []values.Map
+	if json.Unmarshal(b, &rows) == nil {
+		return rows, nil
+	}
+	var row values.Map
+	if err := json.Unmarshal(b, &row); err != nil {
+		return nil, err
+	}
+	return []values.Map{row}, nil
 }

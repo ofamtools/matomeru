@@ -15,6 +15,8 @@ import (
 	"sort"
 	"sync"
 
+	"ofam.dev/matomeru/subsystems/events"
+	"ofam.dev/matomeru/subsystems/search"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -37,19 +39,19 @@ type kindSpec struct {
 	Schema  values.Schema `json:"schema"`
 }
 
-// table is one kind's records: the base layer and the user's overrides,
+// KindTable holds one kind's records: the base layer and the user's overrides,
 // each keyed by record id. An override's properties lie over the base
 // record's, so a user row need name only what it changes.
-type table struct {
+type KindTable struct {
 	spec      kindSpec
 	base      map[string]values.Map
 	order     []string
 	overrides map[string]values.Map
 }
 
-// merged returns the record id holds: the override's properties over the
+// Merge returns the record id holds: the override's properties over the
 // base record's.
-func (t *table) merged(id string) (values.Map, bool) {
+func (t *KindTable) Merge(id string) (values.Map, bool) {
 	base, inBase := t.base[id]
 	over, inOver := t.overrides[id]
 	if !inOver {
@@ -63,8 +65,8 @@ func (t *table) merged(id string) (values.Map, bool) {
 	return m, true
 }
 
-// ids lists every record id: base order, then the user's new ids sorted.
-func (t *table) ids() []string {
+// IDs lists every record id: base order, then the user's new ids sorted.
+func (t *KindTable) IDs() []string {
 	out := slices.Clone(t.order)
 	var added []string
 	for id := range t.overrides {
@@ -76,17 +78,50 @@ func (t *table) ids() []string {
 	return append(out, added...)
 }
 
+// EnsureID copies fields and assigns a generated id if needed.
+func (t *KindTable) EnsureID(fields values.Map, nextRev int64) values.Map {
+	next := maps.Clone(fields)
+	if next == nil {
+		next = values.Map{}
+	}
+	if recordID(t.spec, next) == "" {
+		next[t.spec.IDField] = fmt.Sprintf("%s-%d", t.Kind(), nextRev)
+	}
+	return next
+}
+
+// StageOverride prepares the next override map without changing the table.
+// next is a private, normalized record. When its id is absent it keeps oldID.
+func (t *KindTable) StageOverride(oldID string, next values.Map) (string, map[string]values.Map) {
+	id := recordID(t.spec, next)
+	if id == "" {
+		id = oldID
+		next[t.spec.IDField] = id
+	}
+	staged := maps.Clone(t.overrides)
+	if oldID != "" && oldID != id {
+		delete(staged, oldID)
+	}
+	staged[id] = next
+	return id, staged
+}
+
+// ReplaceOverrides commits a successfully read or persisted override map.
+func (t *KindTable) ReplaceOverrides(overrides map[string]values.Map) {
+	t.overrides = overrides
+}
+
 // engine is the live config: every config kind's records, read as
 // values.Record aggregates and written back to the config directory. It
 // implements values.GraphReader, values.RecordWriter, values.PageSource and
 // values.SettingsReader.
 type engine struct {
-	mu     sync.RWMutex
-	dir    string
-	kinds  []string
-	tables map[string]*table
-	rev    int64
-	hooks  []func(Change)
+	mu      sync.RWMutex
+	files   KindFileStore
+	kinds   []string
+	tables  map[string]*KindTable
+	rev     int64
+	changes *events.Events
 }
 
 var (
@@ -107,9 +142,13 @@ func newEngine(dir string) (*engine, error) {
 	if err := json.Unmarshal(b, &specs); err != nil {
 		return nil, fmt.Errorf("config: kinds.json: %w", err)
 	}
-	s := &engine{dir: dir, tables: map[string]*table{}}
+	s := &engine{
+		files:   newKindFileStore(dir),
+		tables:  map[string]*KindTable{},
+		changes: events.New(),
+	}
 	for _, spec := range specs {
-		t, err := newTable(spec)
+		t, err := newKindTable(spec)
 		if err != nil {
 			return nil, err
 		}
@@ -122,21 +161,21 @@ func newEngine(dir string) (*engine, error) {
 	return s, nil
 }
 
-func newTable(spec kindSpec) (*table, error) {
-	t := &table{spec: spec, base: map[string]values.Map{}, overrides: map[string]values.Map{}}
+func newKindTable(spec kindSpec) (*KindTable, error) {
+	t := &KindTable{spec: spec, base: map[string]values.Map{}, overrides: map[string]values.Map{}}
 	for _, name := range spec.Bases {
 		rows, err := baseLayer(name)
 		if err != nil {
 			return nil, fmt.Errorf("config: %s base %s: %w", spec.Kind, name, err)
 		}
-		t.lay(rows)
+		t.Lay(rows)
 	}
 	return t, nil
 }
 
-// lay merges rows into the base layer: a row's properties over the record
+// Lay merges rows into the base layer: a row's properties over the record
 // of the same id, or a new record.
-func (t *table) lay(rows []values.Map) {
+func (t *KindTable) Lay(rows []values.Map) {
 	for _, row := range rows {
 		id := recordID(t.spec, row)
 		if id == "" {
@@ -159,7 +198,7 @@ func recordID(spec kindSpec, m values.Map) string {
 }
 
 // Dir returns the config directory ("" when changes stay in memory).
-func (s *engine) Dir() string { return s.dir }
+func (s *engine) Dir() string { return s.files.Dir() }
 
 // Kinds lists the config kinds in declaration order.
 func (s *engine) Kinds() []string { return slices.Clone(s.kinds) }
@@ -170,23 +209,22 @@ func (s *engine) Owns(kind string) bool {
 	return ok
 }
 
-// OnReload adds fn to the hooks told of every change: one Change per edited
-// record, and one per kind on Reload.
+const configReloaded = "config.reloaded"
+
+// OnReload adds fn to the subscribers told of each edited record and each
+// kind read again on Reload.
 func (s *engine) OnReload(fn func(Change)) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.hooks = append(s.hooks, fn)
+	s.changes.Subscribe(configReloaded, func(ev events.Event) {
+		fn(ev.Payload["change"].(Change))
+	})
 }
 
 func (s *engine) notify(changes ...Change) {
-	s.mu.RLock()
-	hooks := slices.Clone(s.hooks)
-	s.mu.RUnlock()
-	for _, c := range changes {
-		for _, fn := range hooks {
-			fn(c)
-		}
+	batch := make([]events.Event, 0, len(changes))
+	for _, change := range changes {
+		batch = append(batch, change.event())
 	}
+	s.changes.Dispatch(batch...)
 }
 
 // Reload reads the config directory again and tells every hook, one Change
@@ -220,12 +258,20 @@ func (s *engine) Schema(kind string) (values.Schema, bool) {
 	if !ok {
 		return values.Schema{}, false
 	}
-	return t.spec.Schema, true
+	return t.Schema(), true
 }
 
-func (s *engine) record(t *table, m values.Map) values.Record {
-	ref := values.Ref{Kind: t.spec.Kind, ID: recordID(t.spec, m)}
-	return values.NewRecord(ref, t.spec.Schema, m, s, s)
+// Kind returns the name shared by the table's records.
+func (t *KindTable) Kind() string { return t.spec.Kind }
+
+// Schema returns the table's record schema.
+func (t *KindTable) Schema() values.Schema { return t.spec.Schema }
+
+func (t *KindTable) specForFiles() kindSpec { return t.spec }
+
+func (t *KindTable) record(m values.Map, reader values.GraphReader, writer values.RecordWriter) values.Record {
+	ref := values.Ref{Kind: t.Kind(), ID: recordID(t.spec, m)}
+	return values.NewRecord(ref, t.Schema(), m, reader, writer)
 }
 
 // Load returns the config record ref names.
@@ -236,11 +282,11 @@ func (s *engine) Load(ref values.Ref) (values.Record, error) {
 	if !ok {
 		return values.Record{}, fmt.Errorf("config: no config kind %q", ref.Kind)
 	}
-	m, ok := t.merged(ref.ID)
+	m, ok := t.Merge(ref.ID)
 	if !ok {
 		return values.Record{}, fmt.Errorf("config: no %s", ref)
 	}
-	return s.record(t, m), nil
+	return t.record(m, s, s), nil
 }
 
 // all returns every record of kind in order.
@@ -251,12 +297,17 @@ func (s *engine) all(kind string) ([]values.Record, error) {
 	if !ok {
 		return nil, fmt.Errorf("config: no config kind %q", kind)
 	}
-	out := make([]values.Record, 0, len(t.base)+len(t.overrides))
-	for _, id := range t.ids() {
-		m, _ := t.merged(id)
-		out = append(out, s.record(t, m))
+	return t.records(s, s), nil
+}
+
+func (t *KindTable) records(reader values.GraphReader, writer values.RecordWriter) []values.Record {
+	ids := t.IDs()
+	out := make([]values.Record, 0, len(ids))
+	for _, id := range ids {
+		m, _ := t.Merge(id)
+		out = append(out, t.record(m, reader, writer))
 	}
-	return out, nil
+	return out
 }
 
 // Query reads the records of spec.Kind, filtered, sorted and cut as spec
@@ -266,21 +317,21 @@ func (s *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 	if err != nil {
 		return values.RecordSet{}, err
 	}
+	return s.querySet(recs, spec), nil
+}
+
+func (s *engine) querySet(recs []values.Record, spec values.QuerySpec) values.RecordSet {
+	// Config queries refine this kind's rows. Carry the supplied descriptor
+	// intact for subsequent pages, including any relation hops it names.
+	refinement := spec
+	refinement.Hops = nil
+	plan := search.NewPlan(refinement)
 	set := values.NewRecordSet(recs, s).Filter(values.Filter{Query: spec.Query})
-	for _, field := range slices.Sorted(maps.Keys(spec.Where)) {
-		set = set.Where(field, spec.Where[field])
+	items := plan.Refine(set, false, spec.Limit).Items()
+	if !plan.IsPaged() {
+		return values.NewQueriedRecordSet(items, s, spec)
 	}
-	if spec.SortBy != "" {
-		set = set.SortBy(spec.SortBy, spec.Desc)
-	}
-	items := set.Limit(spec.Limit).Items()
-	if spec.Page == nil {
-		return values.NewQueriedRecordSet(items, s, spec), nil
-	}
-	page := *spec.Page
-	start := min(page.Offset(), len(items))
-	end := min(start+page.MaxSize(), len(items))
-	return values.NewPagedRecordSet(items[start:end], s, spec, page, len(items)), nil
+	return values.NewPagedRecordSet(plan.CutPage(items), s, spec, plan.Page(), len(items))
 }
 
 // Related returns the records of targetKind that from names in a property,

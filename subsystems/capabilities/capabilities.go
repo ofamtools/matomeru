@@ -18,7 +18,12 @@ func New(chain []v.Capable) Capabilities { return Capabilities{engine: newEngine
 func (c Capabilities) Mapping() map[string]v.Capability { return c.engine.mapping() }
 
 // Get returns the first capability claiming action.
-func (c Capabilities) Get(action string) (v.Capability, bool) { return c.engine.get(action) }
+func (c Capabilities) Get(action string) (v.Capability, bool) { return c.engine.get(action, nil) }
+
+// GetOwned returns the first capability from a responder with the given reference.
+func (c Capabilities) GetOwned(action string, owner v.Ref) (v.Capability, bool) {
+	return c.engine.get(action, &owner)
+}
 
 // Has reports whether any responder offers action.
 func (c Capabilities) Has(action string) bool { return c.engine.has(action) }
@@ -34,6 +39,11 @@ func Mapping(chain []v.Capable) map[string]v.Capability { return New(chain).Mapp
 
 // Get returns the first capability claiming action in chain.
 func Get(chain []v.Capable, action string) (v.Capability, bool) { return New(chain).Get(action) }
+
+// GetOwned resolves action on the responder identified by owner.
+func GetOwned(chain []v.Capable, action string, owner v.Ref) (v.Capability, bool) {
+	return New(chain).GetOwned(action, owner)
+}
 
 // Has reports whether any responder in chain offers action.
 func Has(chain []v.Capable, action string) bool { return New(chain).Has(action) }

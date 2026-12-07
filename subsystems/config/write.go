@@ -6,10 +6,11 @@ import (
 	"maps"
 	"slices"
 
+	"ofam.dev/matomeru/subsystems/events"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Change is one change a engine tells its OnReload hooks of: a record
+// Change is one config change told to OnReload subscribers: a record
 // edited (Before and After) or a kind read again from disk (Reload).
 type Change struct {
 	kind   string
@@ -30,6 +31,14 @@ func (c Change) After() (values.Record, bool) { return c.after, !c.after.Ref().I
 // IsReload reports whether the whole kind was read again from disk.
 func (c Change) IsReload() bool { return c.reload }
 
+func (c Change) event() events.Event {
+	ref := values.Ref{Kind: c.kind}
+	if after, ok := c.After(); ok {
+		ref = after.Ref()
+	}
+	return events.Event{Topic: configReloaded, Subject: ref, Payload: values.Map{"change": c}}
+}
+
 // normalize gives m the form it has once written and read back as JSON, so
 // a record in memory is the record on disk.
 func normalize(m values.Map) (values.Map, error) {
@@ -44,74 +53,68 @@ func normalize(m values.Map) (values.Map, error) {
 // Patch sets fields on the record ref names, writes its kind's file and
 // tells every hook. Setting the id property moves the record to that id.
 func (s *engine) Patch(ref values.Ref, fields values.Map) (values.SaveResult, error) {
-	t, ok := s.tables[ref.Kind]
-	if !ok {
-		return values.SaveResult{}, fmt.Errorf("config: no config kind %q", ref.Kind)
-	}
-	s.mu.Lock()
-	cur, ok := t.merged(ref.ID)
-	if !ok {
-		s.mu.Unlock()
-		return values.SaveResult{}, fmt.Errorf("config: no %s", ref)
-	}
-	before := s.record(t, cur)
-	next := maps.Clone(cur)
-	maps.Copy(next, fields)
-	res, err := s.put(t, ref.ID, next, slices.Sorted(maps.Keys(fields)))
-	s.mu.Unlock()
+	before, res, err := s.patch(ref, fields)
 	if err == nil {
 		s.notify(Change{kind: ref.Kind, before: before, after: res.Record()})
 	}
 	return res, err
 }
 
+func (s *engine) patch(ref values.Ref, fields values.Map) (values.Record, values.SaveResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, ok := s.tables[ref.Kind]
+	if !ok {
+		return values.Record{}, values.SaveResult{}, fmt.Errorf("config: no config kind %q", ref.Kind)
+	}
+	cur, ok := t.Merge(ref.ID)
+	if !ok {
+		return values.Record{}, values.SaveResult{}, fmt.Errorf("config: no %s", ref)
+	}
+	before := t.record(cur, s, s)
+	next := maps.Clone(cur)
+	maps.Copy(next, fields)
+	res, err := s.put(t, ref.ID, next, slices.Sorted(maps.Keys(fields)))
+	return before, res, err
+}
+
 // Create adds a record of kind from fields, writes its file and tells every
 // hook. A record with no id gets one.
 func (s *engine) Create(kind string, fields values.Map) (values.Record, error) {
-	t, ok := s.tables[kind]
-	if !ok {
-		return values.Record{}, fmt.Errorf("config: no config kind %q", kind)
-	}
-	s.mu.Lock()
-	next := maps.Clone(fields)
-	if next == nil {
-		next = values.Map{}
-	}
-	if recordID(t.spec, next) == "" {
-		next[t.spec.IDField] = fmt.Sprintf("%s-%d", kind, s.rev+1)
-	}
-	res, err := s.put(t, "", next, slices.Sorted(maps.Keys(next)))
-	s.mu.Unlock()
+	res, err := s.create(kind, fields)
 	if err != nil {
 		return values.Record{}, err
 	}
-	s.notify(Change{kind: kind, after: res.Record()})
-	return res.Record(), nil
+	rec := res.Record()
+	s.notify(Change{kind: kind, after: rec})
+	return rec, nil
 }
 
-// put stores next as an override (replacing the record at oldID when its id
-// moved), writes the kind's file and bumps the revision. s.mu is held.
-func (s *engine) put(t *table, oldID string, next values.Map, changed []string) (values.SaveResult, error) {
+func (s *engine) create(kind string, fields values.Map) (values.SaveResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, ok := s.tables[kind]
+	if !ok {
+		return values.SaveResult{}, fmt.Errorf("config: no config kind %q", kind)
+	}
+	next := t.EnsureID(fields, s.rev+1)
+	return s.put(t, "", next, slices.Sorted(maps.Keys(next)))
+}
+
+// put stages and persists an override before changing the live table. s.mu
+// is held until it finishes.
+func (s *engine) put(t *KindTable, oldID string, next values.Map, changed []string) (values.SaveResult, error) {
 	next, err := normalize(next)
 	if err != nil {
-		return values.SaveResult{}, fmt.Errorf("config: %s: %w", t.spec.Kind, err)
+		return values.SaveResult{}, fmt.Errorf("config: %s: %w", t.Kind(), err)
 	}
-	id := recordID(t.spec, next)
-	if id == "" {
-		id = oldID
-		next[t.spec.IDField] = id
-	}
-	overrides := maps.Clone(t.overrides)
-	if oldID != "" && oldID != id {
-		delete(overrides, oldID)
-	}
-	overrides[id] = next
-	if err := s.persist(t, overrides, id, oldID); err != nil {
+	id, staged := t.StageOverride(oldID, next)
+	if err := s.files.WriteOverrides(t.specForFiles(), staged, id, oldID); err != nil {
 		return values.SaveResult{}, err
 	}
-	t.overrides = overrides
+	t.ReplaceOverrides(staged)
 	s.rev++
-	return values.NewSaveResult(s.record(t, next), s.rev, changed), nil
+	return values.NewSaveResult(t.record(staged[id], s, s), s.rev, changed), nil
 }
 
 // Relate adds to (as "kind:id") to from's list property named kind.

@@ -70,14 +70,18 @@ func NewPage(spec PageSpec) Page {
 	}
 }
 
-func (p Page) Layout() string           { return p.layout }
-func (p Page) ID() string               { return p.id }
-func (p Page) Title() string            { return p.title }
-func (p Page) Record() Record           { return p.record }
-func (p Page) Route() Route             { return p.route }
-func (p Page) FocusID() string          { return p.focusID }
-func (p Page) Regions() []Region        { return slices.Clone(p.regions) }
-func (p Page) Warnings() []string       { return slices.Clone(p.warnings) }
+func (p Page) Layout() string     { return p.layout }
+func (p Page) ID() string         { return p.id }
+func (p Page) Title() string      { return p.title }
+func (p Page) Record() Record     { return p.record }
+func (p Page) Route() Route       { return p.route }
+func (p Page) FocusID() string    { return p.focusID }
+func (p Page) Regions() []Region  { return slices.Clone(p.regions) }
+func (p Page) Warnings() []string { return slices.Clone(p.warnings) }
+
+// Revision reports the graph revision read to build the page.
+func (p Page) Revision() int64 { return p.revision }
+
 func (p Page) Reader() GraphReader      { return p.reader }
 func (p Page) Settings() SettingsReader { return p.settings }
 func (p Page) Loader() PageLoader       { return p.loader }

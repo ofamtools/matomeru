@@ -250,6 +250,10 @@ var statefulAggregates = []string{
 	"Navigation", "Axis", "SpatialGrid", "LayerStack", "JumpHistory",
 	"Events", "subscription", "Search", "QueryPlan", "FuzzyMatcher",
 	"cacheLoad", "entry", "deadline",
+	"PreviewBridge", "PreviewCache", "PreviewSlot", "TurnCoordinator", "ModalFactory", "ResourceTable",
+	"StatusCache", "PageAssembler", "RegionProjector", "NodeBuilder",
+	"StepRunner", "RefResolver", "BindingTable", "DispatchLevels", "GuardExpr",
+	"LiveBucket", "InstanceMerger", "KindTable", "KindFileStore", "HTMLDocument",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports
