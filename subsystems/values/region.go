@@ -39,28 +39,29 @@ type RegionSpec struct {
 
 // Region is one interactive surface inside a Page (owns its own Cursor, Filter, and per-route Cache).
 type Region struct {
-	id         string
-	title      string
-	kind       RegionKind
-	viewKeys   []string
-	mode       string
-	baseMode   string
-	source     SourceConfig
-	viewKey    string
-	follows    string
-	decorators []string
-	columns    []string
-	nav        Nav
-	formField  int
-	onSelect   func(RunState, Record) RunState
-	input      *TextInput             // non-nil when inline filter/text input is focused inside this Region
-	markdown   string                 // static or loaded markdown content
-	paneID     string                 // for RegionTerminal
-	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
-	followRef  Ref
-	followRev  int64
-	followMode string
-	preview    PreviewSlot // the debounced preview this Region shows (see preview.go)
+	id             string
+	title          string
+	kind           RegionKind
+	viewKeys       []string
+	mode           string
+	baseMode       string
+	source         SourceConfig
+	viewKey        string
+	follows        string
+	decorators     []string
+	columns        []string
+	nav            Nav
+	formField      int
+	onSelect       func(RunState, Record) RunState
+	input          *TextInput // non-nil when inline filter/text input is focused inside this Region
+	markdownWindow Window
+	markdown       string                 // static or loaded markdown content
+	paneID         string                 // for RegionTerminal
+	cache          map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
+	followRef      Ref
+	followRev      int64
+	followMode     string
+	preview        PreviewSlot // the debounced preview this Region shows (see preview.go)
 
 	itemMode     string
 	filterSubmit Command
@@ -74,24 +75,25 @@ func NewRegion(spec RegionSpec) Region {
 		input = &copy
 	}
 	return Region{
-		id:           spec.ID,
-		title:        spec.Title,
-		kind:         spec.Kind,
-		viewKey:      spec.ViewKey,
-		viewKeys:     slices.Clone(spec.ViewKeys),
-		mode:         spec.Mode,
-		baseMode:     spec.BaseMode,
-		source:       spec.Source,
-		follows:      spec.Follows,
-		followMode:   spec.FollowMode,
-		decorators:   slices.Clone(spec.Decorators),
-		columns:      slices.Clone(spec.Columns),
-		nav:          spec.Nav,
-		markdown:     spec.Markdown,
-		paneID:       spec.PaneID,
-		itemMode:     spec.ItemMode,
-		filterSubmit: spec.FilterSubmit,
-		input:        input,
+		id:             spec.ID,
+		title:          spec.Title,
+		kind:           spec.Kind,
+		viewKey:        spec.ViewKey,
+		viewKeys:       slices.Clone(spec.ViewKeys),
+		mode:           spec.Mode,
+		baseMode:       spec.BaseMode,
+		source:         spec.Source,
+		follows:        spec.Follows,
+		followMode:     spec.FollowMode,
+		decorators:     slices.Clone(spec.Decorators),
+		columns:        slices.Clone(spec.Columns),
+		nav:            spec.Nav,
+		markdown:       spec.Markdown,
+		markdownWindow: Window{Height: 20},
+		paneID:         spec.PaneID,
+		itemMode:       spec.ItemMode,
+		filterSubmit:   spec.FilterSubmit,
+		input:          input,
 	}
 }
 
@@ -138,6 +140,8 @@ func (r Region) refresh(fresh Region) Region {
 	}
 	fresh.input, fresh.formField, fresh.onSelect = r.input, r.formField, r.onSelect
 	fresh.cache, fresh.preview = r.cache, r.preview
+	fresh.markdownWindow = r.markdownWindow
+	fresh = fresh.normalizeMarkdown()
 	return fresh
 }
 
@@ -182,6 +186,9 @@ func (r Region) toggleSearchMode() Region {
 
 // Move applies m to this Region's Nav cursor.
 func (r Region) Move(m Motion) Region {
+	if r.kind == RegionMarkdown {
+		return r.moveMarkdown(m)
+	}
 	r.nav, _ = r.nav.ApplyMotion(m)
 	return r
 }
@@ -370,10 +377,10 @@ func (r Region) collectionCapabilities() []Capability {
 
 func (r Region) NounKind() string {
 	switch r.kind {
-	case RegionList, RegionNav:
+	case RegionList, RegionNav, RegionMarkdown:
 		return "list"
 	case RegionTerminal:
-		return "pane"
+		return "terminal"
 	case RegionForm:
 		return "form"
 	default:
@@ -413,10 +420,7 @@ func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capabili
 		Hint:  hint,
 		Owner: r.Ref(),
 		Apply: func(rs RunState, a Args) RunState {
-			m := Motion{Direction: dir, Unit: unit}
-			if unit == UnitItem {
-				m.Count = a.Int("count", 1)
-			}
+			m := Motion{Direction: dir, Unit: unit, Count: a.Int("count", 1)}
 			return rs.WithScreen(rs.Screen().UpdateRegion(id, func(cur Region) Region { return cur.Move(m) }))
 		},
 	}
@@ -426,6 +430,9 @@ func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capabili
 func (r Region) Capabilities() []Capability {
 	if r.kind == RegionForm {
 		return r.formCapabilities()
+	}
+	if r.kind == RegionMarkdown {
+		return r.markdownCapabilities()
 	}
 	if r.kind != RegionList && r.kind != RegionNav {
 		return nil
@@ -451,6 +458,9 @@ func (r Region) Capabilities() []Capability {
 		r.motionCapability("list.bottom", "bottom", DirBottom, UnitEdge),
 	)
 	caps = append(caps, r.collectionCapabilities()...)
+	caps = append(caps, r.motionCapabilities()...)
+	caps = append(caps, r.findCapabilities()...)
+	caps = append(caps, r.horizontalCapabilities()...)
 	if len(r.viewKeys) > 1 {
 		caps = append(caps, r.collectionCapability("view.cycle", "cycle view", Region.cycleView))
 	}

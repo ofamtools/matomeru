@@ -433,9 +433,21 @@ func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {
 	return s.AtRev(saved.Rev())
 }
 
-func (s Screen) WithChord(c Chord) Screen   { s.chord = c; return s }
-func (s Screen) WithLayout(l Layout) Screen { s.layout = l; return s }
-func (s Screen) AtRev(rev int64) Screen     { s.storeRev = rev; return s }
+func (s Screen) WithChord(c Chord) Screen { s.chord = c; return s }
+
+// WithLayout retains solved geometry and updates the active region viewports.
+func (s Screen) WithLayout(l Layout) Screen {
+	s.layout = l
+	for _, region := range s.Top().Page().Regions() {
+		if rect, ok := l.RectOf(region.ID()); ok && rect.H > 0 {
+			s = s.UpdateRegion(region.ID(), func(current Region) Region {
+				return current.WithViewport(rect.H, current.Nav().Window().ScrollOff)
+			})
+		}
+	}
+	return s
+}
+func (s Screen) AtRev(rev int64) Screen { s.storeRev = rev; return s }
 func (s Screen) Notify(t Toast) Screen {
 	s.notifications = s.notifications.Push(t)
 	return s

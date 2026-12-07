@@ -32,6 +32,7 @@ type Nav struct {
 	window      Window
 	filter      FilterSpec
 	querySource *RecordSet
+	lastFind    *FindChar
 
 	search     FilterSpec
 	matchMode  MatchMode
@@ -295,6 +296,7 @@ func (n Nav) refresh(fresh Nav) Nav {
 		fresh, _ = fresh.GoToPage(page, n.items.PageSize())
 	}
 	fresh.window = n.window
+	fresh.lastFind = n.lastFind
 	fresh.search, fresh.groupField = n.search, n.groupField
 	fresh.matchMode, fresh.queryEdit = n.matchMode, n.queryEdit
 	fresh.sortField, fresh.sortDesc = n.sortField, n.sortDesc

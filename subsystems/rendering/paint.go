@@ -71,7 +71,7 @@ func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (valu
 	}
 	theme := ResolveTheme(target.Theme)
 	frame, solved := e.renderer.Render(tree.Root(), theme, tree.FocusID(), size.Width, size.Height)
-	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: layoutOf(solved)}
+	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: layoutOf(solved, tree.Root())}
 	out, err := adapter(painted)
 	if err != nil {
 		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
@@ -103,12 +103,32 @@ func resolveSize(size values.Size) (values.Size, error) {
 	return size, nil
 }
 
-func layoutOf(solved layout.Solved) values.Layout {
+func layoutOf(solved layout.Solved, root ui.ViewNode) values.Layout {
 	rects := make(map[string]values.Rect, len(solved.Rects))
 	for id, r := range solved.Rects {
 		rects[id] = values.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 	}
+	indexRegionViewports(root, rects)
 	return values.NewLayout(rects)
+}
+
+// indexRegionViewports gives domain regions the solved rectangle of their
+// scrollable content. The existing subject and focus metadata provide identity;
+// renderer node IDs remain opaque to the values package.
+func indexRegionViewports(node ui.ViewNode, rects map[string]values.Rect) {
+	if focusRegion, _ := node.Facts["focusRegion"].(bool); focusRegion && node.Ref != nil {
+		for _, child := range node.Children {
+			if slices.Contains(child.Traits, "scroll") {
+				if rect, ok := rects[child.ID]; ok {
+					rects[node.Ref.ID] = rect
+				}
+				break
+			}
+		}
+	}
+	for _, child := range node.Children {
+		indexRegionViewports(child, rects)
+	}
 }
 
 func paintTerminal(p Painted) ([]byte, error) { return []byte(p.ANSI), nil }
