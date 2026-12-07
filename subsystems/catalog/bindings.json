@@ -63,6 +63,7 @@
   {"nounKind": "*", "keys": ["@"], "verb": "route.open", "hint": "open route"},
   {"nounKind": "*", "keys": ["enter"], "verb": "route.open", "hint": "open"},
   {"nounKind": "verb", "mode": "choose-command", "keys": ["enter"], "verb": "ui.commands.choose", "hint": "run command"},
+  {"nounKind": "binding", "mode": "choose-command", "keys": ["enter"], "verb": "ui.commands.choose", "hint": "run binding"},
   {"nounKind": "verb", "mode": "choose-command", "keys": ["tab"], "verb": "ui.commands.choose", "args": {"editArgs": true}, "hint": "enter command arguments"},
   {"nounKind": "verb", "mode": "invoke-command", "keys": ["enter"], "verb": "ui.commands.choose", "args": {"keepOpen": true}, "hint": "select"},
   {"nounKind": "app", "keys": [":"], "verb": "app.palette", "hint": "command palette"},

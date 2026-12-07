@@ -79,10 +79,10 @@ func (t BindingTable) Build(path []values.Capable) values.ResponderChain {
 		return resolvedChain(path, byName, all)
 	}
 	for depth, obj := range path {
-		if depth > 0 && exclusiveKeys(path[0]) {
+		all = append(all, t.objectBindings(depth, obj, focusMode)...)
+		if exclusiveKeys(obj) {
 			break
 		}
-		all = append(all, t.objectBindings(depth, obj, focusMode)...)
 	}
 	return resolvedChain(path, byName, all)
 }

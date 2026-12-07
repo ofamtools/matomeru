@@ -20,6 +20,7 @@ func (l Layer) Page() Page { return l.page }
 
 func (l Layer) NounKind() string           { return "trait.overlay" }
 func (l Layer) LocalMode() string          { return "" }
+func (l Layer) ExclusiveKeys() bool        { return l.z > 0 }
 func (l Layer) Ref() Ref                   { return Ref{Kind: l.NounKind(), ID: l.page.ID()} }
 func (l Layer) Capabilities() []Capability { return nil }
 
@@ -302,8 +303,8 @@ func (s Screen) StoreRev() int64        { return s.storeRev }
 func (s Screen) Tabs() TabBar           { return s.tabs }
 func (s Screen) ActiveRoute() Route     { return s.Top().Page().Route() }
 
-// ResponderPath walks from the active leaf to app without visiting any page
-// below the top layer. The screen and app are roots shared by all layers.
+// ResponderPath walks from the active leaf to the shared screen and app.
+// The top overlay ends ordinary key dispatch before those shared roots.
 func (s Screen) ResponderPath(app Capable) []Capable {
 	var path []Capable
 	if s.layers.Depth() > 0 {

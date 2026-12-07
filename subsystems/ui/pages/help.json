@@ -8,6 +8,8 @@
       "title": "Active Bindings",
       "kind": "list",
       "viewKey": "table",
+      "itemMode": "choose-command",
+      "onFilterSubmit": "ui.commands.choose",
       "columns": ["scope", "key", "verb", "owner", "hint"],
       "source": {"from": "items", "kind": "binding"}
     }

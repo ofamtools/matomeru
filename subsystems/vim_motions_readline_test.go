@@ -345,3 +345,76 @@ func TestPrototypeWrappedMarkdownMotions(t *testing.T) {
 		})
 	}
 }
+
+func TestPrototypePagePickerFilterKeepsOverlay(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	origin := vimStep(t, p, mountPickerOrigin(t, p), "1")
+	picker := vimStep(t, p, origin, "ctrl+p", "/", "p", "o", "r", "t", "a", "l", "ctrl+p", "ctrl+o")
+	assertRouteLayer(t, picker, "page_picker", 1)
+	input, ok := collectionRegion(t, picker).Input()
+	if !ok || input.Value() != "portal" {
+		t.Fatalf("shortcut changed the active filter: input=%q present=%t", input.Value(), ok)
+	}
+	if p.Actions().Evaluate(values.KeyEvent{Key: "ctrl+o"}, origin.UpdateFocusedRegion(func(r values.Region) values.Region {
+		return r.OpenFilter()
+	})).Ready() {
+		t.Fatal("a base-page text input let the screen claim Ctrl+O")
+	}
+}
+
+func TestPrototypePagePickerTrapsOuterKeys(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	origin := vimStep(t, p, mountPickerOrigin(t, p), "1")
+	picker := vimStep(t, p, origin, "ctrl+p")
+	assertRouteLayer(t, picker, "page_picker", 1)
+	for _, keys := range [][]string{
+		{"ctrl+p"}, {"g", "p"}, {":"}, {"ctrl+o"},
+		{"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"8"}, {"9"},
+	} {
+		picker = vimStep(t, p, picker, keys...)
+		assertRouteLayer(t, picker, "page_picker", 1)
+	}
+	picker = commandCollection(t, p, picker, "app.openPagePicker", nil)
+	assertRouteLayer(t, picker, "page_picker", 1)
+	closed := vimStep(t, p, picker, "esc")
+	assertRouteLayer(t, closed, origin.ActiveRoute().Key(), 0)
+	if closed.Tabs().Active() != origin.Tabs().Active() || closed.Top().Page().FocusID() != origin.Top().Page().FocusID() {
+		t.Fatal("overlay shortcuts changed the background tab or focus")
+	}
+}
+
+func TestPrototypeBindingHelpRunsSelectedBinding(t *testing.T) {
+	_, p := openPrototypeStore(t)
+	origin := vimStep(t, p, mountPickerOrigin(t, p), "1")
+	for _, tc := range []struct {
+		name string
+		keys []string
+	}{
+		{name: "submit filter", keys: []string{"?", "/"}},
+		{name: "enter on row", keys: []string{"?", "g", "/"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			help := vimStep(t, p, origin, tc.keys...)
+			assertRouteLayer(t, help, "help", 1)
+			help = prototypeKey(t, p, help, "paste", "app.openPortal")
+			row, ok := collectionRegion(t, help).Selected()
+			if !ok || row.Field("verb").DisplayText() != "app.openPortal" {
+				t.Fatalf("did not select the Portal binding: %v", row.Raw())
+			}
+			if tc.name == "enter on row" {
+				help = vimStep(t, p, help, "enter")
+				assertRouteLayer(t, help, "help", 1)
+				if _, ok := collectionRegion(t, help).Input(); ok {
+					t.Fatal("submitting the search left the input open")
+				}
+			}
+			opened := vimStep(t, p, help, "enter")
+			assertRouteLayer(t, opened, "portal", 0)
+			for _, toast := range opened.Notifications() {
+				if toast.Tone == "error" {
+					t.Errorf("invoking the binding produced an error toast: %s", toast.Message)
+				}
+			}
+		})
+	}
+}
