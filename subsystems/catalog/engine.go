@@ -257,6 +257,7 @@ func ruleID(rule values.BindingRule) string {
 
 func cloneRule(rule values.BindingRule) values.BindingRule {
 	rule.Keys = slices.Clone(rule.Keys)
+	rule.ExceptModes = slices.Clone(rule.ExceptModes)
 	if rule.Args != nil {
 		rule.Args = maps.Clone(rule.Args)
 	}
@@ -266,16 +267,17 @@ func cloneRule(rule values.BindingRule) values.BindingRule {
 // ruleRecord shows a rule as a record: every field of the rule is a field of the record.
 func ruleRecord(rule values.BindingRule) values.Record {
 	raw := values.Map{
-		"nounKind":  rule.NounKind,
-		"mode":      rule.Mode,
-		"keys":      slices.Clone(rule.Keys),
-		"class":     rule.Class,
-		"verb":      rule.Verb,
-		"args":      map[string]any(cloneRule(rule).Args),
-		"capture":   rule.Capture,
-		"awaitChar": rule.AwaitChar,
-		"unbind":    rule.Unbind,
-		"hint":      rule.Hint,
+		"nounKind":    rule.NounKind,
+		"mode":        rule.Mode,
+		"keys":        slices.Clone(rule.Keys),
+		"class":       rule.Class,
+		"verb":        rule.Verb,
+		"args":        map[string]any(cloneRule(rule).Args),
+		"capture":     rule.Capture,
+		"awaitChar":   rule.AwaitChar,
+		"exceptModes": slices.Clone(rule.ExceptModes),
+		"unbind":      rule.Unbind,
+		"hint":        rule.Hint,
 	}
 	ref := values.Ref{Kind: BindingKind, ID: ruleID(rule)}
 	return values.NewRecord(ref, values.Schema{Kind: BindingKind}, raw, nil, nil)

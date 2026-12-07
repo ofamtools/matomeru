@@ -246,7 +246,7 @@ var statefulAggregates = []string{
 	"union", "Change",
 	"Terminal", "Messaging", "Filesystem",
 	"Serving", "Prototype", "AITools", "FileHandler",
-	"ScreenBuffer", "Session", "daemonClient", "draft", "peerReader",
+	"ScreenBuffer", "TerminalBuffer", "TerminalFrameEvent", "TerminalSpawnEvent", "Session", "daemonClient", "draft", "peerReader",
 	"Caching", "Scheduling", "DebounceGate", "Capabilities", "Notifications", "ToastQueue",
 	"Navigation", "Axis", "SpatialGrid", "LayerStack", "JumpHistory",
 	"Events", "subscription", "Search", "QueryPlan", "FuzzyMatcher",

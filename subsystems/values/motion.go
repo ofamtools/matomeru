@@ -330,12 +330,29 @@ type Rect struct {
 
 // Layout holds solved node rectangles and answers spatial neighbor queries.
 type Layout struct {
-	rects   map[string]Rect
-	scrolls map[string]ScrollGeometry
+	rects      map[string]Rect
+	innerRects map[string]Rect
+	scrolls    map[string]ScrollGeometry
 }
 
 // NewLayout constructs a Layout from solved rectangles (the map is cloned).
 func NewLayout(rects map[string]Rect) Layout { return Layout{rects: maps.Clone(rects)} }
+
+// WithInnerRects sets the solved content rectangles for rendered nodes.
+func (l Layout) WithInnerRects(rects map[string]Rect) Layout {
+	l.innerRects = maps.Clone(rects)
+	return l
+}
+
+// InnerRectOf returns the content rectangle after border and padding.
+func (l Layout) InnerRectOf(nodeID string) (Rect, bool) {
+	if r, ok := l.innerRects[nodeID]; ok {
+		return r, true
+	}
+	return l.RectOf(nodeID)
+}
+
+func (l Layout) Solved() bool { return len(l.rects) > 0 }
 
 // Rects returns a clone of every solved rectangle.
 func (l Layout) Rects() map[string]Rect { return maps.Clone(l.rects) }

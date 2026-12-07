@@ -39,13 +39,14 @@ type ScreenSpec struct {
 
 // ScreenBuffer is one read of a pane's screen.
 type ScreenBuffer struct {
-	paneID     string
-	lines      []string
-	styled     []string
-	scrollback []string
-	size       values.Size
-	cursor     Cursor
-	title      string
+	paneID                    string
+	lines                     []string
+	styled                    []string
+	scrollback                []string
+	size                      values.Size
+	cursor                    Cursor
+	title                     string
+	appCursor, bracketedPaste bool
 }
 
 // NewScreenBuffer constructs a ScreenBuffer from spec.
@@ -54,6 +55,15 @@ func NewScreenBuffer(spec ScreenSpec) ScreenBuffer {
 		paneID: spec.PaneID, lines: slices.Clone(spec.Lines), styled: slices.Clone(spec.Styled),
 		scrollback: slices.Clone(spec.Scrollback), size: spec.Size, cursor: spec.Cursor, title: spec.Title,
 	}
+}
+
+func (b ScreenBuffer) withInputModes(appCursor, bracketedPaste bool) ScreenBuffer {
+	b.appCursor, b.bracketedPaste = appCursor, bracketedPaste
+	return b
+}
+
+func (b ScreenBuffer) inputModes() (appCursor, bracketedPaste bool) {
+	return b.appCursor, b.bracketedPaste
 }
 
 // PaneID names the pane the buffer was read from.

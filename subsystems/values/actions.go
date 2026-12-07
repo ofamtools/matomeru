@@ -289,7 +289,7 @@ type KeyTrace struct {
 
 // Effect represents one side effect emitted outside pure Value Objects.
 type Effect struct {
-	Kind    string // "timeout" | "passToWidget" | "pty.attach" | "pty.detach" | "pty.resize" | "async" | "previewSettle"
+	Kind    string // "timeout" | "passToWidget" | "pty.attach" | "pty.detach" | "pty.resize" | "pty.send" | "pty.spawn" | "async" | "previewSettle"
 	Token   uint64
 	NodeID  string
 	Delay   time.Duration // how long to wait before delivering the effect's event
@@ -434,6 +434,9 @@ func (e Evaluation) PassThroughEffect(ev InputEvent) (Effect, bool) {
 	key, ok := ev.(KeyEvent)
 	if !ok || !e.PassThrough() {
 		return Effect{}, false
+	}
+	if paneID := e.Screen().TerminalInputPane(); paneID != "" {
+		return Effect{Kind: "pty.send", PaneID: paneID, Key: key}, true
 	}
 	return Effect{Kind: "passToWidget", NodeID: e.Screen().Top().Page().FocusID(), Key: key}, true
 }

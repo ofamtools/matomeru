@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"ofam.dev/matomeru/internal/terminalkeys"
 )
 
 // Mode is how the Controller reads a session's next key.
@@ -208,11 +210,8 @@ func (c *Controller) Paste(id, text string) Action {
 	if text == "" {
 		return ActionNone{}
 	}
-	payload := []byte(text)
-	if f, ok := c.Host.Snapshot(id); ok && f.BracketedPaste {
-		safe := strings.ReplaceAll(text, "\x1b[201~", "")
-		payload = []byte("\x1b[200~" + safe + "\x1b[201~")
-	}
+	frame, ok := c.Host.Snapshot(id)
+	payload := terminalkeys.EncodePaste(text, ok && frame.BracketedPaste)
 	if err := c.Host.Write(id, payload); err != nil {
 		return ActionError{Err: err}
 	}
@@ -221,7 +220,7 @@ func (c *Controller) Paste(id, text string) Action {
 
 func (c *Controller) send(id, key string) Action {
 	app := false
-	if _, ok := cursorFinal[key]; ok {
+	if terminalkeys.IsCursorKey(key) {
 		if f, ok := c.Host.Snapshot(id); ok {
 			app = f.AppCursorKeys
 		}

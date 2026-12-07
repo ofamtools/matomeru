@@ -65,6 +65,7 @@
         {"name": "args", "label": "Args", "kind": "text"},
         {"name": "capture", "label": "Capture", "kind": "bool"},
         {"name": "awaitChar", "label": "Await character", "kind": "bool"},
+        {"name": "exceptModes", "label": "Except focused modes", "kind": "list"},
         {"name": "unbind", "label": "Unbind", "kind": "bool"},
         {"name": "hint", "label": "Hint", "kind": "text"}
       ]

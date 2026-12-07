@@ -172,10 +172,12 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/data", ochazuke + "/core", ochazuke + "/expr"},
 		forbidDeps: noUI,
 	},
+	// One pure xterm key protocol shared by both terminal hosts.
+	mod + "/internal/terminalkeys": {},
 	// PTY sessions: a PTY, a VT emulator and the cursor type of Ochazuke's
 	// buffer. It knows nothing of the store, the views or the shell.
 	mod + "/ptyhost": {
-		allow:      []string{pty, vt, ochazuke + "/buffer"},
+		allow:      []string{pty, vt, ochazuke + "/buffer", mod + "/internal/terminalkeys"},
 		forbidDeps: append([]string{mod + "/data", sqlite, ochazuke + "/ui", ochazuke + "/widgets"}, noTea...),
 	},
 	// The v1 importer: SQLite to read v1, the Data API to write v2. No UI.
@@ -296,7 +298,7 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/subsystems/rendering"}, noTea...),
 	},
 	mod + "/subsystems/rendering": {
-		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/viewtree", ochazuke + "/layout", ochazuke + "/ui"},
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/viewtree", ochazuke + "/layout", ochazuke + "/ui", ochazuke + "/buffer"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/subsystems/ui", mod + "/data", sqlite}, noTea...),
 	},
 	mod + "/subsystems/registry": {
@@ -314,7 +316,7 @@ var policies = map[string]policy{
 	// The runtime peers exchange values. The terminal daemon adapter uses
 	// the existing daemon client, which still brings its server dependencies.
 	mod + "/subsystems/terminal": {
-		allow: []string{mod + "/subsystems/values", externalDrivers + "daemon"},
+		allow: []string{mod + "/subsystems/values", externalDrivers + "daemon", mod + "/internal/terminalkeys"},
 		// The integration test starts a real daemon and seeds its PTY.
 		allowTests: []string{mod + "/daemon"},
 		forbidDeps: append([]string{mod + "/app", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/subsystems/rendering"}, noTea...),
@@ -424,6 +426,7 @@ var policies = map[string]policy{
 			mod + "/subsystems/navigation", mod + "/subsystems/notifications", mod + "/subsystems/scheduling",
 			mod + "/data",
 		},
+		allowTests: []string{mod + "/daemon", mod + "/subsystems/terminal"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),
 	},
 }

@@ -74,9 +74,20 @@ func newBindingTable(cat values.Catalog, globals map[string]StepFunc) BindingTab
 func (t BindingTable) Build(path []values.Capable) values.ResponderChain {
 	byName := capabilities.Mapping(path)
 	all := t.captureBindings(path, byName)
-	for depth, obj := range path {
-		all = append(all, t.objectBindings(depth, obj)...)
+	focusMode := focusedMode(path)
+	if len(path) > 0 && passThroughKeys(path[0]) {
+		return resolvedChain(path, byName, all)
 	}
+	for depth, obj := range path {
+		if depth > 0 && exclusiveKeys(path[0]) {
+			break
+		}
+		all = append(all, t.objectBindings(depth, obj, focusMode)...)
+	}
+	return resolvedChain(path, byName, all)
+}
+
+func resolvedChain(path []values.Capable, byName map[string]values.Capability, all []values.LiveBinding) values.ResponderChain {
 	sortByPrecedence(all)
 	live, shadowed := partitionShadowed(all)
 	return values.NewResponderChain(path, byName, live, shadowed)
@@ -91,8 +102,9 @@ func (e *engine) open() values.Catalog {
 
 func (t BindingTable) captureBindings(path []values.Capable, byName map[string]values.Capability) []values.LiveBinding {
 	var out []values.LiveBinding
+	focusMode := focusedMode(path)
 	for _, rule := range t.catalog.CaptureBindings() {
-		if rule.Unbind || !captureInPath(rule, path) {
+		if rule.Unbind || !captureInPath(rule, path) || slices.Contains(rule.ExceptModes, focusMode) {
 			continue
 		}
 		c, ok := byName[rule.Verb]
@@ -101,6 +113,9 @@ func (t BindingTable) captureBindings(path []values.Capable, byName map[string]v
 		}
 		if ok {
 			depth := captureDepth(path, c.Owner, rule.NounKind)
+			if rule.Mode != "" && (depth < 0 || path[depth].NounKind() != rule.NounKind || path[depth].LocalMode() != rule.Mode) {
+				continue
+			}
 			out = append(out, values.LiveBinding{Keys: rule.Keys, Class: rule.Class, Rule: rule, Capability: c, Depth: depth, Capture: true})
 		}
 	}
@@ -133,7 +148,7 @@ func captureDepth(path []values.Capable, owner values.Ref, noun string) int {
 	return len(path) - 1
 }
 
-func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.LiveBinding {
+func (t BindingTable) objectBindings(depth int, obj values.Capable, focusMode string) []values.LiveBinding {
 	live := map[string]values.Capability{}
 	for _, c := range obj.Capabilities() {
 		live[c.Name] = c
@@ -148,13 +163,13 @@ func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.Liv
 	}
 	unbound := map[string]bool{}
 	for _, r := range rules {
-		if r.Unbind {
+		if r.Unbind && !slices.Contains(r.ExceptModes, focusMode) {
 			unbound[ruleSig(r)] = true
 		}
 	}
 	var out []values.LiveBinding
 	for _, r := range rules {
-		if r.Unbind || unbound[ruleSig(r)] {
+		if r.Unbind || unbound[ruleSig(r)] || slices.Contains(r.ExceptModes, focusMode) {
 			continue
 		}
 		c, ok := live[r.Verb]
@@ -435,10 +450,27 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if !chord.Idle() {
 		return brokenChord(ev, screen, chain)
 	}
-	if path := chain.Path(); len(path) > 0 && path[0].LocalMode() == "terminal" {
-		return finish(values.OutcomePassThrough, ev, screen, nil, chain, nil, "terminal leaf")
+	if path := chain.Path(); len(path) > 0 && passThroughKeys(path[0]) {
+		return finish(values.OutcomePassThrough, ev, screen, nil, chain, nil, "focused input sink")
 	}
 	return finish(values.OutcomeUnmatched, ev, screen, nil, chain, nil, "no live binding")
+}
+
+func focusedMode(path []values.Capable) string {
+	if len(path) == 0 {
+		return ""
+	}
+	return path[0].LocalMode()
+}
+
+func exclusiveKeys(obj values.Capable) bool {
+	target, ok := obj.(interface{ ExclusiveKeys() bool })
+	return ok && target.ExclusiveKeys()
+}
+
+func passThroughKeys(obj values.Capable) bool {
+	target, ok := obj.(interface{ PassThroughKeys() bool })
+	return ok && target.PassThroughKeys()
 }
 
 func stepResult(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain, res trie.Result[values.LiveBinding]) values.Evaluation {

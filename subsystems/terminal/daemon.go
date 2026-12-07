@@ -34,7 +34,7 @@ func (d daemonClient) Snapshot(paneID string) (ScreenBuffer, bool, error) {
 		PaneID: paneID, Lines: frame.Plain, Styled: frame.Styled, Scrollback: frame.Scrollback,
 		Size: values.Size{Width: frame.Cols, Height: frame.Rows}, Title: frame.Title,
 		Cursor: Cursor{X: frame.CursorX, Y: frame.CursorY, Visible: frame.CursorVisible},
-	}), true, nil
+	}).withInputModes(frame.InputModes()), true, nil
 }
 
 func (d daemonClient) Write(paneID string, data []byte) error {

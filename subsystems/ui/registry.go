@@ -13,6 +13,7 @@ import (
 
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/layout"
 	ochazukeui "ofam.dev/ochazuke/ui"
 )
 
@@ -439,10 +440,9 @@ func buildInspect(in values.ViewInput) (ochazukeui.ViewNode, error) {
 
 func buildScreen(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	paneID := param(in, "paneID", "")
-	var ref *core.Ref
 	title := "Terminal"
 	if rec, err := inputRecord(in); err == nil {
-		ref, title = coreRef(rec.Ref()), rec.Title()
+		title = rec.Title()
 		if paneID == "" {
 			paneID = rec.Ref().ID
 		}
@@ -450,10 +450,19 @@ func buildScreen(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	if paneID == "" {
 		return ochazukeui.ViewNode{}, fmt.Errorf("ui: screen view needs a pane")
 	}
+	lines, cursor, badges := terminalContents(in)
+	tone := ""
+	if in.Terminal == nil || (!in.Terminal.Running() && !in.Terminal.HasContent()) {
+		tone = "muted"
+	}
+	if !values.Args(in.Params).Bool("terminalBadges", true) {
+		badges = nil
+	}
 	return ochazukeui.ViewNode{
-		ID: nodeID(in, "screen"), Kind: ochazukeui.KindTerminal, Ref: ref, Title: title, Focusable: true,
-		Facts: map[string]any{"nounKind": "pane", "paneID": paneID},
-		Props: map[string]any{"paneID": paneID, "lines": []string{}},
+		ID: nodeID(in, "screen"), Kind: ochazukeui.KindTerminal, Title: title, Focusable: true,
+		Scope: "pane", Ref: &core.Ref{Kind: "pane", ID: paneID}, Tone: tone, Box: layout.Constraints{Flex: 1},
+		Facts: map[string]any{"nounKind": "pane", "paneID": paneID, "terminalInput": in.TerminalInput},
+		Props: map[string]any{"paneID": paneID, "lines": lines, "cursor": cursor, "panelBadges": badges},
 	}, nil
 }
 

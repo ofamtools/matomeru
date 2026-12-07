@@ -30,6 +30,12 @@ type Frame struct {
 	Cols, Rows                int
 	CursorX, CursorY          int
 	CursorVisible             bool
+	appCursor, bracketedPaste bool
+}
+
+// InputModes reports the application's cursor key and paste modes.
+func (f Frame) InputModes() (appCursor, bracketedPaste bool) {
+	return f.appCursor, f.bracketedPaste
 }
 
 // Snapshot reads the pane without changing its attachment or PTY.
@@ -42,6 +48,7 @@ func (c *Client) Snapshot(ctx context.Context, paneID string) (Frame, bool, erro
 		Plain: frame.Plain, Styled: frame.Lines, Scrollback: frame.Scrollback, Title: frame.Title,
 		Cols: frame.Cols, Rows: frame.Rows, CursorX: frame.Cursor.X, CursorY: frame.Cursor.Y,
 		CursorVisible: frame.Cursor.Shape != 0,
+		appCursor:     frame.AppCursorKeys, bracketedPaste: frame.BracketedPaste,
 	}, true, nil
 }
 

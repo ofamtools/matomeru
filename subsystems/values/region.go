@@ -55,8 +55,10 @@ type Region struct {
 	onSelect       func(RunState, Record) RunState
 	input          *TextInput // non-nil when inline filter/text input is focused inside this Region
 	markdownWindow Window
-	markdown       string                 // static or loaded markdown content
-	paneID         string                 // for RegionTerminal
+	markdown       string // static or loaded markdown content
+	paneID         string // for RegionTerminal
+	terminalPane   string
+	terminalMode   string
 	cache          map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
 	followRef      Ref
 	followRev      int64
@@ -149,6 +151,7 @@ func (r Region) refresh(fresh Region) Region {
 		fresh.markdownGeometry = nil
 	}
 	fresh = fresh.normalizeMarkdown()
+	fresh.terminalPane, fresh.terminalMode = r.terminalPane, r.terminalMode
 	return fresh
 }
 
@@ -397,7 +400,7 @@ func (r Region) NounKind() string {
 
 func (r Region) LocalMode() string {
 	if r.kind == RegionTerminal {
-		return "terminal"
+		return r.terminalLocalMode()
 	}
 	if r.mode != "" {
 		return r.mode
@@ -435,6 +438,9 @@ func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capabili
 
 // Capabilities returns ONLY actions valid for this Region's current state (omits list.down at bottom!).
 func (r Region) Capabilities() []Capability {
+	if r.kind == RegionTerminal {
+		return r.terminalCapabilities()
+	}
 	if r.kind == RegionForm {
 		return r.formCapabilities()
 	}

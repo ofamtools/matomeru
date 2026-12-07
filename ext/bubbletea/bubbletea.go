@@ -10,6 +10,7 @@ import (
 
 type (
 	Cmd           = tea.Cmd
+	Cursor        = tea.Cursor
 	KeyPressMsg   = tea.KeyPressMsg
 	Model         = tea.Model
 	Msg           = tea.Msg
@@ -22,6 +23,22 @@ type (
 func KeyName(msg KeyPressMsg) string { return ochazuketea.KeyName(tea.Key(msg)) }
 
 func NewView(content string) View { return tea.NewView(content) }
+
+// NewCursor maps a rendered cursor shape onto the host terminal cursor.
+func NewCursor(x, y int, shape string) *Cursor {
+	cursor := tea.NewCursor(x, y)
+	switch shape {
+	case "block":
+		cursor.Shape = tea.CursorBlock
+	case "bar":
+		cursor.Shape = tea.CursorBar
+	case "underline":
+		cursor.Shape = tea.CursorUnderline
+	default:
+		return nil
+	}
+	return cursor
+}
 
 func Batch(cmds ...Cmd) Cmd { return tea.Batch(cmds...) }
 
