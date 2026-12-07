@@ -15,7 +15,7 @@ func markdownScrollRoot(t *testing.T, source string, offset int) ui.ViewNode {
 	if err := json.Unmarshal([]byte(`{"ref":{"kind":"list","id":"doc"}}`), &root); err != nil {
 		t.Fatal(err)
 	}
-	root.ID, root.Kind = "region", ui.KindPanel
+	root.ID, root.Kind = "region", ui.KindVStack
 	root.Facts = map[string]any{"focusRegion": true}
 	root.Children = []ui.ViewNode{{
 		ID: "viewport", Kind: ui.KindScroll, Focusable: true, Traits: []string{"scroll"}, Props: map[string]any{"offset": offset}, Children: []ui.ViewNode{{ID: "body", Kind: ui.KindMarkdown, Props: map[string]any{"markdown": source}}},
@@ -65,7 +65,8 @@ func TestMarkdownGeometryCacheInvalidation(t *testing.T) {
 	active := map[string]markdownGeometryEntry{}
 	wide := e.markdownBlockOffsets(node, 30, theme, active)
 	e.markdownGeometry = active
-	first := active["doc"].key
+	active = map[string]markdownGeometryEntry{}
+	first := e.markdownGeometry["doc"].key
 	wide[0] = 999
 	if got := e.markdownBlockOffsets(node, 30, theme, active); got[0] != 0 {
 		t.Fatal("returned blocks alias cached blocks")
