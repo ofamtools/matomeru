@@ -67,7 +67,7 @@ func (n Nav) updateQuery(query string) Nav {
 		return n
 	}
 	if n.Searching() {
-		if n.filter != n.queryEdit.filter {
+		if !n.filter.equivalent(n.queryEdit.filter) {
 			n = n.WithFilter(n.queryEdit.filter)
 		}
 		return n.searchFor(query)
@@ -130,7 +130,7 @@ func (n Nav) ClearSearch() Nav {
 func (n Nav) updateMatches() Nav {
 	n.matches = nil
 	if n.search.Active() {
-		match := n.search.matcher()
+		match := n.search.matcher(n.visible.AllFields()...)
 		for i, rec := range n.visible.Items() {
 			if match(rec) {
 				n.matches = append(n.matches, i)

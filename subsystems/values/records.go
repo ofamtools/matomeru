@@ -596,6 +596,7 @@ func (g Group) Rename(label string) Group { g.Label = label; return g }
 
 // RecordSet is a flat 1-D collection of Records supporting multi-hop traversal and pure transforms.
 type RecordSet struct {
+	fields []Field
 	items  []Record
 	reader GraphReader
 
@@ -685,14 +686,14 @@ func (s RecordSet) Filter(spec FilterSpec) RecordSet {
 	if !spec.Active() {
 		return s
 	}
-	match := spec.matcher()
+	match := spec.matcher(s.AllFields()...)
 	out := make([]Record, 0, len(s.items))
 	for _, rec := range s.items {
 		if match(rec) {
 			out = append(out, rec)
 		}
 	}
-	return NewRecordSet(out, s.reader)
+	return NewRecordSet(out, s.reader).WithFields(s.AllFields())
 }
 
 // Where filters records where field equals value (by DisplayText).
@@ -739,6 +740,15 @@ func (s RecordSet) Limit(n int) RecordSet {
 func (s RecordSet) AllFields() []Field {
 	seen := map[string]bool{}
 	var out []Field
+	for _, field := range s.fields {
+		if seen[field.Name] {
+			continue
+		}
+		field.Value = nil
+		field.Choices = slices.Clone(field.Choices)
+		out = append(out, field)
+		seen[field.Name] = true
+	}
 	for _, rec := range s.items {
 		for _, f := range rec.Fields() {
 			if seen[f.Name] {
@@ -746,15 +756,25 @@ func (s RecordSet) AllFields() []Field {
 			}
 			seen[f.Name] = true
 			f.Value = nil
+			f.Choices = slices.Clone(f.Choices)
 			out = append(out, f)
 		}
 	}
 	return out
 }
 
+// WithFields retains the source property vocabulary even when a projection has no rows.
+func (s RecordSet) WithFields(fields []Field) RecordSet {
+	s.fields = slices.Clone(fields)
+	for i := range s.fields {
+		s.fields[i].Value = nil
+		s.fields[i].Choices = slices.Clone(s.fields[i].Choices)
+	}
+	return s
+}
+
 // PossibleValues returns schema choices + observed values with counts for field.
 func (s RecordSet) PossibleValues(field string) []ChoiceOption {
-	counts := map[string]int{}
 	labels := map[string]string{}
 	tones := map[string]string{}
 	var order []string
@@ -765,6 +785,13 @@ func (s RecordSet) PossibleValues(field string) []ChoiceOption {
 			tones[val] = tone
 		}
 	}
+	for _, definition := range s.AllFields() {
+		if definition.Name == field {
+			for _, choice := range definition.Choices {
+				add(choice.Value, choice.Label, choice.Tone)
+			}
+		}
+	}
 	for _, rec := range s.items {
 		f := rec.Field(field)
 		for _, ch := range f.Choices {
@@ -773,14 +800,35 @@ func (s RecordSet) PossibleValues(field string) []ChoiceOption {
 		val := f.DisplayText()
 		if val != "" {
 			add(val, val, f.Tone)
-			counts[val]++
 		}
 	}
 	out := make([]ChoiceOption, 0, len(order))
 	for _, val := range order {
-		out = append(out, ChoiceOption{Value: val, Label: labels[val], Tone: tones[val], Count: counts[val]})
+		count := 0
+		predicate := PropertyPredicate{Field: field, Op: "eq", Value: val}
+		for _, record := range s.items {
+			if predicate.matches(record.Field(field)) {
+				count++
+			}
+		}
+		out = append(out, ChoiceOption{Value: val, Label: labels[val], Tone: tones[val], Count: count})
 	}
 	return out
+}
+
+// PossibleValuesWithEmpty includes the zero-valued records alongside concrete choices.
+func (s RecordSet) PossibleValuesWithEmpty(field string) []ChoiceOption {
+	options := s.PossibleValues(field)
+	count := 0
+	for _, record := range s.items {
+		if (PropertyPredicate{Op: "empty"}).matches(record.Field(field)) {
+			count++
+		}
+	}
+	if count > 0 {
+		options = append(options, ChoiceOption{Value: "", Label: "(empty)", Count: count})
+	}
+	return options
 }
 
 // GroupBy partitions the set into labeled Groups by field value.

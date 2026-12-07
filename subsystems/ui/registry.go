@@ -10,6 +10,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/core"
@@ -930,4 +931,27 @@ func buildToast(in values.ViewInput) (ochazukeui.ViewNode, error) {
 		Facts:    map[string]any{"toast": true, "tone": tone},
 		Children: []ochazukeui.ViewNode{textNode(id+"/message", param(in, "message", ""), tone)},
 	}, nil
+}
+
+// collectionFilterChips presents the same predicate state for every collection adapter.
+func collectionFilterChips(nav values.Nav, id string) []ochazukeui.ViewNode {
+	var chips []string
+	for _, predicate := range nav.FilterPredicates() {
+		operator, value := "=", predicate.Value
+		switch predicate.Op {
+		case "neq":
+			operator = "!="
+		case "empty":
+			value = "empty"
+		case "nonempty":
+			value = "non-empty"
+		}
+		chips = append(chips, "["+predicate.Field+operator+value+"]")
+	}
+	if len(chips) == 0 {
+		return nil
+	}
+	node := textNode(id+"/filter-chips", strings.Join(chips, " "), "accent")
+	node.Box = layout.Constraints{FixedH: 1}
+	return []ochazukeui.ViewNode{node}
 }

@@ -240,7 +240,7 @@ func (s RecordSet) Page(n int, size ...int) (RecordSet, error) {
 	page := NewPagination(n, resolved).withTotal(len(base))
 	return RecordSet{
 		items: slices.Clone(base[start:end]), reader: s.reader, allItems: base,
-		defaultPageSize: s.DefaultPageSize(), page: &page,
+		defaultPageSize: s.DefaultPageSize(), page: &page, fields: s.AllFields(),
 	}, nil
 }
 
@@ -291,8 +291,41 @@ func (s RecordSet) filterPage(filter FilterSpec, size int) (RecordSet, error) {
 	}
 	spec := *s.query
 	if filter.Active() {
+		if spec.Filter != nil {
+			filter = filter.And(*spec.Filter)
+		}
 		spec.Filter = &filter
 	}
 	spec.Page = NewPagination(1, size)
 	return s.reader.Query(spec)
+}
+
+// All reads the complete source result, independent of its current page.
+func (s RecordSet) All() (RecordSet, error) {
+	if s.reader != nil && s.query != nil {
+		spec := *s.query
+		spec.Page = nil
+		return s.reader.Query(spec)
+	}
+	if s.allItems != nil {
+		return NewRecordSet(s.allItems, s.reader).WithFields(s.AllFields()), nil
+	}
+	return s, nil
+}
+
+// FilterAll applies a filter to the original query before any pagination.
+func (s RecordSet) FilterAll(filter FilterSpec) (RecordSet, error) {
+	if s.reader != nil && s.query != nil {
+		spec := *s.query
+		spec.Page = nil
+		if filter.Active() {
+			if spec.Filter != nil {
+				filter = filter.And(*spec.Filter)
+			}
+			spec.Filter = &filter
+		}
+		return s.reader.Query(spec)
+	}
+	all, err := s.All()
+	return all.Filter(filter), err
 }
