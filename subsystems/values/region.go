@@ -65,6 +65,8 @@ type Region struct {
 
 	itemMode     string
 	filterSubmit Command
+
+	markdownGeometry *ScrollGeometry
 }
 
 // NewRegion constructs a Region from spec.
@@ -141,6 +143,11 @@ func (r Region) refresh(fresh Region) Region {
 	fresh.input, fresh.formField, fresh.onSelect = r.input, r.formField, r.onSelect
 	fresh.cache, fresh.preview = r.cache, r.preview
 	fresh.markdownWindow = r.markdownWindow
+	if fresh.markdown == r.markdown {
+		fresh.markdownGeometry = r.markdownGeometry
+	} else {
+		fresh.markdownGeometry = nil
+	}
 	fresh = fresh.normalizeMarkdown()
 	return fresh
 }

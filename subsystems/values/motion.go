@@ -330,7 +330,8 @@ type Rect struct {
 
 // Layout holds solved node rectangles and answers spatial neighbor queries.
 type Layout struct {
-	rects map[string]Rect
+	rects   map[string]Rect
+	scrolls map[string]ScrollGeometry
 }
 
 // NewLayout constructs a Layout from solved rectangles (the map is cloned).

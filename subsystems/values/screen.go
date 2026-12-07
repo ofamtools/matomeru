@@ -439,6 +439,10 @@ func (s Screen) WithChord(c Chord) Screen { s.chord = c; return s }
 func (s Screen) WithLayout(l Layout) Screen {
 	s.layout = l
 	for _, region := range s.Top().Page().Regions() {
+		if geometry, ok := l.ScrollOf(region.ID()); ok && geometry.ViewportHeight > 0 {
+			s = s.UpdateRegion(region.ID(), func(current Region) Region { return current.WithScrollGeometry(geometry) })
+			continue
+		}
 		if rect, ok := l.RectOf(region.ID()); ok && rect.H > 0 {
 			s = s.UpdateRegion(region.ID(), func(current Region) Region {
 				return current.WithViewport(rect.H, current.Nav().Window().ScrollOff)

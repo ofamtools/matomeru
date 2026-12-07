@@ -1,13 +1,21 @@
 package values
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
-// MarkdownWindow describes this region's immutable source-line viewport.
+// MarkdownWindow describes the measured rendered viewport, using source lines
+// until the first layout is available.
 func (r Region) MarkdownWindow() Window {
 	win := r.markdownWindow
 	win.Total = len(strings.Split(r.markdown, "\n"))
 	if r.markdown == "" {
 		win.Total = 0
+	}
+	if r.markdownGeometry != nil {
+		win.Total = r.markdownGeometry.ContentHeight
+		win.Height = r.markdownGeometry.ViewportHeight
 	}
 	if win.Height <= 0 {
 		win.Height = 20
@@ -31,6 +39,12 @@ func (r Region) ScrollOffset(routeKey ...string) int {
 func (r Region) WithViewport(height, scrollOff int) Region {
 	r.nav = r.nav.WithViewport(height, scrollOff)
 	r.markdownWindow.Height, r.markdownWindow.ScrollOff = height, max(0, scrollOff)
+	if r.markdownGeometry != nil {
+		geometry := *r.markdownGeometry
+		geometry.ViewportHeight = height
+		geometry.MaxOffset = max(0, geometry.ContentHeight-height)
+		r.markdownGeometry = &geometry
+	}
 	return r.normalizeMarkdown()
 }
 
@@ -39,7 +53,11 @@ func (r Region) normalizeMarkdown() Region {
 		return r
 	}
 	win := r.MarkdownWindow()
-	win.Offset = min(max(0, win.Offset), max(0, win.Total-win.Height))
+	limit := max(0, win.Total-win.Height)
+	if r.markdownGeometry != nil {
+		limit = max(0, r.markdownGeometry.MaxOffset)
+	}
+	win.Offset = min(max(0, win.Offset), limit)
 	win.Cursor = win.Offset
 	r.markdownWindow = win
 	return r
@@ -85,15 +103,19 @@ func (r Region) moveBlock(forward bool) Region {
 		r.nav = r.nav.MoveBlock(forward)
 		return r
 	}
-	lines := strings.Split(r.markdown, "\n")
-	step := -1
+	offsets := r.markdownBlocks()
+	current := r.MarkdownWindow().Offset
 	if forward {
-		step = 1
-	}
-	for i := r.MarkdownWindow().Offset + step; i >= 0 && i < len(lines); i += step {
-		line := strings.TrimSpace(lines[i])
-		if line != "" && (strings.HasPrefix(line, "#") || i == 0 || strings.TrimSpace(lines[i-1]) == "") {
-			return r.markdownAt(i)
+		for _, offset := range offsets {
+			if offset > current {
+				return r.markdownAt(offset)
+			}
+		}
+	} else {
+		for i := len(offsets) - 1; i >= 0; i-- {
+			if offsets[i] < current {
+				return r.markdownAt(offsets[i])
+			}
 		}
 	}
 	return r
@@ -107,4 +129,31 @@ func (r Region) markdownCapabilities() []Capability {
 		r.motionCapability("list.top", "document start", DirTop, UnitEdge),
 		r.motionCapability("list.bottom", "document end", DirBottom, UnitEdge),
 	)
+}
+
+// WithScrollGeometry applies the renderer's measured scroll extent and block
+// starts without retaining the caller's mutable slice.
+func (r Region) WithScrollGeometry(geometry ScrollGeometry) Region {
+	if r.kind != RegionMarkdown {
+		return r.WithViewport(geometry.ViewportHeight, r.nav.Window().ScrollOff)
+	}
+	geometry.BlockOffsets = slices.Clone(geometry.BlockOffsets)
+	r.markdownGeometry = &geometry
+	r.markdownWindow.Offset = geometry.Offset
+	return r.normalizeMarkdown()
+}
+
+func (r Region) markdownBlocks() []int {
+	if r.markdownGeometry != nil {
+		return slices.Clone(r.markdownGeometry.BlockOffsets)
+	}
+	var offsets []int
+	lines := strings.Split(r.markdown, "\n")
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		if line != "" && (strings.HasPrefix(line, "#") || i == 0 || strings.TrimSpace(lines[i-1]) == "") {
+			offsets = append(offsets, i)
+		}
+	}
+	return offsets
 }

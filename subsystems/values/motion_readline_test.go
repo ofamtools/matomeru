@@ -258,3 +258,59 @@ func TestLayoutFeedbackPreservesAnchorsAndScroll(t *testing.T) {
 		t.Fatalf("resize=%+v", got.Nav().Window())
 	}
 }
+
+func TestMarkdownMeasuredGeometryAndBlockTargets(t *testing.T) {
+	source := "one very long paragraph\n\n# Later\nmore text"
+	region := NewRegion(RegionSpec{ID: "markdown", Kind: RegionMarkdown, Markdown: source})
+	geometry := ScrollGeometry{ContentHeight: 40, ViewportHeight: 5, MaxOffset: 35, BlockOffsets: []int{0, 25, 27}}
+	measured := region.WithScrollGeometry(geometry)
+	geometry.BlockOffsets[1] = 1
+	if got := measured.MarkdownWindow(); got.Total != 40 || got.Height != 5 {
+		t.Fatalf("measured window=%+v", got)
+	}
+	if got := measured.Move(Motion{Direction: DirBottom, Unit: UnitEdge}).ScrollOffset(); got != 35 {
+		t.Fatalf("wrapped end offset=%d", got)
+	}
+	next := measured.moveBlock(true)
+	if next.ScrollOffset() != 25 || next.moveBlock(true).ScrollOffset() != 27 || next.moveBlock(false).ScrollOffset() != 0 {
+		t.Fatal("block offsets must use rendered rows and clone input")
+	}
+	if got := next.WithViewport(10, 0).MarkdownWindow(); got.Height != 10 || got.Offset != 25 {
+		t.Fatalf("resize=%+v", got)
+	}
+	if got := next.refresh(NewRegion(RegionSpec{ID: "markdown", Kind: RegionMarkdown, Markdown: "short"})).MarkdownWindow(); got.Total != 1 || got.Offset != 0 {
+		t.Fatalf("source refresh retained stale geometry: %+v", got)
+	}
+	if got := next.refresh(NewRegion(RegionSpec{ID: "markdown", Kind: RegionMarkdown, Markdown: source})).MarkdownWindow(); got.Total != 40 || got.Offset != 25 {
+		t.Fatalf("unchanged source lost geometry: %+v", got)
+	}
+	if region.markdownGeometry != nil {
+		t.Fatal("measurement mutated prior region")
+	}
+}
+
+func TestLayoutScrollGeometrySnapshotAndFeedback(t *testing.T) {
+	geometry := ScrollGeometry{ContentHeight: 80, ViewportHeight: 8, Offset: 30, MaxOffset: 72, BlockOffsets: []int{0, 20, 40}}
+	metrics := map[string]ScrollGeometry{"markdown": geometry}
+	layout := NewLayout(nil).WithScrolls(metrics)
+	geometry.BlockOffsets[1] = 1
+	delete(metrics, "markdown")
+	got, ok := layout.ScrollOf("markdown")
+	if !ok || got.BlockOffsets[1] != 20 {
+		t.Fatal("layout retained caller's map or slice")
+	}
+	got.BlockOffsets[1] = 2
+	got, _ = layout.ScrollOf("markdown")
+	if got.BlockOffsets[1] != 20 {
+		t.Fatal("getter leaked layout's slice")
+	}
+	page := NewPage(PageSpec{ID: "page", Regions: []Region{NewRegion(RegionSpec{ID: "markdown", Kind: RegionMarkdown, Markdown: "long line"})}})
+	screen := NewScreen(page, "", Size{Width: 40, Height: 12}).WithLayout(layout)
+	region, _ := screen.Top().Page().RegionByID("markdown")
+	if window := region.MarkdownWindow(); window.Total != 80 || window.Height != 8 || window.Offset != 30 {
+		t.Fatalf("native scroll feedback=%+v", window)
+	}
+	if region.moveBlock(true).ScrollOffset() != 40 || region.moveBlock(false).ScrollOffset() != 20 {
+		t.Fatal("layout block offsets did not reach region")
+	}
+}
