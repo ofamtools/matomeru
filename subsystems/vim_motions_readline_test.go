@@ -19,7 +19,13 @@ func vimRows(titles ...string) values.RecordSet {
 }
 
 func vimScreen(nav values.Nav) values.Screen {
-	return values.NewScreen(values.NewPage(values.PageSpec{ID: "vim", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "rows", Kind: values.RegionList, Nav: nav})}}), "", values.Size{Width: 80, Height: 24})
+	view := "table"
+	if _, outline := nav.Outline(); outline {
+		view = "tree"
+	} else if len(nav.Groups()) > 0 {
+		view = "grouped"
+	}
+	return values.NewScreen(values.NewPage(values.PageSpec{ID: "vim", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "rows", Kind: values.RegionList, ViewKey: view, Nav: nav})}}), "", values.Size{Width: 80, Height: 24})
 }
 
 func vimStep(t *testing.T, p *subsystems.Prototype, s values.Screen, keys ...string) values.Screen {
@@ -262,8 +268,8 @@ func TestPrototypeMarkdownAndSpatialMotions(t *testing.T) {
 	if r.ScrollOffset() != 0 {
 		t.Fatalf("markdown previous block offset=%d", r.ScrollOffset())
 	}
-	left := values.NewRegion(values.RegionSpec{ID: "left", Kind: values.RegionList, Nav: values.NewNav("left", vimRows("alpha"))})
-	right := values.NewRegion(values.RegionSpec{ID: "right", Kind: values.RegionList, Nav: values.NewNav("right", vimRows("beta"))})
+	left := values.NewRegion(values.RegionSpec{ID: "left", Kind: values.RegionList, ViewKey: "table", Nav: values.NewNav("left", vimRows("alpha"))})
+	right := values.NewRegion(values.RegionSpec{ID: "right", Kind: values.RegionList, ViewKey: "table", Nav: values.NewNav("right", vimRows("beta"))})
 	spatial := values.NewScreen(values.NewPage(values.PageSpec{ID: "spatial", Layout: "columns", Regions: []values.Region{left, right}}), "", values.Size{Width: 80, Height: 24})
 	spatial = vimStep(t, p, spatial, "f12", "l")
 	if spatial.Top().Page().FocusID() != "right" {
