@@ -97,7 +97,7 @@ func (t BindingTable) captureBindings(path []values.Capable, byName map[string]v
 		}
 		c, ok := byName[rule.Verb]
 		if !ok {
-			c, ok = t.staticCapability(rule.Verb, "", values.Ref{})
+			c, ok = t.staticCapability(rule.Verb, values.Ref{})
 		}
 		if ok {
 			depth := captureDepth(path, c.Owner, rule.NounKind)
@@ -126,9 +126,13 @@ func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.Liv
 	for _, c := range obj.Capabilities() {
 		live[c.Name] = c
 	}
-	rules := t.catalog.Noun(obj.NounKind()).Bindings(obj.LocalMode())
+	base := ""
+	if scoped, ok := obj.(interface{ BaseMode() string }); ok {
+		base = scoped.BaseMode()
+	}
+	rules := modeBindings(t.catalog.Noun(obj.NounKind()), obj.LocalMode(), base)
 	if _, isRecord := obj.(values.Record); isRecord {
-		rules = append(rules, t.catalog.Noun(WildcardNoun).Bindings(obj.LocalMode())...)
+		rules = append(rules, modeBindings(t.catalog.Noun(WildcardNoun), obj.LocalMode(), base)...)
 	}
 	unbound := map[string]bool{}
 	for _, r := range rules {
@@ -143,7 +147,7 @@ func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.Liv
 		}
 		c, ok := live[r.Verb]
 		if !ok {
-			c, ok = t.staticCapability(r.Verb, obj.NounKind(), obj.Ref())
+			c, ok = t.staticCapability(r.Verb, obj.Ref())
 		}
 		if ok {
 			out = append(out, values.LiveBinding{Keys: r.Keys, Class: r.Class, Rule: r, Capability: c, Depth: depth})
@@ -152,20 +156,41 @@ func (t BindingTable) objectBindings(depth int, obj values.Capable) []values.Liv
 	return out
 }
 
-// staticCapability makes a composed catalog verb or a global step bindable
-// by an object that does not offer it as a live method.
-func (t BindingTable) staticCapability(verb, noun string, owner values.Ref) (values.Capability, bool) {
-	if vs, ok := t.catalog.Verb(verb); ok && vs.IsComposed() && nounMatches(vs.NounKind, noun) {
+// modeBindings resolves a declared base after the region's own rules.
+func modeBindings(profile values.NounProfile, mode, base string) []values.BindingRule {
+	rules := profile.Bindings(mode)
+	if base == "" || base == mode {
+		return rules
+	}
+	var specific, shared []values.BindingRule
+	overrides := make(map[string]bool)
+	for _, rule := range rules {
+		if rule.Mode == "" {
+			shared = append(shared, rule)
+		} else {
+			specific = append(specific, rule)
+			overrides[ruleSig(rule)] = true
+		}
+	}
+	for _, rule := range profile.Bindings(base) {
+		if rule.Mode == base && !overrides[ruleSig(rule)] {
+			specific = append(specific, rule)
+		}
+	}
+	return append(specific, shared...)
+}
+
+// staticCapability resolves explicitly scoped binding rows to a composed
+// catalog verb or global step. The rule owns the input context and the
+// verb keeps its catalog identity.
+func (t BindingTable) staticCapability(verb string, owner values.Ref) (values.Capability, bool) {
+	if vs, ok := t.catalog.Verb(verb); ok && vs.IsComposed() {
 		return values.Capability{Name: verb, Hint: vs.Description, Owner: owner}, true
 	}
 	if _, ok := t.globals[verb]; ok {
 		return values.Capability{Name: verb, Owner: owner}, true
 	}
 	return values.Capability{}, false
-}
-
-func nounMatches(verbNoun, objNoun string) bool {
-	return objNoun == "" || verbNoun == "" || verbNoun == WildcardNoun || verbNoun == objNoun
 }
 
 func ruleSig(r values.BindingRule) string {

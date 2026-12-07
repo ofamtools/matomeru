@@ -27,6 +27,7 @@ type NavSpec struct {
 type Nav struct {
 	title       string
 	items       RecordSet
+	outline     *Outline
 	groups      []Group
 	window      Window
 	filter      FilterSpec
@@ -220,6 +221,14 @@ func (n Nav) projectItems(set RecordSet) RecordSet {
 func (n Nav) rebuild() Nav {
 	n.visibleGroups = nil
 	switch {
+	case n.outline != nil:
+		outline, _ := n.Outline()
+		n.visible = outline.Visible()
+		if n.groupField != "" {
+			n.visibleGroups = n.visible.GroupBy(n.groupField)
+			n.visible = flattenGroups(n.visibleGroups)
+		}
+		return n.updateMatches().normalizeWindow()
 	case n.groupField != "":
 		n.visibleGroups = n.projectItems(n.items).GroupBy(n.groupField)
 	case len(n.groups) > 0:
@@ -264,6 +273,10 @@ func (n Nav) restoreSelection(ref Ref) Nav {
 func (n Nav) refreshRecord(prior Ref, fresh Record) Nav {
 	selected, _ := n.Selected()
 	n.items = n.items.refreshRecord(prior, fresh)
+	if n.outline != nil {
+		outline := n.outline.WithRecords(n.items)
+		n.outline = &outline
+	}
 	n.groups = slices.Clone(n.groups)
 	for i, group := range n.groups {
 		n.groups[i] = NewGroup(group.Label, group.Items.refreshRecord(prior, fresh))
@@ -285,6 +298,12 @@ func (n Nav) refresh(fresh Nav) Nav {
 	fresh.search, fresh.groupField = n.search, n.groupField
 	fresh.matchMode, fresh.queryEdit = n.matchMode, n.queryEdit
 	fresh.sortField, fresh.sortDesc = n.sortField, n.sortDesc
+	if n.outline != nil && fresh.outline != nil {
+		outline := *n.outline
+		outline.parentField, outline.orderField = fresh.outline.parentField, fresh.outline.orderField
+		outline = outline.WithRecords(fresh.items)
+		fresh.outline = &outline
+	}
 	selected, _ := n.Selected()
 	return fresh.rebuild().restoreSelection(selected.Ref())
 }

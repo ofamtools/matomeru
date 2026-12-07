@@ -1,0 +1,40 @@
+{
+  "id": "canvas",
+  "title": "Canvas",
+  "description": "Review decks and agent pages, add notes and cards, then submit.",
+  "titleFrom": "record",
+  "focus": "entries",
+  "layoutSetting": "canvas.layout",
+  "live": true,
+  "regions": [
+    {
+      "id": "entries",
+      "title": "Review",
+      "kind": "list",
+      "mode": "canvas",
+      "baseMode": "browse",
+      "itemMode": "canvas",
+      "viewKey": "cards",
+      "viewKeySetting": "canvas.view",
+      "columns": ["title", "subtitle", "description", "notes", "decision"],
+      "source": {
+        "from": "related",
+        "kind": "review_entry",
+        "where": {"archiveStatus": "active"},
+        "sortBy": "position",
+        "withoutRef": {"from": "kinds", "unpaged": true, "kinds": ["review_deck", "ui.page"]}
+      }
+    },
+    {
+      "id": "actions",
+      "title": "Actions",
+      "kind": "list",
+      "mode": "canvas",
+      "baseMode": "browse",
+      "itemMode": "canvas",
+      "viewKey": "chips",
+      "follows": "entries",
+      "source": {"from": "property", "kind": "action", "property": "actions", "fallbackProperty": "defaultActions", "selectionProperty": "decision"}
+    }
+  ]
+}

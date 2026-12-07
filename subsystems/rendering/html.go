@@ -310,7 +310,8 @@ func (d *HTMLDocument) WriteTree(nodes []any) {
 	for _, node := range nodes {
 		m, _ := node.(map[string]any)
 		children := listOf(m["children"])
-		if len(children) == 0 {
+		expanded, hasExpansion := m["expanded"].(bool)
+		if len(children) == 0 || (hasExpansion && !expanded) {
 			d.w.leaf("li", labelOf(node))
 			continue
 		}

@@ -217,7 +217,7 @@ func (p RegionProjector) followInput(r values.Region) (values.ViewInput, string,
 
 // ResolveInput selects the source and view for a region.
 func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string, values.Route, bool) {
-	if r.Follows() != "" && r.FollowMode() != values.FollowDebounced {
+	if r.Follows() != "" && r.FollowMode() != values.FollowDebounced && !r.IsCollectionFollower() {
 		return p.followInput(r)
 	}
 	nav := r.Nav()

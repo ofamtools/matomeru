@@ -217,12 +217,17 @@ func (t *TurnCoordinator) Replay(ev values.InputEvent, target values.RenderTarge
 
 // Run evaluates, advances previews, and renders one turn.
 func (t *TurnCoordinator) Run(ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
-	if replay, err := t.ApplyEvaluation(ev); err != nil {
+	replay, err := t.ApplyEvaluation(ev)
+	if err != nil {
 		return t.result(values.Frame{}, err)
 	} else if replay {
 		return t.Replay(ev, target)
 	}
 	t.AdvancePreviews(ev)
+	t.screen, err = t.screen.SyncCollections()
+	if err != nil {
+		return t.result(values.Frame{}, err)
+	}
 	return t.Render(target)
 }
 
@@ -257,6 +262,7 @@ func (p *Prototype) baseSteps() map[string]func(values.RunState, values.Args) va
 		"records.query":           p.stepRecordsQuery,
 		"records.load":            p.stepRecordsLoad,
 		"records.create":          p.stepRecordsCreate,
+		"records.patchMany":       p.stepRecordsPatchMany,
 		"registry.kinds":          p.stepRegistryKinds,
 		"registry.page":           p.stepRegistryPage,
 		"route.open":              p.stepRouteOpen,

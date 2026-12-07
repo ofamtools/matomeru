@@ -1,0 +1,1868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Doc · Outline, Work, and TUI Canvas</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --accent: #4f46e5;
+    --inline-bg: #eef2f6;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --accent: #818cf8;
+    --inline-bg: #1e293b;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    flex: 1;
+    min-width: 210px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 12.5px;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .idx-tree, .idx-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
+  }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
+
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .file-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--kw-struct-fg);
+  }
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .flow { margin: 16px 0 0; }
+  .flow svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+  #indexRoot.index-collapsed > li > ul { display: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>
+          Design Doc · Outline, Work, and TUI Canvas
+          <span class="kw kw-file">mtm-next</span>
+          <span class="badges"><span class="badge b-config">JSON PAGES</span><span class="badge b-sealed">ZERO EXPORTED FIELDS</span></span>
+        </h1>
+        <p class="verdict">Three pages share the same record graph, collection navigation, view adapters, and action catalog. A Review Deck submits through the same delivery path from the terminal and the web.</p>
+        <p class="sub">Lane <code>8aac304d2c03</code> · Task <code>2fd99cbfd4bd</code></p>
+      </div>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+    </div>
+    <div class="legend">
+      <span><span class="kw kw-file">file</span> source file</span>
+      <span><span class="kw kw-struct">struct</span> type / aggregate</span>
+      <span><span class="kw kw-func">func</span> package function</span>
+      <span><span class="kw kw-method">method</span> receiver method</span>
+      <span><span class="kw kw-field">field</span> struct field</span>
+      <span><span class="badge b-pure">PURE</span> side-effect free</span>
+      <span><span class="badge b-xtype">CROSS-TYPE</span> same subsystem</span>
+      <span><span class="badge b-xsub">CROSS-SUBSYSTEM</span> peer boundary</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input class="search" id="filterBox" type="search" placeholder="Filter (hides non-matching): e.g. PatchMany, ViewKeys, decks.submit…">
+    <input class="search" id="highlightBox" type="search" placeholder="Search highlight (keeps full structure): e.g. Record, engine...">
+    <button class="btn" id="prevHit" type="button" title="Previous match">Prev</button>
+    <button class="btn" id="nextHit" type="button" title="Next match">Next</button>
+    <span class="match-stat" id="matchStat"></span>
+    <button class="btn" id="boundaryOnly" type="button">Cross-Boundary Only</button>
+    <button class="btn" id="expandIndex" type="button">Expand All</button>
+    <button class="btn" id="collapseIndex" type="button">Collapse All</button>
+  </div>
+
+  <h2 class="sec-hd">1. Symbol Index <span class="sub">Nested file, type, and member outline — click any symbol to jump to its details</span></h2>
+  <nav class="index-card" aria-label="Symbol index">
+    <ul class="idx-tree" id="indexRoot"></ul>
+  </nav>
+
+  <h2 class="sec-hd">2. Detailed Architecture &amp; Call Graph <span class="sub">Flat scannable cards with inline badges and outgoing boundary calls</span></h2>
+  <div id="detailRoot"></div>
+
+  <h2 class="sec-hd">3. Boundary Crossings Matrix <span class="sub">Every invocation crossing into another peer subsystem</span></h2>
+  <table>
+    <thead><tr><th>Caller</th><th>Boundary Target</th><th>Reason</th></tr></thead>
+    <tbody id="matrixBody"></tbody>
+  </table>
+
+  <figure class="flow" aria-label="Page projection and submission flow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1413.765 181.8" width="1413.765" height="181.8" style="--bg:#ffffff;--fg:#1f2328;--line:#d1d9e0;--accent:#0969da;--muted:#59636e;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="226.44499999999996,90.9 274.44499999999994,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="454.962,90.9 502.962,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="C" data-to="D" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="673.8459999999999,90.9 721.8459999999999,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="D" data-to="E" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="815.6659999999999,90.9 863.6659999999999,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="E" data-to="F" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="987.867,90.9 1011.867,90.9 1011.867,58.45 1035.867,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="E" data-to="G" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="987.867,90.9 1011.867,90.9 1011.867,123.35000000000001 1035.8670000000002,123.35000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="G" data-to="H" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1155.622,123.35000000000001 1203.622,123.35000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="node" data-id="A" data-label="JSON page and bindings" data-shape="rectangle">
+  <rect x="40" y="72.45" width="186.44499999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="133.22249999999997" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">JSON page and bindings</text>
+</g>
+<g class="node" data-id="B" data-label="Page and region values" data-shape="rectangle">
+  <rect x="274.44499999999994" y="72.45" width="180.517" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="364.70349999999996" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Page and region values</text>
+</g>
+<g class="node" data-id="C" data-label="Shared view adapters" data-shape="rectangle">
+  <rect x="502.962" y="72.45" width="170.88399999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="588.404" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Shared view adapters</text>
+</g>
+<g class="node" data-id="D" data-label="Terminal" data-shape="rectangle">
+  <rect x="721.8459999999999" y="72.45" width="93.82000000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="768.7559999999999" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Terminal</text>
+</g>
+<g class="node" data-id="E" data-label="Action catalog" data-shape="rectangle">
+  <rect x="863.6659999999999" y="72.45" width="124.20099999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="925.7665" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Action catalog</text>
+</g>
+<g class="node" data-id="F" data-label="Record patch batch" data-shape="rectangle">
+  <rect x="1035.867" y="40" width="156.06400000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1113.899" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Record patch batch</text>
+</g>
+<g class="node" data-id="G" data-label="Review batch" data-shape="rectangle">
+  <rect x="1035.8670000000002" y="104.9" width="119.755" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1095.7445000000002" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Review batch</text>
+</g>
+<g class="node" data-id="H" data-label="Dossier and pane mail" data-shape="rectangle">
+  <rect x="1203.622" y="104.9" width="170.14299999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1288.6935" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Dossier and pane mail</text>
+</g>
+</svg></figure>
+
+  <h2 class="sec-hd">4. Page Configuration</h2>
+  <section class="file-sec">
+    <table>
+      <thead><tr><th>Shared dimension</th><th>Outline</th><th>Work</th><th>Canvas</th></tr></thead>
+      <tbody>
+        <tr><td>Entry · SAME</td><td>Page Picker</td><td>Page Picker</td><td>Page Picker</td></tr>
+        <tr><td>Primary collection · DIFF</td><td>Tasks</td><td>Active tasks</td><td>Review cards</td></tr>
+        <tr><td>Templates · DIFF</td><td>Tree</td><td>Tree, table, cards, rich</td><td>Cards and action choices</td></tr>
+        <tr><td>Write boundary · DIFF</td><td>Atomic record patch</td><td>Atomic record patch</td><td>Deck delivery</td></tr>
+      </tbody>
+    </table>
+    <p>Outline reads all active task records before planning a move so one edit can update every affected sibling. Folding and subtree focus belong to the mounted collection. Work defaults to <code>workStatus=active</code>. Explicit route predicates take precedence over page query defaults. Cycling its template preserves the selected record. Extras follows the selected task and its configured <code>project</code> and <code>parent</code> references through the ordinary bidirectional graph.</p>
+    <p>Canvas has its own Page Picker entry. Opening a deck there preserves its deck reference and mounts the Canvas page. The existing Review Deck page keeps its table and detail layout. Canvas reads choices from the selected card's <code>actions</code> property with a fallback to the deck's <code>defaultActions</code>. Inline input applies the chosen catalog verb on Enter. The underlying review card remains inspectable through its record route. An authored page opens as a review deck linked by <code>sourcePage</code>. Reopening that deck preserves its cards and answers. Submission reuses the stored batch so retries can finish dossier creation and delivery.</p>
+    <p><code>baseMode</code> lets custom collection modes inherit existing navigation bindings. Declared overrides take precedence. Binding scope comes from the binding row, so a composed verb keeps its catalog identity across contexts.</p>
+    <pre><code>{
+  "kind": "list",
+  "mode": "work",
+  "baseMode": "browse",
+  "viewKey": "tree",
+  "viewKeys": ["tree", "table", "cards", "rich"],
+  "outline": {"parent": "parent", "order": "order"},
+  "source": {"from": "query", "kind": "task"}
+}</code></pre>
+  </section>
+</div>
+
+<script>
+const DESIGN_FILES = [
+  {
+    "path": "subsystems/values/outline.go",
+    "summary": "The full task tree and its visible projection.",
+    "types": [
+      {
+        "name": "Outline",
+        "kw": "struct",
+        "desc": "Holds the source, tree indexes, folded refs and focused root.",
+        "fields": [
+          {
+            "name": "source",
+            "type": "RecordSet",
+            "vis": "private",
+            "note": "Complete data used for hierarchy edits."
+          },
+          {
+            "name": "parents",
+            "type": "map[Ref]Ref",
+            "vis": "private",
+            "note": "Persisted parent refs used by the plan."
+          },
+          {
+            "name": "treeParent",
+            "type": "map[Ref]Ref",
+            "vis": "private",
+            "note": "Parent links used for display."
+          },
+          {
+            "name": "siblings",
+            "type": "map[Ref][]Ref",
+            "vis": "private",
+            "note": "Groups for position changes."
+          },
+          {
+            "name": "children",
+            "type": "map[Ref][]Ref",
+            "vis": "private",
+            "note": "Tree edges in view order."
+          },
+          {
+            "name": "depths",
+            "type": "map[Ref]int",
+            "vis": "private",
+            "note": "Depth index."
+          },
+          {
+            "name": "focus",
+            "type": "Ref",
+            "vis": "private",
+            "note": "Root of the focused subtree."
+          },
+          {
+            "name": "folds",
+            "type": "map[Ref]bool",
+            "vis": "private",
+            "note": "Per-record fold overrides."
+          }
+        ],
+        "funcs": [
+          {
+            "name": "NewOutline",
+            "desc": "Construct a tree in configured property order.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.WithRecords",
+                "note": "Build the first snapshot."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "WithRecords",
+            "desc": "Replace the record snapshot while preserving compatible fold and focus state.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "RecordSet.Len / Items",
+                "note": "Read the collection."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Record.Ref / Field",
+                "note": "Read stable identity and parent."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.buildTree / Field.AsRef",
+                "note": "Index members and their parents."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "buildTree",
+            "desc": "Build visible edges and depth index.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.treeParents / sortSiblings / walk",
+                "note": "Build and traverse the projection."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "Visible",
+            "desc": "Select visible records in depth-first cursor order.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.walk",
+                "note": "Respect focus and fold state."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "RecordSet.furtherProjection",
+                "note": "Retain graph access."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "Depth / Parent / HasChildren / Folded",
+            "desc": "Inspect state used by the collection renderer and cursor.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.HasChildren",
+                "note": "Only branches can be folded."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "Fold",
+            "desc": "Apply a fold operation and retain existing snapshots.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.HasChildren / Folded",
+                "note": "Check prior state and target."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "maps.Clone",
+                "note": "Copy fold overrides."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "Focus",
+            "desc": "Set or clear the visible root.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.Folded",
+                "note": "Open the focused root for reading."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "Plan",
+            "desc": "Compute patches for reorder, promotion, and demotion.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "Outline.move / reparent / changes",
+                "note": "Compute parent and order changes."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "slices.Index / Clone / Insert",
+                "note": "Find and adjust sibling position."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Record.Field",
+                "note": "Read the stored order before writing differences."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/values/property_patch.go",
+    "summary": "Shared immutable property batch input.",
+    "types": [
+      {
+        "name": "PropertyPatch",
+        "kw": "struct",
+        "desc": "Holds property values and record identity.",
+        "fields": [
+          {
+            "name": "ref",
+            "type": "Ref",
+            "vis": "private",
+            "note": "Record identity."
+          },
+          {
+            "name": "fields",
+            "type": "Map",
+            "vis": "private",
+            "note": "Property changes."
+          }
+        ],
+        "funcs": [
+          {
+            "name": "NewPropertyPatch",
+            "desc": "Copy the caller’s property map.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "maps.Clone",
+                "note": "Own the values passed to this patch."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "Ref / Fields",
+            "desc": "Read the record identity or copy the field map.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "maps.Clone",
+                "note": "Copy fields on read."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/values/collection_controls.go",
+    "summary": "Collection capabilities run independently of the page using them.",
+    "types": [
+      {
+        "name": "Nav",
+        "kw": "struct",
+        "desc": "A collection with stable record selection.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "WithOutline / Outline",
+            "desc": "Build or access the visible hierarchy.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Outline.WithRecords",
+                "note": "Apply the configured tree properties or current filter."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Nav.rebuild / projectItems",
+                "note": "Build cursor order and view data."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "changeOutline",
+            "desc": "Fold or focus and retain the nearest visible selection.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Outline.Parent",
+                "note": "Walk to a visible ancestor when needed."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Nav.Selected / rebuild / restoreSelection",
+                "note": "Update the visible cursor."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      },
+      {
+        "name": "Region",
+        "kw": "struct",
+        "desc": "Owns template selection and inline input.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "cycleView",
+            "desc": "Advance the configured view key in either direction.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "slices.Index",
+                "note": "Find the active key."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          },
+          {
+            "name": "outlineCapabilities / foldOutline / focusOutline",
+            "desc": "Apply an outline navigation operation or compute a write plan.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Outline.Fold / Focus / Plan",
+                "note": "Manipulate immutable hierarchy state."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Nav.changeOutline",
+                "note": "Rebuild the visible cursor."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "RunState.WithValue",
+                "note": "Publish the atomic write plan."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "inputCapability",
+            "desc": "Mount the standard inline TextInput and dispatch the configured verb on submit.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "RunState.WithScreen / Invoke",
+                "note": "Mount the editor and dispatch the command."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Screen.UpdateRegion",
+                "note": "Open or close the focused editor."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "NewTextInput / maps.Clone",
+                "note": "Initialize the editor and retain the command arguments."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/values/collection_follow.go",
+    "summary": "Collection relationships are evaluated by the mounted page before projection.",
+    "types": [
+      {
+        "name": "Page",
+        "kw": "struct",
+        "desc": "Synchronizes follower regions after input and graph writes.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "SyncCollections",
+            "desc": "Resolve declared collections against their sibling selections.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Region.IsCollectionFollower / Selected / followCollection",
+                "note": "Refresh matching region collections."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Page.RegionByID / UpdateRegion",
+                "note": "Resolve and replace the same region instances."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      },
+      {
+        "name": "Screen",
+        "kw": "struct",
+        "desc": "Keeps the active page and tab in sync.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "SyncCollections",
+            "desc": "Install the refreshed top page.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Page.SyncCollections",
+                "note": "Read affected collections."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Screen.Top / withTop",
+                "note": "Replace the active page."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      },
+      {
+        "name": "Region",
+        "kw": "struct",
+        "desc": "Caches follower results by selected ref and graph revision.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "IsCollectionFollower / followCollection / collectionFor",
+            "desc": "Use the configured related or property collection.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "GraphReader.Rev",
+                "note": "Detect writes and preserve selection on reload."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "SourceConfig.propertyRows",
+                "note": "Read items from structured record properties."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "Region.relatedCollection",
+                "note": "Read graph-linked records."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "relatedCollection",
+            "desc": "Load each configured related group.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "SourceConfig.scopeRecords / Refine",
+                "note": "Resolve scope and apply group filters."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "RecordSet.Related",
+                "note": "Traverse the same graph as record actions."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "NewGroupedNav / NewNav",
+                "note": "Construct ordinary navigation values."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      },
+      {
+        "name": "SourceConfig",
+        "kw": "struct",
+        "desc": "Declarative scope traversal and list property projection.",
+        "fields": [],
+        "funcs": [
+          {
+            "name": "propertyItems",
+            "desc": "Decode list values held in record properties.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Record.Field",
+                "note": "Read the property value."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "json.Marshal / Unmarshal",
+                "note": "Accept equivalent JSON storage encodings."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "scopeRecords / propertyRows",
+            "desc": "Resolve ancestor refs or convert property rows to selectable values.",
+            "calls": [
+              {
+                "kind": "CROSS-TYPE",
+                "target": "GraphReader.Load",
+                "note": "Load inherited scope refs or route defaults."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "Record.Field / Ref",
+                "note": "Read structured properties."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "propertyItems / NewRecord / maps.Clone",
+                "note": "Decode and preserve inspectable action data."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/ui/config_loader.go",
+    "summary": "The same assembler reads embedded and externally authored page configuration.",
+    "types": [
+      {
+        "name": "PageAssembler",
+        "kw": "struct",
+        "desc": "Assembles routes, regions, and bound records.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "Assemble / AssembleRegion",
+            "desc": "Resolve sources and mount the declared templates.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "PageAssembler.LoadSubjectRecord / AssembleRegions / regionTitle / viewKey / recordContent",
+                "note": "Assemble the same page data vocabulary."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.NewPage / SyncCollections",
+                "note": "Mount live followers."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.Nav.WithOutline / NewRegion",
+                "note": "Project and mount the collection."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "querySource / relatedSource / kindsSource",
+            "desc": "Read query and graph sources and keep their scope declarative.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.GraphReader.Query / Related",
+                "note": "Load rows and record links."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.SourceConfig.Refine / NewNav / NewGroupedNav",
+                "note": "Filter, sort and assemble view data."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "pagedQuerySpec / maps.Clone / Copy",
+                "note": "Preserve configured and route query predicates."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/ui/outline.go",
+    "summary": "Projects ordered hierarchy rows into the existing tree renderer.",
+    "types": [
+      {
+        "name": "outlineProjection",
+        "kw": "struct",
+        "desc": "Builds tree nodes from the same row order used by Nav.",
+        "fields": [
+          {
+            "name": "outline",
+            "type": "values.Outline",
+            "vis": "private",
+            "note": "Hierarchy data and fold choices."
+          },
+          {
+            "name": "records",
+            "type": "[]values.Record",
+            "vis": "private",
+            "note": "Visible record order."
+          },
+          {
+            "name": "cursor",
+            "type": "int",
+            "vis": "private",
+            "note": "Pre-order traversal position."
+          }
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "nodes",
+            "desc": "Recurse by depth and preserve the collapsed branch marker.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.Outline.Depth / Folded",
+                "note": "Read the current tree shape."
+              },
+              {
+                "kind": "CROSS-TYPE",
+                "target": "ViewRegistry.treeNode",
+                "note": "Reuse decorations and row labels."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "outlineProjection.nodes",
+                "note": "Build visible children."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": true
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/records/store.go",
+    "summary": "Commits a complete hierarchy edit in one change set.",
+    "types": [
+      {
+        "name": "engine",
+        "kw": "struct",
+        "desc": "Translates property updates to the store contract.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "patchMany",
+            "desc": "Apply the patches through the usual storage boundary.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "engine.storedFields / coreRef",
+                "note": "Encode reference and property values."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.PropertyPatch.Ref / Fields",
+                "note": "Read immutable patch inputs."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "data.Store.PatchMany",
+                "note": "Write one atomic change set."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/decks/authored.go",
+    "summary": "An agent-authored page can be reviewed with the same deck controls.",
+    "types": [
+      {
+        "name": "Decks",
+        "kw": "struct",
+        "desc": "Opens a linked Review Deck snapshot for the authored page.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "OpenPage",
+            "desc": "Reuse the page’s connected deck or project review entries from authored interactive nodes.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "engine.openPage",
+                "note": "Resolve the source, existing deck, and record links."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      },
+      {
+        "name": "engine",
+        "kw": "struct",
+        "desc": "Reuses the deck storage and delivery contracts.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "openPage",
+            "desc": "Open or create the page’s review deck.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.GraphReader.Load / Related",
+                "note": "Load the page and discover its deck link."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "authoredDeck / authoredDeckSpec / storeDeckLocked / load",
+                "note": "Extract interactive cards and keep one durable review."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": [
+          [
+            "ZERO EXPORTED STATE",
+            "b-sealed"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "path": "subsystems/catalog/verbs.json",
+    "summary": "The named gestures and their command sequences are catalog data.",
+    "types": [
+      {
+        "name": "VerbSpec",
+        "kw": "json",
+        "desc": "Declares reusable compositions.",
+        "fields": [],
+        "funcs": [],
+        "methods": [
+          {
+            "name": "outline.fold.* / outline.focus*",
+            "desc": "Update the active outline.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "collection.fold / collection.focus",
+                "note": "Apply the focused collection capability."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "outline.promote / demote / moveUp / moveDown",
+            "desc": "Calculate and persist a hierarchy edit.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "collection.planHierarchy / records.patchMany",
+                "note": "Keep edit calculation and persistence separate."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "canvas.choose / canvas.pickAction",
+            "desc": "Apply a numbered or focused action.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "record.property / decks.decide",
+                "note": "Read the action and commit its choice."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "canvas.note / canvas.addItem",
+            "desc": "Edit an inline note or add a custom card.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "input.open / decks.decide / decks.add_entry",
+                "note": "Use ordinary text input and deck mutation."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "canvas.submit",
+            "desc": "Submit pending cards and notes.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "decks.submit / ui.notify",
+                "note": "Create the dossier, mail the origin pane and show confirmation."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          },
+          {
+            "name": "canvas.openDeck / canvas.openPage",
+            "desc": "Open a selected deck or authored page as a TUI review.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "decks.openPage / route.open",
+                "note": "Navigate to the source-linked review deck."
+              }
+            ],
+            "params": "",
+            "returns": "",
+            "pure": false
+          }
+        ],
+        "badges": []
+      }
+    ]
+  },
+  {
+    "path": "subsystems/actions/evaluate.go",
+    "summary": "A declared binding supplies the input context. The action keeps its catalog identity.",
+    "types": [
+      {
+        "name": "BindingTable",
+        "kw": "struct",
+        "desc": "Resolves bindings against the active responder chain.",
+        "methods": [
+          {
+            "name": "objectBindings",
+            "desc": "Resolve applicable bindings using the responder’s local and declared base modes.",
+            "calls": [
+              {
+                "kind": "INTERNAL",
+                "target": "modeBindings / BindingTable.staticCapability",
+                "note": "Resolve scope order and explicitly bound composed verbs."
+              },
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.Capable.LocalMode / Capabilities",
+                "note": "Read active responder context."
+              }
+            ]
+          },
+          {
+            "name": "staticCapability",
+            "desc": "Find a composed verb named by a scoped binding row or a global step.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.Catalog.Verb / VerbSpec.IsComposed",
+                "note": "Read the verb using its canonical identity."
+              }
+            ]
+          }
+        ],
+        "funcs": [
+          {
+            "name": "modeBindings",
+            "desc": "Append inherited rules except where a local binding or unbind claims the same chord.",
+            "calls": [
+              {
+                "kind": "CROSS-SUBSYSTEM",
+                "target": "values.NounProfile.Bindings",
+                "note": "Read each declared mode through the normal catalog."
+              },
+              {
+                "kind": "INTERNAL",
+                "target": "ruleSig",
+                "note": "Match local overrides to inherited chords."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
+
+const indexRoot = document.getElementById("indexRoot");
+const detailRoot = document.getElementById("detailRoot");
+const matrixBody = document.getElementById("matrixBody");
+document.getElementById("expandIndex").onclick = () => indexRoot.classList.remove("index-collapsed");
+document.getElementById("collapseIndex").onclick = () => indexRoot.classList.add("index-collapsed");
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function badge(label, cls) {
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function badgesInline(list) {
+  if (!list || !list.length) return "";
+  return `<span class="badges">${list.map(([l, c]) => badge(l, c)).join("")}</span>`;
+}
+function kwTag(kind) {
+  const map = { file: "kw-file", struct: "kw-struct", iface: "kw-iface", func: "kw-func", method: "kw-method", field: "kw-field", json: "kw-json" };
+  return `<span class="kw ${map[kind] || "kw-struct"}">${esc(kind)}</span>`;
+}
+function fmtReturns(ret) {
+  if (!ret) return "";
+  return `<span class="sym-type">${esc(ret).replace(/\berror\b/g, '<span class="sym-err">error</span>')}</span>`;
+}
+function callBadge(kind) {
+  if (kind === "CROSS-SUBSYSTEM") return badge("CROSS-SUBSYSTEM", "b-xsub");
+  if (kind === "CROSS-TYPE") return badge("CROSS-TYPE", "b-xtype");
+  return badge("INTERNAL", "b-internal");
+}
+function memberBadges(m) {
+  const out = [];
+  if (m.pure) out.push(["PURE", "b-pure"]);
+  if (m.argless) out.push(["ARGLESS", "b-argless"]);
+  if (m.badges) out.push(...m.badges);
+  const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+  const hasType = m.calls.some(c => c.kind === "CROSS-TYPE");
+  if (hasSub) out.push(["CROSS-SUBSYSTEM", "b-xsub"]);
+  else if (hasType) out.push(["CROSS-TYPE", "b-xtype"]);
+  else if (!m.pure) out.push(["INTERNAL", "b-internal"]);
+  return out;
+}
+
+function renderAll() {
+  indexRoot.innerHTML = "";
+  detailRoot.innerHTML = "";
+  const crossings = [];
+
+  DESIGN_FILES.forEach((f, fi) => {
+    const fileID = `file-${fi}-${slug(f.path)}`;
+
+    // --- 1. Index node ---
+    const idxFileLi = document.createElement("li");
+    idxFileLi.className = "idx-file";
+    idxFileLi.dataset.filterable = "file";
+    idxFileLi.innerHTML = `
+      <div class="idx-row">
+        <a href="#${fileID}">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span></a>
+        ${badgesInline(f.badges)}
+      </div>`;
+    const idxTypesUl = document.createElement("ul");
+
+    // --- 2. Detail section ---
+    const fileSec = document.createElement("section");
+    fileSec.className = "file-sec";
+    fileSec.id = fileID;
+    fileSec.dataset.filterable = "file";
+    fileSec.innerHTML = `
+      <h3 class="file-hd">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span>${badgesInline(f.badges)}</h3>
+      <p class="sub">${esc(f.summary)}</p>`;
+
+    f.types.forEach((t, ti) => {
+      const typeID = `${fileID}-t${ti}-${slug(t.name)}`;
+      const kw = t.kw || "struct";
+
+      // Index type node
+      const idxTypeLi = document.createElement("li");
+      idxTypeLi.dataset.filterable = "type";
+      idxTypeLi.innerHTML = `
+        <div class="idx-row">
+          <a href="#${typeID}">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span></a>
+          ${badgesInline(t.badges)}
+        </div>`;
+      const idxMembersUl = document.createElement("ul");
+
+      // Detail type block
+      const typeDiv = document.createElement("div");
+      typeDiv.className = `type-block ${kw === "json" ? "is-json" : kw === "iface" ? "is-iface" : ""}`;
+      typeDiv.id = typeID;
+      typeDiv.dataset.filterable = "type";
+      typeDiv.innerHTML = `
+        <h4 class="type-hd">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span>${badgesInline(t.badges)}</h4>
+        <p class="sub">${esc(t.desc)}</p>`;
+
+      // Fields
+      if (t.fields.length) {
+        const fl = document.createElement("div");
+        fl.innerHTML = `<div class="group-label">Fields</div>`;
+        const ul = document.createElement("ul");
+        ul.className = "field-list";
+
+        t.fields.forEach((fld, j) => {
+          const fldID = `${typeID}-fld${j}`;
+          const visBadge = fld.vis === "private" ? [["PRIVATE", "b-priv"]] : [["PUBLIC", "b-pub"]];
+
+          // Index field
+          const idxFld = document.createElement("li");
+          idxFld.dataset.filterable = "member";
+          idxFld.dataset.cross = "0";
+          idxFld.innerHTML = `
+            <div class="idx-row">
+              <a href="#${fldID}">${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span></a>
+              ${badgesInline(visBadge)}
+            </div>`;
+          idxMembersUl.appendChild(idxFld);
+
+          // Detail field
+          const li = document.createElement("li");
+          li.className = "field-item";
+          li.id = fldID;
+          li.dataset.filterable = "member";
+          li.dataset.cross = "0";
+          li.innerHTML = `${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span>${badgesInline(visBadge)}<span class="sub">${esc(fld.note)}</span>`;
+          ul.appendChild(li);
+        });
+        fl.appendChild(ul);
+        typeDiv.appendChild(fl);
+      }
+
+      // Functions & Methods helper
+      const renderMembers = (label, kwKind, list) => {
+        if (!list.length) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<div class="group-label">${esc(label)}</div>`;
+        const box = document.createElement("div");
+        box.className = "member-list";
+
+        list.forEach((m, j) => {
+          const memID = `${typeID}-${kwKind}${j}-${slug(m.name)}`;
+          const hasCross = m.calls.some(c => c.kind !== "INTERNAL");
+          const mb = memberBadges(m);
+
+          m.calls.filter(c => c.kind === "CROSS-SUBSYSTEM").forEach(c => {
+            crossings.push({ caller: `${t.name}.${m.name}`, target: c.target, note: c.note });
+          });
+
+          // Index member
+          const idxMem = document.createElement("li");
+          idxMem.dataset.filterable = "member";
+          idxMem.dataset.cross = hasCross ? "1" : "0";
+          idxMem.innerHTML = `
+            <div class="idx-row">
+              <a href="#${memID}">${kwTag(kwKind)}<span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span> ${fmtReturns(m.returns)}</a>
+              ${badgesInline(mb)}
+            </div>`;
+          idxMembersUl.appendChild(idxMem);
+
+          // Detail member card
+          const card = document.createElement("article");
+          card.className = `member-card ${kwKind === "func" ? "is-func" : ""}`;
+          card.id = memID;
+          card.dataset.filterable = "member";
+          card.dataset.cross = hasCross ? "1" : "0";
+
+          const recvHtml = m.recv ? `<span class="sym-recv">${esc(m.recv)}</span>` : "";
+          card.innerHTML = `
+            <div class="member-hd">
+              ${kwTag(kwKind)}
+              ${recvHtml}
+              <span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span>
+              ${fmtReturns(m.returns)}
+              ${badgesInline(mb)}
+            </div>
+            <p class="member-desc">${esc(m.desc)}</p>`;
+
+          if (m.calls.length) {
+            const cul = document.createElement("ul");
+            cul.className = "call-list";
+            m.calls.forEach(c => {
+              const cli = document.createElement("li");
+              cli.className = "call-row";
+              cli.innerHTML = `${callBadge(c.kind)}<code>${esc(c.target)}</code><span class="sub">${esc(c.note)}</span>`;
+              cul.appendChild(cli);
+            });
+            card.appendChild(cul);
+          }
+          box.appendChild(card);
+        });
+        wrap.appendChild(box);
+        typeDiv.appendChild(wrap);
+      };
+
+      renderMembers("Package Functions & Facade Mirrors", "func", t.funcs);
+      renderMembers("Methods", "method", t.methods);
+
+      if (idxMembersUl.children.length) idxTypeLi.appendChild(idxMembersUl);
+      idxTypesUl.appendChild(idxTypeLi);
+      fileSec.appendChild(typeDiv);
+    });
+
+    idxFileLi.appendChild(idxTypesUl);
+    indexRoot.appendChild(idxFileLi);
+    detailRoot.appendChild(fileSec);
+  });
+
+  matrixBody.innerHTML = crossings.map(c =>
+    `<tr><td><code>${esc(c.caller)}</code></td><td><code>${esc(c.target)}</code></td><td>${esc(c.note)}</td></tr>`
+  ).join("");
+}
+
+renderAll();
+
+// Smooth highlight flash when jumping from Index to Detail
+indexRoot.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href^='#']");
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  target.classList.remove("jump-flash");
+  void target.offsetWidth;
+  target.classList.add("jump-flash");
+});
+
+// Theme toggle
+const root = document.documentElement;
+document.getElementById("themeBtn").onclick = () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = dark ? "Dark" : "Light";
+};
+
+// Filter (hides non-matching) + Non-filtering Highlight Search (prev/next jump) + Cross-Boundary toggle
+const filterBox = document.getElementById("filterBox");
+const highlightBox = document.getElementById("highlightBox");
+const boundaryBtn = document.getElementById("boundaryOnly");
+const matchStat = document.getElementById("matchStat");
+let boundaryOnly = false;
+let hits = [];
+let hitIdx = -1;
+
+function applyFilter() {
+  const q = filterBox.value.trim().toLowerCase();
+  document.querySelectorAll('[data-filterable="member"]').forEach(el => {
+    const matchB = !boundaryOnly || el.dataset.cross === "1";
+    const matchQ = !q || el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hidden", !(matchB && matchQ));
+  });
+  document.querySelectorAll('[data-filterable="file"]').forEach(el => {
+    const hasVisibleMember = el.querySelector('[data-filterable="member"]:not(.hidden)');
+    const selfMatch = !boundaryOnly && (!q || el.textContent.toLowerCase().includes(q));
+    el.classList.toggle("hidden", !(hasVisibleMember || selfMatch));
+  });
+}
+
+function applyHighlight() {
+  const q = highlightBox.value.trim().toLowerCase();
+  hits.forEach(el => el.classList.remove("hit-highlight"));
+  hits = [];
+  hitIdx = -1;
+  if (!q) {
+    matchStat.textContent = "";
+    return;
+  }
+  document.querySelectorAll('#detailRoot [data-filterable="member"]:not(.hidden), #detailRoot .type-hd').forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("hit-highlight");
+      hits.push(el);
+    }
+  });
+  matchStat.textContent = hits.length ? `0 / ${hits.length}` : "0 matches";
+}
+
+function jumpHit(delta) {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + delta + hits.length) % hits.length;
+  const el = hits[hitIdx];
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("jump-flash");
+  void el.offsetWidth;
+  el.classList.add("jump-flash");
+  matchStat.textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+filterBox.addEventListener("input", () => { applyFilter(); applyHighlight(); });
+highlightBox.addEventListener("input", applyHighlight);
+document.getElementById("nextHit").onclick = () => jumpHit(1);
+document.getElementById("prevHit").onclick = () => jumpHit(-1);
+boundaryBtn.onclick = () => {
+  boundaryOnly = !boundaryOnly;
+  boundaryBtn.classList.toggle("active", boundaryOnly);
+  applyFilter();
+  applyHighlight();
+};
+</script>
+</body>
+</html>

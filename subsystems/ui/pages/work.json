@@ -1,0 +1,39 @@
+{
+  "id": "work",
+  "title": "Work",
+  "description": "Active tasks and their linked lanes, panes, and documents.",
+  "layoutSetting": "work.layout",
+  "live": true,
+  "regions": [
+    {
+      "id": "active",
+      "title": "Active Tasks",
+      "kind": "list",
+      "mode": "work",
+      "baseMode": "browse",
+      "viewKey": "tree",
+      "viewKeySetting": "work.view",
+      "viewKeys": ["tree", "table", "cards", "rich"],
+      "outline": {"parent": "parent", "order": "order"},
+      "decorators": ["flag_gutter"],
+      "columns": ["title", "workStatus", "priority", "description"],
+      "source": {"from": "query", "kind": "task", "where": {"workStatus": "active"}}
+    },
+    {
+      "id": "extras",
+      "title": "Extras",
+      "kind": "nav",
+      "viewKey": "grouped",
+      "follows": "active",
+      "source": {
+        "from": "related",
+        "scopeFields": ["project", "parent"],
+        "groups": [
+          {"label": "Lanes", "related": ["lane"]},
+          {"label": "Panes", "related": ["pane"]},
+          {"label": "Documents", "related": ["document"]}
+        ]
+      }
+    }
+  ]
+}

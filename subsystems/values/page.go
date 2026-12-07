@@ -256,7 +256,7 @@ func (p Page) Refresh() (Page, error) {
 	for _, old := range p.regions {
 		next = next.UpdateRegion(old.ID(), func(fresh Region) Region { return old.refresh(fresh) })
 	}
-	return next, nil
+	return next.SyncCollections()
 }
 
 // Capabilities returns live Page-level actions.
