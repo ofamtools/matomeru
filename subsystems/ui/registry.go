@@ -164,6 +164,9 @@ func collectionHeadings(in values.ViewInput, offset, count int) map[int]string {
 	var headings map[int]string
 	start := 0
 	for _, group := range in.Nav.Groups() {
+		if !in.Nav.GroupExpanded(group.Label) {
+			continue
+		}
 		end := start + group.Items.Len()
 		if end > max(start, offset) && start < offset+count {
 			if headings == nil {
@@ -559,6 +562,9 @@ func (r *ViewRegistry) treeNode(in values.ViewInput, rec values.Record, index in
 		Label: rec.Title(), Icon: rec.Schema().Icon,
 		Badges: r.decorators.Decorate(in.Decorators, rec), Fields: fields,
 	}
+	if scope, ok := in.Params["scopeRef"].(values.Ref); ok && rec.Ref() == scope {
+		node.Badge = "current"
+	}
 	if searchMatch(in, index) {
 		node.Tone = "match"
 	}
@@ -613,17 +619,21 @@ func (r *ViewRegistry) groupNodes(in values.ViewInput, groups []values.Group) ([
 	nodes := make([]ochazukeui.TreeNode, 0, len(groups))
 	total := 0
 	active := cursor(in)
-	selected := active
+	selected := -1
 	for _, g := range groups {
-		open := true
+		open := in.Nav == nil || in.Nav.GroupExpanded(g.Label)
 		head := ochazukeui.TreeNode{Label: g.Label, Tone: "accent", Expanded: &open, Badge: fmt.Sprint(g.Items.Len())}
-		if total <= active {
-			selected++
+		for _, rec := range g.Items.Items() {
+			index := -1
+			if open {
+				index = total
+				if index == active {
+					selected = len(nodes) + total + 1
+				}
+				total++
+			}
+			head.Children = append(head.Children, r.treeNode(in, rec, index))
 		}
-		for i, rec := range g.Items.Items() {
-			head.Children = append(head.Children, r.treeNode(in, rec, total+i))
-		}
-		total += g.Items.Len()
 		nodes = append(nodes, head)
 	}
 	return nodes, total, selected

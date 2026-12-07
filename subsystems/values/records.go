@@ -297,14 +297,15 @@ func (sr SaveResult) ChangedFields() []string { return slices.Clone(sr.changedFi
 
 // Record is the central aggregate of the records subsystem (single noun instance).
 type Record struct {
-	ref      Ref
-	schema   Schema
-	raw      Map
-	ancestry map[string]Ref
-	lineage  []LineageItem
-	reader   GraphReader
-	writer   RecordWriter
-	mode     string
+	ref          Ref
+	schema       Schema
+	raw          Map
+	ancestry     map[string]Ref
+	lineage      []LineageItem
+	reader       GraphReader
+	writer       RecordWriter
+	mode         string
+	defaultRoute *Route
 }
 
 // NewRecord constructs an encapsulated Record aggregate.
@@ -435,8 +436,17 @@ func (r Record) Related(hops ...string) RecordSet {
 	return NewRecordSet([]Record{r}, r.reader).Related(hops...)
 }
 
+// WithDefaultRoute sets the destination of a configured navigation item.
+func (r Record) WithDefaultRoute(route Route) Record {
+	r.defaultRoute = &route
+	return r
+}
+
 // DefaultRoute returns the default Route for this record.
 func (r Record) DefaultRoute() Route {
+	if r.defaultRoute != nil {
+		return *r.defaultRoute
+	}
 	view := "show"
 	if r.ref.Kind == "pane" {
 		view = "screen"
@@ -545,6 +555,12 @@ func (r Record) Capabilities() []Capability {
 			Apply: r.setProperty,
 		},
 		{
+			Name:  "record.prop.toggle",
+			Hint:  "toggle property",
+			Owner: r.ref,
+			Apply: r.toggleProperty,
+		},
+		{
 			Name:  "record.archive",
 			Hint:  "archive record",
 			Owner: r.ref,
@@ -573,6 +589,15 @@ func (r Record) Capabilities() []Capability {
 func (r Record) setProperty(rs RunState, args Args) RunState {
 	saved, err := r.Set(args.String("prop", args.String("field", "")), args["value"])
 	return r.applyRecordChange(rs, saved, err)
+}
+
+func (r Record) toggleProperty(rs RunState, args Args) RunState {
+	field := args.String("prop", args.String("field", ""))
+	next := args["on"]
+	if r.Field(field).DisplayText() == fmt.Sprint(next) {
+		next = args["off"]
+	}
+	return r.setProperty(rs, Args{"field": field, "value": next})
 }
 
 func (r Record) applyRecordChange(rs RunState, saved SaveResult, err error) RunState {

@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal v2 design</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --accent: #4f46e5;
+    --inline-bg: #eef2f6;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --accent: #818cf8;
+    --inline-bg: #1e293b;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    flex: 1;
+    min-width: 210px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 12.5px;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .idx-tree, .idx-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
+  }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
+
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .file-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--kw-struct-fg);
+  }
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>
+          Portal v2
+          <span class="kw kw-file">subsystems/ui</span>
+          <span class="badges"><span class="badge b-config">JSON PAGE</span><span class="badge b-sealed">ZERO EXPORTED FIELDS</span></span>
+        </h1>
+        <p class="verdict">A narrow rail follows the current pane. A second tab bar keeps related records and collections inside the workspace.</p>
+        <p class="sub">The page, rail groups, scope kind, action link, and bindings are configured in JSON.</p>
+      </div>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+    </div>
+    <div class="legend">
+      <span><span class="kw kw-file">file</span> source file</span>
+      <span><span class="kw kw-struct">struct</span> type / aggregate</span>
+      <span><span class="kw kw-func">func</span> package function</span>
+      <span><span class="kw kw-method">method</span> receiver method</span>
+      <span><span class="kw kw-field">field</span> struct field</span>
+      <span><span class="badge b-pure">PURE</span> side-effect free</span>
+      <span><span class="badge b-xtype">CROSS-TYPE</span> same subsystem</span>
+      <span><span class="badge b-xsub">CROSS-SUBSYSTEM</span> peer boundary</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input class="search" id="filterBox" type="search" placeholder="Filter symbols, e.g. Region or GraphReader">
+    <input class="search" id="highlightBox" type="search" placeholder="Highlight matches, e.g. Scope or TabBar">
+    <button class="btn" id="prevHit" type="button" title="Previous match">Prev</button>
+    <button class="btn" id="nextHit" type="button" title="Next match">Next</button>
+    <span class="match-stat" id="matchStat"></span>
+    <button class="btn" id="expand" type="button">Expand All</button>
+    <button class="btn" id="collapse" type="button">Collapse All</button>
+    <button class="btn" id="boundaryOnly" type="button">Cross-Boundary Only</button>
+  </div>
+
+  <h2 class="sec-hd">Symbol Index</h2>
+  <nav class="index-card" aria-label="Symbol index">
+    <ul class="idx-tree" id="indexRoot"></ul>
+  </nav>
+
+  <h2 class="sec-hd">Workspace Flow</h2>
+  <svg viewBox="0 0 800 215" role="img" aria-labelledby="flow" style="width:100%;font-size:15px">
+    <title id="flow">A pane scope supplies the rail. Enter loads a child page. The active tab supplies the view and resource mounts.</title>
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+      </marker>
+    </defs>
+    <g fill="var(--surface)" stroke="var(--border-strong)">
+      <rect x="12" y="18" width="205" height="58" rx="8"/>
+      <rect x="307" y="18" width="186" height="58" rx="8"/>
+      <rect x="583" y="18" width="205" height="58" rx="8"/>
+      <rect x="12" y="144" width="205" height="58" rx="8"/>
+      <rect x="583" y="144" width="205" height="58" rx="8"/>
+    </g>
+    <g fill="var(--text)" text-anchor="middle">
+      <text x="114" y="44">Scoped nav rail</text><text x="114" y="64">Records and links</text>
+      <text x="400" y="44">Page loader</text><text x="400" y="64">Selected route</text>
+      <text x="686" y="44">Inner TabBar</text><text x="686" y="64">Active child page</text>
+      <text x="114" y="170">Current pane</text><text x="114" y="190">Pane and task relations</text>
+      <text x="686" y="170">Projection and input</text><text x="686" y="190">PTY mounts and effects</text>
+    </g>
+    <g stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#arr)">
+      <path d="M220 47H301"/><path d="M496 47H577"/>
+      <path d="M114 140V82"/><path d="M686 80V138"/>
+      <path d="M583 67H543V174H223"/>
+    </g>
+    <text x="250" y="41" fill="var(--muted)">Enter</text>
+    <text x="320" y="166" fill="var(--muted)">Activating a pane tab changes scope</text>
+  </svg>
+
+  <h2 class="sec-hd">Symbols and Outgoing Calls</h2>
+  <div id="detailRoot"></div>
+  <h2 class="sec-hd">Boundary Crossings Matrix</h2>
+  <table>
+    <thead><tr><th>Caller</th><th>Boundary Target</th><th>Reason</th></tr></thead>
+    <tbody id="matrixBody"></tbody>
+  </table>
+  <h2 class="sec-hd">Interaction Contract</h2>
+  <section class="file-sec">
+    <ul>
+      <li>Enter activates the selected record or route and gives its content focus. Moving the rail cursor leaves the active child visible.</li>
+      <li>Alt+L and Alt+H cycle inner tabs. X and Ctrl+W close the active tab from its content. The primary scope tab remains available.</li>
+      <li>Switching to a pane tab selects its workspace scope. Other tabs preserve the most recently activated pane.</li>
+      <li>Each Context Items route carries its pane ref, so reopening it preserves that tab's filter and page. A different pane opens a different route.</li>
+      <li><kbd>z c</kbd> collapses the selected group. <kbd>z o</kbd> expands all collapsed groups.</li>
+      <li>Page Up and Page Down turn the title-sorted, 50-row collection for the pane and its linked task. Slash searches the scoped collection across pages. P toggles the selected record's pin through the record writer.</li>
+      <li>PTY browse keys remain available inside a terminal child. Typing and leader modes own their keys, and the top overlay still owns input.</li>
+    </ul>
+  </section>
+</div>
+<script>
+const DESIGN_FILES = [
+  {
+    "path": "subsystems/values/pageconfig.go",
+    "summary": "JSON vocabulary shared by built-in and user pages.",
+    "types": [
+      {
+        "name": "PageConfig",
+        "kw": "struct",
+        "desc": "Configures the page's split size.",
+        "badges": [],
+        "fields": [
+          {"name": "SplitRatioSetting", "type": "string", "vis": "public", "note": "Setting key for two regions."},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+      {
+        "name": "RegionConfig",
+        "kw": "struct",
+        "desc": "Declares a tab host, its scope kind, or the sibling it opens into.",
+        "badges": [],
+        "fields": [
+          {"name": "InnerTabs", "type": "bool", "vis": "public", "note": "Enable child pages."},
+          {"name": "ScopeKind", "type": "string", "vis": "public", "note": "Record kind that changes the workspace scope."},
+          {"name": "TabTarget", "type": "string", "vis": "public", "note": "Sibling that receives the selection."},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+      {
+        "name": "SourceConfig",
+        "kw": "struct",
+        "desc": "Relation sources can use a sibling's workspace scope.",
+        "badges": [],
+        "fields": [
+          {"name": "ScopeFields", "type": "[]string", "vis": "public", "note": "Refs followed from the scope record."},
+          {"name": "ScopeFrom", "type": "string", "vis": "public", "note": "Sibling supplying the workspace scope."},
+          {"name": "PageSize", "type": "int", "vis": "public", "note": "Rows per page for a related collection."},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+      {
+        "name": "GroupConfig",
+        "kw": "struct",
+        "desc": "Names a related, queried, or action-link group.",
+        "badges": [],
+        "fields": [
+          {"name": "Where", "type": "Map", "vis": "public", "note": "Property equality query."},
+          {"name": "GroupBy", "type": "string", "vis": "public", "note": "Property to partition the results by."},
+          {"name": "Items", "type": "[]GroupItemConfig", "vis": "public", "note": "Declared action links."},
+          {"name": "Query", "type": "*QuerySpec", "vis": "public", "note": "Independent group query."},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/inner_tabs.go",
+    "summary": "Child pages use the existing tab and responder values.",
+    "types": [
+      {
+        "name": "Region",
+        "kw": "struct",
+        "desc": "Each enabled region owns its child TabBar and most recently activated scope.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+          {"name": "innerTabs", "type": "TabBar", "vis": "private", "note": "Route-keyed child pages."},
+          {"name": "innerScope", "type": "Ref", "vis": "private", "note": "Most recently activated scope record."},
+          {"name": "hasInnerTabs", "type": "bool", "note": "Enables page hosting.", "vis": "private"},
+          {"name": "scopeKind", "type": "string", "note": "Selects tabs that update the scope.", "vis": "private"},
+          {"name": "tabTarget", "type": "string", "note": "Names the sibling that receives the selected route.", "vis": "private"},
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(r Region)",
+            "name": "InnerTabs",
+            "params": "()",
+            "returns": "TabBar",
+            "pure": true,
+            "desc": "Returns the tab value.",
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "activateInnerTab",
+            "params": "(tabs TabBar)",
+            "returns": "Region",
+            "pure": true,
+            "desc": "Updates scope when the active child matches the configured kind.",
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "TabBar.ActivePage", "note": "Read the active route."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "HasInnerTabs",
+            "params": "()",
+            "returns": "bool",
+            "desc": "Reports whether the region hosts child pages.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "ScopeRef",
+            "params": "()",
+            "returns": "Ref",
+            "desc": "Returns the most recently activated scope ref.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "openTab",
+            "params": "(rs RunState, _ Args)",
+            "returns": "RunState",
+            "desc": "Activates the selection's destination and focuses the configured host.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.Selected", "note": "Read the selected row."},
+              {"kind": "CROSS-TYPE", "target": "Screen.updateContainingPage", "note": "Find the active page that owns this source."},
+              {"kind": "CROSS-TYPE", "target": "Page.RegionByID / openInnerTab / Focus", "note": "Find, activate and focus the configured sibling."},
+              {"kind": "CROSS-TYPE", "target": "RunState.WithScreen / Fail", "note": "Publish the new screen or report the loading error."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "innerTabCapabilities",
+            "params": "()",
+            "returns": "[]Capability",
+            "desc": "Advertises tab actions valid for this source or host.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.Selected / InnerTabs", "note": "Check the selection and open child pages."},
+              {"kind": "INTERNAL", "target": "Region.canCloseInnerTab / innerTabAction", "note": "Keep the primary scope tab and build the host actions."},
+              {"kind": "CROSS-TYPE", "target": "TabBar.Len / moved / closeActive", "note": "Read or update the current child selection."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "canCloseInnerTab",
+            "params": "()",
+            "returns": "bool",
+            "desc": "Protects the primary scope tab.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.InnerTabs", "note": "Read the hosted tabs."},
+              {"kind": "CROSS-TYPE", "target": "TabBar.ActivePage / Active", "note": "Identify the selected child."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "innerTabAction",
+            "params": "(verb, hint string, apply func(TabBar) TabBar)",
+            "returns": "Capability",
+            "desc": "Binds a tab operation to its region.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.Ref / ID / activateInnerTab", "note": "Identify and update this host."},
+              {"kind": "CROSS-TYPE", "target": "Screen.UpdateRegion", "note": "Keep the change in the active page tree."},
+              {"kind": "CROSS-TYPE", "target": "RunState.WithScreen", "note": "Publish the new screen."},
+            ],
+          },
+        ],
+      },
+      {
+        "name": "Page",
+        "kw": "struct",
+        "desc": "Opens or activates child routes and resolves the focused child.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+          {"name": "tabSubject", "type": "Ref", "note": "The row that opened this child. A scoped action link and its destination ref stay distinct.", "vis": "private"},
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(p Page)",
+            "name": "openInnerTab",
+            "params": "(host Region, record Record)",
+            "returns": "(Page, error)",
+            "pure": false,
+            "desc": "Resolve the selected record's route and focus its tab host.",
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Record.DefaultRoute", "note": "Read the destination."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "PageLoader.Open", "note": "Build a child page with the same loader."},
+              {"kind": "CROSS-TYPE", "target": "TabBar.activate", "note": "Reuse an open route and its local controls."},
+              {"kind": "INTERNAL", "target": "Page.UpdateRegion", "note": "Install the new tab state."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "WorkspaceScope",
+            "params": "()",
+            "returns": "Ref",
+            "pure": true,
+            "desc": "Returns the current workspace scope.",
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Region.ScopeRef", "note": "Read the host's scope."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "seedInnerTabs",
+            "params": "()",
+            "returns": "(Page, error)",
+            "desc": "Selects the initial scope record while retaining the page's configured focus.",
+            "pure": false,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.Regions / RegionByID / openInnerTab", "note": "Find the configured host for each nav and open its initial route."},
+              {"kind": "CROSS-TYPE", "target": "Region.HasInnerTabs / InnerTabs / Nav", "note": "Inspect each host and source."},
+              {"kind": "CROSS-TYPE", "target": "TabBar.Len / Nav.Items / RecordSet.Items / Record.Kind", "note": "Find the first record matching the configured scope kind."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "syncInnerCollections",
+            "params": "()",
+            "returns": "(Page, error)",
+            "desc": "Synchronizes the active child of each tab host.",
+            "pure": false,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.Regions / Refresh / withChildPage", "note": "Refresh each active child and store the result."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage", "note": "Read the visible child."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "FocusedLeaf",
+            "params": "()",
+            "returns": "(Page, Region)",
+            "desc": "Returns the focused page and its leaf region across inner tabs.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.FocusedRegion / FocusedLeaf", "note": "Descend through the active focus branch."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage", "note": "Find the child page under the focused host."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "updateContainingPage",
+            "params": "(id string, fn func(Page) Page)",
+            "returns": "(Page, bool)",
+            "desc": "Finds the owning page for a region mutation.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.RegionByID / FocusedRegion / Regions / updateChildContaining", "note": "Search the current page and its active child pages."},
+              {"kind": "CROSS-TYPE", "target": "Region.ID", "note": "Prioritize the focused branch."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "updateChildContaining",
+            "params": "(host Region, id string, fn func(Page) Page)",
+            "returns": "(Page, bool)",
+            "desc": "Updates an active child when it owns the region.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.updateContainingPage / withChildPage", "note": "Locate the target and install the resulting child."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage", "note": "Read the current child."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "withChildPage",
+            "params": "(host Region, child Page)",
+            "returns": "Page",
+            "desc": "Stores the updated active child in its host.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.UpdateRegion", "note": "Apply the update to a copy."},
+              {"kind": "CROSS-TYPE", "target": "Region.ID / InnerTabs / activateInnerTab / TabBar.withActivePage", "note": "Replace the active child and keep the host scope coherent."},
+            ],
+          },
+        ],
+      },
+      {
+        "name": "TabBar",
+        "kw": "struct",
+        "desc": "The same sealed tab value serves the outer screen and region hosts.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(t TabBar)",
+            "name": "Len",
+            "params": "()",
+            "returns": "int",
+            "desc": "Counts open pages.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(t TabBar)",
+            "name": "ActivePage",
+            "params": "()",
+            "returns": "(Page, bool)",
+            "desc": "Resolves the selected page.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "TabBar.Active", "note": "Read the active index."},
+            ],
+          },
+          {
+            "recv": "(t TabBar)",
+            "name": "activate",
+            "params": "(key string)",
+            "returns": "(TabBar, bool)",
+            "desc": "Reuses a matching route without discarding its controls.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Page.Route / Route.Key", "note": "Identify an open page."},
+            ],
+          },
+          {
+            "recv": "(t TabBar)",
+            "name": "moved",
+            "params": "(delta int)",
+            "returns": "TabBar",
+            "desc": "Wraps to an adjacent tab.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "TabBar.step", "note": "Reuse the shared tab traversal."},
+            ],
+          },
+          {
+            "recv": "(t TabBar)",
+            "name": "closeActive",
+            "params": "()",
+            "returns": "TabBar",
+            "desc": "Closes the active page and selects its nearest remaining neighbor.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "TabBar.Pages / NewTabBar", "note": "Copy the list and construct a tab bar from the surviving pages."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/collection_follow.go",
+    "summary": "The existing relation follower and record-set pager assemble the scope.",
+    "types": [
+      {
+        "name": "Page",
+        "kw": "struct",
+        "desc": "Resolves and synchronizes declared collection sources.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(p Page)",
+            "name": "ScopeForRegion",
+            "params": "(region Region)",
+            "returns": "Ref",
+            "desc": "Returns the scope declared for this region.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.RegionByID", "note": "Find the scope provider."},
+              {"kind": "CROSS-TYPE", "target": "Region.ScopeRef", "note": "Read the provider's current scope."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "SyncCollections",
+            "params": "()",
+            "returns": "(Page, error)",
+            "desc": "Seeds tabs and synchronizes scope-dependent collections.",
+            "pure": false,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.seedInnerTabs / syncCollectionFollower / syncInnerCollections", "note": "Synchronize the current page and its active children."},
+              {"kind": "CROSS-TYPE", "target": "Region.IsCollectionFollower", "note": "Find sibling-driven collections."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Rev", "note": "Read the live graph revision."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "syncCollectionFollower",
+            "params": "(follower Region, rev int64)",
+            "returns": "(Page, error)",
+            "desc": "Reloads a source after its scope or graph revision changes.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.RegionByID / UpdateRegion", "note": "Resolve the source and store the refreshed follower."},
+              {"kind": "CROSS-TYPE", "target": "Region.Follows / Selected / ScopeRef / followCollection", "note": "Resolve the subject and refresh the follower."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Load", "note": "Read the subject record."},
+            ],
+          },
+        ],
+      },
+      {
+        "name": "Region",
+        "kw": "struct",
+        "desc": "Represents one relation-driven or property-driven collection.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(r Region)",
+            "name": "IsCollectionFollower",
+            "params": "()",
+            "returns": "bool",
+            "desc": "Recognizes sibling selection or tab scope dependencies.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.Follows", "note": "Check the configured sibling reference."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "followCollection",
+            "params": "(record Record, route Route, reader GraphReader, rev int64)",
+            "returns": "(Region, error)",
+            "desc": "Preserves local controls while a collection is rebuilt.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Region.collectionFor / ID", "note": "Read the collection or identify the failing region."},
+              {"kind": "CROSS-TYPE", "target": "Record.Ref / Nav.refresh / restoreSelection", "note": "Apply current scope and restore selection."},
+            ],
+          },
+          {
+            "recv": "(r Region)",
+            "name": "collectionFor",
+            "params": "(record Record, route Route, reader GraphReader)",
+            "returns": "(Nav, error)",
+            "desc": "Reads the selected record's configured source.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Record.Ref / SourceConfig.propertyRows / RelatedNav / NewNav / NewRecordSet", "note": "Build the source through the existing collection values."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/ui/project.go",
+    "summary": "Normal ViewNode projection with a child page and a nested tab strip.",
+    "types": [
+      {
+        "name": "Projector",
+        "kw": "struct",
+        "desc": "The split reads the page's configured ratio key.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(p *Projector)",
+            "name": "pageNode",
+            "params": "(...)",
+            "returns": "ViewNode",
+            "pure": false,
+            "desc": "Build the page's configured region nodes.",
+            "calls": [
+              {"kind": "CROSS-SUBSYSTEM", "target": "Page.SplitRatioSetting", "note": "Read the optional setting key."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "SettingsReader.Int", "note": "Read the live ratio."},
+              {"kind": "CROSS-TYPE", "target": "RegionProjector.Project", "note": "Draw each region."},
+            ],
+          },
+        ],
+      },
+      {
+        "name": "RegionProjector",
+        "kw": "struct",
+        "desc": "A tabbed region projects its active child via the same page projection.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(p RegionProjector)",
+            "name": "projectInnerTabs",
+            "params": "(r values.Region)",
+            "returns": "ViewNode",
+            "pure": false,
+            "desc": "Compose the strip and child and place focus inside the host.",
+            "calls": [
+              {"kind": "CROSS-SUBSYSTEM", "target": "Region.InnerTabs", "note": "Read the active child and tab titles."},
+              {"kind": "CROSS-TYPE", "target": "Projector.pageNode", "note": "Reuse page projection with nested node IDs."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/screen.go",
+    "summary": "Resource mounting sees every active child page.",
+    "types": [
+      {
+        "name": "Screen",
+        "kw": "struct",
+        "desc": "Traverses the active page tree for terminal viewports.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(s Screen)",
+            "name": "MountedResources",
+            "params": "()",
+            "returns": "[]ResourceMount",
+            "pure": true,
+            "desc": "Collect PTY mounts only for projected child pages.",
+            "calls": [
+              {"kind": "INTERNAL", "target": "Screen.mountFor", "note": "Look up each terminal's solved viewport."},
+              {"kind": "CROSS-TYPE", "target": "Page.TerminalRegion", "note": "Identify the resource for each terminal surface."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/ui/pages/portal.json",
+    "summary": "Configures the narrow nav, its scoped groups and inner tabs.",
+    "types": [
+      {
+        "name": "portal.json",
+        "kw": "json",
+        "desc": "Panes, lanes, questions, documents, a Context Items route, and dynamically grouped pinned records.",
+        "badges": [],
+        "fields": [
+          {"name": "splitRatioSetting", "type": "string", "vis": "public", "note": "portal.navWidth. Default 22%."},
+          {"name": "regions", "type": "RegionConfig[]", "vis": "public", "note": "Rail and content host."},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/source_groups.go",
+    "summary": "Projects scoped groups and the paged set before the UI builds ViewNodes.",
+    "types": [
+      {
+        "name": "SourceConfig",
+        "kw": "struct",
+        "desc": "Builds related collections from exact configured ref fields.",
+        "badges": [],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(s SourceConfig)",
+            "name": "ConfiguredGroups",
+            "params": "(set RecordSet, route Route, reader GraphReader)",
+            "returns": "([]Group, error)",
+            "desc": "Reads and partitions declared groups.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "SourceConfig.Refine", "note": "Apply the source's filters and order."},
+              {"kind": "CROSS-TYPE", "target": "GroupConfig.rows / RecordSet.GroupBy / Empty / Group.Rename / NewGroup", "note": "Resolve rows and produce labels."},
+            ],
+          },
+          {
+            "recv": "(s SourceConfig)",
+            "name": "RelatedNav",
+            "params": "(title string, subject Record, route Route, reader GraphReader)",
+            "returns": "(Nav, error)",
+            "desc": "Builds the group view or the existing paged and filterable record set.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "SourceConfig.scopeRecords / ConfiguredGroups / Refine", "note": "Resolve scope and group or refine its related records."},
+              {"kind": "CROSS-TYPE", "target": "NewRecordSet / RecordSet.Related / Page / NewGroupedNav / NewNav / Nav.WithQueryFilter", "note": "Reuse record traversal and collection controls."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Related", "note": "Read a direct related collection."},
+            ],
+          },
+          {
+            "recv": "(s SourceConfig)",
+            "name": "scopeRecords",
+            "params": "(subject Record, reader GraphReader)",
+            "returns": "[]Record",
+            "desc": "Traverses only the named reference properties and deduplicates records.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Record.Ref / Field / Field.AsRef", "note": "Read the exact reference properties."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Load", "note": "Resolve each reference."},
+            ],
+          },
+        ],
+      },
+      {
+        "name": "GroupConfig",
+        "kw": "struct",
+        "desc": "An independent query, action links, or related records refine into labelled groups.",
+        "badges": [],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(g GroupConfig)",
+            "name": "rows",
+            "params": "(set RecordSet, route Route, reader GraphReader)",
+            "returns": "(RecordSet, error)",
+            "desc": "Resolves the group's declared source.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "GroupConfig.routeItems / refineWhere", "note": "Construct route items and apply property filters."},
+              {"kind": "CROSS-TYPE", "target": "RecordSet.Related / NewRecordSet", "note": "Use shared traversal or a configured collection."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Query", "note": "Load an independent group query."},
+            ],
+          },
+          {
+            "recv": "(g GroupConfig)",
+            "name": "routeItems",
+            "params": "(route Route)",
+            "returns": "[]Record",
+            "desc": "Binds a relative destination to the current root ref.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "CROSS-TYPE", "target": "Ref.IsZero / Route.Key / NewRecord / Record.WithDefaultRoute", "note": "Create an inspectable row and its route."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/page.go",
+    "summary": "Maintains the focused branch of a nested page tree.",
+    "types": [
+      {
+        "name": "Page",
+        "kw": "struct",
+        "desc": "A child page preserves its route, controls, focus and view selection.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+          {"name": "splitRatioSetting", "type": "string", "note": "Names a live ratio setting.", "vis": "private"},
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(p Page)",
+            "name": "SplitRatioSetting",
+            "params": "()",
+            "returns": "string",
+            "desc": "Reads the configured key.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "FocusedPath",
+            "params": "()",
+            "returns": "[]Capable",
+            "desc": "Returns the focused responders from the leaf through its host page.",
+            "pure": true,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.FocusedRegion / FocusedPath / TerminalRegion / focusedRecord", "note": "Resolve child and current record responders."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage / Region.Input / Kind / ownsLeafFocus / Record.Ref", "note": "Read active child, input and record context."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "advanceRegion",
+            "params": "(delta int)",
+            "returns": "(Page, bool)",
+            "desc": "Moves through nested tabs and sibling regions in focus order.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.FocusedRegion / advanceRegion / focusedIndex / focusRegionEdge / withChildPage", "note": "Try the nested focus branch before leaving the host."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage", "note": "Read the active child."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "focusNeighbor",
+            "params": "(l Layout, dir Dir, prefix string)",
+            "returns": "(Page, bool)",
+            "desc": "Moves focus geometrically within the active tree.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.FocusedRegion / focusNeighbor / withChildPage / Focus / focusedIndex / InnerRegionPrefix", "note": "Try the child geometry and then the parent geometry."},
+              {"kind": "CROSS-TYPE", "target": "Region.InnerTabs / TabBar.ActivePage / Region.ID / Layout.Neighbor", "note": "Find the nearest projected node."},
+            ],
+          },
+          {
+            "recv": "(p Page)",
+            "name": "Refresh",
+            "params": "()",
+            "returns": "(Page, error)",
+            "desc": "Refreshes live data while preserving region and tab controls.",
+            "pure": false,
+            "argless": true,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Page.SyncCollections / Focus / UpdateRegion", "note": "Synchronize the current configuration and restore focus."},
+              {"kind": "CROSS-TYPE", "target": "Region.refresh", "note": "Preserve local controls across a data refresh."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "GraphReader.Rev / PageLoader.Open", "note": "Reload data when its revision changes."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/values/records.go",
+    "summary": "A generic property toggle writes through the ordinary record writer.",
+    "types": [
+      {
+        "name": "Record",
+        "kw": "struct",
+        "desc": "A configured route is part of the navigation row, and a toggle uses the record's normal property mutation path.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+          {"name": "defaultRoute", "type": "*Route", "note": "Configured destination for a navigation item.", "vis": "private"},
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(r Record)",
+            "name": "WithDefaultRoute",
+            "params": "(route Route)",
+            "returns": "Record",
+            "desc": "Supplies a configured item's destination.",
+            "pure": true,
+            "argless": false,
+            "calls": [
+            ],
+          },
+          {
+            "recv": "(r Record)",
+            "name": "toggleProperty",
+            "params": "(rs RunState, args Args)",
+            "returns": "RunState",
+            "desc": "Selects the alternate property value and writes it.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "Record.Field / setProperty", "note": "Read the current value and use the standard setter."},
+              {"kind": "CROSS-TYPE", "target": "Args.String / Field.DisplayText", "note": "Read the property name and compare the displayed value."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/ui/config_loader.go",
+    "summary": "Loads the same split, sources and tab declarations from all page definitions.",
+    "types": [
+      {
+        "name": "PageAssembler",
+        "kw": "struct",
+        "desc": "Builds shared value aggregates and resolves sibling IDs.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(a *PageAssembler)",
+            "name": "AssembleRegion",
+            "params": "(rc values.RegionConfig)",
+            "returns": "(values.Region, error)",
+            "desc": "Applies the region's source, tab host and scope declarations.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "regionID", "note": "Qualify sibling IDs within the loaded route."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "SourceConfig.ForRoute / NewRegion", "note": "Use the normal region schema and constructor."},
+            ],
+          },
+          {
+            "recv": "(a *PageAssembler)",
+            "name": "relatedSource",
+            "params": "(rc values.RegionConfig, title string)",
+            "returns": "(values.Nav, error)",
+            "desc": "Builds either an independent group or a related collection.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "CROSS-SUBSYSTEM", "target": "SourceConfig.RelatedNav / GraphReader.Load", "note": "Resolve the related route subject and read its contents."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/ui/registry.go",
+    "summary": "The grouped tree renders current-scope badges and open or collapsed group headings.",
+    "types": [
+      {
+        "name": "ViewRegistry",
+        "kw": "struct",
+        "desc": "Uses the existing grouped tree adapter.",
+        "badges": [["ZERO EXPORTED FIELDS", "b-sealed"]],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [
+          {
+            "recv": "(r *ViewRegistry)",
+            "name": "groupNodes",
+            "params": "(in values.ViewInput, groups []values.Group)",
+            "returns": "([]TreeNode, int, int)",
+            "desc": "Maps the record cursor around collapsed headings.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "ViewRegistry.treeNode / cursor", "note": "Project group members or just the heading."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "Nav.GroupExpanded / RecordSet.Items / Len", "note": "Read current group and record order."},
+            ],
+          },
+          {
+            "recv": "(r *ViewRegistry)",
+            "name": "treeNode",
+            "params": "(in values.ViewInput, rec values.Record, index int)",
+            "returns": "TreeNode",
+            "desc": "Marks the current scope row and preserves existing decorators.",
+            "pure": false,
+            "argless": false,
+            "calls": [
+              {"kind": "INTERNAL", "target": "param / searchMatch", "note": "Read the scope and match presentation facts."},
+              {"kind": "CROSS-SUBSYSTEM", "target": "Record.Fields / Ref / Title / Schema", "note": "Project record identity and title."},
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/catalog/bindings.json",
+    "summary": "Records, hosts and grouped regions own their configured input.",
+    "types": [
+      {
+        "name": "bindings.json",
+        "kw": "json",
+        "desc": "Enter commits rail selection. Alt+L and Alt+H cycle the host. X and Ctrl+W close it. P toggles the focused record.",
+        "badges": [],
+        "fields": [
+          {"name": "portal-nav", "type": "mode", "note": "Rail-specific open and collapse binding rows.", "vis": "public"},
+          {"name": "inner-tabs", "type": "mode", "note": "Host-specific switch and close binding rows.", "vis": "public"},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+      {
+        "name": "verbs.json",
+        "kw": "json",
+        "desc": "The generic host actions are catalog entries. The local record.pin declaration takes precedence over the shared default and supplies pinStatus and its choices to record.prop.toggle.",
+        "badges": [],
+        "fields": [
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+    ],
+  },
+  {
+    "path": "subsystems/ui/pages/workspace-collection.json",
+    "summary": "Context Items opens a normal record collection in a child page.",
+    "types": [
+      {
+        "name": "workspace-collection.json",
+        "kw": "json",
+        "desc": "The route anchors the pane. The related source follows its task, sorts by title and filters across pages.",
+        "badges": [],
+        "fields": [
+          {"name": "scopeFields", "type": "string[]", "note": "The child collection follows the task ref.", "vis": "public"},
+          {"name": "pageSize", "type": "number", "note": "50 records per page.", "vis": "public"},
+          {"name": "queryFilter", "type": "boolean", "note": "Filter across the full scoped collection.", "vis": "public"},
+        ],
+        "funcs": [],
+        "methods": [],
+      },
+    ],
+  },
+];
+
+const indexRoot = document.getElementById("indexRoot");
+const detailRoot = document.getElementById("detailRoot");
+const matrixBody = document.getElementById("matrixBody");
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function badge(label, cls) {
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function badgesInline(list) {
+  if (!list || !list.length) return "";
+  return `<span class="badges">${list.map(([l, c]) => badge(l, c)).join("")}</span>`;
+}
+function kwTag(kind) {
+  const map = { file: "kw-file", struct: "kw-struct", iface: "kw-iface", func: "kw-func", method: "kw-method", field: "kw-field", json: "kw-json" };
+  return `<span class="kw ${map[kind] || "kw-struct"}">${esc(kind)}</span>`;
+}
+function fmtReturns(ret) {
+  if (!ret) return "";
+  return `<span class="sym-type">${esc(ret).replace(/\berror\b/g, '<span class="sym-err">error</span>')}</span>`;
+}
+function callBadge(kind) {
+  if (kind === "CROSS-SUBSYSTEM") return badge("CROSS-SUBSYSTEM", "b-xsub");
+  if (kind === "CROSS-TYPE") return badge("CROSS-TYPE", "b-xtype");
+  return badge("INTERNAL", "b-internal");
+}
+function memberBadges(m) {
+  const out = [];
+  if (m.pure) out.push(["PURE", "b-pure"]);
+  if (m.argless) out.push(["ARGLESS", "b-argless"]);
+  if (m.badges) out.push(...m.badges);
+  const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+  const hasType = m.calls.some(c => c.kind === "CROSS-TYPE");
+  if (hasSub) out.push(["CROSS-SUBSYSTEM", "b-xsub"]);
+  else if (hasType) out.push(["CROSS-TYPE", "b-xtype"]);
+  else if (!m.pure) out.push(["INTERNAL", "b-internal"]);
+  return out;
+}
+
+function renderAll() {
+  indexRoot.innerHTML = "";
+  detailRoot.innerHTML = "";
+  const crossings = [];
+
+  DESIGN_FILES.forEach((f, fi) => {
+    const fileID = `file-${fi}-${slug(f.path)}`;
+
+    // --- 1. Index node ---
+    const idxFileLi = document.createElement("li");
+    idxFileLi.className = "idx-file";
+    idxFileLi.dataset.filterable = "file";
+    idxFileLi.innerHTML = `
+      <div class="idx-row">
+        <a href="#${fileID}">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span></a>
+        ${badgesInline(f.badges)}
+      </div>`;
+    const idxTypesUl = document.createElement("ul");
+
+    // --- 2. Detail section ---
+    const fileSec = document.createElement("section");
+    fileSec.className = "file-sec";
+    fileSec.id = fileID;
+    fileSec.dataset.filterable = "file";
+    fileSec.innerHTML = `
+      <h3 class="file-hd">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span>${badgesInline(f.badges)}</h3>
+      <p class="sub">${esc(f.summary)}</p>`;
+
+    f.types.forEach((t, ti) => {
+      const typeID = `${fileID}-t${ti}-${slug(t.name)}`;
+      const kw = t.kw || "struct";
+
+      // Index type node
+      const idxTypeLi = document.createElement("li");
+      idxTypeLi.dataset.filterable = "type";
+      idxTypeLi.innerHTML = `
+        <div class="idx-row">
+          <a href="#${typeID}">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span></a>
+          ${badgesInline(t.badges)}
+        </div>`;
+      const idxMembersUl = document.createElement("ul");
+
+      // Detail type block
+      const typeDiv = document.createElement("div");
+      typeDiv.className = `type-block ${kw === "json" ? "is-json" : kw === "iface" ? "is-iface" : ""}`;
+      typeDiv.id = typeID;
+      typeDiv.dataset.filterable = "type";
+      typeDiv.innerHTML = `
+        <h4 class="type-hd">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span>${badgesInline(t.badges)}</h4>
+        <p class="sub">${esc(t.desc)}</p>`;
+
+      // Fields
+      if (t.fields.length) {
+        const fl = document.createElement("div");
+        fl.innerHTML = `<div class="group-label">Fields</div>`;
+        const ul = document.createElement("ul");
+        ul.className = "field-list";
+
+        t.fields.forEach((fld, j) => {
+          const fldID = `${typeID}-fld${j}`;
+          const visBadge = fld.vis === "private" ? [["PRIVATE", "b-priv"]] : [["PUBLIC", "b-pub"]];
+
+          // Index field
+          const idxFld = document.createElement("li");
+          idxFld.dataset.filterable = "member";
+          idxFld.dataset.cross = "0";
+          idxFld.innerHTML = `
+            <div class="idx-row">
+              <a href="#${fldID}">${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span></a>
+              ${badgesInline(visBadge)}
+            </div>`;
+          idxMembersUl.appendChild(idxFld);
+
+          // Detail field
+          const li = document.createElement("li");
+          li.className = "field-item";
+          li.id = fldID;
+          li.dataset.filterable = "member";
+          li.dataset.cross = "0";
+          li.innerHTML = `${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span>${badgesInline(visBadge)}<span class="sub">${esc(fld.note)}</span>`;
+          ul.appendChild(li);
+        });
+        fl.appendChild(ul);
+        typeDiv.appendChild(fl);
+      }
+
+      // Functions & Methods helper
+      const renderMembers = (label, kwKind, list) => {
+        if (!list.length) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<div class="group-label">${esc(label)}</div>`;
+        const box = document.createElement("div");
+        box.className = "member-list";
+
+        list.forEach((m, j) => {
+          const memID = `${typeID}-${kwKind}${j}-${slug(m.name)}`;
+          const hasCross = m.calls.some(c => c.kind !== "INTERNAL");
+          const mb = memberBadges(m);
+
+          m.calls.filter(c => c.kind === "CROSS-SUBSYSTEM").forEach(c => {
+            crossings.push({ caller: `${t.name}.${m.name}`, target: c.target, note: c.note });
+          });
+
+          // Index member
+          const idxMem = document.createElement("li");
+          idxMem.dataset.filterable = "member";
+          idxMem.dataset.cross = hasCross ? "1" : "0";
+          idxMem.innerHTML = `
+            <div class="idx-row">
+              <a href="#${memID}">${kwTag(kwKind)}<span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span> ${fmtReturns(m.returns)}</a>
+              ${badgesInline(mb)}
+            </div>`;
+          idxMembersUl.appendChild(idxMem);
+
+          // Detail member card
+          const card = document.createElement("article");
+          card.className = `member-card ${kwKind === "func" ? "is-func" : ""}`;
+          card.id = memID;
+          card.dataset.filterable = "member";
+          card.dataset.cross = hasCross ? "1" : "0";
+
+          const recvHtml = m.recv ? `<span class="sym-recv">${esc(m.recv)}</span>` : "";
+          card.innerHTML = `
+            <div class="member-hd">
+              ${kwTag(kwKind)}
+              ${recvHtml}
+              <span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span>
+              ${fmtReturns(m.returns)}
+              ${badgesInline(mb)}
+            </div>
+            <p class="member-desc">${esc(m.desc)}</p>`;
+
+          if (m.calls.length) {
+            const cul = document.createElement("ul");
+            cul.className = "call-list";
+            m.calls.forEach(c => {
+              const cli = document.createElement("li");
+              cli.className = "call-row";
+              cli.innerHTML = `${callBadge(c.kind)}<code>${esc(c.target)}</code><span class="sub">${esc(c.note)}</span>`;
+              cul.appendChild(cli);
+            });
+            card.appendChild(cul);
+          }
+          box.appendChild(card);
+        });
+        wrap.appendChild(box);
+        typeDiv.appendChild(wrap);
+      };
+
+      renderMembers("Package Functions", "func", t.funcs);
+      renderMembers("Methods", "method", t.methods);
+
+      if (idxMembersUl.children.length) idxTypeLi.appendChild(idxMembersUl);
+      idxTypesUl.appendChild(idxTypeLi);
+      fileSec.appendChild(typeDiv);
+    });
+
+    idxFileLi.appendChild(idxTypesUl);
+    indexRoot.appendChild(idxFileLi);
+    detailRoot.appendChild(fileSec);
+  });
+
+  matrixBody.innerHTML = crossings.map(c =>
+    `<tr><td><code>${esc(c.caller)}</code></td><td><code>${esc(c.target)}</code></td><td>${esc(c.note)}</td></tr>`
+  ).join("");
+}
+
+renderAll();
+document.getElementById("expand").onclick = () => {
+  indexRoot.querySelectorAll(".idx-row + ul").forEach(node => { node.style.display = ""; });
+};
+document.getElementById("collapse").onclick = () => {
+  indexRoot.querySelectorAll(".idx-file > ul").forEach(node => { node.style.display = "none"; });
+};
+indexRoot.addEventListener("click", (event) => {
+  const item = event.target.closest(".idx-file > .idx-row");
+  const children = item?.nextElementSibling;
+  if (children) children.style.display = children.style.display === "none" ? "" : "none";
+});
+
+// Smooth highlight flash when jumping from Index to Detail
+indexRoot.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href^='#']");
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  target.classList.remove("jump-flash");
+  void target.offsetWidth;
+  target.classList.add("jump-flash");
+});
+
+// Theme toggle
+const root = document.documentElement;
+document.getElementById("themeBtn").onclick = () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = dark ? "Dark" : "Light";
+};
+
+// Filter (hides non-matching) + Non-filtering Highlight Search (prev/next jump) + Cross-Boundary toggle
+const filterBox = document.getElementById("filterBox");
+const highlightBox = document.getElementById("highlightBox");
+const boundaryBtn = document.getElementById("boundaryOnly");
+const matchStat = document.getElementById("matchStat");
+let boundaryOnly = false;
+let hits = [];
+let hitIdx = -1;
+
+function applyFilter() {
+  const q = filterBox.value.trim().toLowerCase();
+  document.querySelectorAll('[data-filterable="member"]').forEach(el => {
+    const matchB = !boundaryOnly || el.dataset.cross === "1";
+    const matchQ = !q || el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hidden", !(matchB && matchQ));
+  });
+  document.querySelectorAll('[data-filterable="file"]').forEach(el => {
+    const hasVisibleMember = el.querySelector('[data-filterable="member"]:not(.hidden)');
+    const selfMatch = !boundaryOnly && (!q || el.textContent.toLowerCase().includes(q));
+    el.classList.toggle("hidden", !(hasVisibleMember || selfMatch));
+  });
+}
+
+function applyHighlight() {
+  const q = highlightBox.value.trim().toLowerCase();
+  hits.forEach(el => el.classList.remove("hit-highlight"));
+  hits = [];
+  hitIdx = -1;
+  if (!q) {
+    matchStat.textContent = "";
+    return;
+  }
+  document.querySelectorAll('#detailRoot [data-filterable="member"]:not(.hidden), #detailRoot .type-hd').forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("hit-highlight");
+      hits.push(el);
+    }
+  });
+  matchStat.textContent = hits.length ? `0 / ${hits.length}` : "0 matches";
+}
+
+function jumpHit(delta) {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + delta + hits.length) % hits.length;
+  const el = hits[hitIdx];
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("jump-flash");
+  void el.offsetWidth;
+  el.classList.add("jump-flash");
+  matchStat.textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+filterBox.addEventListener("input", () => { applyFilter(); applyHighlight(); });
+highlightBox.addEventListener("input", applyHighlight);
+document.getElementById("nextHit").onclick = () => jumpHit(1);
+document.getElementById("prevHit").onclick = () => jumpHit(-1);
+boundaryBtn.onclick = () => {
+  boundaryOnly = !boundaryOnly;
+  boundaryBtn.classList.toggle("active", boundaryOnly);
+  applyFilter();
+  applyHighlight();
+};
+</script>
+</body>
+</html>

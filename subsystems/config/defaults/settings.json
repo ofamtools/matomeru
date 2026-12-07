@@ -2,6 +2,7 @@
   {"key": "show.layout", "value": "classic", "description": "Show page layout: classic, ledger or stacked."},
   {"key": "index.view", "value": "table", "description": "View adapter an index list draws with (table, tree, cards)."},
   {"key": "index.listWidth", "value": 55, "description": "Width, in percent, of an index page's list region."},
+  {"key": "portal.navWidth", "value": 22, "description": "Width, in percent, of the Portal nav rail."},
   {"key": "outline.view", "value": "tree", "description": "Template for the Outline region."},
   {"key": "work.view", "value": "tree", "description": "Initial Work template: tree, table, cards, or rich."},
   {"key": "work.layout", "value": "", "description": "Work region layout: split by default, columns, or rows."},

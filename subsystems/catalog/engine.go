@@ -39,20 +39,15 @@ var (
 // newEmpty returns an engine with no verbs, bindings or routes.
 func newEmpty() *engine { return &engine{verbAt: map[string]int{}} }
 
-// load returns an engine loaded with the prototype verbs and default bindings
-// of this package, then the bundled Matomeru verbs (which replace a prototype
-// verb of the same ID) and the bundled routes.
+// load builds the engine from the shared default catalog and this package's
+// configured verbs and bindings.
 func load() (*engine, error) {
 	e := newEmpty()
-	seedVerbs, err := seedVerbs()
+	verbs, err := DefaultVerbs()
 	if err != nil {
 		return nil, err
 	}
-	bundledVerbs, err := bundledVerbs()
-	if err != nil {
-		return nil, err
-	}
-	for _, v := range slices.Concat(seedVerbs, bundledVerbs) {
+	for _, v := range verbs {
 		if _, err := e.RegisterVerb(v); err != nil {
 			return nil, err
 		}

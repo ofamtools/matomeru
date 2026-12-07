@@ -192,8 +192,7 @@ func (s Screen) setTerminalBuffer(buffer TerminalBuffer) Screen {
 
 // TerminalInputPane identifies the focused pane in typing or leader mode.
 func (s Screen) TerminalInputPane() string {
-	page := s.Top().Page()
-	focus, _ := page.FocusedRegion()
+	page, focus := s.Top().Page().FocusedLeaf()
 	if _, ok := focus.Input(); ok {
 		return ""
 	}

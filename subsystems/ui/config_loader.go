@@ -136,7 +136,7 @@ func (a *PageAssembler) AssembleRegions() ([]values.Region, error) {
 
 func (a *PageAssembler) pageSpec(regions []values.Region) values.PageSpec {
 	spec := values.PageSpec{
-		Layout: a.resolveLayout(), Live: a.config.Live,
+		Layout: a.resolveLayout(), SplitRatioSetting: a.config.SplitRatioSetting, Live: a.config.Live,
 		ID: a.route.Key(), Title: a.ResolveTitle(regions), Route: a.route,
 		Regions: regions, Warnings: a.warnings, FocusID: a.ResolveFocus(regions),
 		Reader: a.reader, Settings: a.settings, Loader: a.loader,
@@ -185,6 +185,9 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 	if !ok {
 		return values.Region{}, fmt.Errorf("ui: region %q: no source %q", rc.ID, rc.Source.From)
 	}
+	if rc.Source.ScopeFrom != "" {
+		rc.Source.ScopeFrom = regionID(a.route, rc.Source.ScopeFrom)
+	}
 	id := rc.ID
 	if id == "" {
 		id = a.route.View
@@ -193,10 +196,14 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 		ID: regionID(a.route, id), Title: a.regionTitle(rc), Kind: rc.Kind,
 		ViewKey: a.viewKey(rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators, Columns: rc.Columns,
 		Mode: rc.Mode, BaseMode: rc.BaseMode, ViewKeys: rc.ViewKeys, Source: rc.Source,
+		InnerTabs: rc.InnerTabs, ScopeKind: rc.ScopeKind,
 		ItemMode: rc.ItemMode, FilterSubmit: values.Command{Verb: rc.FilterSubmit},
 	}
 	if rc.Follows != "" {
 		spec.Follows = regionID(a.route, rc.Follows)
+	}
+	if rc.TabTarget != "" {
+		spec.TabTarget = regionID(a.route, rc.TabTarget)
 	}
 	nav, err := src(a, rc, spec.Title)
 	if err != nil {
@@ -300,6 +307,9 @@ func (a *PageAssembler) recordSource(_ values.RegionConfig, title string) (value
 // labelled groups when rc names them or the route names a field to group by.
 func (a *PageAssembler) querySource(rc values.RegionConfig, title string) (values.Nav, error) {
 	spec := pagedQuerySpec(a.route, rc.Source.Kind)
+	if rc.Source.PageSize > 0 {
+		spec.Page = values.NewPagination(spec.Page.PageNumber(), rc.Source.PageSize)
+	}
 	if rc.Outline != nil {
 		spec.Page = nil
 	}
@@ -312,35 +322,24 @@ func (a *PageAssembler) querySource(rc values.RegionConfig, title string) (value
 	if err != nil {
 		return values.Nav{}, err
 	}
-	return queryNav(set, a.route, rc.Source, title), nil
+	return queryNav(set, a.route, rc.Source, title, a.reader)
 }
 
-func queryNav(set values.RecordSet, route values.Route, src values.SourceConfig, title string) values.Nav {
+func queryNav(set values.RecordSet, route values.Route, src values.SourceConfig, title string, reader values.GraphReader) (values.Nav, error) {
 	switch {
 	case len(src.Groups) > 0:
-		return values.NewGroupedNav(title, configuredGroups(set, src.Groups)...)
+		groups, err := src.ConfiguredGroups(set, route, reader)
+		return values.NewGroupedNav(title, groups...), err
 	case src.GroupByParam != "":
 		if field := values.Args(route.Params).String(src.GroupByParam, ""); field != "" {
-			return values.NewGroupedNav(title, set.GroupBy(field)...)
+			return values.NewGroupedNav(title, set.GroupBy(field)...), nil
 		}
 	}
 	nav := values.NewNav(title, set)
 	if src.QueryFilter {
-		return nav.WithQueryFilter()
+		return nav.WithQueryFilter(), nil
 	}
-	return nav
-}
-
-func configuredGroups(set values.RecordSet, specs []values.GroupConfig) []values.Group {
-	groups := make([]values.Group, 0, len(specs))
-	for _, spec := range specs {
-		items := set
-		if len(spec.Related) > 0 {
-			items = set.Related(spec.Related...)
-		}
-		groups = append(groups, values.NewGroup(spec.Label, items))
-	}
-	return groups
+	return nav, nil
 }
 
 func (a *PageAssembler) emptySource(_ values.RegionConfig, title string) (values.Nav, error) {
@@ -348,14 +347,24 @@ func (a *PageAssembler) emptySource(_ values.RegionConfig, title string) (values
 }
 
 func (a *PageAssembler) relatedSource(rc values.RegionConfig, title string) (values.Nav, error) {
+	if rc.Source.ScopeFrom != "" {
+		return rc.Source.RelatedNav(title, values.Record{}, a.route, a.reader)
+	}
 	if rc.Follows != "" {
 		return a.emptySource(rc, title)
 	}
 	if a.route.Ref == nil {
 		return values.Nav{}, fmt.Errorf("ui: related source requires a record")
 	}
-	rows, err := a.reader.Related(*a.route.Ref, rc.Source.Kind)
-	return values.NewNav(title, rc.Source.Refine(values.NewRecordSet(rows, a.reader))), err
+	record := values.NewRecord(*a.route.Ref, values.Schema{}, nil, nil, nil)
+	if len(rc.Source.ScopeFields) != 0 {
+		var err error
+		record, err = a.reader.Load(*a.route.Ref)
+		if err != nil {
+			return values.Nav{}, err
+		}
+	}
+	return rc.Source.RelatedNav(title, record, a.route, a.reader)
 }
 
 // sourceKinds are the kinds a nouns or kinds source lists: the route's

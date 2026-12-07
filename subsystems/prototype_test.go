@@ -211,8 +211,8 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 }
 
 // TestPrototypePortalPaneToLaneResourceDiff proves the owner's challenge scenario:
-// Nav cursor crosses from a live PTY pane to a lane -> right pane flips from Terminal to Show,
-// and ResourceDiff emits pty.detach without killing the daemon PTY.
+// Committing a lane in the nav replaces the terminal viewport with Show.
+// ResourceDiff detaches the viewport while the daemon keeps the PTY alive.
 func TestPrototypePortalPaneToLaneResourceDiff(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	_, _, pane := seedPrototypeGraph(t, proto)
@@ -230,8 +230,7 @@ func TestPrototypePortalPaneToLaneResourceDiff(t *testing.T) {
 		t.Fatalf("expected pane %s mounted initially, got %+v", pane.Ref().ID, mounts)
 	}
 
-	// Press 'j' to cross from pane to lane!
-	nextScreen, frame, fx, err := proto.Step(screen, values.KeyEvent{Key: "j", Text: "j"}, target)
+	nextScreen, _, fx, err := proto.Step(screen, values.KeyEvent{Key: "j", Text: "j"}, target)
 	if err != nil {
 		t.Fatalf("portal step j: %v", err)
 	}
@@ -240,10 +239,16 @@ func TestPrototypePortalPaneToLaneResourceDiff(t *testing.T) {
 	if !ok || sel.Kind() != "lane" {
 		t.Fatalf("expected Nav cursor to land on lane, got ok=%v ref=%s", ok, sel.Ref())
 	}
+	if slices.ContainsFunc(fx, func(e values.Effect) bool { return e.Kind == "pty.detach" }) {
+		t.Fatalf("moving the nav cursor detached the active terminal: %+v", fx)
+	}
+	_, frame, fx, err := proto.Step(nextScreen, values.KeyEvent{Key: "enter"}, target)
+	if err != nil {
+		t.Fatalf("portal step enter: %v", err)
+	}
 	if !strings.Contains(frame.String(), "Auth refactor lane") {
 		t.Fatalf("expected right detail pane to render lane Show view, got:\n%s", frame.String())
 	}
-	// ResourceDiff must emit pty.detach for the unmounted pane!
 	detached := false
 	for _, e := range fx {
 		if e.Kind == "pty.detach" && e.PaneID == pane.Ref().ID {

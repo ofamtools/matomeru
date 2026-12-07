@@ -12,8 +12,7 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// seedFiles holds the prototype's own data: the verbs its default bindings
-// run that the bundle does not define yet, and the default per-noun bindings.
+// seedFiles holds the prototype's verb declarations and per-noun bindings.
 //
 //go:embed verbs.json bindings.json
 var seedFiles embed.FS
@@ -102,15 +101,27 @@ func readJSON[T any](files fs.FS, name string) ([]T, error) {
 	return rows, nil
 }
 
-// DefaultVerbs returns the verbs a new Engine registers, in order: this
-// package's own, then the bundled Matomeru verbs.
+// DefaultVerbs returns local declarations followed by the shared defaults
+// they inherit. Each verb ID has one effective definition.
 func DefaultVerbs() ([]values.VerbSpec, error) {
 	seed, err := seedVerbs()
 	if err != nil {
 		return nil, err
 	}
 	bundled, err := bundledVerbs()
-	return slices.Concat(seed, bundled), err
+	if err != nil {
+		return nil, err
+	}
+	local := make(map[string]bool, len(seed))
+	for _, verb := range seed {
+		local[verb.ID] = true
+	}
+	for _, verb := range bundled {
+		if !local[verb.ID] {
+			seed = append(seed, verb)
+		}
+	}
+	return seed, nil
 }
 
 // DefaultBindings returns the binding rules a new Engine binds.

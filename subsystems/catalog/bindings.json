@@ -22,6 +22,14 @@
   {"nounKind": "list", "mode": "browse", "keys": ["pgdown"], "verb": "list.nextPage", "hint": "next page"},
   {"nounKind": "list", "mode": "browse", "keys": ["pgup"], "verb": "list.prevPage", "hint": "previous page"},
 
+  {"nounKind": "list", "mode": "portal-nav", "keys": ["enter"], "verb": "region.openTab", "capture": true, "exceptModes": ["insert"], "hint": "open inner tab"},
+  {"nounKind": "list", "mode": "portal-nav", "keys": ["z", "c"], "verb": "list.collapseGroup", "hint": "collapse group"},
+  {"nounKind": "list", "mode": "portal-nav", "keys": ["z", "o"], "verb": "list.expandGroups", "hint": "expand groups"},
+  {"nounKind": "region", "mode": "inner-tabs", "keys": ["alt+l"], "verb": "region.nextInnerTab", "exceptModes": ["insert"], "hint": "next inner tab"},
+  {"nounKind": "region", "mode": "inner-tabs", "keys": ["alt+h"], "verb": "region.prevInnerTab", "exceptModes": ["insert"], "hint": "previous inner tab"},
+  {"nounKind": "region", "mode": "inner-tabs", "keys": ["x"], "verb": "region.closeInnerTab", "exceptModes": ["insert"], "hint": "close inner tab"},
+  {"nounKind": "region", "mode": "inner-tabs", "keys": ["ctrl+w"], "verb": "region.closeInnerTab", "exceptModes": ["insert"], "hint": "close inner tab"},
+
   {"nounKind": "list", "mode": "outline", "keys": ["z", "a"], "verb": "outline.fold.toggle", "hint": "toggle fold"},
   {"nounKind": "list", "mode": "outline", "keys": ["z", "o"], "verb": "outline.fold.open", "hint": "open fold"},
   {"nounKind": "list", "mode": "outline", "keys": ["z", "c"], "verb": "outline.fold.close", "hint": "close fold"},
@@ -65,6 +73,7 @@
   {"nounKind": "screen", "keys": ["ctrl+i"], "verb": "screen.jumpForward", "hint": "jump forward"},
 
   {"nounKind": "*", "keys": ["a"], "verb": "record.archive", "hint": "archive"},
+  {"nounKind": "*", "keys": ["p"], "verb": "record.pin", "hint": "toggle pin"},
   {"nounKind": "*", "keys": ["s"], "verb": "record.star", "hint": "star"},
   {"nounKind": "*", "keys": ["@"], "verb": "route.open", "hint": "open route"},
   {"nounKind": "*", "keys": ["enter"], "verb": "route.open", "hint": "open"},

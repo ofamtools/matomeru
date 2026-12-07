@@ -11,18 +11,19 @@ import (
 // page, built in or added later, opens through the same loader from one of
 // these; no page has Go code of its own.
 type PageConfig struct {
-	ID            string         `json:"id"`
-	Title         string         `json:"title,omitempty"`
-	TitleFrom     string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title) | "record"
-	Description   string         `json:"description,omitempty"`
-	Presentation  string         `json:"presentation,omitempty"` // "overlay" for pages entered with overlay context
-	RouteDefaults Map            `json:"routeDefaults,omitempty"`
-	OpenWith      string         `json:"openWith,omitempty"` // verb that prepares and opens a standalone route
-	Focus         string         `json:"focus,omitempty"`    // region id; the first region when empty
-	Layout        string         `json:"layout,omitempty"`
-	LayoutSetting string         `json:"layoutSetting,omitempty"`
-	Live          bool           `json:"live,omitempty"`
-	Regions       []RegionConfig `json:"regions"`
+	ID                string         `json:"id"`
+	Title             string         `json:"title,omitempty"`
+	TitleFrom         string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title) | "record"
+	Description       string         `json:"description,omitempty"`
+	Presentation      string         `json:"presentation,omitempty"` // "overlay" for pages entered with overlay context
+	RouteDefaults     Map            `json:"routeDefaults,omitempty"`
+	OpenWith          string         `json:"openWith,omitempty"` // verb that prepares and opens a standalone route
+	Focus             string         `json:"focus,omitempty"`    // region id; the first region when empty
+	Layout            string         `json:"layout,omitempty"`
+	LayoutSetting     string         `json:"layoutSetting,omitempty"`
+	SplitRatioSetting string         `json:"splitRatioSetting,omitempty"`
+	Live              bool           `json:"live,omitempty"`
+	Regions           []RegionConfig `json:"regions"`
 }
 
 // DecodePageConfig reads a registered page record through the page schema.
@@ -62,7 +63,7 @@ func (p PageConfig) CanOpenStandalone() bool {
 		case SourceRecord:
 			return false
 		case SourceRelated:
-			if region.Follows == "" {
+			if region.Follows == "" && source.ScopeFrom == "" {
 				return false
 			}
 		case SourceQuery:
@@ -95,7 +96,10 @@ type RegionConfig struct {
 	FollowMode     string         `json:"followMode,omitempty"`
 	Decorators     []string       `json:"decorators,omitempty"`
 	Columns        []string       `json:"columns,omitempty"`
-	ItemMode       string         `json:"itemMode,omitempty"`       // the binding mode of the region's rows
+	ItemMode       string         `json:"itemMode,omitempty"` // the binding mode of the region's rows
+	InnerTabs      bool           `json:"innerTabs,omitempty"`
+	ScopeKind      string         `json:"scopeKind,omitempty"`
+	TabTarget      string         `json:"tabTarget,omitempty"`
 	FilterSubmit   string         `json:"onFilterSubmit,omitempty"` // a verb run after the filter is accepted
 	Source         SourceConfig   `json:"source,omitzero"`
 }
@@ -123,9 +127,11 @@ const (
 // and how they are grouped.
 type SourceConfig struct {
 	From         string        `json:"from,omitempty"`
-	Kind         string        `json:"kind,omitempty"`   // a fixed kind; the route's kind when empty
-	Kinds        []string      `json:"kinds,omitempty"`  // nouns/kinds sources; the route's "kinds" param wins
-	Groups       []GroupConfig `json:"groups,omitempty"` // query source: labelled groups over the set
+	Kind         string        `json:"kind,omitempty"`      // a fixed kind; the route's kind when empty
+	Kinds        []string      `json:"kinds,omitempty"`     // nouns/kinds sources; the route's "kinds" param wins
+	Groups       []GroupConfig `json:"groups,omitempty"`    // labelled groups over the source
+	ScopeFrom    string        `json:"scopeFrom,omitempty"` // sibling region supplying the current scope
+	PageSize     int           `json:"pageSize,omitempty"`
 	ScopeFields  []string      `json:"scopeFields,omitempty"`
 	Unpaged      bool          `json:"unpaged,omitempty"`
 	Selection    string        `json:"selectionProperty,omitempty"`
@@ -141,11 +147,16 @@ type SourceConfig struct {
 
 // Refine applies the configured property filters and sort to resolved rows.
 func (s SourceConfig) Refine(set RecordSet) RecordSet {
-	for _, field := range slices.Sorted(maps.Keys(s.Where)) {
-		set = set.Where(field, s.Where[field])
-	}
+	set = refineWhere(set, s.Where)
 	if s.SortBy != "" {
 		set = set.SortBy(s.SortBy, false)
+	}
+	return set
+}
+
+func refineWhere(set RecordSet, where Map) RecordSet {
+	for _, field := range slices.Sorted(maps.Keys(where)) {
+		set = set.Where(field, where[field])
 	}
 	return set
 }
@@ -158,11 +169,24 @@ func (s SourceConfig) ForRoute(route Route) SourceConfig {
 	return s
 }
 
-// GroupConfig is one labelled group of a query source: the queried set
-// itself, or the records it relates to through Related hops.
+// GroupConfig describes a labelled collection drawn from a set, related
+// records, an independent query or declared links.
 type GroupConfig struct {
-	Label   string   `json:"label"`
-	Related []string `json:"related,omitempty"`
+	Label   string            `json:"label"`
+	Related []string          `json:"related,omitempty"`
+	Query   *QuerySpec        `json:"query,omitempty"`
+	Items   []GroupItemConfig `json:"items,omitempty"`
+	Where   Map               `json:"where,omitempty"`
+	GroupBy string            `json:"groupBy,omitempty"`
+}
+
+// GroupItemConfig declares a route-bearing item in a collection.
+type GroupItemConfig struct {
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Title    string `json:"title"`
+	Route    Route  `json:"route"`
+	ScopeRef bool   `json:"scopeRef,omitempty"`
 }
 
 // PageSource answers page definitions by id (a route's view): false when it

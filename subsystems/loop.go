@@ -415,10 +415,9 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 	if view := a.String("view", ""); view != "" {
 		return values.Route{View: view, Params: values.Map(a)}, nil
 	}
-	if r, ok := rs.Screen().Top().Page().FocusedRegion(); ok {
-		if rec, ok := r.Selected(); ok {
-			return rec.DefaultRoute(), nil
-		}
+	_, region := rs.Screen().Top().Page().FocusedLeaf()
+	if rec, ok := region.Selected(); ok {
+		return rec.DefaultRoute(), nil
 	}
 	return values.Route{}, fmt.Errorf("route.open: no target ref or view")
 }

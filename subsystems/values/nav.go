@@ -1,6 +1,7 @@
 package values
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -29,6 +30,7 @@ type Nav struct {
 	items       RecordSet
 	outline     *Outline
 	groups      []Group
+	collapsed   map[string]bool
 	window      Window
 	filter      FilterSpec
 	querySource *RecordSet
@@ -76,6 +78,58 @@ func (n Nav) SortDesc() bool      { return n.sortDesc }
 
 // Groups returns the groups in display order after filtering and sorting.
 func (n Nav) Groups() []Group { return slices.Clone(n.visibleGroups) }
+
+// GroupExpanded reports whether this group's items participate in navigation.
+func (n Nav) GroupExpanded(label string) bool { return !n.collapsed[label] }
+
+// CanCollapseGroup reports whether the cursor is on a grouped record.
+func (n Nav) CanCollapseGroup() bool {
+	_, ok := n.selectedGroup()
+	return ok
+}
+
+// HasCollapsedGroups reports whether the current grouping has a closed branch.
+func (n Nav) HasCollapsedGroups() bool {
+	return slices.ContainsFunc(n.visibleGroups, func(group Group) bool {
+		return !n.GroupExpanded(group.Label)
+	})
+}
+
+// CollapseGroup closes the group containing the current record.
+func (n Nav) CollapseGroup() Nav {
+	label, ok := n.selectedGroup()
+	if !ok {
+		return n
+	}
+	if n.collapsed == nil {
+		n.collapsed = make(map[string]bool)
+	} else {
+		n.collapsed = maps.Clone(n.collapsed)
+	}
+	n.collapsed[label] = true
+	return n.rebuild()
+}
+
+// ExpandGroups reopens the groups and keeps the current record selected.
+func (n Nav) ExpandGroups() Nav {
+	selected, _ := n.Selected()
+	n.collapsed = nil
+	return n.rebuild().restoreSelection(selected.Ref())
+}
+
+func (n Nav) selectedGroup() (string, bool) {
+	cursor := n.window.Cursor
+	for _, group := range n.visibleGroups {
+		if !n.GroupExpanded(group.Label) {
+			continue
+		}
+		if cursor < group.Items.Len() {
+			return group.Label, true
+		}
+		cursor -= group.Items.Len()
+	}
+	return "", false
+}
 
 // MatchIndices returns match positions in VisibleItems, excluding group headers.
 func (n Nav) MatchIndices() []int { return slices.Clone(n.matches) }
@@ -226,7 +280,7 @@ func (n Nav) rebuild() Nav {
 		n.visible = outline.Visible()
 		if n.groupField != "" {
 			n.visibleGroups = n.visible.GroupBy(n.groupField)
-			n.visible = flattenGroups(n.visibleGroups)
+			n.visible = n.openGroupItems()
 		}
 		return n.updateMatches().normalizeWindow()
 	case n.groupField != "":
@@ -240,8 +294,21 @@ func (n Nav) rebuild() Nav {
 		n.visible = n.projectItems(n.items)
 		return n.updateMatches().normalizeWindow()
 	}
-	n.visible = flattenGroups(n.visibleGroups)
+	n.visible = n.openGroupItems()
 	return n.updateMatches().normalizeWindow()
+}
+
+func (n Nav) openGroupItems() RecordSet {
+	if len(n.collapsed) == 0 {
+		return flattenGroups(n.visibleGroups)
+	}
+	groups := make([]Group, 0, len(n.visibleGroups))
+	for _, group := range n.visibleGroups {
+		if n.GroupExpanded(group.Label) {
+			groups = append(groups, group)
+		}
+	}
+	return flattenGroups(groups)
 }
 
 func flattenGroups(groups []Group) RecordSet {
@@ -296,6 +363,7 @@ func (n Nav) refresh(fresh Nav) Nav {
 	}
 	fresh.window = n.window
 	fresh.search, fresh.groupField = n.search, n.groupField
+	fresh.collapsed = n.collapsed
 	fresh.matchMode, fresh.queryEdit = n.matchMode, n.queryEdit
 	fresh.sortField, fresh.sortDesc = n.sortField, n.sortDesc
 	if n.outline != nil && fresh.outline != nil {

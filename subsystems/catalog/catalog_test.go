@@ -156,7 +156,7 @@ func TestDefaultBindings(t *testing.T) {
 		"~->filesystem.homeDir", "g r->filesystem.rootDir", ".->filesystem.toggleHidden",
 		"o->filesystem.handleFile", "O->file.chooseHandler", "e->filesystem.handleFile")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
-		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
+		"a->record.archive", "p->record.pin", "s->record.star", "@->route.open", "enter->route.open")
 	wantBound(t, e.ForNoun("app").Bindings("normal"),
 		":->app.palette", "g p->app.openPagePicker", "ctrl+p->app.openPagePicker",
 		"1->app.openTasks", "2->app.openPortal", "3->app.openRich", "4->app.openExplorer",
@@ -174,7 +174,7 @@ func TestDefaultBindings(t *testing.T) {
 func TestCaptureBindings(t *testing.T) {
 	e := newEngine(t)
 	captures := e.Open().CaptureBindings()
-	wantBound(t, captures, "ctrl+c->app.cancel", "ctrl+a->terminal.leader")
+	wantBound(t, captures, "enter->region.openTab", "ctrl+c->app.cancel", "ctrl+a->terminal.leader")
 	for _, c := range captures {
 		if !c.Capture {
 			t.Errorf("%v is not a capture rule", c.Keys)
