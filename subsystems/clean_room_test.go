@@ -244,7 +244,7 @@ var statefulAggregates = []string{
 	"QueryResult", "Scope", "LineageItem",
 	"union", "Change",
 	"Terminal", "Messaging", "Filesystem",
-	"Serving", "Prototype", "AITools", "OpenerSpec",
+	"Serving", "Prototype", "AITools", "FileHandler",
 	"ScreenBuffer", "Session", "daemonClient", "draft", "peerReader",
 	"Caching", "Scheduling", "DebounceGate", "Capabilities", "Notifications", "ToastQueue",
 	"Navigation", "Axis", "SpatialGrid", "LayerStack", "JumpHistory",

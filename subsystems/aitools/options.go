@@ -37,7 +37,7 @@ type Spawner interface {
 	Spawn(l Launch) (paneID string, err error)
 }
 
-// ExecRunner runs an opener's argv.
+// ExecRunner runs a handler's argv.
 type ExecRunner interface {
 	Run(argv []string) error
 }
@@ -45,7 +45,7 @@ type ExecRunner interface {
 // Options configures one AITools. Every zero field takes its default: the
 // user's home, the harness scan roots of harnesses.json, Matomeru's
 // embedded skills and rules, ~/bin, $EDITOR (else nvim), this OS, a
-// Matomeru pane spawner and an OS opener.
+// Matomeru pane spawner and an OS handler.
 type Options struct {
 	Home       string
 	ScanRoots  []ScanRoot

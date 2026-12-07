@@ -1,7 +1,8 @@
 {
   "id": "files",
   "title": "Files",
-  "description": "The files of the filesystem root with their git status on the left and, on the right, the selected file's properties.",
+  "description": "The files of the current directory with their git status on the left and, on the right, the selected file's properties.",
+  "live": true,
   "regions": [
     {
       "id": "entries",

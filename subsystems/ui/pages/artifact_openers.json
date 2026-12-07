@@ -1,8 +1,0 @@
-{
-  "id": "artifact_openers",
-  "title": "Choose an Opener",
-  "description": "Select a compatible opener for the artifact.",
-  "regions": [
-    {"id": "openers", "title": "Openers", "kind": "list", "viewKey": "table", "source": {"from": "related", "kind": "opener"}}
-  ]
-}

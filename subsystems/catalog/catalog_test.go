@@ -144,7 +144,11 @@ func TestDefaultBindings(t *testing.T) {
 		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
 		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage", "enter->list.accept")
 	wantBound(t, e.ForNoun("page").Bindings("normal"),
-		"tab->page.focusNext", "l->page.focusNext", "esc->page.close")
+		"tab->page.focusNext", "shift+tab->page.focusPrev", "h->page.focusLeft", "l->page.focusRight", "esc->page.close")
+	wantBound(t, e.ForNoun("file").Bindings(""),
+		"enter->file.open", "l->file.moveRight", "-->filesystem.parentDir", "backspace->filesystem.parentDir",
+		"~->filesystem.homeDir", "g r->filesystem.rootDir", ".->filesystem.toggleHidden",
+		"o->filesystem.handleFile", "O->file.chooseHandler", "e->filesystem.handleFile")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
 	wantBound(t, e.ForNoun("app").Bindings("normal"),

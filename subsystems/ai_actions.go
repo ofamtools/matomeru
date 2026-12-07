@@ -32,16 +32,16 @@ func (p *Prototype) stepAIInvoke(rs values.RunState, args values.Args) values.Ru
 	return rs.WithValue("", record)
 }
 
-func (p *Prototype) stepOpenArtifact(rs values.RunState, args values.Args) values.RunState {
+func (p *Prototype) stepLaunchHandler(rs values.RunState, args values.Args) values.RunState {
 	ref, ok := args.Ref("ref")
 	if !ok {
-		return rs.Fail(fmt.Errorf("select an artifact or opener"))
+		return rs.Fail(fmt.Errorf("select an artifact or file handler"))
 	}
-	opener, err := p.aiTools.Open(ref, args.String("opener", ""))
+	handler, err := p.aiTools.LaunchHandler(ref, args.String("handler", ""))
 	if err != nil {
 		return rs.Fail(err)
 	}
-	return rs.WithValue("", opener.ID())
+	return rs.WithValue("", handler.ID())
 }
 
 func (p *Prototype) stepRecordArtifact(rs values.RunState, args values.Args) values.RunState {

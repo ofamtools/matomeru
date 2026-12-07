@@ -121,7 +121,7 @@ func (p *Prototype) Filesystem() *filesystem.Filesystem { return p.filesystem }
 // actions, records and registry.
 func (p *Prototype) Serving() *serving.Serving { return p.serving }
 
-// AITools returns the AI tools discovery, Skill Runner, and artifact opener subsystem.
+// AITools returns the AI tools discovery, Skill Runner, and artifact file handler subsystem.
 func (p *Prototype) AITools() *aitools.AITools { return p.aiTools }
 
 // Step runs one input-to-frame turn through the subsystem entry points.
@@ -223,7 +223,7 @@ func (t *TurnCoordinator) result(frame values.Frame, err error) (values.Screen, 
 	return t.screen, frame, t.effects, err
 }
 
-func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
+func (p *Prototype) baseSteps() map[string]func(values.RunState, values.Args) values.RunState {
 	return map[string]func(values.RunState, values.Args) values.RunState{
 		"records.related":         p.stepRecordsRelated,
 		"records.query":           p.stepRecordsQuery,
@@ -235,7 +235,7 @@ func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) 
 		"route.push":              p.stepRoutePush,
 		"aitools.prepare":         p.stepAIPrepare,
 		"aitools.invoke":          p.stepAIInvoke,
-		"aitools.open_artifact":   p.stepOpenArtifact,
+		"aitools.launch_handler":  p.stepLaunchHandler,
 		"aitools.record_artifact": p.stepRecordArtifact,
 		"ui.pick":                 p.stepUIPick,
 		"ui.notify":               p.stepUINotify,
@@ -293,7 +293,7 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 		return rec.DefaultRoute(), nil
 	}
 	if view := a.String("view", ""); view != "" {
-		return values.Route{View: view, Params: values.Map{"kind": a.String("kind", "")}}, nil
+		return values.Route{View: view, Params: values.Map(a)}, nil
 	}
 	if r, ok := rs.Screen().Top().Page().FocusedRegion(); ok {
 		if rec, ok := r.Selected(); ok {

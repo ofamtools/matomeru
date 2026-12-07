@@ -1,0 +1,16 @@
+{
+  "kind": "file_handler",
+  "title": "File Handler",
+  "plural": "File Handlers",
+  "summaryField": "label",
+  "defaultColumns": ["label", "handlerId", "optimal", "argv"],
+  "fields": [
+    {"name": "label", "label": "Label", "kind": "text"},
+    {"name": "handlerId", "label": "Handler", "kind": "text"},
+    {"name": "target", "label": "Target", "kind": "ref"},
+    {"name": "argv", "label": "Command", "kind": "text"},
+    {"name": "uri", "label": "URI", "kind": "text"},
+    {"name": "terminal", "label": "Terminal", "kind": "bool"},
+    {"name": "optimal", "label": "Optimal", "kind": "bool"}
+  ]
+}

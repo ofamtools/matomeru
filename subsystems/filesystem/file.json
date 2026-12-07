@@ -7,6 +7,7 @@
   "fields": [
     {"name": "name", "label": "Name", "kind": "text"},
     {"name": "path", "label": "Path", "kind": "text"},
+    {"name": "uri", "label": "URI", "kind": "text"},
     {"name": "dir", "label": "Directory", "kind": "text"},
     {"name": "type", "label": "Type", "kind": "choice", "choices": [{"value": "dir", "label": "Directory"}, {"value": "file", "label": "File"}]},
     {"name": "size", "label": "Size", "kind": "number"},

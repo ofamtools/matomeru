@@ -16,22 +16,22 @@ import (
 )
 
 // ExecRunner opens a target by running its exact argument vector. A runner
-// may implement RunInteractive([]string) error for terminal openers.
+// may implement RunInteractive([]string) error for terminal handlers.
 type ExecRunner interface {
 	Run(argv []string) error
 }
 
-// OpenerSpec describes one matching opener and the exact command it runs.
-type OpenerSpec struct {
+// FileHandler describes one matching handler and the exact command it runs.
+type FileHandler struct {
 	id, label string
 	argv      []string
 	terminal  bool
 }
 
-func (o OpenerSpec) ID() string     { return o.id }
-func (o OpenerSpec) Label() string  { return o.label }
-func (o OpenerSpec) Argv() []string { return slices.Clone(o.argv) }
-func (o OpenerSpec) Terminal() bool { return o.terminal }
+func (o FileHandler) ID() string     { return o.id }
+func (o FileHandler) Label() string  { return o.label }
+func (o FileHandler) Argv() []string { return slices.Clone(o.argv) }
+func (o FileHandler) Terminal() bool { return o.terminal }
 
 // FileHandle describes a resolved local path or URL.
 type FileHandle struct {
@@ -69,7 +69,7 @@ func HandleAt(uri, baseDir, home string) FileHandle {
 	if err != nil {
 		return FileHandle{uri: uri, err: err}
 	}
-	media := openerRules.MediaKinds[strings.ToLower(filepath.Ext(local))]
+	media := handlerRules.MediaKinds[strings.ToLower(filepath.Ext(local))]
 	if media == "" {
 		media = "file"
 	}
@@ -119,77 +119,79 @@ func (h FileHandle) MediaKind() string { return h.mediaKind }
 // Err reports any error resolving the target.
 func (h FileHandle) Err() error { return h.err }
 
-// OpenersFor lists matching openers in preference order.
-func OpenersFor(uri string, opts ...OpenerOption) []OpenerSpec { return Handle(uri).Openers(opts...) }
-
-// OptimalOpener returns the first matching opener.
-func OptimalOpener(uri string, opts ...OpenerOption) (OpenerSpec, bool) {
-	return Handle(uri).OptimalOpener(opts...)
+// HandlersFor lists matching handlers in preference order.
+func HandlersFor(uri string, opts ...HandlerOption) []FileHandler {
+	return Handle(uri).Handlers(opts...)
 }
 
-// Open runs the selected opener. An empty ID uses the first matching one.
-func Open(uri, openerID string, opts ...OpenerOption) (OpenerSpec, error) {
-	return Handle(uri).Open(openerID, opts...)
+// OptimalHandler returns the first matching handler.
+func OptimalHandler(uri string, opts ...HandlerOption) (FileHandler, bool) {
+	return Handle(uri).OptimalHandler(opts...)
 }
 
-// Openers lists matching openers in preference order.
-func (h FileHandle) Openers(opts ...OpenerOption) []OpenerSpec {
-	return h.openers(resolveOpenerOptions(opts))
+// Launch runs the selected handler. An empty ID uses the first matching one.
+func Launch(uri, handlerID string, opts ...HandlerOption) (FileHandler, error) {
+	return Handle(uri).Launch(handlerID, opts...)
 }
 
-// OptimalOpener returns the first matching opener.
-func (h FileHandle) OptimalOpener(opts ...OpenerOption) (OpenerSpec, bool) {
-	if options := h.Openers(opts...); len(options) != 0 {
+// Handlers lists matching handlers in preference order.
+func (h FileHandle) Handlers(opts ...HandlerOption) []FileHandler {
+	return h.handlers(resolveHandlerOptions(opts))
+}
+
+// OptimalHandler returns the first matching handler.
+func (h FileHandle) OptimalHandler(opts ...HandlerOption) (FileHandler, bool) {
+	if options := h.Handlers(opts...); len(options) != 0 {
 		return options[0], true
 	}
-	return OpenerSpec{}, false
+	return FileHandler{}, false
 }
 
-// Open runs the selected opener and returns it even if launching fails.
-// An empty ID uses the first matching opener.
-func (h FileHandle) Open(openerID string, opts ...OpenerOption) (OpenerSpec, error) {
+// Launch runs the selected handler and returns it even if launching fails.
+// An empty ID uses the first matching handler.
+func (h FileHandle) Launch(handlerID string, opts ...HandlerOption) (FileHandler, error) {
 	if h.err != nil {
-		return OpenerSpec{}, h.err
+		return FileHandler{}, h.err
 	}
-	config := resolveOpenerOptions(opts)
-	for _, opener := range h.openers(config) {
-		if openerID != "" && opener.ID() != openerID {
+	config := resolveHandlerOptions(opts)
+	for _, handler := range h.handlers(config) {
+		if handlerID != "" && handler.ID() != handlerID {
 			continue
 		}
-		if runner, ok := config.runner.(interface{ RunInteractive([]string) error }); opener.terminal && ok {
-			return opener, runner.RunInteractive(opener.Argv())
+		if runner, ok := config.runner.(interface{ RunInteractive([]string) error }); handler.terminal && ok {
+			return handler, runner.RunInteractive(handler.Argv())
 		}
-		return opener, config.runner.Run(opener.Argv())
+		return handler, config.runner.Run(handler.Argv())
 	}
-	return OpenerSpec{}, fmt.Errorf("filesystem: no matching opener %q for %q", openerID, h.uri)
+	return FileHandler{}, fmt.Errorf("filesystem: no matching handler %q for %q", handlerID, h.uri)
 }
 
-// OpenerOption configures opener selection and launch.
-type OpenerOption func(*openerOptions)
+// HandlerOption configures handler selection and launch.
+type HandlerOption func(*handlerOptions)
 
-type openerOptions struct {
+type handlerOptions struct {
 	binDir, editor, goos string
 	runner               ExecRunner
 }
 
 // WithBinDir sets the directory searched for OFAM executables.
-func WithBinDir(dir string) OpenerOption { return func(o *openerOptions) { o.binDir = dir } }
+func WithBinDir(dir string) HandlerOption { return func(o *handlerOptions) { o.binDir = dir } }
 
 // WithEditor overrides the EDITOR command used for text files.
-func WithEditor(command string) OpenerOption {
-	return func(o *openerOptions) { o.editor = command }
+func WithEditor(command string) HandlerOption {
+	return func(o *handlerOptions) { o.editor = command }
 }
 
-// WithGOOS selects the OS-specific opener commands.
-func WithGOOS(goos string) OpenerOption { return func(o *openerOptions) { o.goos = goos } }
+// WithGOOS selects the OS-specific handler commands.
+func WithGOOS(goos string) HandlerOption { return func(o *handlerOptions) { o.goos = goos } }
 
-// WithExecRunner overrides how opener commands run.
-func WithExecRunner(runner ExecRunner) OpenerOption {
-	return func(o *openerOptions) { o.runner = runner }
+// WithExecRunner overrides how handler commands run.
+func WithExecRunner(runner ExecRunner) HandlerOption {
+	return func(o *handlerOptions) { o.runner = runner }
 }
 
-func resolveOpenerOptions(options []OpenerOption) openerOptions {
-	o := openerOptions{editor: os.Getenv("EDITOR"), goos: runtime.GOOS, runner: processRunner{}}
+func resolveHandlerOptions(options []HandlerOption) handlerOptions {
+	o := handlerOptions{editor: os.Getenv("EDITOR"), goos: runtime.GOOS, runner: processRunner{}}
 	if home, err := os.UserHomeDir(); err == nil {
 		o.binDir = filepath.Join(home, "bin")
 	}
@@ -214,12 +216,12 @@ func (processRunner) Run(argv []string) error {
 
 func (processRunner) RunInteractive(argv []string) error { return exec.RunInteractive(argv) }
 
-//go:embed openers.json
-var openersJSON []byte
+//go:embed handlers.json
+var handlersJSON []byte
 
-var openerRules = loadOpenerRules()
+var handlerRules = loadHandlerRules()
 
-type openerRule struct {
+type handlerRule struct {
 	ID         string              `json:"id"`
 	Label      string              `json:"label"`
 	Bin        string              `json:"bin"`
@@ -238,21 +240,21 @@ type viewerRule struct {
 	Terminal   bool     `json:"terminal"`
 }
 
-type openerTable struct {
+type handlerTable struct {
 	MediaKinds map[string]string `json:"mediaKinds"`
-	Openers    []openerRule      `json:"openers"`
+	Handlers   []handlerRule     `json:"handlers"`
 	Viewers    []viewerRule      `json:"viewers"`
 }
 
-func loadOpenerRules() openerTable {
-	var rules openerTable
-	if err := json.Unmarshal(openersJSON, &rules); err != nil {
-		panic("subsystems/filesystem: openers.json: " + err.Error())
+func loadHandlerRules() handlerTable {
+	var rules handlerTable
+	if err := json.Unmarshal(handlersJSON, &rules); err != nil {
+		panic("subsystems/filesystem: handlers.json: " + err.Error())
 	}
 	return rules
 }
 
-func (h FileHandle) openers(o openerOptions) []OpenerSpec {
+func (h FileHandle) handlers(o handlerOptions) []FileHandler {
 	if h.err != nil {
 		return nil
 	}
@@ -261,8 +263,8 @@ func (h FileHandle) openers(o openerOptions) []OpenerSpec {
 		dir = h.localPath
 	}
 	args := map[string][]string{"uri": {h.uri}, "path": {h.localPath}, "dir": {dir}}
-	var result []OpenerSpec
-	for _, rule := range openerRules.Openers {
+	var result []FileHandler
+	for _, rule := range handlerRules.Handlers {
 		if !slices.Contains(rule.MediaKinds, h.mediaKind) {
 			continue
 		}
@@ -288,21 +290,21 @@ func (h FileHandle) openers(o openerOptions) []OpenerSpec {
 			args["editor"] = editorArgv(o.editor)
 		}
 		if argv := expandArgv(command, args); len(argv) != 0 {
-			result = append(result, OpenerSpec{id: rule.ID, label: rule.Label, argv: argv, terminal: rule.Terminal})
+			result = append(result, FileHandler{id: rule.ID, label: rule.Label, argv: argv, terminal: rule.Terminal})
 		}
 	}
 	return result
 }
 
-func (o openerOptions) viewers(h FileHandle, rule openerRule, args map[string][]string) []OpenerSpec {
+func (o handlerOptions) viewers(h FileHandle, rule handlerRule, args map[string][]string) []FileHandler {
 	bins, _ := exec.DiscoverOFAMBinaries(o.binDir)
 	installed := make(map[string]string, len(bins))
 	for _, bin := range bins {
 		installed[filepath.Base(bin)] = bin
 	}
 	ext := strings.ToLower(filepath.Ext(h.localPath))
-	var result []OpenerSpec
-	for _, viewer := range openerRules.Viewers {
+	var result []FileHandler
+	for _, viewer := range handlerRules.Viewers {
 		if !slices.Contains(viewer.MediaKinds, h.mediaKind) ||
 			(len(viewer.Extensions) != 0 && !slices.Contains(viewer.Extensions, ext)) {
 			continue
@@ -320,7 +322,7 @@ func (o openerOptions) viewers(h FileHandle, rule openerRule, args map[string][]
 		}
 		args["bin"] = []string{bin}
 		if argv := expandArgv(viewer.Argv, args); len(argv) != 0 {
-			result = append(result, OpenerSpec{id: id, label: rule.Label + " · " + viewer.Bin, argv: argv, terminal: viewer.Terminal})
+			result = append(result, FileHandler{id: id, label: rule.Label + " · " + viewer.Bin, argv: argv, terminal: viewer.Terminal})
 		}
 	}
 	return result

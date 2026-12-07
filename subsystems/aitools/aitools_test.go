@@ -187,7 +187,7 @@ func TestDraftCannotLaunchTwiceConcurrently(t *testing.T) {
 	}
 }
 
-func TestOpenerRankingAndDispatch(t *testing.T) {
+func TestHandlerRankingAndDispatch(t *testing.T) {
 	home := t.TempDir()
 	bin := filepath.Join(home, "bin")
 	mtm := putFile(t, bin, "mtm", "", 0o755)
@@ -222,19 +222,19 @@ func TestOpenerRankingAndDispatch(t *testing.T) {
 				t.Fatal(err)
 			}
 			var ids []string
-			for _, opener := range tools.OpenersFor(artifact.Field("uri").DisplayText()) {
-				ids = append(ids, opener.ID())
+			for _, handler := range tools.HandlersFor(artifact.Field("uri").DisplayText()) {
+				ids = append(ids, handler.ID())
 			}
-			if !slices.Equal(ids, test.order) || artifact.Related(aitools.OpenerKind).Len() != len(ids) {
-				t.Fatalf("opener order or records = %v, want %v", ids, test.order)
+			if !slices.Equal(ids, test.order) || artifact.Related(aitools.FileHandlerKind).Len() != len(ids) {
+				t.Fatalf("handler order or records = %v, want %v", ids, test.order)
 			}
-			opened, err := tools.Open(artifact.Ref(), test.id)
+			opened, err := tools.LaunchHandler(artifact.Ref(), test.id)
 			if err != nil || !slices.Equal(dispatched, test.argv) {
-				t.Fatalf("Open = %v, %v, want %v", dispatched, err, test.argv)
+				t.Fatalf("LaunchHandler = %v, %v, want %v", dispatched, err, test.argv)
 			}
-			rec := load(t, tools, aitools.OpenerKind, fmt.Sprintf("%s/%s", artifact.Ref().ID, opened.ID()))
-			if _, err = tools.Open(rec.Ref(), ""); err != nil || !slices.Equal(dispatched, test.argv) {
-				t.Fatalf("Open choice = %v, %v", dispatched, err)
+			rec := load(t, tools, aitools.FileHandlerKind, fmt.Sprintf("%s/%s", artifact.Ref().String(), opened.ID()))
+			if _, err = tools.LaunchHandler(rec.Ref(), ""); err != nil || !slices.Equal(dispatched, test.argv) {
+				t.Fatalf("LaunchHandler choice = %v, %v", dispatched, err)
 			}
 		})
 	}

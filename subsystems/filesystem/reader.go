@@ -4,7 +4,8 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"ofam.dev/matomeru/subsystems/values"
@@ -40,7 +41,7 @@ func (e *engine) record(entry Entry, status map[string]string) values.Record {
 		kind = "dir"
 	}
 	return values.NewRecord(values.Ref{Kind: Kind, ID: entry.Path}, fileSchema, values.Map{
-		"name": entry.Name, "path": entry.Path, dirField: parentOf(entry.Path), "type": kind,
+		"name": entry.Name, "path": entry.Path, "uri": e.recordURI(entry.Path), dirField: parentOf(entry.Path), "type": kind,
 		"size": entry.Size, "mode": entry.Mode, "modifiedAt": entry.ModTime.UTC().Format(time.RFC3339),
 		"gitStatus": status[entry.Path],
 	}, e, nil)
@@ -57,33 +58,42 @@ func (e *engine) statusByPath() map[string]string {
 	return words
 }
 
-// Load returns the file ref names by its relative path.
+// Load returns the file named by its stable path. Paths within the starting
+// directory keep their original relative refs.
 func (e *engine) Load(ref values.Ref) (values.Record, error) {
 	if ref.Kind != Kind {
 		return values.Record{}, fmt.Errorf("filesystem: load %s: not a %s", ref, Kind)
 	}
-	entry, err := e.stat(ref.ID)
+	entry, err := e.statRecord(ref.ID)
 	if err != nil {
 		return values.Record{}, err
 	}
 	return e.record(entry, e.statusByPath()), nil
 }
 
-// Query lists the directory spec.Where["dir"] names (the root when absent)
-// as file records, then applies the rest of spec: its other Where
-// properties, SortBy, Limit and Page.
+// Query lists the current directory, or the directory named by
+// spec.Where["dir"], then applies the remaining filters and pagination.
 func (e *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 	if spec.Kind != Kind {
 		return values.RecordSet{}, fmt.Errorf("filesystem: query %q: not a %s", spec.Kind, Kind)
 	}
-	entries, err := e.List(values.Args(spec.Where).String(dirField, ""))
+	dir, showHidden := e.directory()
+	if where := values.Args(spec.Where).String(dirField, ""); where != "" {
+		var err error
+		if dir, err = e.queryDir(where); err != nil {
+			return values.RecordSet{}, err
+		}
+	}
+	entries, err := listDir(e.recordPath(dir), dir)
 	if err != nil {
 		return values.RecordSet{}, err
 	}
 	status := e.statusByPath()
 	recs := make([]values.Record, 0, len(entries))
 	for _, entry := range entries {
-		recs = append(recs, e.record(entry, status))
+		if showHidden || !strings.HasPrefix(entry.Name, ".") {
+			recs = append(recs, e.record(entry, status))
+		}
 	}
 	items := refine(values.NewRecordSet(recs, e), spec).Items()
 	if spec.Page == nil {
@@ -112,22 +122,47 @@ func (e *engine) Related(from values.Ref, targetKind string) ([]values.Record, e
 	if from.Kind != Kind || targetKind != Kind {
 		return nil, nil
 	}
-	entry, err := e.stat(from.ID)
+	entry, err := e.statRecord(from.ID)
 	if err != nil || !entry.IsDir {
 		return nil, err
 	}
-	set, err := e.Query(values.QuerySpec{Kind: Kind, Where: values.Map{dirField: from.ID}})
+	set, err := e.Query(values.QuerySpec{Kind: Kind, Where: values.Map{dirField: e.recordURI(from.ID)}})
 	return set.Items(), err
 }
 
 // Schema returns the file noun's schema.
 func (e *engine) Schema(kind string) (values.Schema, bool) { return fileSchema, kind == Kind }
 
-// Rev grows when the root directory's entries change.
-func (e *engine) Rev() int64 {
-	info, err := os.Stat(e.root)
-	if err != nil {
-		return 0
+// queryDir also accepts the stable absolute directories used for browsing
+// outside the starting root. Relative directory queries keep their origin.
+func (e *engine) queryDir(path string) (string, error) {
+	if filepath.IsAbs(path) {
+		return path, nil
 	}
-	return info.ModTime().UnixNano()
+	_, abs, err := e.resolve(path)
+	return abs, err
+}
+
+func (e *engine) statRecord(path string) (Entry, error) {
+	if filepath.IsAbs(path) {
+		return statPath(path, path)
+	}
+	return e.stat(path)
+}
+
+func (e *engine) recordPath(abs string) string {
+	if rel, err := filepath.Rel(e.root, abs); err == nil && filepath.IsLocal(rel) {
+		if rel == "." {
+			return ""
+		}
+		return filepath.ToSlash(rel)
+	}
+	return filepath.ToSlash(abs)
+}
+
+func (e *engine) recordURI(path string) string {
+	if filepath.IsAbs(path) {
+		return filepath.FromSlash(path)
+	}
+	return filepath.Join(e.root, filepath.FromSlash(path))
 }

@@ -1,8 +1,6 @@
-// Package filesystem is the clean-room filesystem subsystem: one Filesystem
-// over a root directory that lists and reads its files and reports their
-// git status and diffs. Every path is relative to the root and stays inside
-// it. Files also read as records of the file noun (Reader), so a page lists
-// them like any other record.
+// Package filesystem lists and reads files, reports git status and diffs
+// under a root directory, and browses the current directory as records of
+// the file noun (Reader). Browsing does not change the process directory.
 package filesystem
 
 import "ofam.dev/matomeru/subsystems/values"

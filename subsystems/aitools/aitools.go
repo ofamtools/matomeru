@@ -2,8 +2,8 @@
 // skill, agent, command and tool installed for the harness CLIs and built
 // into Matomeru, runs a tool as a tracked ai_run scoped to a base directory
 // and its subdirectories, tracks the artifacts a run produces, and opens
-// each artifact with any of the openers that fit it. Tools, runs, artifacts
-// and openers all read as records (Reader), so pages list them like any
+// each artifact with any of the handlers that fit it. Tools, runs, artifacts
+// and handlers all read as records (Reader), so pages list them like any
 // other noun.
 package aitools
 
@@ -36,14 +36,23 @@ func (a *AITools) RecordArtifact(runID, uri, title string) (values.Record, error
 	return a.engine.RecordArtifact(runID, uri, title)
 }
 
-// OpenersFor returns every opener that fits uri, the optimal one first.
-func (a *AITools) OpenersFor(uri string) []OpenerSpec { return a.engine.OpenersFor(uri) }
+// HandlersFor returns every handler that fits uri, the optimal one first.
+func (a *AITools) HandlersFor(uri string) []FileHandler { return a.engine.HandlersFor(uri) }
 
-// Open runs opener openerID ("" for the optimal one) on the artifact ref
-// names; ref may also name one opener record of an artifact.
-func (a *AITools) Open(ref values.Ref, openerID string) (OpenerSpec, error) {
-	return a.engine.Open(ref, openerID)
+// LaunchHandler runs the chosen handler for an artifact or handler record.
+func (a *AITools) LaunchHandler(ref values.Ref, handlerID string) (FileHandler, error) {
+	return a.engine.LaunchHandler(ref, handlerID)
 }
 
-// Reader returns tools, runs, artifacts and openers as records.
+// LaunchURI runs the chosen handler for a file or URL.
+func (a *AITools) LaunchURI(uri, handlerID string) (FileHandler, error) {
+	return a.engine.LaunchURI(uri, handlerID)
+}
+
+// HandlerChoices publishes compatible handler records for a target and returns them in preference order.
+func (a *AITools) HandlerChoices(target values.Ref, uri string) (values.RecordSet, error) {
+	return a.engine.HandlerChoices(target, uri)
+}
+
+// Reader returns tools, runs, artifacts and handlers as records.
 func (a *AITools) Reader() values.GraphReader { return a.engine }

@@ -9,10 +9,10 @@ import (
 
 // The nouns this subsystem answers.
 const (
-	ToolKind     = "ai_tool"
-	RunKind      = "ai_run"
-	ArtifactKind = "artifact"
-	OpenerKind   = "opener"
+	ToolKind        = "ai_tool"
+	RunKind         = "ai_run"
+	ArtifactKind    = "artifact"
+	FileHandlerKind = "file_handler"
 )
 
 // The tool kinds, sources and the built-in harness name discovery writes.
@@ -29,14 +29,14 @@ const (
 	harnessBuiltin = "matomeru"
 )
 
-//go:embed ai_tool.json ai_run.json artifact.json opener.json harnesses.json tools.json
+//go:embed ai_tool.json ai_run.json artifact.json file_handler.json harnesses.json tools.json
 var dataFiles embed.FS
 
 // schemas holds each noun's schema, by kind.
-var schemas = mustSchemas(ToolKind, RunKind, ArtifactKind, OpenerKind)
+var schemas = mustSchemas(ToolKind, RunKind, ArtifactKind, FileHandlerKind)
 
 // Kinds lists the nouns this subsystem reads as records.
-func Kinds() []string { return []string{ToolKind, RunKind, ArtifactKind, OpenerKind} }
+func Kinds() []string { return []string{ToolKind, RunKind, ArtifactKind, FileHandlerKind} }
 
 func mustSchemas(kinds ...string) map[string]values.Schema {
 	out := make(map[string]values.Schema, len(kinds))

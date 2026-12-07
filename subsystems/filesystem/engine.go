@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -39,6 +40,12 @@ type FileContent struct {
 // engine runs the filesystem operations under one root directory.
 type engine struct {
 	root string
+
+	mu         sync.Mutex
+	dir        string
+	showHidden bool
+	rev        int64
+	dirStamp   time.Time
 }
 
 // newEngine roots an engine at rootDir, made absolute and, when it exists,
@@ -51,7 +58,7 @@ func newEngine(rootDir string) *engine {
 	if real, err := filepath.EvalSymlinks(root); err == nil {
 		root = real
 	}
-	return &engine{root: root}
+	return &engine{root: root, dir: root}
 }
 
 func (e *engine) Root() string { return e.root }
@@ -85,6 +92,10 @@ func (e *engine) List(relDir string) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
+	return listDir(rel, abs)
+}
+
+func listDir(rel, abs string) ([]Entry, error) {
 	items, err := os.ReadDir(abs)
 	if err != nil {
 		return nil, fmt.Errorf("filesystem: list %q: %w", rel, err)
@@ -95,7 +106,13 @@ func (e *engine) List(relDir string) ([]Entry, error) {
 		if err != nil {
 			continue // removed while listing
 		}
-		entries = append(entries, entryOf(rel, info))
+		entry := entryOf(rel, info)
+		if info.Mode()&os.ModeSymlink != 0 {
+			if target, err := os.Stat(filepath.Join(abs, item.Name())); err == nil {
+				entry.IsDir = target.IsDir()
+			}
+		}
+		entries = append(entries, entry)
 	}
 	sort.SliceStable(entries, func(i, j int) bool {
 		if entries[i].IsDir != entries[j].IsDir {
@@ -109,7 +126,7 @@ func (e *engine) List(relDir string) ([]Entry, error) {
 // entryOf describes info, a child of directory relDir.
 func entryOf(relDir string, info fs.FileInfo) Entry {
 	return Entry{
-		Name: info.Name(), Path: strings.TrimPrefix(relDir+"/"+info.Name(), "/"), IsDir: info.IsDir(),
+		Name: info.Name(), Path: filepath.ToSlash(filepath.Join(relDir, info.Name())), IsDir: info.IsDir(),
 		Size: info.Size(), Mode: info.Mode().String(), ModTime: info.ModTime(),
 	}
 }
@@ -120,12 +137,16 @@ func (e *engine) stat(relPath string) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
+	return statPath(rel, abs)
+}
+
+func statPath(path, abs string) (Entry, error) {
 	info, err := os.Stat(abs)
 	if err != nil {
-		return Entry{}, fmt.Errorf("filesystem: stat %q: %w", rel, err)
+		return Entry{}, fmt.Errorf("filesystem: stat %q: %w", path, err)
 	}
-	entry := entryOf(parentOf(rel), info)
-	entry.Path = rel
+	entry := entryOf(parentOf(path), info)
+	entry.Path = path
 	return entry, nil
 }
 

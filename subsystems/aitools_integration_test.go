@@ -18,9 +18,9 @@ type integrationSpawner func(aitools.Launch) (string, error)
 
 func (f integrationSpawner) Spawn(l aitools.Launch) (string, error) { return f(l) }
 
-type integrationOpener func([]string) error
+type integrationHandler func([]string) error
 
-func (f integrationOpener) Run(argv []string) error { return f(argv) }
+func (f integrationHandler) Run(argv []string) error { return f(argv) }
 
 func TestAIToolsRunnerKeyboardWorkflow(t *testing.T) {
 	home := t.TempDir()
@@ -58,7 +58,7 @@ func TestAIToolsRunnerKeyboardWorkflow(t *testing.T) {
 			launched = append(launched, l)
 			return "test-pane", nil
 		}),
-		ExecRunner: integrationOpener(func(argv []string) error {
+		ExecRunner: integrationHandler(func(argv []string) error {
 			opens = append(opens, argv)
 			return nil
 		}),
@@ -169,20 +169,20 @@ func TestAIToolsRunnerKeyboardWorkflow(t *testing.T) {
 	}
 	key("o")
 	key("O")
-	assertView("artifact_openers")
-	if screen.Top().Z() != 1 || focusRecord().Field("openerId").DisplayText() != "mtm-web" {
-		t.Fatal("opener overlay did not list the preferred method first")
+	assertView("artifact_handlers")
+	if screen.Top().Z() != 1 || focusRecord().Field("handlerId").DisplayText() != "mtm-web" {
+		t.Fatal("handler overlay did not list the preferred method first")
 	}
 	key("j")
-	if got := focusRecord().Field("openerId").DisplayText(); got != "browser" {
-		t.Fatalf("second opener = %s", got)
+	if got := focusRecord().Field("handlerId").DisplayText(); got != "browser" {
+		t.Fatalf("second handler = %s", got)
 	}
 	key("enter")
 	assertView("skill_runner")
 	reportPath := filepath.Join(home, "report.html")
 	if len(opens) != 2 || !slices.Equal(opens[0], []string{mtm, "web", "open", reportPath}) ||
 		!slices.Equal(opens[1], []string{"open", reportPath}) {
-		t.Fatalf("opener calls: %v", opens)
+		t.Fatalf("handler calls: %v", opens)
 	}
 
 	key("9")

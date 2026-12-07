@@ -36,13 +36,23 @@ func RecordArtifact(runID, uri, title string) (values.Record, error) {
 	return instances.MustDefault().RecordArtifact(runID, uri, title)
 }
 
-// OpenersFor is AITools.OpenersFor on the DefaultKey instance.
-func OpenersFor(uri string) []OpenerSpec { return instances.MustDefault().OpenersFor(uri) }
+// HandlersFor is AITools.HandlersFor on the DefaultKey instance.
+func HandlersFor(uri string) []FileHandler { return instances.MustDefault().HandlersFor(uri) }
 
-// Open is AITools.Open on the DefaultKey instance.
-func Open(ref values.Ref, openerID string) (OpenerSpec, error) {
-	return instances.MustDefault().Open(ref, openerID)
+// LaunchHandler is AITools.LaunchHandler on the DefaultKey instance.
+func LaunchHandler(ref values.Ref, handlerID string) (FileHandler, error) {
+	return instances.MustDefault().LaunchHandler(ref, handlerID)
 }
 
 // Reader is AITools.Reader on the DefaultKey instance.
 func Reader() values.GraphReader { return instances.MustDefault().Reader() }
+
+// LaunchURI is AITools.LaunchURI on the DefaultKey instance.
+func LaunchURI(uri, handlerID string) (FileHandler, error) {
+	return instances.MustDefault().LaunchURI(uri, handlerID)
+}
+
+// HandlerChoices is AITools.HandlerChoices on the DefaultKey instance.
+func HandlerChoices(target values.Ref, uri string) (values.RecordSet, error) {
+	return instances.MustDefault().HandlerChoices(target, uri)
+}

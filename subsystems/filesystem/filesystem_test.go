@@ -225,6 +225,7 @@ func TestFilesReadAsRecords(t *testing.T) {
 	if !ok || schema.Plural != "Files" || schema.SummaryField != "name" {
 		t.Fatalf("schema = %+v %v", schema, ok)
 	}
+	fsys.ToggleHidden()
 	set, err := reader.Query(values.QuerySpec{Kind: filesystem.Kind})
 	if err != nil {
 		t.Fatalf("Query: %v", err)

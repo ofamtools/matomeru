@@ -3,7 +3,7 @@
   "title": "Artifact",
   "plural": "Artifacts",
   "summaryField": "title",
-  "defaultColumns": ["title", "mediaKind", "optimalOpener", "uri"],
+  "defaultColumns": ["title", "mediaKind", "optimalHandler", "uri"],
   "fields": [
     {"name": "title", "label": "Title", "kind": "text"},
     {"name": "uri", "label": "URI", "kind": "text"},
@@ -19,7 +19,7 @@
     ]},
     {"name": "runId", "label": "Run", "kind": "ref", "refKind": "ai_run"},
     {"name": "tool", "label": "Tool", "kind": "ref", "refKind": "ai_tool"},
-    {"name": "optimalOpener", "label": "Best opener", "kind": "text"},
-    {"name": "openers", "label": "Openers", "kind": "text"}
+    {"name": "optimalHandler", "label": "Best handler", "kind": "text"},
+    {"name": "handlers", "label": "Handlers", "kind": "text"}
   ]
 }

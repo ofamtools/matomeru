@@ -111,6 +111,30 @@ func (t *KindTable) ReplaceOverrides(overrides map[string]values.Map) {
 	t.overrides = overrides
 }
 
+// ReplaceFrom adopts staged base, order, and overrides atomically.
+func (t *KindTable) ReplaceFrom(staged *KindTable) {
+	t.base, t.order, t.overrides = staged.base, staged.order, staged.overrides
+}
+
+// OrderOverridesLast applies edited default records after untouched defaults
+// so user overrides targeting a binding slot always win.
+func (t *KindTable) OrderOverridesLast() {
+	if len(t.overrides) == 0 {
+		return
+	}
+	t.order = slices.Clone(t.order)
+	slices.SortStableFunc(t.order, func(a, b string) int {
+		switch {
+		case t.overrides[a] == nil && t.overrides[b] != nil:
+			return -1
+		case t.overrides[a] != nil && t.overrides[b] == nil:
+			return 1
+		default:
+			return 0
+		}
+	})
+}
+
 // engine is the live config: every config kind's records, read as
 // values.Record aggregates and written back to the config directory. It
 // implements values.GraphReader, values.RecordWriter, values.PageSource and

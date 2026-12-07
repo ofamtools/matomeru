@@ -76,19 +76,8 @@ func writeJSON(path string, v any) error {
 	return nil
 }
 
-// readAll reads every kind's user files into its overrides. s.mu is held
-// (or s is not yet shared).
-func (s *engine) readAll() error {
-	for _, kind := range s.kinds {
-		t := s.tables[kind]
-		overrides, err := s.files.ReadOverrides(t.specForFiles())
-		if err != nil {
-			return err
-		}
-		t.ReplaceOverrides(overrides)
-	}
-	return nil
-}
+// readAll reloads the file layers. s.mu is held (or s is not yet shared).
+func (s *engine) readAll() error { return s.readLayers() }
 
 // ReadOverrides reads a kind's user records from the config directory.
 func (f KindFileStore) ReadOverrides(spec kindSpec) (map[string]values.Map, error) {
@@ -105,7 +94,7 @@ func (f KindFileStore) readFileKind(spec kindSpec) (map[string]values.Map, error
 	rows, err := readRows(filepath.Join(f.dir, spec.File))
 	out := make(map[string]values.Map, len(rows))
 	for _, row := range rows {
-		if id := recordID(spec, row); id != "" {
+		if id := fileRecordID(spec, row); id != "" {
 			out[id] = row
 		}
 	}

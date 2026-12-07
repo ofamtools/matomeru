@@ -40,3 +40,21 @@ func GitDiff(relPath string) (string, error) { return instances.MustDefault().Gi
 
 // Reader is Filesystem.Reader on the DefaultKey instance.
 func Reader() values.GraphReader { return instances.MustDefault().Reader() }
+
+// CD is Filesystem.CD on the DefaultKey instance.
+func CD(path string) error { return instances.MustDefault().CD(path) }
+
+// ParentDir is Filesystem.ParentDir on the DefaultKey instance.
+func ParentDir() error { return instances.MustDefault().ParentDir() }
+
+// RootDir is Filesystem.RootDir on the DefaultKey instance.
+func RootDir() error { return instances.MustDefault().RootDir() }
+
+// HomeDir is Filesystem.HomeDir on the DefaultKey instance.
+func HomeDir() error { return instances.MustDefault().HomeDir() }
+
+// ToggleHidden is Filesystem.ToggleHidden on the DefaultKey instance.
+func ToggleHidden() bool { return instances.MustDefault().ToggleHidden() }
+
+// CurrentDir is Filesystem.CurrentDir on the DefaultKey instance.
+func CurrentDir() string { return instances.MustDefault().CurrentDir() }

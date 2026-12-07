@@ -172,22 +172,31 @@ func (p Page) DataSets() map[string]RecordSet {
 func (p Page) Focus(nodeID string) Page { p.focusID = nodeID; return p }
 
 // FocusNextRegion cycles focus to the next Region on this Page.
-func (p Page) FocusNextRegion() Page {
+func (p Page) FocusNextRegion() Page { return p.stepRegion(1) }
+
+// FocusPrevRegion cycles focus to the previous Region on this Page.
+func (p Page) FocusPrevRegion() Page { return p.stepRegion(-1) }
+
+func (p Page) stepRegion(delta int) Page {
 	if len(p.regions) <= 1 {
 		return p
 	}
-	idx := 0
-	for i, r := range p.regions {
-		if r.ID() == p.focusID {
-			idx = i
-			break
-		}
-	}
-	p.focusID = p.regions[(idx+1)%len(p.regions)].ID()
+	idx := p.focusedIndex()
+	p.focusID = p.regions[(idx+delta+len(p.regions))%len(p.regions)].ID()
 	return p
 }
 
-// FocusNeighbor moves focus spatially using solved Layout geometry within this Page's regions.
+func (p Page) focusedIndex() int {
+	for i, r := range p.regions {
+		if r.ID() == p.focusID {
+			return i
+		}
+	}
+	return 0
+}
+
+// FocusNeighbor moves focus spatially using solved Layout geometry within this
+// Page's regions, falling back to linear left/right order when unmeasured.
 func (p Page) FocusNeighbor(l Layout, dir Dir) Page {
 	ids := make([]string, len(p.regions))
 	for i, r := range p.regions {
@@ -195,6 +204,13 @@ func (p Page) FocusNeighbor(l Layout, dir Dir) Page {
 	}
 	if nextID, ok := l.Neighbor(p.focusID, dir, ids); ok {
 		p.focusID = nextID
+		return p
+	}
+	idx := p.focusedIndex()
+	if dir == DirRight && idx+1 < len(p.regions) {
+		p.focusID = p.regions[idx+1].ID()
+	} else if dir == DirLeft && idx > 0 {
+		p.focusID = p.regions[idx-1].ID()
 	}
 	return p
 }
@@ -246,24 +262,12 @@ func (p Page) Refresh() (Page, error) {
 // Capabilities returns live Page-level actions.
 func (p Page) Capabilities() []Capability {
 	return []Capability{
-		{
-			Name:  "page.focusNext",
-			Hint:  "next region",
-			Owner: p.Ref(),
-			Apply: func(rs RunState, _ Args) RunState {
-				s := rs.Screen()
-				return rs.WithScreen(s.withTop(s.Top().Page().FocusNextRegion()))
-			},
-		},
-		{
-			Name:  "page.focusDown",
-			Hint:  "focus below",
-			Owner: p.Ref(),
-			Apply: func(rs RunState, _ Args) RunState {
-				s := rs.Screen()
-				return rs.WithScreen(s.withTop(s.Top().Page().FocusNeighbor(s.Layout(), DirDown)))
-			},
-		},
+		p.pageCap("page.focusNext", "next region", Page.FocusNextRegion),
+		p.pageCap("page.focusPrev", "previous region", Page.FocusPrevRegion),
+		p.focusDirCap("page.focusLeft", "focus left", DirLeft),
+		p.focusDirCap("page.focusRight", "focus right", DirRight),
+		p.focusDirCap("page.focusUp", "focus above", DirUp),
+		p.focusDirCap("page.focusDown", "focus below", DirDown),
 		{
 			Name:  "page.close",
 			Hint:  "close",
@@ -271,6 +275,26 @@ func (p Page) Capabilities() []Capability {
 			Apply: func(rs RunState, _ Args) RunState {
 				return rs.WithScreen(rs.Screen().Pop())
 			},
+		},
+	}
+}
+
+func (p Page) pageCap(name, hint string, fn func(Page) Page) Capability {
+	return Capability{
+		Name: name, Hint: hint, Owner: p.Ref(),
+		Apply: func(rs RunState, _ Args) RunState {
+			s := rs.Screen()
+			return rs.WithScreen(s.withTop(fn(s.Top().Page())))
+		},
+	}
+}
+
+func (p Page) focusDirCap(name, hint string, dir Dir) Capability {
+	return Capability{
+		Name: name, Hint: hint, Owner: p.Ref(),
+		Apply: func(rs RunState, _ Args) RunState {
+			s := rs.Screen()
+			return rs.WithScreen(s.withTop(s.Top().Page().FocusNeighbor(s.Layout(), dir)))
 		},
 	}
 }
