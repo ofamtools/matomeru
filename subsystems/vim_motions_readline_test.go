@@ -221,7 +221,7 @@ func TestPrototypePolymorphicGroupAndOutlineMotions(t *testing.T) {
 
 func TestPrototypeMarkdownAndSpatialMotions(t *testing.T) {
 	_, p := openPrototypeStore(t)
-	body := "# First\n" + strings.Repeat("paragraph line\n", 25) + "\n# Second\n" + strings.Repeat("next line\n", 25)
+	body := "# First\n\n" + strings.Repeat("paragraph line\n\n", 25) + "# Second\n\n" + strings.Repeat("next line\n\n", 25)
 	markdown := values.NewRegion(values.RegionSpec{ID: "document", Kind: values.RegionMarkdown, Markdown: body})
 	start := values.NewScreen(values.NewPage(values.PageSpec{ID: "markdown", Regions: []values.Region{markdown}}), "", values.Size{Width: 80, Height: 24})
 	start = vimStep(t, p, start, "f12")
