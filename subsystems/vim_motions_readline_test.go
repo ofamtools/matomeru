@@ -36,9 +36,12 @@ func vimStep(t *testing.T, p *subsystems.Prototype, s values.Screen, keys ...str
 		if utf8.RuneCountInString(key) == 1 {
 			event.Text = key
 		}
-		next, _, _, err := p.Step(s, event, target)
+		next, frame, _, err := p.Step(s, event, target)
 		if err != nil {
 			t.Fatalf("key %q: %v", key, err)
+		}
+		if strings.Contains(frame.String(), "ui: ") {
+			t.Fatalf("key %q produced a view error:\n%s", key, frame.String())
 		}
 		s = next
 	}
