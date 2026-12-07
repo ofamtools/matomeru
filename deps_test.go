@@ -248,6 +248,11 @@ var policies = map[string]policy{
 	mod + "/cmd/mtm": {
 		allow: []string{mod + "/app", mod + "/data", mod + "/mcpui", mod + "/mdweb", mod + "/migrate", mod + "/daemon", mod + "/agenthook", mod + "/harness", mod + "/ptyhost", mod + "/setup", mod + "/panesearch", mod + "/internal/backup", mod + "/internal/config", mod + "/internal/configsources", mod + "/internal/dbsource", ochazuke + "/core", ochazuke + "/config", ochazuke + "/cli", ochazuke + "/traits", ochazuke + "/ui", oden, bubbletea},
 	},
+	// Standalone Markdown live host: stdlib + mdweb only.
+	mod + "/cmd/mtm-md": {
+		allow:      []string{mod + "/mdweb"},
+		forbidDeps: append([]string{mod + "/app"}, noUI...),
+	},
 }
 
 func TestDependencyBoundaries(t *testing.T) {
