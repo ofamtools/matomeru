@@ -261,6 +261,31 @@ func TestDefaultBindings(t *testing.T) {
 		"F->text.findChar",
 		"T->text.findChar",
 	)
+	wantBound(t, e.ForNoun("region").Bindings("browse"),
+		"j->list.down",
+		"down->list.down",
+		"k->list.up",
+		"up->list.up",
+		"g g->list.top",
+		"G->list.bottom",
+		"ctrl+d->list.halfDown",
+		"ctrl+u->list.halfUp",
+		"ctrl+f->list.pageDown",
+		"ctrl+b->list.pageUp",
+		"ctrl+e->list.scrollDown",
+		"ctrl+y->list.scrollUp",
+		"M->list.viewMid",
+		"^->list.lineStart",
+		"0->list.lineStart",
+		"$->list.lineEnd",
+		"{->list.prevBlock",
+		"}->list.nextBlock",
+		"g H->list.viewTop",
+		"g L->list.viewBottom",
+		"z z->list.center",
+		"z t->list.scrollTop",
+		"z b->list.scrollBottom",
+	)
 	wantBound(t, e.ForNoun("list").Bindings("insert"))
 	if e.ForNoun("text").Kind() != "text" {
 		t.Errorf("kind = %q", e.ForNoun("text").Kind())

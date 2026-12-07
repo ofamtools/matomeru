@@ -239,7 +239,8 @@ func TestAmbiguousPrefix(t *testing.T) {
 }
 
 func TestTopLayerTrapsInput(t *testing.T) {
-	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
+	rules := append(listBindings(), bind("region", "browse", "list.down", "j"))
+	eng := actions.New(catalogOf(nil, rules...), nil, nil)
 	base := screenOf(withCursor(listPage("base", 3), 1))
 	baseWindow := base.Top().Page().Regions()[0].Nav().Window()
 	body := values.NewRegion(values.RegionSpec{
