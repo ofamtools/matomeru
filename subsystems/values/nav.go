@@ -26,14 +26,16 @@ type NavSpec struct {
 
 // Nav owns a collection's projection and cursor.
 type Nav struct {
-	title       string
-	items       RecordSet
-	outline     *Outline
-	groups      []Group
-	collapsed   map[string]bool
-	window      Window
-	filter      FilterSpec
-	querySource *RecordSet
+	title          string
+	items          RecordSet
+	outline        *Outline
+	groups         []Group
+	collapsed      map[string]bool
+	window         Window
+	filter         FilterSpec
+	querySource    *RecordSet
+	lastFind       *FindChar
+	viewportIntent *viewportIntent
 
 	search     FilterSpec
 	matchMode  MatchMode
@@ -171,6 +173,7 @@ func (n Nav) GoToPage(number int, size ...int) (Nav, error) {
 }
 
 func (n Nav) turnPage(set RecordSet, err error) (Nav, error) {
+	n.viewportIntent = nil
 	if err != nil {
 		return n, err
 	}
@@ -193,6 +196,7 @@ func (n Nav) ActiveRoute() Route {
 }
 
 func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
+	n.viewportIntent = nil
 	res := m.Apply(n.window)
 	n.window = res.Window
 	return n, res
@@ -200,6 +204,7 @@ func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
 
 // WithFilter applies a new Filter and clamps the cursor.
 func (n Nav) WithFilter(f FilterSpec) Nav {
+	n.viewportIntent = nil
 	selected, _ := n.Selected()
 	if n.querySource != nil && !f.equivalent(n.filter) {
 		if found, err := n.querySource.filterPage(f, n.items.PageSize()); err == nil {
@@ -215,6 +220,7 @@ func (n Nav) NextMatch() Nav { return n.moveToMatch(1) }
 func (n Nav) PrevMatch() Nav { return n.moveToMatch(-1) }
 
 func (n Nav) moveToMatch(direction int) Nav {
+	n.viewportIntent = nil
 	if len(n.matches) == 0 {
 		return n
 	}
@@ -230,6 +236,7 @@ func (n Nav) moveToMatch(direction int) Nav {
 
 // GroupBy partitions the visible rows by field while keeping the selected record.
 func (n Nav) GroupBy(field string) Nav {
+	n.viewportIntent = nil
 	selected, _ := n.Selected()
 	n.groupField = strings.TrimSpace(field)
 	return n.rebuild().restoreSelection(selected.Ref())
@@ -254,6 +261,7 @@ func (n Nav) cycleGroup() Nav {
 
 // SortBy changes the stable row order, preserving the selected record.
 func (n Nav) SortBy(field string, desc bool) Nav {
+	n.viewportIntent = nil
 	selected, _ := n.Selected()
 	n.sortField = strings.TrimSpace(field)
 	n.sortDesc = n.sortField != "" && desc
@@ -322,7 +330,7 @@ func flattenGroups(groups []Group) RecordSet {
 func (n Nav) normalizeWindow() Nav {
 	n.window.Total = n.visible.Len()
 	n.window = AxisFromWindow(n.window).EnsureVisible().Window()
-	return n
+	return n.reapplyViewportIntent()
 }
 
 func (n Nav) restoreSelection(ref Ref) Nav {
@@ -362,6 +370,8 @@ func (n Nav) refresh(fresh Nav) Nav {
 		fresh, _ = fresh.GoToPage(page, n.items.PageSize())
 	}
 	fresh.window = n.window
+	fresh.lastFind = n.lastFind
+	fresh.viewportIntent = n.viewportIntent
 	fresh.search, fresh.groupField = n.search, n.groupField
 	fresh.collapsed = n.collapsed
 	fresh.matchMode, fresh.queryEdit = n.matchMode, n.queryEdit

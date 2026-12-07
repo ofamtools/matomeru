@@ -262,8 +262,10 @@ func (t *TurnCoordinator) Render(target values.RenderTarget) (values.Screen, val
 		return t.result(frame, err)
 	}
 	priorMounts := t.screen.MountedResources()
-	t.screen = t.screen.WithLayout(frame.Layout()).WithSize(frame.Size())
-	if nextMounts := t.screen.MountedResources(); len(nextMounts) > 0 && !slices.Equal(priorMounts, nextMounts) {
+	var reflow bool
+	t.screen, reflow = t.screen.WithSize(frame.Size()).Reflow(frame.Layout())
+	nextMounts := t.screen.MountedResources()
+	if reflow || len(nextMounts) > 0 && !slices.Equal(priorMounts, nextMounts) {
 		frame, err = t.proto.Rendering().Paint(t.proto.UI().Project(t.screen), target)
 		if err != nil {
 			return t.result(frame, err)
@@ -369,6 +371,10 @@ func (p *Prototype) stepRoutePush(rs values.RunState, a values.Args) values.RunS
 	route, err := p.resolveRouteArg(rs, a)
 	if err != nil {
 		return rs.Fail(err)
+	}
+	top := rs.Screen().Top()
+	if top.Z() > 0 && top.Page().Route().Key() == route.Key() {
+		return rs
 	}
 	page, err := p.ui.Open(route)
 	if err != nil {
@@ -508,13 +514,15 @@ func (p *Prototype) stepBindingsActive(rs values.RunState, _ values.Args) values
 	path := eval.Chain().Path()
 	bindings := eval.Help()
 	rows := make([]values.Record, 0, len(bindings))
+	catalog := p.Catalog().Open()
 	for _, binding := range bindings {
-		rows = append(rows, bindingRecord(path[binding.Depth].NounKind(), binding))
+		verb, _ := catalog.Verb(binding.Rule.Verb)
+		rows = append(rows, bindingRecord(path[binding.Depth].NounKind(), binding, verb.Params))
 	}
 	return rs.WithValue("", rows)
 }
 
-func bindingRecord(scope string, binding values.LiveBinding) values.Record {
+func bindingRecord(scope string, binding values.LiveBinding, params []values.ParamSpec) values.Record {
 	key := binding.Class
 	if len(binding.Keys) > 0 {
 		key = strings.Join(binding.Keys, " ")
@@ -523,8 +531,10 @@ func bindingRecord(scope string, binding values.LiveBinding) values.Record {
 	if hint == "" {
 		hint = binding.Capability.Hint
 	}
+	command := values.Command{Verb: binding.Rule.Verb, Owner: binding.Capability.Owner, Args: maps.Clone(binding.Rule.Args)}
 	ref := values.Ref{Kind: "binding", ID: fmt.Sprintf("%d/%s", binding.Depth, key)}
 	return values.NewRecord(ref, values.Schema{}, values.Map{
-		"scope": scope, "key": key, "verb": binding.Rule.Verb, "owner": binding.Capability.Owner, "hint": hint,
+		"scope": scope, "key": key, "verb": command.Verb, "owner": command.Owner, "hint": hint,
+		"command": command, "params": params,
 	}, nil, nil)
 }

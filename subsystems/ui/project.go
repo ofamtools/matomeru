@@ -105,28 +105,36 @@ func (p *Projector) layerNode(screen values.Screen, layer values.Layer, acc *pro
 
 func tabStrip(tabs values.TabBar, id string, inner bool) ochazukeui.ViewNode {
 	pages := tabs.Pages()
-	kids := make([]ochazukeui.ViewNode, 0, len(pages))
-	for i, page := range pages {
-		tone, label := "muted", page.Title()
-		active := i == tabs.Active()
-		if active {
-			tone = "accent"
-		}
-		if inner {
-			if active {
-				label += " *"
+	facts := map[string]any{"active": tabs.Active(), "tabs": len(pages)}
+	if inner {
+		runs := make([]ochazukeui.InlineRun, 0, len(pages))
+		for i, page := range pages {
+			label, tone := page.Title(), "muted"
+			if i == tabs.Active() {
+				label, tone = label+" *", "accent"
 			}
 			label = "[" + label + "]"
+			if i > 0 {
+				label = "  " + label
+			}
+			runs = append(runs, ochazukeui.InlineRun{Text: label, Tone: tone})
 		}
-		tab := textNode(fmt.Sprintf("%s/%d", id, i), label, tone)
-		if inner {
-			tab.Box.FixedW = len([]rune(label))
+		return ochazukeui.ViewNode{
+			ID: id, Kind: ochazukeui.KindText, Box: layout.Constraints{FixedH: 1},
+			Props: map[string]any{"runs": runs}, Facts: facts,
 		}
-		kids = append(kids, tab)
+	}
+	kids := make([]ochazukeui.ViewNode, 0, len(pages))
+	for i, page := range pages {
+		tone := "muted"
+		if i == tabs.Active() {
+			tone = "accent"
+		}
+		kids = append(kids, textNode(fmt.Sprintf("%s/%d", id, i), page.Title(), tone))
 	}
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindHStack, Gap: 2, Box: layout.Constraints{FixedH: 1}, Children: kids,
-		Facts: map[string]any{"active": tabs.Active(), "tabs": len(pages)},
+		Facts: facts,
 	}
 }
 
@@ -272,7 +280,6 @@ func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string
 }
 
 func (p RegionProjector) regionParams(r values.Region, contentID, routeKey string) values.Map {
-	state := r.CachedState(routeKey)
 	return values.Map{
 		"id":             contentID,
 		"layout":         p.projector.settings.String("show.layout", "classic"),
@@ -280,7 +287,7 @@ func (p RegionProjector) regionParams(r values.Region, contentID, routeKey strin
 		"paneID":         r.PaneID(),
 		"title":          r.Title(),
 		"columns":        r.Columns(),
-		"scroll":         state.Window.Offset,
+		"scroll":         r.ScrollOffset(routeKey),
 		"active":         r.FormField(),
 		"terminalBadges": p.projector.settings.Bool("terminal.badges", true),
 		"scopeRef":       p.page.ScopeForRegion(r),
@@ -347,7 +354,7 @@ func (p RegionProjector) AttachInput(r values.Region, id string, content ochazuk
 		ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
 		Scope: ti.NounKind(), Ref: coreRef(ti.Ref()),
 		Box:   layout.Constraints{FixedH: 1},
-		Props: map[string]any{"value": ti.Value(), "prefix": ti.Label()},
+		Props: map[string]any{"value": ti.Value(), "prefix": ti.Label(), "cursor": ti.Cursor()},
 		Facts: map[string]any{"mode": ti.Mode(), "empty": ti.Value() == ""},
 	}
 	if ti.IsCollectionQuery() {

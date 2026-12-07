@@ -49,7 +49,7 @@ func TestPortalV2NavWidth(t *testing.T) {
 func TestPortalV2PaneScopeAndInnerTabs(t *testing.T) {
 	_, proto := openPrototypeStore(t)
 	first := seedPortalPane(t, proto, "alpha")
-	second := seedPortalPane(t, proto, "beta")
+	second := seedPortalPane(t, proto, "日本語")
 	h := mountPortalV2(t, proto)
 	h.wantInnerTabs(1, first.pane.Title(), first.pane.Ref())
 	h.wantScope(first, second)
@@ -60,6 +60,7 @@ func TestPortalV2PaneScopeAndInnerTabs(t *testing.T) {
 	h.wantInnerTabs(1, first.pane.Title(), first.pane.Ref())
 	effects := h.key("enter")
 	h.wantInnerTabs(2, second.pane.Title(), second.pane.Ref())
+	h.wantPaneTabStrip("["+first.pane.Title()+"]", "["+second.pane.Title()+" *]")
 	h.wantScope(second, first)
 	h.wantCurrentPane(second.pane.Title())
 	wantPortalPTY(t, effects, "pty.detach", first.pane.Ref())
@@ -67,6 +68,7 @@ func TestPortalV2PaneScopeAndInnerTabs(t *testing.T) {
 
 	effects = h.key("alt+h")
 	h.wantInnerTabs(2, first.pane.Title(), first.pane.Ref())
+	h.wantPaneTabStrip("["+first.pane.Title()+" *]", "["+second.pane.Title()+"]")
 	h.wantScope(first, second)
 	h.wantCurrentPane(first.pane.Title())
 	wantPortalPTY(t, effects, "pty.detach", second.pane.Ref())
@@ -153,6 +155,15 @@ func TestPortalV2ContextPagingFilterAndPins(t *testing.T) {
 	h.wantInnerTabs(2, "Context Items", pane.Ref())
 	wantPortalPTY(t, effects, "pty.detach", pane.Ref())
 	first := h.wantContextPage(1, 50, total)
+	window := h.contextRegion().Viewport()
+	if rect, ok := h.frame.Layout().RectOf(h.contextRegion().ID()); !ok || window.Height != rect.H {
+		t.Fatalf("Context Items viewport height = %d, rendered height = %d", window.Height, rect.H)
+	}
+	h.key("ctrl+d")
+	if got := h.contextRegion().Viewport().Cursor; got != window.Cursor+window.Height/2 {
+		t.Fatalf("Context Items Ctrl+D selected row %d from %+v", got, window)
+	}
+	h.key("ctrl+u")
 	h.key("pgdown")
 	last := h.wantContextPage(2, total-50, total)
 	for _, rs := range []values.RecordSet{first, last} {
@@ -267,6 +278,7 @@ type portalV2Harness struct {
 	t      *testing.T
 	proto  *subsystems.Prototype
 	screen values.Screen
+	frame  values.Frame
 }
 
 func mountPortalV2(t *testing.T, proto *subsystems.Prototype) *portalV2Harness {
@@ -283,11 +295,12 @@ func mountPortalV2(t *testing.T, proto *subsystems.Prototype) *portalV2Harness {
 func (h *portalV2Harness) step(ev values.InputEvent) []values.Effect {
 	h.t.Helper()
 	target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 150, Height: 40}}
-	next, _, effects, err := h.proto.Step(h.screen, ev, target)
+	next, frame, effects, err := h.proto.Step(h.screen, ev, target)
 	if err != nil {
 		h.t.Fatalf("step %v: %v", ev, err)
 	}
 	h.screen = next
+	h.frame = frame
 	return effects
 }
 
@@ -495,11 +508,11 @@ func (h *portalV2Harness) wantInnerTabs(count int, title string, ref values.Ref)
 		if node.ID != "z0/portal/focus/inner-tabs" {
 			continue
 		}
-		if node.Kind != "hstack" || node.Facts["active"] != tabs.Active() || node.Facts["tabs"] != count || len(node.Children) != count {
-			h.t.Fatalf("inner strip layout/selection = %s %+v, children=%d", node.Kind, node.Facts, len(node.Children))
+		if node.Facts["active"] != tabs.Active() || node.Facts["tabs"] != count {
+			h.t.Fatalf("inner strip selection = %+v", node.Facts)
 		}
-		if active, _ := node.Children[tabs.Active()].Props["text"].(string); !strings.Contains(active, title) || !strings.Contains(active, "*") {
-			h.t.Fatalf("active strip label = %q, want %q and the active marker", active, title)
+		if line := h.paneTabStripLine(); !strings.Contains(line, "["+title+" *]") {
+			h.t.Fatalf("inner strip = %q, want active tab %q", line, title)
 		}
 		return
 	}
@@ -513,6 +526,23 @@ func (h *portalV2Harness) wantTabClosed(ref values.Ref, remaining int) {
 			h.t.Fatalf("closed tab %s is still present", ref)
 		}
 	}
+}
+
+func (h *portalV2Harness) wantPaneTabStrip(first, second string) {
+	h.t.Helper()
+	if line := h.paneTabStripLine(); !strings.Contains(line, first+"  "+second) {
+		h.t.Fatalf("pane tab strip = %q, want %q and %q together", line, first, second)
+	}
+}
+
+func (h *portalV2Harness) paneTabStripLine() string {
+	h.t.Helper()
+	strip, ok := h.frame.Layout().RectOf("z0/portal/focus/inner-tabs")
+	lines := h.frame.Lines()
+	if !ok || strip.Y < 0 || strip.Y >= len(lines) || strip.H != 1 {
+		h.t.Fatalf("invalid inner tab strip viewport: %+v", strip)
+	}
+	return lines[strip.Y]
 }
 
 func (h *portalV2Harness) contextRegion() values.Region {

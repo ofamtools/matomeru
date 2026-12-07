@@ -332,6 +332,7 @@ type Rect struct {
 type Layout struct {
 	rects      map[string]Rect
 	innerRects map[string]Rect
+	scrolls    map[string]ScrollGeometry
 }
 
 // NewLayout constructs a Layout from solved rectangles (the map is cloned).

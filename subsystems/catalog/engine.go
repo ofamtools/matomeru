@@ -269,6 +269,7 @@ func ruleRecord(rule values.BindingRule) values.Record {
 		"verb":        rule.Verb,
 		"args":        map[string]any(cloneRule(rule).Args),
 		"capture":     rule.Capture,
+		"awaitChar":   rule.AwaitChar,
 		"exceptModes": slices.Clone(rule.ExceptModes),
 		"unbind":      rule.Unbind,
 		"hint":        rule.Hint,

@@ -33,8 +33,9 @@ type SurfaceAdapter func(p Painted) ([]byte, error)
 // engine paints ViewTrees. It owns one ochazuke renderer (subtree cache and
 // remembered scroll offsets) and the surface adapter map.
 type engine struct {
-	renderer *ui.Renderer
-	adapters map[values.Surface]SurfaceAdapter
+	renderer         *ui.Renderer
+	adapters         map[values.Surface]SurfaceAdapter
+	markdownGeometry map[string]markdownGeometryEntry
 }
 
 // newEngine builds an engine with the four built-in surface adapters.
@@ -72,7 +73,7 @@ func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (valu
 	}
 	theme := ResolveTheme(target.Theme)
 	frame, solved := e.renderer.Render(tree.Root(), theme, tree.FocusID(), size.Width, size.Height)
-	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: layoutOf(solved)}
+	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: e.measuredLayout(solved, tree.Root(), theme)}
 	out, err := adapter(painted)
 	if err != nil {
 		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
@@ -118,8 +119,10 @@ func resolveSize(size values.Size) (values.Size, error) {
 	return size, nil
 }
 
-func layoutOf(solved layout.Solved) values.Layout {
-	return values.NewLayout(frameRects(solved.Rects)).WithInnerRects(frameRects(solved.InnerRects))
+func layoutOf(solved layout.Solved, root ui.ViewNode) values.Layout {
+	rects := frameRects(solved.Rects)
+	indexRegionViewports(root, rects)
+	return values.NewLayout(rects).WithInnerRects(frameRects(solved.InnerRects))
 }
 
 func frameRects(solved map[string]layout.Rect) map[string]values.Rect {
@@ -128,6 +131,25 @@ func frameRects(solved map[string]layout.Rect) map[string]values.Rect {
 		rects[id] = values.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 	}
 	return rects
+}
+
+// indexRegionViewports gives domain regions the solved rectangle of their
+// scrollable content. The existing subject and focus metadata provide identity;
+// renderer node IDs remain opaque to the values package.
+func indexRegionViewports(node ui.ViewNode, rects map[string]values.Rect) {
+	if focusRegion, _ := node.Facts["focusRegion"].(bool); focusRegion && node.Ref != nil {
+		for _, child := range node.Children {
+			if slices.Contains(child.Traits, "scroll") {
+				if rect, ok := rects[child.ID]; ok {
+					rects[node.Ref.ID] = rect
+				}
+				break
+			}
+		}
+	}
+	for _, child := range node.Children {
+		indexRegionViewports(child, rects)
+	}
 }
 
 func paintTerminal(p Painted) ([]byte, error) { return []byte(p.ANSI), nil }

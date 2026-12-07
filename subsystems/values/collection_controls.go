@@ -29,6 +29,7 @@ func (n Nav) Outline() (Outline, bool) {
 }
 
 func (n Nav) changeOutline(change func(Outline, Ref) Outline) Nav {
+	n.viewportIntent = nil
 	selected, _ := n.Selected()
 	next := change(*n.outline, selected.Ref())
 	n.outline = &next
