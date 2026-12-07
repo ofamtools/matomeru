@@ -74,23 +74,34 @@ func newBindingTable(cat values.Catalog, globals map[string]StepFunc) BindingTab
 func (t BindingTable) Build(path []values.Capable) values.ResponderChain {
 	byName := capabilities.Mapping(path)
 	all := t.captureBindings(path, byName)
-	focusMode := focusedMode(path)
-	if len(path) > 0 && passThroughKeys(path[0]) {
-		return resolvedChain(path, byName, all)
-	}
-	for depth, obj := range path {
-		all = append(all, t.objectBindings(depth, obj, focusMode)...)
-		if exclusiveKeys(obj) {
-			break
+	if len(path) > 0 && !passThroughKeys(path[0]) {
+		focusMode := focusedMode(path)
+		for depth, obj := range path {
+			all = append(all, t.objectBindings(depth, obj, focusMode)...)
 		}
 	}
-	return resolvedChain(path, byName, all)
+	maxDepth, scopeOwner := exclusiveKeyScope(path)
+	sortByPrecedence(all)
+	live, shadowed := partitionShadowed(all, maxDepth, scopeOwner)
+	return values.NewResponderChain(path, byName, live, shadowed)
 }
 
-func resolvedChain(path []values.Capable, byName map[string]values.Capability, all []values.LiveBinding) values.ResponderChain {
-	sortByPrecedence(all)
-	live, shadowed := partitionShadowed(all)
-	return values.NewResponderChain(path, byName, live, shadowed)
+// exclusiveKeyScope bounds ordinary dispatch at the first exclusive responder
+// or its declared enclosing scope. Candidates outside it remain inspectable.
+func exclusiveKeyScope(path []values.Capable) (int, values.Ref) {
+	for depth, obj := range path {
+		if !exclusiveKeys(obj) {
+			continue
+		}
+		if scoped, ok := obj.(interface{ KeyScope() values.Ref }); ok {
+			scope := scoped.KeyScope()
+			if offset := slices.IndexFunc(path[depth:], func(r values.Capable) bool { return r.Ref() == scope }); offset >= 0 {
+				return depth + offset, obj.Ref()
+			}
+		}
+		return depth, obj.Ref()
+	}
+	return len(path), values.Ref{}
 }
 
 func (e *engine) open() values.Catalog {
@@ -278,15 +289,18 @@ func precedenceDepth(binding values.LiveBinding) int {
 	return binding.Depth
 }
 
-// partitionShadowed splits precedence-ordered bindings into the live table
-// and the bindings an earlier claim shadowed.
-func partitionShadowed(all []values.LiveBinding) (live, shadowed []values.LiveBinding) {
+// partitionShadowed separates live bindings from candidates shadowed by an
+// earlier claim or outside the exclusive key scope.
+func partitionShadowed(all []values.LiveBinding, maxDepth int, scopeOwner values.Ref) (live, shadowed []values.LiveBinding) {
 	claimed := map[string]values.Ref{}
 	var classes []values.LiveBinding
 	for _, lb := range all {
 		owner, hit := claimed[bindingSig(lb)]
 		if !hit {
 			owner, hit = shadowingClass(classes, lb)
+		}
+		if !hit && !lb.Capture && lb.Depth > maxDepth {
+			owner, hit = scopeOwner, true
 		}
 		if hit {
 			by := owner

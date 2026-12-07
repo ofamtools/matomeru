@@ -107,7 +107,7 @@ type LiveBinding struct {
 	Capability Capability
 	Depth      int // 0 = focused leaf; capture precedes the ordinary depth walk
 	Capture    bool
-	ShadowedBy *Ref // non-nil when an inner object claimed the same key/capability first
+	ShadowedBy *Ref // non-nil when an earlier claim or exclusive scope blocks the binding
 }
 
 // ResponderChain is the walked live capability table (drives BOTH dispatch and ? Help).

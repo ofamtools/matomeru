@@ -160,7 +160,7 @@ func (r Region) Input() (TextInput, bool) {
 	if r.input == nil {
 		return TextInput{}, false
 	}
-	return *r.input, true
+	return r.input.withKeyScope(r.Ref()), true
 }
 
 // CachedState returns the remembered per-route state for routeKey.

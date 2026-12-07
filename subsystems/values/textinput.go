@@ -9,6 +9,7 @@ type TextInput struct {
 	value           string
 	cursor          int
 	mode            string
+	keyScope        Ref
 	killRing        string
 	undo            []textSnapshot
 	history         []string
@@ -39,8 +40,14 @@ func (t TextInput) KillRing() string        { return t.killRing }
 func (t TextInput) NounKind() string        { return "text" }
 func (t TextInput) LocalMode() string       { return t.mode }
 func (t TextInput) ExclusiveKeys() bool     { return t.mode == "insert" }
+func (t TextInput) KeyScope() Ref           { return t.keyScope }
 func (t TextInput) Ref() Ref                { return Ref{Kind: "text", ID: t.id} }
 func (t TextInput) IsCollectionQuery() bool { return t.collectionQuery }
+
+func (t TextInput) withKeyScope(scope Ref) TextInput {
+	t.keyScope = scope
+	return t
+}
 
 func (t TextInput) forCollectionQuery() TextInput {
 	t.collectionQuery = true
