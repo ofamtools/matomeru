@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light dark;
+  font: 100%/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+main {
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.checklist {
+  --line: color-mix(in srgb, CanvasText 25%, Canvas);
+  --muted: color-mix(in srgb, CanvasText 75%, Canvas);
+  --accent: AccentColor;
+  --match: color-mix(in srgb, AccentColor 16%, Canvas);
+  max-inline-size: 58rem;
+  overflow-wrap: anywhere;
+}
+
+.checklist [hidden] { display: none; }
+.checklist h1 { margin: 0; line-height: 1.2; }
+.checklist .description,
+.checklist .notes { white-space: pre-wrap; }
+
+.checklist .progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-block: 1rem 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist progress {
+  inline-size: min(22rem, 100%);
+  block-size: 1rem;
+  accent-color: var(--accent);
+}
+
+.checklist [data-tone="success"] { font-weight: 700; }
+
+.checklist .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem 1rem;
+}
+
+.checklist .tools label,
+.checklist .item-card label {
+  display: grid;
+  gap: .25rem;
+}
+
+.checklist .tools .descending {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.5rem;
+}
+
+.checklist input,
+.checklist select,
+.checklist button,
+.checklist textarea {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.checklist :is(input:not([type="checkbox"]), select, button, textarea) {
+  min-block-size: 2.5rem;
+  padding: .35rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+}
+
+.checklist input[type="search"] { inline-size: 12rem; }
+.checklist input[type="checkbox"] { accent-color: var(--accent); }
+.checklist :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.checklist [data-summary],
+.checklist [data-empty],
+.checklist .item-editor > p,
+.checklist .assignee,
+.checklist .notes { color: var(--muted); }
+
+.checklist [data-empty]:empty,
+.checklist .assignee:empty,
+.checklist .notes:empty { display: none; }
+
+.checklist-items {
+  list-style: none;
+  padding: 0;
+  margin-block: 1rem;
+}
+
+.checklist-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .25rem 1rem;
+  border-block-start: 1px solid var(--line);
+  padding-block: .65rem;
+}
+
+.checklist-item[data-highlighted="true"] {
+  background: var(--match);
+  box-shadow: inset .2rem 0 var(--accent);
+  padding-inline-start: .55rem;
+}
+
+.checklist .item-title { display: flex; align-items: baseline; gap: .5rem; }
+.checklist .item-title input { margin-inline-start: 0; }
+.checklist .notes { grid-column: 1 / -1; margin: 0 0 0 1.35rem; }
+.checklist .assignee { max-inline-size: 14ch; }
+.checklist .group { margin-block: 1rem .25rem; }
+.checklist .group h2 { font-size: 1rem; margin: 0; }
+
+.checklist .item-card {
+  display: grid;
+  gap: .75rem;
+  max-inline-size: 28rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+
+.checklist .actions { display: flex; flex-wrap: wrap; gap: .75rem; }

@@ -1,0 +1,89 @@
+{{define "document" -}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <style>{{stylesheet}}</style>
+</head>
+<body>
+  <main>{{template "checklist" .}}</main>
+  <script>{{script}}</script>
+</body>
+</html>
+{{- end}}
+
+{{define "checklist" -}}
+<article class="checklist" data-checklist="{{.Ref}}">
+  <header>
+    <h1>{{.Title}}</h1>
+    {{if .Description}}<p class="description">{{.Description}}</p>{{end}}
+    {{with .Progress}}<div class="progress" data-tone="{{.Tone}}">
+      <progress aria-label="Checklist progress" max="{{if .IsEmpty}}1{{else}}{{.TotalCount}}{{end}}" value="{{.DoneCount}}"></progress>
+      <span data-progress-label aria-live="polite">{{.Label}}</span>
+    </div>{{end}}
+  </header>
+  <div class="tools" data-tools hidden>
+    <label>Filter <input type="search" data-filter></label>
+    <label>Highlight <input type="search" data-highlight></label>
+    <label>State
+      <select data-state>
+        <option value="all">All items</option>
+        <option value="unchecked">Unchecked</option>
+        <option value="checked">Checked</option>
+      </select>
+    </label>
+    <label>Group by
+      <select data-group>
+        <option value="none">None</option>
+        <option value="checked">Checked state</option>
+        <option value="assignee">Assignee</option>
+      </select>
+    </label>
+    <label>Sort by
+      <select data-sort>
+        <option value="order">Manual order</option>
+        <option value="title">Title</option>
+        <option value="checked">Checked state</option>
+        <option value="assignee">Assignee</option>
+      </select>
+    </label>
+    <label class="descending"><input type="checkbox" data-descending> Descending</label>
+  </div>
+  <p data-summary role="status" hidden></p>
+  {{template "items" .Items}}
+  <p data-empty>{{if .Empty}}No items yet.{{end}}</p>
+  <div class="item-editor" data-editor hidden>
+    <p>Changes in this preview stay on this page.</p>
+    <button type="button" data-open-editor>+ Add item</button>
+    <form class="item-card" data-add-item hidden>
+      <label>Title <input name="title" required></label>
+      <label>Assignee <input name="assignee"></label>
+      <label>Notes <textarea name="notes" rows="2"></textarea></label>
+      <div class="actions">
+        <button type="submit">Add item</button>
+        <button type="button" data-cancel>Cancel</button>
+      </div>
+    </form>
+  </div>
+  <template data-item-template>{{template "item" blankItem}}</template>
+</article>
+{{- end}}
+
+{{define "items" -}}
+<ul class="checklist-items" data-items aria-label="Checklist items">
+{{range .}}{{template "item" .}}{{end}}
+</ul>
+{{- end}}
+
+{{define "item" -}}
+<li class="checklist-item" data-item="{{.ID}}" data-order="{{.Order}}" data-highlighted="{{.IsHighlighted}}">
+  <label class="item-title">
+    <input type="checkbox" disabled{{if .IsChecked}} checked{{end}}>
+    <span data-title>{{.Title}}</span>
+  </label>
+  <span class="assignee" data-assignee>{{.Assignee}}</span>
+  <p class="notes" data-notes>{{.Notes}}</p>
+</li>
+{{- end}}
