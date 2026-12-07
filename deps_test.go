@@ -319,6 +319,13 @@ var policies = map[string]policy{
 		allowTests: []string{mod + "/daemon"},
 		forbidDeps: append([]string{mod + "/app", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/subsystems/rendering"}, noTea...),
 	},
+	mod + "/subsystems/decks": {
+		allow: []string{
+			mod + "/subsystems/values", mod + "/subsystems/search",
+			mod + "/subsystems/messaging", mod + "/subsystems/events",
+		},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", externalDrivers, sqlite, ochazuke}, noUI...),
+	},
 	mod + "/subsystems/messaging": {
 		allow:      []string{mod + "/subsystems/values"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
@@ -353,7 +360,7 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/serving": {
-		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data", externalDrivers + "http"},
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/subsystems/decks", mod + "/data", externalDrivers + "http"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/caching":       horizontalPeerPolicy,

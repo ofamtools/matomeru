@@ -22,6 +22,7 @@ var entryPoints = map[string]string{
 	"caching": "Caching", "scheduling": "Scheduling", "capabilities": "Capabilities",
 	"notifications": "Notifications", "navigation": "Navigation", "events": "Events",
 	"search": "Search",
+	"decks":  "Decks",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -249,6 +250,7 @@ var statefulAggregates = []string{
 	"Caching", "Scheduling", "DebounceGate", "Capabilities", "Notifications", "ToastQueue",
 	"Navigation", "Axis", "SpatialGrid", "LayerStack", "JumpHistory",
 	"Events", "subscription", "Search", "QueryPlan", "FuzzyMatcher",
+	"Decks", "Deck", "DeckEntry", "DeckGroup", "DeckView", "SubmissionBatch", "Submission",
 	"cacheLoad", "entry", "deadline",
 	"PreviewBridge", "PreviewCache", "PreviewSlot", "TurnCoordinator", "ResourceTable",
 	"StatusCache", "PageAssembler", "RegionProjector", "NodeBuilder",
