@@ -1,0 +1,23 @@
+{
+  "id": "inbox",
+  "title": "Inbox",
+  "description": "The mailbox between panes: every message on the left and, on the right, the selected message with its sender, recipient, lane, thread and body.",
+  "regions": [
+    {
+      "id": "messages",
+      "titleFrom": "plural",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "decorators": ["flag_gutter"],
+      "source": {"from": "query", "kind": "message"}
+    },
+    {
+      "id": "message",
+      "title": "Message",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "messages"
+    }
+  ]
+}

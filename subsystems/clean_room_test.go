@@ -16,7 +16,8 @@ import (
 var entryPoints = map[string]string{
 	"records": "Records", "catalog": "Catalog", "actions": "Actions",
 	"ui": "UI", "rendering": "Rendering", "registry": "Registry",
-	"config": "Config",
+	"config":   "Config",
+	"terminal": "Terminal", "messaging": "Messaging", "filesystem": "Filesystem",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -169,7 +170,7 @@ func TestUIValuesPure(t *testing.T) {
 	}
 }
 
-// TestEntryPointPurity enforces that New and every exported method on the six
+// TestEntryPointPurity enforces that New and every exported method on the
 // entry-point structs is thin delegation (at most 3 statements; zero
 // business logic).
 func TestEntryPointPurity(t *testing.T) {
@@ -238,6 +239,8 @@ var statefulAggregates = []string{
 	"Pagination", "DataPage",
 	"QueryResult", "Scope", "LineageItem",
 	"union", "Change",
+	"Terminal", "Messaging", "Filesystem",
+	"ScreenBuffer", "Session", "daemonClient", "draft", "peerReader",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports

@@ -8,6 +8,8 @@ import (
 	"ofam.dev/matomeru/subsystems/actions"
 	"ofam.dev/matomeru/subsystems/catalog"
 	"ofam.dev/matomeru/subsystems/config"
+	"ofam.dev/matomeru/subsystems/filesystem"
+	"ofam.dev/matomeru/subsystems/messaging"
 	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/registry"
 	"ofam.dev/matomeru/subsystems/rendering"
@@ -15,7 +17,9 @@ import (
 	"ofam.dev/matomeru/subsystems/values"
 )
 
-// Prototype bundles the 7 subsystem entry points over a real data.Store.
+// Prototype bundles the subsystem entry points over a real data.Store. The
+// terminal subsystem is not among them: it stands on the daemon, which the
+// host wires (terminal.New over terminal.NewDaemonClient).
 type Prototype struct {
 	Records   *records.Records
 	Catalog   *catalog.Catalog
@@ -24,6 +28,9 @@ type Prototype struct {
 	Rendering *rendering.Rendering
 	Registry  *registry.Registry
 	Config    *config.Config
+
+	Messaging  *messaging.Messaging
+	Filesystem *filesystem.Filesystem
 
 	settings values.SettingsReader
 }
@@ -45,14 +52,19 @@ func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, c
 	rec := records.New(store)
 	cat := catalog.New()
 	live := layeredSettings{first: settings, then: cfg.Settings()}
+	files, _ := filesystem.Get(filesystem.DefaultKey)
+	reader := peerReader{primary: cfg.Over(rec.Reader()), peers: map[string]values.GraphReader{filesystem.Kind: files.Reader()}}
 	p := &Prototype{
 		Records:   rec,
 		Catalog:   cat,
-		UI:        ui.NewConfigured(cfg.Over(rec.Reader()), live, cfg.Pages()),
+		UI:        ui.NewConfigured(reader, live, cfg.Pages()),
 		Rendering: rendering.New(),
 		Registry:  registry.New(),
 		Config:    cfg,
 		settings:  live,
+
+		Messaging:  messaging.New(rec.Reader(), rec.Creator()),
+		Filesystem: files,
 	}
 	p.registerPrototypeVerbs()
 	p.registerNouns()

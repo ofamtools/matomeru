@@ -284,12 +284,31 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/catalog", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/defaults/routes", mod + "/data"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),
 	},
+	// The runtime peers: terminal (the daemon's PTYs), messaging (the pane
+	// mailbox) and filesystem (files and git under one root). None imports a
+	// sibling subsystem: they share only subsystems/values. terminal's one
+	// import beside it is daemon, whose own dependencies (views, mcpui) come
+	// with it; subsystems/clean_room_test.go keeps terminal's own imports
+	// off them.
+	mod + "/subsystems/terminal": {
+		allow:      []string{mod + "/subsystems/values", mod + "/daemon"},
+		forbidDeps: append([]string{mod + "/app", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/subsystems/rendering"}, noTea...),
+	},
+	mod + "/subsystems/messaging": {
+		allow:      []string{mod + "/subsystems/values"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
+	},
+	mod + "/subsystems/filesystem": {
+		allow:      []string{mod + "/subsystems/values"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
+	},
 	mod + "/subsystems": {
 		allow: []string{
 			mod + "/subsystems/values", mod + "/subsystems/viewtree",
 			mod + "/subsystems/records", mod + "/subsystems/catalog",
 			mod + "/subsystems/actions", mod + "/subsystems/ui", mod + "/subsystems/rendering",
 			mod + "/subsystems/registry", mod + "/subsystems/config",
+			mod + "/subsystems/messaging", mod + "/subsystems/filesystem",
 			mod + "/data",
 		},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),

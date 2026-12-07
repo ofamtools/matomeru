@@ -1,0 +1,21 @@
+{
+  "codes": {
+    "??": "untracked",
+    "!!": "ignored",
+    "DD": "conflicted",
+    "AA": "conflicted",
+    "AU": "conflicted",
+    "UA": "conflicted",
+    "DU": "conflicted",
+    "UD": "conflicted"
+  },
+  "letters": [
+    {"letter": "U", "word": "conflicted"},
+    {"letter": "R", "word": "renamed"},
+    {"letter": "C", "word": "copied"},
+    {"letter": "A", "word": "added"},
+    {"letter": "D", "word": "deleted"},
+    {"letter": "M", "word": "modified"},
+    {"letter": "T", "word": "retyped"}
+  ]
+}

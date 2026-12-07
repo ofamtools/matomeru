@@ -1,0 +1,22 @@
+{
+  "id": "files",
+  "title": "Files",
+  "description": "The files of the filesystem root with their git status on the left and, on the right, the selected file's properties.",
+  "regions": [
+    {
+      "id": "entries",
+      "titleFrom": "plural",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "source": {"from": "query", "kind": "file"}
+    },
+    {
+      "id": "file",
+      "title": "File",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "entries"
+    }
+  ]
+}

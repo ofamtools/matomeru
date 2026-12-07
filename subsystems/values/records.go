@@ -262,6 +262,12 @@ type RecordWriter interface {
 	Restore(ref Ref) (SaveResult, error)
 }
 
+// RecordCreator is the handle a subsystem creates records through, so it
+// needs no import of the subsystem that stores them.
+type RecordCreator interface {
+	Create(kind string, fields Map) (Record, error)
+}
+
 // SaveResult is returned by Record mutations with the updated aggregate and store revision.
 type SaveResult struct {
 	record        Record

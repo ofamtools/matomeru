@@ -69,3 +69,6 @@ func (r *Records) named(key string) *Records { return &Records{engine: r.engine.
 
 // Reader returns the graph reader other subsystems resolve records with.
 func (r *Records) Reader() values.GraphReader { return r.engine }
+
+// Creator returns the handle other subsystems create records through.
+func (r *Records) Creator() values.RecordCreator { return r.engine }

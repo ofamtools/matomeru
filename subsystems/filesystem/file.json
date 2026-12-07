@@ -1,0 +1,17 @@
+{
+  "kind": "file",
+  "title": "File",
+  "plural": "Files",
+  "summaryField": "name",
+  "defaultColumns": ["name", "type", "size", "gitStatus", "modifiedAt"],
+  "fields": [
+    {"name": "name", "label": "Name", "kind": "text"},
+    {"name": "path", "label": "Path", "kind": "text"},
+    {"name": "dir", "label": "Directory", "kind": "text"},
+    {"name": "type", "label": "Type", "kind": "choice", "choices": [{"value": "dir", "label": "Directory"}, {"value": "file", "label": "File"}]},
+    {"name": "size", "label": "Size", "kind": "number"},
+    {"name": "mode", "label": "Mode", "kind": "text"},
+    {"name": "modifiedAt", "label": "Modified", "kind": "time"},
+    {"name": "gitStatus", "label": "Git", "kind": "text"}
+  ]
+}

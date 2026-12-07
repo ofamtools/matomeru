@@ -29,8 +29,9 @@ type engine struct {
 }
 
 var (
-	_ values.GraphReader  = (*engine)(nil)
-	_ values.RecordWriter = (*engine)(nil)
+	_ values.GraphReader   = (*engine)(nil)
+	_ values.RecordWriter  = (*engine)(nil)
+	_ values.RecordCreator = (*engine)(nil)
 )
 
 // newEngine returns an engine over store, writing as DefaultActor.
