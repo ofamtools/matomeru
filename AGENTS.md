@@ -44,3 +44,12 @@ The root hygiene tests fail the build when a law is broken. Their ceilings in `h
 - `TestModalIsolationInvariant` (`app/modal_isolation_test.go`): every modal, opened over an index page, keeps the focus and the context chain inside its overlay and leaves the page behind it alone (law 4).
 
 Run them with `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test . -run 'Test(NoHiding|NoCategoryExclusion|UniversalProperty|NoHandRolled|UniversalTrait|NoCodeDefined|ActionCatalog|NoNormalBase|NoCustomModals)'` and `~/bin/heavy env GOWORK=off GOFLAGS=-trimpath go test ./app -run TestModalIsolationInvariant`.
+
+## Feature & Concept Design Docs (`docs/designs/`)
+
+For every new concept, noun, subsystem, or feature set, drop an interactive HTML design doc into `docs/designs/<concept>-design.html` before coding and open it via `mtm web open`:
+
+- **Nested accordions:** `File -> Struct / Class / Stateless Facade -> Fields/Props · Functions/Constructors · Methods -> Outgoing Call Graph`.
+- **Call & boundary tracing:** Tag every outgoing call on every method as `INTERNAL` (same struct / private helper), `CROSS-TYPE` (sibling struct via methods only — zero field access), or `CROSS-SUBSYSTEM` (crossing into a peer subsystem or `ext/`).
+- **Controls & summary:** Include Expand All / Collapse All, live Search, a Cross-Boundary filter toggle, a Boundary Crossings Matrix, and any JSON noun bundle / page config schema.
+- **Reference example:** `docs/designs/checklists-design.html`.
