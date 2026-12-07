@@ -91,7 +91,7 @@ func (p *Projector) layerNode(screen values.Screen, layer values.Layer, acc *pro
 	z, lp := layer.Z(), layer.Page()
 	prefix := fmt.Sprintf("z%d/", z)
 	inOverlay := z > 0 && len(lp.Regions()) == 1
-	page := p.pageNode(lp, prefix, inOverlay, acc)
+	page := p.pageNode(screen, layer, prefix, inOverlay, acc)
 	if z == 0 {
 		page.Children = append([]ochazukeui.ViewNode{tabStrip(screen.Tabs()), trailNode(screen, layer)}, page.Children...)
 		return page
@@ -99,7 +99,7 @@ func (p *Projector) layerNode(screen values.Screen, layer values.Layer, acc *pro
 	return ochazukeui.ViewNode{
 		ID: fmt.Sprintf("z%d", z), Kind: ochazukeui.KindOverlay, Title: lp.Title(), Border: true,
 		Facts:    map[string]any{"isolate": true, "z": z},
-		Children: []ochazukeui.ViewNode{page},
+		Children: []ochazukeui.ViewNode{page}, Badges: page.Badges,
 	}
 }
 
@@ -131,10 +131,11 @@ func trailNode(screen values.Screen, layer values.Layer) ochazukeui.ViewNode {
 	return n
 }
 
-func (p *Projector) pageNode(page values.Page, prefix string, inOverlay bool, acc *projection) ochazukeui.ViewNode {
+func (p *Projector) pageNode(screen values.Screen, layer values.Layer, prefix string, inOverlay bool, acc *projection) ochazukeui.ViewNode {
+	page := layer.Page()
 	regions := page.Regions()
 	projected := make([]ochazukeui.ViewNode, 0, len(regions))
-	rp := RegionProjector{views: p.views, settings: p.settings, page: page, prefix: prefix, inOverlay: inOverlay, output: acc}
+	rp := RegionProjector{views: p.views, settings: p.settings, page: page, screen: screen, z: layer.Z(), inOverlay: inOverlay, output: acc}
 	for _, r := range regions {
 		projected = append(projected, rp.Project(r))
 	}
@@ -147,12 +148,16 @@ func (p *Projector) pageNode(page values.Page, prefix string, inOverlay bool, ac
 		body.Ratio = float64(p.settings.Int("index.listWidth", 55)) / 100
 		body.Gap = 1
 	}
+	var badges []ochazukeui.Badge
+	if inOverlay {
+		badges = projected[0].Badges
+	}
 	return ochazukeui.ViewNode{
 		ID: prefix + "page", Kind: ochazukeui.KindVStack, Scope: "page", Title: page.Title(),
 		Box:      layout.Constraints{Flex: 1},
 		Ref:      &core.Ref{Kind: "ui.page", ID: page.ID()},
 		Facts:    map[string]any{"route": page.Route().Key()},
-		Children: []ochazukeui.ViewNode{body},
+		Children: []ochazukeui.ViewNode{body}, Badges: badges,
 	}
 }
 
@@ -161,15 +166,19 @@ type RegionProjector struct {
 	views     *ViewRegistry
 	settings  values.SettingsReader
 	page      values.Page
-	prefix    string
+	screen    values.Screen
+	z         int
 	inOverlay bool
 	output    *projection
 }
 
 // Project draws a region's content and places the focus for its input.
 func (p RegionProjector) Project(r values.Region) ochazukeui.ViewNode {
-	id := p.prefix + r.ID()
-	content := withRegionSubject(p.BuildContent(r, id+"/view"), r)
+	id := values.RegionNodeID(p.z, r.ID())
+	content := withRegionSubject(p.BuildContent(r, values.RegionViewID(p.z, r.ID())), r)
+	if terminal, ok := p.page.TerminalRegion(r); ok {
+		r = terminal
+	}
 	kids, focusID := p.AttachInput(r, id, content)
 	focused := p.focusRegion(r.ID(), focusID)
 	return p.WrapContainer(r, id, content, kids, focused)
@@ -195,11 +204,7 @@ func withRegionSubject(content ochazukeui.ViewNode, r values.Region) ochazukeui.
 // followInput resolves a Follows region from its sibling's live selection:
 // the record, the view drawing it, and the route that keys its scroll state.
 func (p RegionProjector) followInput(r values.Region) (values.ViewInput, string, values.Route, bool) {
-	src, ok := p.page.RegionByID(r.Follows())
-	if !ok {
-		return values.ViewInput{}, "", values.Route{}, false
-	}
-	rec, ok := src.Selected()
+	rec, ok := p.page.FollowedRecord(r)
 	if !ok {
 		return values.ViewInput{}, "", values.Route{}, false
 	}
@@ -240,14 +245,15 @@ func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string
 func (p RegionProjector) regionParams(r values.Region, contentID, routeKey string) values.Map {
 	state := r.CachedState(routeKey)
 	return values.Map{
-		"id":       contentID,
-		"layout":   p.settings.String("show.layout", "classic"),
-		"markdown": r.Markdown(),
-		"paneID":   r.PaneID(),
-		"title":    r.Title(),
-		"columns":  r.Columns(),
-		"scroll":   state.Window.Offset,
-		"active":   r.FormField(),
+		"id":             contentID,
+		"layout":         p.settings.String("show.layout", "classic"),
+		"markdown":       r.Markdown(),
+		"paneID":         r.PaneID(),
+		"title":          r.Title(),
+		"columns":        r.Columns(),
+		"scroll":         state.Window.Offset,
+		"active":         r.FormField(),
+		"terminalBadges": p.settings.Bool("terminal.badges", true),
 	}
 }
 
@@ -263,6 +269,25 @@ func (p RegionProjector) BuildContent(r values.Region, contentID string) ochazuk
 	return p.buildView(r, contentID, in, view, route.Key())
 }
 
+func (p RegionProjector) terminalInput(r values.Region, in values.ViewInput) values.ViewInput {
+	terminal, ok := p.page.TerminalRegion(r)
+	if !ok {
+		return in
+	}
+	in.Params["paneID"] = terminal.PaneID()
+	if buffer, ok := p.screen.TerminalBuffer(terminal.PaneID()); ok {
+		in.Terminal = &buffer
+	}
+	viewport, _ := p.screen.Layout().InnerRectOf(values.RegionViewID(p.z, r.ID()))
+	in.TerminalSize = values.Size{Width: viewport.W, Height: viewport.H}
+	focus, _ := p.page.FocusedRegion()
+	if p.z == p.screen.Top().Z() && focus.ID() == r.ID() {
+		in.TerminalInput = terminal.PassThroughKeys()
+		in.Params["terminalMode"] = terminal.LocalMode()
+	}
+	return in
+}
+
 func loadingPreview(contentID, label, kind string, count int) ochazukeui.ViewNode {
 	n := textNode(contentID, label, "muted")
 	n.Facts = map[string]any{"loading": true, "nounKind": kind, "totalItems": count}
@@ -272,6 +297,7 @@ func loadingPreview(contentID, label, kind string, count int) ochazukeui.ViewNod
 func (p RegionProjector) buildView(r values.Region, contentID string, in values.ViewInput, view, routeKey string) ochazukeui.ViewNode {
 	in.Decorators = r.Decorators()
 	in.Params = p.regionParams(r, contentID, routeKey)
+	in = p.terminalInput(r, in)
 	node, err := p.views.Build(view, in)
 	if err != nil {
 		p.output.warn(err)
@@ -326,13 +352,14 @@ func (p RegionProjector) WrapContainer(r values.Region, id string, content ochaz
 		Facts:    map[string]any{"focusRegion": true, "regionKind": string(r.Kind()), "focused": focused},
 		Children: kids,
 	}
+	node.Badges, _ = content.Props["panelBadges"].([]ochazukeui.Badge)
 	if p.inOverlay {
 		return node
 	}
 	node.Kind, node.Title, node.Border = ochazukeui.KindPanel, r.Title(), true
 	node.Box = layout.Constraints{Flex: 1}
 	if label, ok := content.Props["subtitle"].(string); ok && label != "" {
-		node.Badges = []ochazukeui.Badge{{Text: label, Tone: "muted"}}
+		node.Badges = append(node.Badges, ochazukeui.Badge{Text: label, Tone: "muted"})
 	}
 	return node
 }

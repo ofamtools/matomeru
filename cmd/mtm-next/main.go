@@ -27,12 +27,13 @@ type chordTimeoutMsg struct{ token uint64 }
 type previewSettleMsg struct{ event values.SettleEvent }
 
 type model struct {
-	proto   *subsystems.Prototype
-	screen  values.Screen
-	frame   values.Frame
-	target  values.RenderTarget
-	dbMode  string
-	lastEvt string
+	proto    *subsystems.Prototype
+	screen   values.Screen
+	frame    values.Frame
+	target   values.RenderTarget
+	dbMode   string
+	lastEvt  string
+	terminal terminalHost
 }
 
 func newModel(proto *subsystems.Prototype, theme, dbMode string) (model, error) {
@@ -45,34 +46,54 @@ func newModel(proto *subsystems.Prototype, theme, dbMode string) (model, error) 
 		Theme:   theme,
 		Size:    values.Size{Width: 120, Height: 34},
 	}
-	screen := proto.UI().Mount(page)
-	frame, err := proto.Rendering().Paint(proto.UI().Project(screen), target)
+	return mountModel(proto, page, target, dbMode)
+}
+
+func mountModel(proto *subsystems.Prototype, page values.Page, target values.RenderTarget, dbMode string) (model, error) {
+	screen, frame, effects, err := proto.Step(proto.UI().Mount(page), values.LayoutEvent{}, target)
 	if err != nil {
 		return model{}, err
 	}
-	screen = screen.WithLayout(frame.Layout())
+	host := terminalHost{ctx: context.Background()}
+	for _, effect := range effects {
+		host.enqueue(effect)
+	}
 	return model{
-		proto:   proto,
-		screen:  screen,
-		frame:   frame,
-		target:  target,
-		dbMode:  dbMode,
-		lastEvt: statusHelp(dbMode, "ready", screen, nil),
+		proto:    proto,
+		screen:   screen,
+		frame:    frame,
+		target:   target,
+		dbMode:   dbMode,
+		lastEvt:  statusHelp(dbMode, "ready", screen, nil),
+		terminal: host,
 	}, nil
 }
 
-func (m model) Init() tea.Cmd { return nil }
+func (m model) Init() tea.Cmd {
+	if len(m.terminal.queue) == 0 && len(m.screen.MountedResources()) == 0 {
+		return nil
+	}
+	return func() tea.Msg { return terminalStartMsg{} }
+}
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		h := max(6, msg.Height-1)
-		m.target.Size = values.Size{Width: msg.Width, Height: h}
-		if frame, err := m.proto.Rendering().Paint(m.proto.UI().Project(m.screen), m.target); err == nil {
-			m.frame = frame
-			m.screen = m.screen.WithLayout(frame.Layout())
-		}
-		return m, nil
+		m.target.Size = values.Size{Width: max(1, msg.Width), Height: max(1, msg.Height-1)}
+		return m.step(values.LayoutEvent{}, "")
+
+	case terminalStartMsg:
+		return m.withCommands(nil)
+
+	case terminalEffectMsg:
+		return m.finishTerminalEffect(msg)
+
+	case terminalTickMsg:
+		cmd := m.terminal.readFrames(msg, m.screen)
+		return m, cmd
+
+	case terminalFrameMsg:
+		return m.receiveTerminalFrames(msg)
 
 	case chordTimeoutMsg:
 		return m.step(values.TimeoutEvent{Token: msg.token}, "timeout")
@@ -84,25 +105,44 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		k := msg.Key()
 		name := tea.KeyName(msg)
 		return m.step(values.KeyEvent{Key: name, Text: k.Text}, name)
+
+	case tea.PasteMsg:
+		return m.step(values.KeyEvent{Key: "paste", Text: msg.Content}, "paste")
 	}
 	return m, nil
 }
 
 func (m model) step(ev values.InputEvent, label string) (tea.Model, tea.Cmd) {
+	cmds, quit := m.applyEvent(ev, label, nil)
+	if quit {
+		m.terminal.cancelTick()
+		return m, tea.Quit
+	}
+	return m.withCommands(cmds)
+}
+
+func (m model) withCommands(cmds []tea.Cmd) (tea.Model, tea.Cmd) {
+	cmds = append(cmds, m.terminal.effectCmd(), m.terminal.tickCmd(m.screen))
+	return m, tea.Batch(cmds...)
+}
+
+func (m *model) applyEvent(ev values.InputEvent, label string, cmds []tea.Cmd) ([]tea.Cmd, bool) {
 	next, frame, fx, err := m.proto.Step(m.screen, ev, m.target)
 	if err != nil {
 		m.lastEvt = "err: " + err.Error()
-		return m, nil
+		return cmds, false
 	}
 	m.screen = next
 	m.frame = frame
 
-	var cmds []tea.Cmd
 	var fxNotes []string
 	for _, e := range fx {
 		switch e.Kind {
 		case "quit":
-			return m, tea.Quit
+			return cmds, true
+		case "pty.attach", "pty.detach", "pty.resize", "pty.send", "pty.spawn":
+			m.terminal.enqueue(e)
+			fxNotes = append(fxNotes, e.Kind)
 		case "timeout":
 			tok := e.Token
 			cmds = append(cmds, tea.Tick(time.Second, func(time.Time) tea.Msg {
@@ -122,8 +162,10 @@ func (m model) step(ev values.InputEvent, label string) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	m.lastEvt = statusHelp(m.dbMode, label, m.screen, fxNotes)
-	return m, tea.Batch(cmds...)
+	if label != "" {
+		m.lastEvt = statusHelp(m.dbMode, label, m.screen, fxNotes)
+	}
+	return cmds, false
 }
 
 func statusHelp(dbMode, keyLabel string, screen values.Screen, fxNotes []string) string {
@@ -146,6 +188,7 @@ func statusHelp(dbMode, keyLabel string, screen values.Screen, fxNotes []string)
 func (m model) View() tea.View {
 	v := tea.NewView(m.frame.String() + "\n" + m.lastEvt)
 	v.AltScreen = true
+	v.Cursor = tea.NewCursor(m.frame.Cursor())
 	return v
 }
 
@@ -340,8 +383,9 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	rec := records.New(store)
+	launcher := terminal.NewPaneLauncher(*socket)
 	spawner := deckSpawner{
-		db: absPath, launcher: terminal.NewPaneLauncher(*socket),
+		db: absPath, launcher: launcher,
 		records: rec.Reader(), creator: rec.Creator(),
 	}
 	proto := subsystems.NewConfiguredPrototype(store, nil, cfg, subsystems.WithDeckHost(*baseURL, spawner))
@@ -376,6 +420,10 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	if *smoke {
 		return runSmoke(m)
 	}
+	hostCtx, cancelHost := context.WithCancel(ctx)
+	defer cancelHost()
+	m.terminal.ctx = hostCtx
+	m.terminal.spawn = terminalSpawner{db: absPath, launcher: launcher, creator: rec.Creator()}.Spawn
 	_, err = tea.Run(m)
 	return err
 }

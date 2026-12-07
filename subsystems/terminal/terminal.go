@@ -30,6 +30,16 @@ func (t *Terminal) Snapshot(paneID string, lines int) (ScreenBuffer, error) {
 // Send writes keys to pane paneID as typed input.
 func (t *Terminal) Send(paneID string, keys string) error { return t.engine.Send(paneID, keys) }
 
+// Frame takes a snapshot and reads status for projection into Screen.
+func (t *Terminal) Frame(paneID string) values.TerminalBuffer {
+	return t.engine.readFrame(paneID)
+}
+
+// SendKey writes one input event using the terminal's current keyboard modes.
+func (t *Terminal) SendKey(paneID string, key values.KeyEvent) error {
+	return t.engine.sendKey(paneID, key)
+}
+
 // Resize sets pane paneID's terminal size.
 func (t *Terminal) Resize(paneID string, size values.Size) error {
 	return t.engine.Resize(paneID, size)

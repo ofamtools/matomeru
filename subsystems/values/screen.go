@@ -2,6 +2,7 @@ package values
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 )
 
@@ -253,6 +254,7 @@ type Screen struct {
 	theme         string
 	size          Size
 	storeRev      int64
+	terminals     map[string]TerminalBuffer
 }
 
 // NewScreen mounts a base Page at Z=0.
@@ -351,6 +353,15 @@ func (s Screen) NextTab() Screen { return s.stepTab(1) }
 // PrevTab switches to the previous open base tab without adding a jump entry.
 func (s Screen) PrevTab() Screen { return s.stepTab(-1) }
 
+// SelectTab activates the numbered tab and records the navigation.
+func (s Screen) SelectTab(number int) Screen {
+	index := number - 1
+	if index < 0 || index >= len(s.tabs.pages) {
+		return s
+	}
+	return s.OpenTab(s.tabs.pages[index])
+}
+
 func (s Screen) stepTab(delta int) Screen {
 	tabs, page, ok := s.tabs.step(delta)
 	if !ok {
@@ -434,6 +445,7 @@ func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {
 }
 
 func (s Screen) WithChord(c Chord) Screen   { s.chord = c; return s }
+func (s Screen) WithSize(size Size) Screen  { s.size = size; return s }
 func (s Screen) WithLayout(l Layout) Screen { s.layout = l; return s }
 func (s Screen) AtRev(rev int64) Screen     { s.storeRev = rev; return s }
 func (s Screen) Notify(t Toast) Screen {
@@ -448,7 +460,7 @@ func (s Screen) MountedResources() []ResourceMount {
 	for _, layer := range s.Layers() {
 		page := layer.Page()
 		for _, r := range page.Regions() {
-			if m, ok := s.mountFor(page, r); ok {
+			if m, ok := s.mountFor(layer, r); ok {
 				mounts = append(mounts, m)
 			}
 		}
@@ -456,23 +468,36 @@ func (s Screen) MountedResources() []ResourceMount {
 	return mounts
 }
 
-// mountFor resolves the PTY viewport r shows, directly or by following a sibling.
-func (s Screen) mountFor(page Page, r Region) (ResourceMount, bool) {
-	rect, _ := s.layout.RectOf(r.ID())
-	if r.Kind() == RegionTerminal && r.PaneID() != "" {
-		return ResourceMount{Kind: "pty", PaneID: r.PaneID(), Width: rect.W, Height: rect.H}, true
-	}
-	if r.Follows() == "" {
-		return ResourceMount{}, false
-	}
-	src, ok := page.RegionByID(r.Follows())
+// RegionNodeID supplies the structural node ID shared by layout and projection.
+func RegionNodeID(z int, regionID string) string { return fmt.Sprintf("z%d/%s", z, regionID) }
+
+// RegionViewID names the region's content node inside its chrome.
+func RegionViewID(z int, regionID string) string { return RegionNodeID(z, regionID) + "/view" }
+
+func (s Screen) mountFor(layer Layer, r Region) (ResourceMount, bool) {
+	terminal, ok := layer.Page().TerminalRegion(r)
 	if !ok {
 		return ResourceMount{}, false
 	}
-	if rec, ok := src.Selected(); ok && rec.Kind() == "pane" {
-		return ResourceMount{Kind: "pty", PaneID: rec.Ref().ID, Width: rect.W, Height: rect.H}, true
+	rect, ok := s.layout.InnerRectOf(RegionViewID(layer.Z(), r.ID()))
+	if s.layout.Solved() && (!ok || rect.W <= 0 || rect.H <= 0 || s.viewportCovered(layer.Z(), rect)) {
+		return ResourceMount{}, false
 	}
-	return ResourceMount{}, false
+	return ResourceMount{Kind: "pty", PaneID: terminal.PaneID(), Width: rect.W, Height: rect.H}, true
+}
+
+func (s Screen) viewportCovered(z int, viewport Rect) bool {
+	for _, layer := range s.Layers() {
+		if layer.Z() <= z {
+			continue
+		}
+		overlay, ok := s.layout.RectOf(fmt.Sprintf("z%d", layer.Z()))
+		if ok && overlay.X <= viewport.X && overlay.Y <= viewport.Y &&
+			overlay.X+overlay.W >= viewport.X+viewport.W && overlay.Y+overlay.H >= viewport.Y+viewport.H {
+			return true
+		}
+	}
+	return false
 }
 
 // ResourceTable indexes mounted viewports by pane ID, keeping the last mount
@@ -496,14 +521,19 @@ func (t ResourceTable) get(id string) (ResourceMount, bool) {
 
 func (t ResourceTable) diff(next ResourceTable) []Effect {
 	var effects []Effect
-	for id, prior := range t.mounts {
+	for _, id := range slices.Sorted(maps.Keys(t.mounts)) {
+		prior := t.mounts[id]
 		if _, mounted := next.get(id); !mounted {
 			effects = append(effects, Effect{Kind: "pty.detach", PaneID: prior.PaneID})
 		}
 	}
-	for id, current := range next.mounts {
+	for _, id := range slices.Sorted(maps.Keys(next.mounts)) {
+		current := next.mounts[id]
+		if current.Width <= 0 || current.Height <= 0 {
+			continue
+		}
 		prior, existed := t.get(id)
-		if !existed {
+		if !existed || prior.Width <= 0 || prior.Height <= 0 {
 			effects = append(effects, Effect{Kind: "pty.attach", PaneID: current.PaneID, Width: current.Width, Height: current.Height})
 		} else if prior.Width != current.Width || prior.Height != current.Height {
 			effects = append(effects, Effect{Kind: "pty.resize", PaneID: current.PaneID, Width: current.Width, Height: current.Height})
@@ -532,13 +562,16 @@ func (s Screen) Trail() []Crumb {
 
 // ViewInput carries data handed to any ViewAdapter in ViewRegistry.
 type ViewInput struct {
-	Record     *Record
-	Set        *RecordSet
-	Nav        *Nav
-	Route      *Route
-	Hints      *HintManager
-	Decorators []string
-	Params     Map
+	Record        *Record
+	Set           *RecordSet
+	Nav           *Nav
+	Route         *Route
+	Hints         *HintManager
+	Decorators    []string
+	Params        Map
+	Terminal      *TerminalBuffer
+	TerminalInput bool
+	TerminalSize  Size
 }
 
 // FormatSummary returns a compact debug summary of Screen.

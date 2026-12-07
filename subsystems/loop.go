@@ -3,6 +3,7 @@ package subsystems
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"ofam.dev/matomeru/data"
@@ -217,6 +218,19 @@ func (t *TurnCoordinator) Replay(ev values.InputEvent, target values.RenderTarge
 
 // Run evaluates, advances previews, and renders one turn.
 func (t *TurnCoordinator) Run(ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
+	switch input := ev.(type) {
+	case values.LayoutEvent:
+		return t.Render(target)
+	case values.TerminalFrameEvent:
+		t.screen = t.screen.WithTerminalBuffer(input.TerminalBuffer())
+		return t.Render(target)
+	case values.TerminalSpawnEvent:
+		if input.Error() != "" {
+			t.screen = t.screen.Notify(values.Toast{Message: input.Error(), Tone: "error"})
+			return t.Render(target)
+		}
+		ev = values.CommandEvent{Command: values.Command{Verb: "terminal.open", Args: values.Args{"ref": input.Ref()}}}
+	}
 	replay, err := t.ApplyEvaluation(ev)
 	if err != nil {
 		return t.result(values.Frame{}, err)
@@ -247,7 +261,15 @@ func (t *TurnCoordinator) Render(target values.RenderTarget) (values.Screen, val
 	if err != nil {
 		return t.result(frame, err)
 	}
-	t.screen = t.screen.WithLayout(frame.Layout())
+	priorMounts := t.screen.MountedResources()
+	t.screen = t.screen.WithLayout(frame.Layout()).WithSize(frame.Size())
+	if nextMounts := t.screen.MountedResources(); len(nextMounts) > 0 && !slices.Equal(priorMounts, nextMounts) {
+		frame, err = t.proto.Rendering().Paint(t.proto.UI().Project(t.screen), target)
+		if err != nil {
+			return t.result(frame, err)
+		}
+		t.screen = t.screen.WithLayout(frame.Layout())
+	}
 	t.effects = append(t.effects, t.previous.ResourceDiff(t.screen)...)
 	return t.result(frame, nil)
 }
@@ -267,6 +289,8 @@ func (p *Prototype) baseSteps() map[string]func(values.RunState, values.Args) va
 		"registry.page":           p.stepRegistryPage,
 		"route.open":              p.stepRouteOpen,
 		"route.push":              p.stepRoutePush,
+		"screen.selectTab":        p.stepSelectTab,
+		"terminal.spawn":          p.stepTerminalSpawn,
 		"navigation.jumpBack":     p.stepJumpBack,
 		"navigation.jumpForward":  p.stepJumpForward,
 		"aitools.prepare":         p.stepAIPrepare,
@@ -318,11 +342,27 @@ func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunS
 	if err != nil {
 		return rs.Fail(err)
 	}
+	if a.Bool("toggle", false) && rs.Screen().ActiveRoute().Key() == route.Key() {
+		return p.stepReturnToPreviousRoute(rs)
+	}
 	page, err := p.ui.Open(route)
 	if err != nil {
 		return rs.Fail(err)
 	}
 	return rs.WithScreen(rs.Screen().OpenTab(page))
+}
+
+func (p *Prototype) stepReturnToPreviousRoute(rs values.RunState) values.RunState {
+	next, route, ok := rs.Screen().JumpBack()
+	if !ok {
+		return rs
+	}
+	for _, tab := range next.Tabs().Pages() {
+		if tab.Route().Key() == route.Key() {
+			return rs.WithScreen(next.ActivateRoutePage(tab))
+		}
+	}
+	return p.stepJumpBack(rs, nil)
 }
 
 func (p *Prototype) stepRoutePush(rs values.RunState, a values.Args) values.RunState {
@@ -358,7 +398,11 @@ func (p *Prototype) stepJump(rs values.RunState, move func(values.Screen) (value
 }
 
 func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
-	if ref, ok := a.Ref("ref"); ok {
+	ref, ok := a.Ref("ref")
+	if !ok {
+		ref, ok = a.Ref("fallbackRef")
+	}
+	if ok {
 		rec, err := p.reader.Load(ref)
 		if err != nil {
 			return values.Route{}, err
@@ -377,6 +421,19 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 		}
 	}
 	return values.Route{}, fmt.Errorf("route.open: no target ref or view")
+}
+
+func (p *Prototype) stepSelectTab(rs values.RunState, a values.Args) values.RunState {
+	return rs.WithScreen(rs.Screen().SelectTab(a.Int("number", 0)))
+}
+
+func (p *Prototype) stepTerminalSpawn(rs values.RunState, a values.Args) values.RunState {
+	return rs.WithEffect(values.Effect{Kind: "pty.spawn", Payload: values.Map{
+		"harness": a.String("harness", ""),
+		"cwd":     a.String("cwd", ""),
+		"prompt":  a.String("prompt", ""),
+		"title":   a.String("title", ""),
+	}})
 }
 
 func (p *Prototype) stepUIPick(rs values.RunState, a values.Args) values.RunState {

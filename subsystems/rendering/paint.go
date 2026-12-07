@@ -9,6 +9,7 @@ import (
 
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/matomeru/subsystems/viewtree"
+	"ofam.dev/ochazuke/buffer"
 	"ofam.dev/ochazuke/layout"
 	"ofam.dev/ochazuke/ui"
 )
@@ -76,7 +77,21 @@ func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (valu
 	if err != nil {
 		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
 	}
-	return values.NewFrame(target.Surface, out, painted.Layout, tree.FocusID(), size), nil
+	result := values.NewFrame(target.Surface, out, painted.Layout, tree.FocusID(), size)
+	return result.WithCursor(frame.Cursor.X, frame.Cursor.Y, cursorShape(frame.Cursor.Shape)), nil
+}
+
+func cursorShape(shape buffer.CursorShape) string {
+	switch shape {
+	case buffer.CursorBlock:
+		return "block"
+	case buffer.CursorBar:
+		return "bar"
+	case buffer.CursorUnderline:
+		return "underline"
+	default:
+		return "hidden"
+	}
 }
 
 // ResolveTheme returns the ochazuke theme preset called name, or the default
@@ -104,11 +119,15 @@ func resolveSize(size values.Size) (values.Size, error) {
 }
 
 func layoutOf(solved layout.Solved) values.Layout {
-	rects := make(map[string]values.Rect, len(solved.Rects))
-	for id, r := range solved.Rects {
+	return values.NewLayout(frameRects(solved.Rects)).WithInnerRects(frameRects(solved.InnerRects))
+}
+
+func frameRects(solved map[string]layout.Rect) map[string]values.Rect {
+	rects := make(map[string]values.Rect, len(solved))
+	for id, r := range solved {
 		rects[id] = values.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 	}
-	return values.NewLayout(rects)
+	return rects
 }
 
 func paintTerminal(p Painted) ([]byte, error) { return []byte(p.ANSI), nil }

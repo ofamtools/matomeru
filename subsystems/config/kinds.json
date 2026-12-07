@@ -64,6 +64,7 @@
         {"name": "verb", "label": "Verb", "kind": "ref", "refKind": "verb"},
         {"name": "args", "label": "Args", "kind": "text"},
         {"name": "capture", "label": "Capture", "kind": "bool"},
+        {"name": "exceptModes", "label": "Except focused modes", "kind": "list"},
         {"name": "unbind", "label": "Unbind", "kind": "bool"},
         {"name": "hint", "label": "Hint", "kind": "text"}
       ]

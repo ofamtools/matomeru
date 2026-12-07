@@ -126,7 +126,10 @@ func (p Page) FocusedPath() []Capable {
 		if in, has := r.Input(); has {
 			path = append(path, in)
 		}
-		if r.ownsLeafFocus() {
+		if terminal, ok := p.TerminalRegion(r); ok {
+			r = terminal
+		}
+		if r.ownsLeafFocus() || r.Kind() == RegionTerminal {
 			path = append(path, r)
 			if rec, hasRec := p.focusedRecord(r); hasRec {
 				path = append(path, rec)
@@ -151,10 +154,19 @@ func (p Page) focusedRecord(region Region) (Record, bool) {
 	if region.Kind() == RegionList || region.Kind() == RegionNav {
 		return Record{}, false
 	}
-	if source, ok := p.RegionByID(region.Follows()); ok && region.Follows() != "" {
-		return source.Selected()
+	if region.Follows() != "" {
+		return p.FollowedRecord(region)
 	}
 	return p.record, !p.record.Ref().IsZero()
+}
+
+// FollowedRecord returns the sibling's current selection for a follower.
+func (p Page) FollowedRecord(region Region) (Record, bool) {
+	source, ok := p.RegionByID(region.Follows())
+	if !ok {
+		return Record{}, false
+	}
+	return source.Selected()
 }
 
 // DataSets returns every bound RecordSet across the page's regions.
