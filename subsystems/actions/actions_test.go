@@ -240,13 +240,27 @@ func TestAmbiguousPrefix(t *testing.T) {
 
 func TestTopLayerTrapsInput(t *testing.T) {
 	eng := actions.New(catalogOf(nil, listBindings()...), nil, nil)
-	base := screenOf(listPage("base", 3))
-	modal := values.NewPage(values.PageSpec{ID: "modal", Regions: []values.Region{values.NewRegion(values.RegionSpec{ID: "modal.body", Kind: values.RegionMarkdown})}})
+	base := screenOf(withCursor(listPage("base", 3), 1))
+	baseWindow := base.Top().Page().Regions()[0].Nav().Window()
+	body := values.NewRegion(values.RegionSpec{
+		ID: "modal.body", Kind: values.RegionMarkdown, ViewKey: "markdown",
+		Markdown: "first\n\nsecond\n\nthird\n\nfourth",
+	}).WithViewport(3, 0)
+	modal := values.NewPage(values.PageSpec{ID: "modal", Regions: []values.Region{body}})
 	s := base.Push(modal)
 
 	ev := eng.Evaluate(key("j"), s)
-	if ev.Outcome() != values.OutcomeUnmatched {
-		t.Fatalf("j under modal = %v, want Unmatched", ev.Outcome())
+	if command := mustCommand(t, ev, "list.down"); command.Owner != body.Ref() {
+		t.Fatalf("motion owner = %v, want %v", command.Owner, body.Ref())
+	}
+	scrolled := eng.Execute(ev).Screen()
+	active, ok := scrolled.Top().Page().FocusedRegion()
+	if !ok || active.ID() != body.ID() || active.ScrollOffset() != 1 {
+		t.Fatalf("j did not scroll the modal: region=%s offset=%d", active.ID(), active.ScrollOffset())
+	}
+	underlying := scrolled.Layers()[0].Page().Regions()[0]
+	if got := underlying.Nav().Window(); got != baseWindow {
+		t.Fatalf("modal motion changed background viewport: got %+v, want %+v", got, baseWindow)
 	}
 	for _, obj := range ev.Chain().Path() {
 		if obj.Ref().ID == "base.list" || obj.Ref().ID == "base" {
@@ -254,12 +268,16 @@ func TestTopLayerTrapsInput(t *testing.T) {
 		}
 	}
 
-	closeEv := eng.Evaluate(key("q"), s)
+	closeEv := eng.Evaluate(key("q"), scrolled)
 	if c := mustCommand(t, closeEv, "page.close"); c.Owner.ID != "modal" {
 		t.Fatalf("close owner = %v, want modal", c.Owner)
 	}
-	if top := eng.Execute(closeEv).Screen().Top(); top.Z() != 0 || top.Page().ID() != "base" {
+	closed := eng.Execute(closeEv).Screen()
+	if top := closed.Top(); top.Z() != 0 || top.Page().ID() != "base" {
 		t.Fatalf("after close top = %d %s", top.Z(), top.Page().ID())
+	}
+	if got := closed.Top().Page().Regions()[0].Nav().Window(); got != baseWindow {
+		t.Fatalf("closing the modal changed the background viewport: got %+v, want %+v", got, baseWindow)
 	}
 }
 
