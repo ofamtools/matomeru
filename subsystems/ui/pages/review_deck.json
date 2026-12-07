@@ -1,0 +1,23 @@
+{
+  "id": "review_deck",
+  "title": "Review Deck",
+  "focus": "entries",
+  "layoutSetting": "review_deck.layout",
+  "live": true,
+  "regions": [
+    {
+      "id": "entries",
+      "title": "Review entries",
+      "kind": "list",
+      "viewKey": "table",
+      "source": {"from": "related", "kind": "review_entry"}
+    },
+    {
+      "id": "entry",
+      "title": "Selected entry",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "entries"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{{define "document" -}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{.Title}} · Review deck</title>
+  <style>{{sheet}}</style>
+</head>
+<body data-deck-url="{{apiPath .}}">
+  {{template "deck" .}}
+  <script>{{script}}</script>
+</body>
+</html>
+{{- end}}
+
+{{define "deck" -}}
+{{$groups := .Groups}}
+{{$hasUngrouped := hasUngrouped $groups}}
+  <header class="deck-header">
+    <div>
+      <h1>{{.Title}}</h1>
+      {{if .Description}}<p class="deck-description">{{.Description}}</p>{{end}}
+    </div>
+    <button type="button" id="theme-switch" aria-pressed="false">Dark theme</button>
+  </header>
+  <main>
+    <div class="controls" role="group" aria-label="Review controls">
+      <label>Filter entries<input id="filter" type="search" placeholder="Search cards and notes"></label>
+      <label>Highlight matches<input id="highlight" type="search" placeholder="Keep all cards visible"></label>
+      <label>Sort within groups
+        <select id="sort">
+          <option value="deck">Deck order</option>
+          <option value="title">Title A–Z</option>
+          <option value="title-desc">Title Z–A</option>
+          <option value="decision">Undecided first</option>
+        </select>
+      </label>
+    </div>
+    <nav class="group-filters" aria-label="Filter by group">
+      <button type="button" data-all-groups aria-pressed="true">All groups</button>
+      {{range $groups}}<button type="button" data-group-filter="{{.Key}}" aria-pressed="false">{{.Label}}</button>{{end}}
+      {{if not $hasUngrouped}}<button type="button" data-empty-group data-group-filter="" aria-pressed="false" hidden>Ungrouped</button>{{end}}
+    </nav>
+    <section id="deck-groups" aria-label="Review items">
+      {{range $groups}}{{template "group" .}}{{end}}
+      {{if not $hasUngrouped}}{{template "group" emptyGroup}}{{end}}
+    </section>
+    <p id="empty-view" class="muted" hidden>{{if .Entries}}No items match these filters.{{else}}No items yet.{{end}}</p>
+    <template id="group-options">
+      {{range $groups}}<option value="{{.Key}}">{{.Label}}</option>{{end}}
+      {{if not $hasUngrouped}}<option value="">Ungrouped</option>{{end}}
+    </template>
+    <template id="draft-card">{{template "card" draft .}}</template>
+  </main>
+  <footer class="deck-footer">
+    <div class="footer-controls">
+      <div class="footer-tally">
+        <button type="button" id="add-entry">+ Add custom item</button>
+        <span id="tally">{{.DecidedCount}} / {{len .Entries}} decided</span>
+      </div>
+      <div class="footer-submit">
+        <label for="submit-target">Send to</label>
+        <select id="submit-target">
+          <option value="original">Original Agent{{with .OriginPane.ID}} ({{.}}){{end}}</option>
+          <option value="codex-sol">Spawn New Agent · codex-sol</option>
+          <option value="codex-astra">Spawn New Agent · codex-astra</option>
+        </select>
+        <button type="button" id="submit" {{if not .HasPending}}disabled{{end}}>Submit Answered ({{.PendingCount}})</button>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+  </footer>
+{{- end}}
+
+{{define "group" -}}
+<section class="entry-group" data-group="{{.Key}}">
+  <header class="group-header">
+    <div>
+      <h2>{{.Label}}</h2>
+      {{if .Description}}<p>{{.Description}}</p>{{end}}
+    </div>
+    <span class="group-count">{{.DecidedCount}} / {{.TotalCount}} decided</span>
+  </header>
+  {{template "entries" .Entries}}
+</section>
+{{- end}}
+
+{{define "entries" -}}
+<div class="entry-list">
+  {{range .}}{{template "entry" .}}{{end}}
+</div>
+{{- end}}
+
+{{define "entry" -}}
+{{template "card" card .}}
+{{- end}}
+
+{{define "card" -}}
+<article class="entry" data-entry-id="{{.ID}}" data-entry-group="{{.Group}}" data-owner-added="{{.Custom}}" data-submitted="{{.Submitted}}" data-pending="{{.Pending}}">
+  {{if .Custom}}
+  <div class="custom-fields">
+    <label>Title<input type="text" data-field="title" value="{{.Title}}" placeholder="Name this item" required></label>
+    <label>Group<select data-field="groupKey"><option value="{{.Group}}">{{.Group}}</option></select></label>
+  </div>
+  {{else}}
+  <h3>{{.Title}}</h3>
+  {{end}}
+  {{if .Subtitle}}<p class="subtitle">{{.Subtitle}}</p>{{end}}
+  {{if .Description}}<p class="description">{{.Description}}</p>{{end}}
+  <p class="entry-state">{{if .Submitted}}Submitted{{end}}</p>
+  {{if .Actions}}
+  <div class="actions" role="group" aria-label="Actions">
+    {{range .Actions}}
+    <button type="button" data-action="{{.ID}}" data-tone="{{.Tone}}" aria-pressed="{{eq .ID $.Decision}}">
+      <span>{{.Label}}</span>
+      {{if .Description}}<small>{{.Description}}</small>{{end}}
+    </button>
+    {{end}}
+  </div>
+  {{end}}
+  {{if and .Custom (not .ID)}}<button type="button" data-discard>Discard draft</button>{{end}}
+  <label>Notes
+    <textarea data-field="notes" rows="2" placeholder="Add context or a decision note">
+{{.Notes}}</textarea>
+  </label>
+  <div class="save-feedback">
+    <span data-save-status role="status"></span>
+    <button type="button" data-retry hidden>Retry save</button>
+  </div>
+</article>
+{{- end}}

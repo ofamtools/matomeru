@@ -1,0 +1,172 @@
+{
+  "kind": "review_deck",
+  "title": "Review Deck",
+  "plural": "Review Decks",
+  "icon": "☑",
+  "parent": "task",
+  "refs": ["lane", "pane"],
+  "summaryField": "description",
+  "defaultColumns": ["title", "originPane", "archiveStatus"],
+  "fields": [
+    {"name": "title", "label": "Title", "kind": "text", "type": "string"},
+    {"name": "description", "label": "Description", "kind": "text", "type": "string"},
+    {"name": "task", "label": "Task", "kind": "ref", "type": "ref", "refKind": "task", "refKinds": ["task"]},
+    {"name": "lane", "label": "Lane", "kind": "ref", "type": "ref", "refKind": "lane", "refKinds": ["lane"]},
+    {"name": "originPane", "label": "Origin Pane", "kind": "ref", "type": "ref", "refKind": "pane", "refKinds": ["pane"]},
+    {"name": "pane", "label": "Pane", "kind": "ref", "type": "ref", "refKind": "pane", "refKinds": ["pane"]},
+    {"name": "webUrl", "label": "Web URL", "kind": "text", "type": "string"},
+    {"name": "defaultActions", "label": "Default actions", "kind": "text", "type": "string"},
+    {"name": "groups", "label": "Groups", "kind": "text", "type": "string"}
+  ],
+  "verbs": [
+    {
+      "id": "decks.create",
+      "nounKind": "decks",
+      "description": "Create a review deck with its groups, action choices, and entries",
+      "params": [
+        {"name": "title", "type": "string", "required": true},
+        {"name": "description", "type": "string"},
+        {"name": "task", "type": "ref"},
+        {"name": "lane", "type": "ref"},
+        {"name": "originPane", "type": "ref"},
+        {"name": "webUrl", "type": "string"},
+        {"name": "defaultActions", "type": "list"},
+        {"name": "groups", "type": "list"},
+        {"name": "entries", "type": "list"}
+      ]
+    },
+    {
+      "id": "decks.get",
+      "nounKind": "decks",
+      "description": "Read a review deck and its counts, with an optional search or group filter",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "q", "type": "string"},
+        {"name": "group", "type": "string"}
+      ]
+    },
+    {
+      "id": "decks.decide",
+      "nounKind": "decks",
+      "description": "Set a card's decision and notes. Pass an empty decision to clear it.",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "entry", "type": "ref", "required": true},
+        {"name": "decision", "type": "string"},
+        {"name": "choice", "type": "int", "description": "One-based action position"},
+        {"name": "notes", "type": "string"},
+        {"name": "title", "type": "string"},
+        {"name": "groupKey", "type": "string"}
+      ]
+    },
+    {
+      "id": "decks.add_entry",
+      "nounKind": "decks",
+      "description": "Add a custom card to a review deck",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "id", "type": "string"},
+        {"name": "title", "type": "string", "required": true},
+        {"name": "groupKey", "type": "string"},
+        {"name": "subtitle", "type": "string"},
+        {"name": "description", "type": "string"},
+        {"name": "meta", "type": "object"},
+        {"name": "actions", "type": "list"},
+        {"name": "decision", "type": "string"},
+        {"name": "notes", "type": "string"}
+      ]
+    },
+    {
+      "id": "decks.submit",
+      "nounKind": "decks",
+      "description": "Deliver the pending review answers to the original pane, another pane, or a new agent",
+      "params": [
+        {"name": "deck", "type": "ref", "required": true},
+        {"name": "mode", "type": "enum", "enum": ["original", "pane", "new_agent"]},
+        {"name": "pane", "type": "ref"},
+        {"name": "harness", "type": "string"},
+        {"name": "cwd", "type": "path"},
+        {"name": "note", "type": "string"}
+      ]
+    },
+    {
+      "method": "openReview",
+      "description": "Open the selected review deck",
+      "composedOf": [{"verb": "route.open", "args": {"view": "review_deck", "ref": "$subject"}}]
+    },
+    {
+      "method": "openWeb",
+      "description": "Open this review deck in the browser",
+      "composedOf": [
+        {"verb": "decks.get", "args": {"deck": "$subject"}},
+        {"verb": "filesystem.handleFile", "args": {"handler": "browser", "uri": "$step.webUrl"}}
+      ]
+    },
+    {
+      "method": "addEntry",
+      "description": "Add a custom item and open its edit form",
+      "composedOf": [
+        {"verb": "decks.add_entry", "args": {"title": "Custom item", "selectedEntry": "$subject"}},
+        {"verb": "route.push", "args": {"view": "edit", "ref": "$step.entryRef"}}
+      ]
+    },
+    {
+      "method": "submit",
+      "description": "Submit the pending answers to the original agent",
+      "composedOf": [{"verb": "decks.submit", "args": {"mode": "original"}}]
+    },
+    {
+      "id": "review_entry.pick",
+      "description": "Choose the numbered action for this card",
+      "composedOf": [{"verb": "decks.decide", "args": {"entry": "$subject"}}]
+    },
+    {
+      "id": "review_entry.editNotes",
+      "description": "Open the selected card's editable properties, including Notes",
+      "composedOf": [{"verb": "route.push", "args": {"view": "edit", "ref": "$subject"}}]
+    },
+    {
+      "id": "review_entry.addEntry",
+      "description": "Add a custom item to the selected card's group and open its edit form",
+      "composedOf": [
+        {"verb": "decks.add_entry", "args": {"title": "Custom item", "selectedEntry": "$subject"}},
+        {"verb": "route.push", "args": {"view": "edit", "ref": "$step.entryRef"}}
+      ]
+    },
+    {
+      "id": "review_entry.submit",
+      "description": "Submit the pending answers to the original agent",
+      "composedOf": [{"verb": "decks.submit", "args": {"mode": "original"}}]
+    },
+    {
+      "id": "review_entry.openDeckWeb",
+      "description": "Open this card's review deck in the browser",
+      "composedOf": [
+        {"verb": "decks.get"},
+        {"verb": "filesystem.handleFile", "args": {"handler": "browser", "uri": "$step.webUrl"}}
+      ]
+    }
+  ],
+  "bindings": [
+    {"keys": ["enter"], "verb": "review_deck.openReview", "hint": "open review deck"},
+    {"keys": ["o"], "verb": "review_deck.openWeb", "hint": "open in browser"},
+    {"keys": ["+"], "verb": "review_deck.addEntry", "args": {"deck": "$subject"}, "hint": "add custom item"},
+    {"keys": ["ctrl+s"], "verb": "review_deck.submit", "args": {"deck": "$subject"}, "hint": "submit answers"},
+    {"nounKind": "review_entry", "keys": ["1"], "verb": "review_entry.pick", "args": {"choice": 1}, "hint": "first action"},
+    {"nounKind": "review_entry", "keys": ["2"], "verb": "review_entry.pick", "args": {"choice": 2}, "hint": "second action"},
+    {"nounKind": "review_entry", "keys": ["3"], "verb": "review_entry.pick", "args": {"choice": 3}, "hint": "third action"},
+    {"nounKind": "review_entry", "keys": ["n"], "verb": "review_entry.editNotes", "hint": "edit notes"},
+    {"nounKind": "review_entry", "keys": ["+"], "verb": "review_entry.addEntry", "hint": "add custom item"},
+    {"nounKind": "review_entry", "keys": ["ctrl+s"], "verb": "review_entry.submit", "hint": "submit answers"},
+    {"nounKind": "review_entry", "keys": ["o"], "verb": "review_entry.openDeckWeb", "hint": "open in browser"}
+  ],
+  "routes": [
+    {
+      "path": "review_deck/show",
+      "name": "show",
+      "label": "Review Deck",
+      "pageTemplate": "review_deck",
+      "isDefault": true
+    }
+  ]
+}
