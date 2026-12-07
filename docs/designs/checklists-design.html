@@ -9,31 +9,61 @@
     --bg: #f8fafc;
     --surface: #ffffff;
     --surface-2: #f1f5f9;
-    --surface-3: #e2e8f0;
-    --border: #cbd5e1;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
     --text: #0f172a;
     --muted: #475569;
+    --faint: #64748b;
     --accent: #4f46e5;
     --inline-bg: #eef2f6;
     --code-bg: #0f172a;
     --code-fg: #e2e8f0;
-    --shadow: 0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04);
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
   }
   [data-theme="dark"] {
     --bg: #0b1120;
     --surface: #111827;
-    --surface-2: #1e293b;
-    --surface-3: #263245;
-    --border: #334155;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
     --text: #f1f5f9;
     --muted: #94a3b8;
+    --faint: #64748b;
     --accent: #818cf8;
     --inline-bg: #1e293b;
     --code-bg: #020617;
     --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
     --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
   }
+
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
@@ -42,20 +72,26 @@
     line-height: 1.5;
     font-size: 14px;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 24px 88px; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
   .hero {
     background: var(--surface);
     border: 1px solid var(--border);
     border-left: 4px solid var(--accent);
     border-radius: 12px;
-    padding: 20px 22px;
+    padding: 18px 22px;
     box-shadow: var(--shadow);
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-  .hero h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.02em; }
-  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 15px; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
   .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
   .toolbar {
     position: sticky;
     top: 0;
@@ -63,7 +99,7 @@
     background: var(--bg);
     padding: 10px 0 12px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 16px;
+    margin-bottom: 20px;
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
@@ -71,16 +107,17 @@
   }
   .search {
     flex: 1;
-    min-width: 240px;
-    padding: 8px 12px;
+    min-width: 210px;
+    padding: 7px 11px;
     border-radius: 8px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    font-size: 13.5px;
+    font-size: 13px;
   }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
   .btn {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
     border-radius: 8px;
@@ -88,34 +125,86 @@
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
   }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
   .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-  /* Badges */
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
   .badge {
     display: inline-block;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: .04em;
-    padding: 2px 7px;
-    border-radius: 5px;
+    padding: 1.5px 6px;
+    border-radius: 4px;
     border: 1px solid transparent;
     white-space: nowrap;
   }
-  .b-t1        { background: #eef2ff; color: #3730a3; border-color: #6366f1; }
-  .b-facade    { background: #ecfeff; color: #155e75; border-color: #0891b2; }
-  .b-stateful  { background: #fffbeb; color: #92400e; border-color: #d97706; }
-  .b-t3        { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
-  .b-config    { background: #faf5ff; color: #6b21a8; border-color: #9333ea; }
-  .b-sealed    { background: #ecfdf5; color: #065f46; border-color: #059669; }
-  .b-internal  { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-  .b-xtype     { background: #f0f9ff; color: #075985; border-color: #0284c7; }
-  .b-xsub      { background: #fff1f2; color: #9f1239; border-color: #e11d48; }
-  .b-argless   { background: #f7fee7; color: #3f6212; border-color: #65a30d; }
-  .b-priv      { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
-  .b-pub       { background: #ecfdf5; color: #065f46; border-color: #10b981; }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
 
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
@@ -126,7 +215,7 @@
   }
   pre {
     margin: 8px 0 0;
-    padding: 11px 13px;
+    padding: 12px 14px;
     border-radius: 8px;
     background: var(--code-bg);
     color: var(--code-fg);
@@ -136,136 +225,180 @@
   }
   pre code { background: transparent; padding: 0; color: inherit; }
 
-  /* Nested Accordions */
-  details.acc-file {
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
-    margin-bottom: 12px;
+    padding: 14px 18px;
     box-shadow: var(--shadow);
-    overflow: hidden;
   }
-  details.acc-file > summary {
-    padding: 11px 14px;
-    background: var(--surface-2);
-    cursor: pointer;
+  .idx-tree, .idx-tree ul {
     list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
     flex-wrap: wrap;
-    font-weight: 700;
-    text-align: left;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
   }
-  details.acc-file > summary::before { content: "▸"; color: var(--accent); width: 12px; flex-shrink: 0; }
-  details.acc-file[open] > summary::before { content: "▾"; }
-  .file-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
 
-  details.acc-type {
-    border: 1px solid var(--border);
-    border-radius: 8px;
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
     background: var(--surface);
-    overflow: hidden;
-  }
-  details.acc-type > summary {
-    padding: 9px 12px;
-    cursor: pointer;
-    list-style: none;
-    background: var(--bg);
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-weight: 700;
-    font-size: 13.5px;
-    text-align: left;
-  }
-  details.acc-type > summary::before { content: "▸"; color: var(--muted); width: 12px; flex-shrink: 0; }
-  details.acc-type[open] > summary::before { content: "▾"; }
-  .type-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-
-  details.acc-group {
     border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--surface-2);
-    overflow: hidden;
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
   }
-  details.acc-group > summary {
-    padding: 6px 10px;
-    cursor: pointer;
-    list-style: none;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--muted);
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 8px;
-    text-align: left;
-  }
-  details.acc-group > summary::before { content: "▸"; width: 12px; flex-shrink: 0; }
-  details.acc-group[open] > summary::before { content: "▾"; }
-  details.acc-group > summary > span:last-child { margin-left: auto; }
-  .group-body { padding: 8px 10px 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
-
-  details.acc-member {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  details.acc-member > summary {
-    padding: 6px 10px;
-    cursor: pointer;
-    list-style: none;
+  .file-hd {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
     flex-wrap: wrap;
-    font-size: 13px;
-    text-align: left;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
   }
-  details.acc-member > summary::before { content: "▸"; color: var(--muted); width: 12px; flex-shrink: 0; }
-  details.acc-member[open] > summary::before { content: "▾"; }
-  .pills { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-left: auto; }
-  .member-body {
-    padding: 8px 12px 10px;
-    background: var(--surface);
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
     border-top: 1px solid var(--border);
-    font-size: 13px;
+    border-left: 3px solid var(--kw-struct-fg);
   }
-  .call-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-  .call-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .field-row {
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    padding: 5px 8px;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
     border-radius: 6px;
     background: var(--surface-2);
     font-size: 13px;
-    flex-wrap: wrap;
   }
-  .sec-hd { margin: 26px 0 10px; font-size: 17px; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
   table {
     width: 100%;
     border-collapse: collapse;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
     font-size: 13px;
+    box-shadow: var(--shadow);
   }
-  th, td { text-align: left; padding: 7px 11px; border-bottom: 1px solid var(--border); }
-  th { background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
   tr:last-child td { border-bottom: none; }
+
   .hidden { display: none !important; }
-  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -273,41 +406,59 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <h1>Design Doc · Living Checklists (<code>subsystems/checklists</code>)</h1>
-        <p class="verdict">Spin-up, shared living checklists managed over time by both users (TUI + <code>mtm web</code>) and agents (MCP), linked via implicit lineage to projects, tasks, lanes, and panes.</p>
-        <p class="sub">Standard Design Doc location: <code>docs/designs/checklists-design.html</code> · Lane: <code>lane:2279239af36f</code> (<code>planned</code>) · Zero Go code written yet</p>
+        <h1>
+          Design Doc · Living Checklists
+          <span class="kw kw-file">subsystems/checklists</span>
+          <span class="badges"><span class="badge b-t1">TIER 1 SUBSYSTEM</span><span class="badge b-sealed">ZERO EXPORTED FIELDS</span></span>
+        </h1>
+        <p class="verdict">Spin-up, shared living checklists managed over time by users (TUI + <code>mtm web</code>) and agents (MCP), linked via implicit lineage to projects, tasks, lanes, and panes.</p>
+        <p class="sub">Path: <code>docs/designs/checklists-design.html</code> · Lane: <code>lane:2279239af36f</code> · Scannable index-first layout</p>
       </div>
       <button class="btn" id="themeBtn" type="button">Dark</button>
     </div>
     <div class="legend">
-      <span><span class="badge b-internal">INTERNAL</span> same-struct / private helper</span>
-      <span><span class="badge b-xtype">CROSS-TYPE</span> another struct in <code>checklists</code> (methods only)</span>
-      <span><span class="badge b-xsub">CROSS-SUBSYSTEM</span> boundary crossing to another peer subsystem</span>
-      <span><span class="badge b-sealed">ZERO EXPORTED FIELDS</span> sole state ownership</span>
+      <span><span class="kw kw-file">file</span> source file</span>
+      <span><span class="kw kw-struct">struct</span> type / aggregate</span>
+      <span><span class="kw kw-func">func</span> package function</span>
+      <span><span class="kw kw-method">method</span> receiver method</span>
+      <span><span class="kw kw-field">field</span> struct field</span>
+      <span><span class="badge b-pure">PURE</span> side-effect free</span>
+      <span><span class="badge b-xtype">CROSS-TYPE</span> same subsystem</span>
+      <span><span class="badge b-xsub">CROSS-SUBSYSTEM</span> peer boundary</span>
     </div>
   </header>
 
   <div class="toolbar">
-    <input class="search" id="searchBox" type="search" placeholder="Filter files, structs, fields, methods, or called boundaries (e.g. ToggleItem, records.Create, ProgressView, events)...">
-    <button class="btn" id="expandAll" type="button">Expand All</button>
-    <button class="btn" id="collapseAll" type="button">Collapse All</button>
-    <button class="btn" id="boundaryOnly" type="button">Cross-Boundary Calls Only</button>
+    <input class="search" id="filterBox" type="search" placeholder="Filter (hides non-matching): e.g. ToggleItem, ProgressView, events...">
+    <input class="search" id="highlightBox" type="search" placeholder="Search highlight (keeps full structure): e.g. Record, engine...">
+    <button class="btn" id="prevHit" type="button" title="Previous match">Prev</button>
+    <button class="btn" id="nextHit" type="button" title="Next match">Next</button>
+    <span class="match-stat" id="matchStat"></span>
+    <button class="btn" id="boundaryOnly" type="button">Cross-Boundary Only</button>
   </div>
 
-  <h2 class="sec-hd">1. Nested Architecture Tree (File → Struct/Facade → Fields / Functions / Methods → Call Graph)</h2>
-  <div id="treeRoot"></div>
+  <h2 class="sec-hd">1. Symbol Index <span class="sub">Nested file, type, and member outline — click any symbol to jump to its details</span></h2>
+  <nav class="index-card" aria-label="Symbol index">
+    <ul class="idx-tree" id="indexRoot"></ul>
+  </nav>
 
-  <h2 class="sec-hd">2. Boundary Crossings Matrix (Every External Method Invocation)</h2>
+  <h2 class="sec-hd">2. Detailed Architecture &amp; Call Graph <span class="sub">Flat scannable cards with inline badges and outgoing boundary calls</span></h2>
+  <div id="detailRoot"></div>
+
+  <h2 class="sec-hd">3. Boundary Crossings Matrix <span class="sub">Every invocation crossing into another peer subsystem</span></h2>
   <table>
-    <thead><tr><th>Caller (<code>checklists</code>)</th><th>Boundary Target</th><th>Why It Crosses</th></tr></thead>
+    <thead><tr><th>Caller</th><th>Boundary Target</th><th>Reason</th></tr></thead>
     <tbody id="matrixBody"></tbody>
   </table>
 
-  <h2 class="sec-hd">3. Consolidated Single-Object Noun Bundle (<code>nouns/checklist.json</code>)</h2>
-  <details class="acc-file" open>
-    <summary><span><code>subsystems/config/nouns/checklist.json</code></span><span class="pills"><span class="badge b-config">JSON BUNDLE</span><span class="badge b-sealed">USER BINDINGS OVERRIDE DEFAULTS</span></span></summary>
-    <div class="file-body">
-      <p class="sub">One portable JSON object registers both the noun schema + implicit lineage, composed verbs, default keybindings (overridable/unbindable in user <code>bindings.json</code>), and TUI page.</p>
+  <h2 class="sec-hd">4. Noun Bundle Config <span class="sub"><code>subsystems/config/nouns/checklist.json</code></span></h2>
+  <section class="file-sec">
+    <div class="file-hd">
+      <span class="kw kw-json">json</span>
+      <span class="sym-name">subsystems/config/nouns/checklist.json</span>
+      <span class="badges"><span class="badge b-config">NOUN BUNDLE</span><span class="badge b-sealed">OVERRIDABLE BY USER BINDINGS</span></span>
+    </div>
+    <p class="sub">Declares schema, implicit lineage, composed verbs, and default keybindings in pure data.</p>
 <pre><code>{
   "kind": "checklist",
   "title": "Checklist",
@@ -343,49 +494,63 @@
     {"keys": ["o"],     "verb": "checklist.openWeb",    "hint": "open in browser"}
   ]
 }</code></pre>
-    </div>
-  </details>
+  </section>
 </div>
 
 <script>
 const DESIGN_FILES = [
   {
     path: "subsystems/checklists/checklists.go",
-    summary: "Tier 1 Package-as-Namespace entry point + 1-line Stateless Facade mirrors for pure progress & filtering.",
+    summary: "Tier 1 Package-as-Namespace entry point and 1-line Stateless Facade mirrors for pure progress and filtering.",
     badges: [["TIER 1 ENTRY", "b-t1"], ["STATELESS FACADE", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
     types: [
       {
         name: "Checklists",
-        kind: "struct (Tier 1 Entry)",
+        kw: "struct",
         badges: [["TIER 1 ENTRY", "b-t1"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
-        desc: "Sole stateful entry point for checklist lifecycle over records + events. Never exposes engine internals.",
+        desc: "Sole stateful entry point for checklist lifecycle over records and events. Never exposes engine internals.",
         fields: [
           { name: "engine", type: "*engine", vis: "private", note: "Sole owner of record store, event bus, and mutation orchestration." }
         ],
         funcs: [
           {
-            sig: "New(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator, bus *events.Events) *Checklists",
+            name: "New",
+            params: "(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator, bus *events.Events)",
+            returns: "*Checklists",
+            pure: true,
             desc: "Constructs a sealed Checklists entry point wired to peer interfaces.",
             calls: [
               { kind: "INTERNAL", target: "newEngine(reader, writer, creator, bus)", note: "Initializes private engine with injected peer contracts." }
             ]
           },
           {
-            sig: "Progress(c Checklist) ProgressView",
-            desc: "Stateless 1-line facade mirror returning initialized progress decorator.",
+            name: "Progress",
+            params: "(c Checklist)",
+            returns: "ProgressView",
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
+            desc: "Stateless 1-line facade mirror returning an initialized progress decorator.",
             calls: [
               { kind: "CROSS-TYPE", target: "NewProgress(c)", note: "1-line stateless delegation — zero facade state." }
             ]
           },
           {
-            sig: "Filter(c Checklist, query string) ChecklistFilter",
+            name: "Filter",
+            params: "(c Checklist, query string)",
+            returns: "ChecklistFilter",
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
             desc: "Stateless 1-line facade mirror filtering a checklist's items.",
             calls: [
               { kind: "CROSS-TYPE", target: "NewFilter(c).Search(query)", note: "1-line stateless delegation to initialized ChecklistFilter." }
             ]
           },
           {
-            sig: "Remaining(c Checklist) []ChecklistItem",
+            name: "Remaining",
+            params: "(c Checklist)",
+            returns: "[]ChecklistItem",
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
             desc: "Stateless 1-line facade mirror returning unchecked items.",
             calls: [
               { kind: "CROSS-TYPE", target: "NewFilter(c).OnlyUnchecked().Items()", note: "1-line stateless delegation." }
@@ -394,24 +559,30 @@ const DESIGN_FILES = [
         ],
         methods: [
           {
-            sig: "(c *Checklists) Create(spec ChecklistSpec) (Checklist, error)",
-            argless: false,
-            desc: "Spins up a new living checklist (with optional initial items) linked to active ambient Scope.",
+            recv: "(c *Checklists)",
+            name: "Create",
+            params: "(spec ChecklistSpec)",
+            returns: "(Checklist, error)",
+            desc: "Spins up a new living checklist with optional initial items linked to active ambient Scope.",
             calls: [
               { kind: "CROSS-TYPE", target: "c.engine.create(spec)", note: "Delegates lifecycle creation to private engine." }
             ]
           },
           {
-            sig: "(c *Checklists) Open(ref values.Ref) (Checklist, error)",
-            argless: false,
-            desc: "Loads an existing checklist and all of its ordered child items as a sealed Checklist aggregate.",
+            recv: "(c *Checklists)",
+            name: "Open",
+            params: "(ref values.Ref)",
+            returns: "(Checklist, error)",
+            desc: "Loads an existing checklist and all ordered child items as a sealed Checklist aggregate.",
             calls: [
               { kind: "CROSS-TYPE", target: "c.engine.open(ref)", note: "Delegates graph load and aggregate assembly." }
             ]
           },
           {
-            sig: "(c *Checklists) Query(spec values.QuerySpec) (values.RecordSet, error)",
-            argless: false,
+            recv: "(c *Checklists)",
+            name: "Query",
+            params: "(spec values.QuerySpec)",
+            returns: "(values.RecordSet, error)",
             desc: "Queries checklists with standard SQLite pagination and filtering.",
             calls: [
               { kind: "CROSS-TYPE", target: "c.engine.query(spec)", note: "Delegates paged query execution." }
@@ -423,22 +594,22 @@ const DESIGN_FILES = [
   },
   {
     path: "subsystems/checklists/named.go",
-    summary: "Thread-safe Named[Checklists] instance catalog + 1-line package shorthand delegating to \"default\".",
+    summary: "Thread-safe Named[Checklists] instance catalog plus 1-line package shorthand delegating to \"default\".",
     badges: [["NAMED CATALOG", "b-t1"]],
     types: [
       {
-        name: "Package Shorthand (values.Named[Checklists])",
-        kind: "package catalog",
-        badges: [["NAMED[T]", "b-t1"]],
+        name: "Named[Checklists]",
+        kw: "iface",
+        badges: [["PACKAGE CATALOG", "b-t1"]],
         desc: "Mirrors records, catalog, actions, filesystem, and messaging named-instance conventions.",
         fields: [
           { name: "instances", type: "*values.Named[Checklists]", vis: "private", note: "Thread-safe named instance map keyed by string." }
         ],
         funcs: [
-          { sig: "Register(key string, inst *Checklists)", desc: "Registers a named Checklists instance.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Named.Register(key, inst)", note: "Shared Named[T] registry in subsystems/values." }] },
-          { sig: "Get(key string) (*Checklists, bool)", desc: "Looks up an instance by key.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Named.Get(key)", note: "Reads from values.Named[T]." }] },
-          { sig: "Create(spec ChecklistSpec) (Checklist, error)", desc: "1-line shorthand on DefaultKey.", calls: [{ kind: "CROSS-TYPE", target: "instances.MustDefault().Create(spec)", note: "Delegates to default Checklists instance." }] },
-          { sig: "Open(ref values.Ref) (Checklist, error)", desc: "1-line shorthand on DefaultKey.", calls: [{ kind: "CROSS-TYPE", target: "instances.MustDefault().Open(ref)", note: "Delegates to default Checklists instance." }] }
+          { name: "Register", params: "(key string, inst *Checklists)", returns: "", desc: "Registers a named Checklists instance.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Named.Register(key, inst)", note: "Shared Named[T] registry in subsystems/values." }] },
+          { name: "Get", params: "(key string)", returns: "(*Checklists, bool)", pure: true, desc: "Looks up an instance by key.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Named.Get(key)", note: "Reads from values.Named[T]." }] },
+          { name: "Create", params: "(spec ChecklistSpec)", returns: "(Checklist, error)", desc: "1-line shorthand on DefaultKey.", calls: [{ kind: "CROSS-TYPE", target: "instances.MustDefault().Create(spec)", note: "Delegates to default Checklists instance." }] },
+          { name: "Open", params: "(ref values.Ref)", returns: "(Checklist, error)", desc: "1-line shorthand on DefaultKey.", calls: [{ kind: "CROSS-TYPE", target: "instances.MustDefault().Open(ref)", note: "Delegates to default Checklists instance." }] }
         ],
         methods: []
       }
@@ -451,31 +622,37 @@ const DESIGN_FILES = [
     types: [
       {
         name: "engine",
-        kind: "struct (unexported)",
+        kw: "struct",
         badges: [["UNEXPORTED", "b-priv"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
         desc: "Handles persistence, count rollups, and event emission strictly behind Checklists, Checklist, and ChecklistItem.",
         fields: [
           { name: "reader", type: "values.GraphReader", vis: "private", note: "Injected records reader (zero direct SQLite import)." },
           { name: "writer", type: "values.RecordWriter", vis: "private", note: "Injected atomic property mutator." },
-          { name: "creator", type: "values.RecordCreator", vis: "private", note: "Injected record creator (inherits ambient Scope lineage)." },
-          { name: "bus", type: "*events.Events", vis: "private", note: "Optional event bus emitting checklist.created / checklist.item_toggled / checklist.completed." }
+          { name: "creator", type: "values.RecordCreator", vis: "private", note: "Injected record creator inheriting ambient Scope lineage." },
+          { name: "bus", type: "*events.Events", vis: "private", note: "Optional event bus emitting checklist.created, item_toggled, completed." }
         ],
         funcs: [
-          { sig: "newEngine(reader, writer, creator, bus) *engine", desc: "Constructs private engine.", calls: [] }
+          { name: "newEngine", params: "(reader, writer, creator, bus)", returns: "*engine", pure: true, desc: "Constructs private engine.", calls: [] }
         ],
         methods: [
           {
-            sig: "(e *engine) create(spec ChecklistSpec) (Checklist, error)",
-            desc: "Persists the checklist record + any initial items, computes initial rollups, and emits checklist.created.",
+            recv: "(e *engine)",
+            name: "create",
+            params: "(spec ChecklistSpec)",
+            returns: "(Checklist, error)",
+            desc: "Persists the checklist record and initial items, computes rollups, and emits checklist.created.",
             calls: [
-              { kind: "CROSS-SUBSYSTEM", target: "records.RecordCreator.Create(\"checklist\", fields)", note: "Creates checklist record in SQLite with automatic Scope lineage (task, lane, pane)." },
+              { kind: "CROSS-SUBSYSTEM", target: "records.RecordCreator.Create(\"checklist\", fields)", note: "Creates checklist record with automatic Scope lineage." },
               { kind: "INTERNAL", target: "e.addItem(rec.Ref(), itemSpec)", note: "Creates each initial child item." },
-              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(Event{Topic: \"checklist.created\"})", note: "Notifies subscribers and hook rules." }
+              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(\"checklist.created\")", note: "Notifies subscribers and hook rules." }
             ]
           },
           {
-            sig: "(e *engine) open(ref values.Ref) (Checklist, error)",
-            desc: "Loads the checklist record and all related child checklist_item records ordered by position.",
+            recv: "(e *engine)",
+            name: "open",
+            params: "(ref values.Ref)",
+            returns: "(Checklist, error)",
+            desc: "Loads the checklist record and all ordered child checklist_item records.",
             calls: [
               { kind: "CROSS-SUBSYSTEM", target: "records.GraphReader.Load(ref)", note: "Loads checklist record." },
               { kind: "CROSS-SUBSYSTEM", target: "records.GraphReader.Related(ref, \"checklist_item\")", note: "Fetches child items through graph relation edges." },
@@ -483,12 +660,15 @@ const DESIGN_FILES = [
             ]
           },
           {
-            sig: "(e *engine) syncCounts(checklistRef values.Ref, items []ChecklistItem) error",
-            desc: "Recomputes doneCount, totalCount, and status (active vs done) via ProgressView and patches checklist.",
+            recv: "(e *engine)",
+            name: "syncCounts",
+            params: "(checklistRef values.Ref, items []ChecklistItem)",
+            returns: "error",
+            desc: "Recomputes doneCount, totalCount, and status via ProgressView and patches checklist.",
             calls: [
               { kind: "CROSS-TYPE", target: "ProgressView.DoneCount() / TotalCount() / IsComplete()", note: "Delegates tally math to ProgressView." },
               { kind: "CROSS-SUBSYSTEM", target: "records.RecordWriter.Patch(checklistRef, fields)", note: "Persists updated counts atomically." },
-              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(Event{Topic: \"checklist.completed\"})", note: "Fires when checklist reaches 100% done." }
+              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(\"checklist.completed\")", note: "Fires when checklist reaches 100% done." }
             ]
           }
         ]
@@ -502,68 +682,45 @@ const DESIGN_FILES = [
     types: [
       {
         name: "Checklist",
-        kind: "struct (Tier 2 Stateful Aggregate)",
+        kw: "struct",
         badges: [["STATEFUL AGGREGATE", "b-stateful"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
-        desc: "Represents one living checklist shared by human + agents. Every mutation persists and returns the updated Checklist.",
+        desc: "Represents one living checklist shared by human and agents. Every mutation persists and returns the updated Checklist.",
         fields: [
           { name: "record", type: "values.Record", vis: "private", note: "Underlying checklist record (ref, lineage, fields)." },
           { name: "items", type: "[]ChecklistItem", vis: "private", note: "Ordered child items owned exclusively by this aggregate." },
-          { name: "engine", type: "*engine", vis: "private", note: "Persistence/event handle (unexported)." }
+          { name: "engine", type: "*engine", vis: "private", note: "Persistence and event handle (unexported)." }
         ],
         funcs: [],
         methods: [
+          { recv: "(c Checklist)", name: "Ref / Title / Description / OwnerKind", params: "()", returns: "values.Ref | string", pure: true, argless: true, desc: "Pure read accessors delegating to c.record.Field(...).", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Field(name)", note: "Reads properties strictly through Record API." }] },
+          { recv: "(c Checklist)", name: "Items / Item", params: "() / (id string)", returns: "[]ChecklistItem | (ChecklistItem, bool)", pure: true, argless: true, desc: "Returns cloned ordered slice or looks up a specific child item by ID.", calls: [] },
+          { recv: "(c Checklist)", name: "Progress / IsDone / Empty", params: "()", returns: "ProgressView | bool", pure: true, argless: true, desc: "Delegates progress computation and completion predicates to ProgressView.", calls: [{ kind: "CROSS-TYPE", target: "NewProgress(c)", note: "Zero duplicated ratio or completion math." }] },
           {
-            sig: "(c Checklist) Ref() values.Ref · Title() string · Description() string · OwnerKind() string",
-            argless: true,
-            desc: "Pure read accessors delegating to c.record.Field(...).",
-            calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Field(name)", note: "Reads properties strictly through Record API." }]
-          },
-          {
-            sig: "(c Checklist) Items() []ChecklistItem · Item(id string) (ChecklistItem, bool)",
-            argless: true,
-            desc: "Returns cloned ordered slice or looks up a specific child item by ID.",
-            calls: []
-          },
-          {
-            sig: "(c Checklist) Progress() ProgressView · IsDone() bool · Empty() bool",
-            argless: true,
-            desc: "Delegates progress computation and completion predicates to ProgressView.",
-            calls: [{ kind: "CROSS-TYPE", target: "NewProgress(c)", note: "Zero duplicated ratio or completion math." }]
-          },
-          {
-            sig: "(c Checklist) AddItem(spec ItemSpec) (Checklist, ChecklistItem, error)",
-            argless: false,
+            recv: "(c Checklist)", name: "AddItem", params: "(spec ItemSpec)", returns: "(Checklist, ChecklistItem, error)",
             desc: "Appends a new checklist_item (inline from TUI, mtm web, or MCP) and updates counts.",
             calls: [
               { kind: "CROSS-TYPE", target: "c.engine.addItem(c.Ref(), spec)", note: "Creates child item linked to c.Ref()." },
-              { kind: "CROSS-TYPE", target: "c.engine.syncCounts(c.Ref(), nextItems)", note: "Updates doneCount / totalCount / status." }
+              { kind: "CROSS-TYPE", target: "c.engine.syncCounts(c.Ref(), nextItems)", note: "Updates doneCount, totalCount, and status." }
             ]
           },
           {
-            sig: "(c Checklist) ToggleItem(itemID string) (Checklist, error)",
-            argless: false,
+            recv: "(c Checklist)", name: "ToggleItem", params: "(itemID string)", returns: "(Checklist, error)",
             desc: "Toggles checked state on one item, persists, updates rollups, and emits checklist.item_toggled.",
             calls: [
               { kind: "CROSS-TYPE", target: "item.Toggle()", note: "Delegates check/uncheck transition to ChecklistItem." },
-              { kind: "CROSS-TYPE", target: "c.engine.syncCounts(c.Ref(), nextItems)", note: "Recomputes progress & completion state." },
-              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(Event{Topic: \"checklist.item_toggled\"})", note: "Publishes item state change." }
+              { kind: "CROSS-TYPE", target: "c.engine.syncCounts(c.Ref(), nextItems)", note: "Recomputes progress and completion state." },
+              { kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit(\"checklist.item_toggled\")", note: "Publishes item state change." }
             ]
           },
           {
-            sig: "(c Checklist) ReorderItem(itemID string, toIndex int) (Checklist, error)",
-            argless: false,
+            recv: "(c Checklist)", name: "ReorderItem", params: "(itemID string, toIndex int)", returns: "(Checklist, error)",
             desc: "Moves an item to a new position and persists updated order fields.",
-            calls: [
-              { kind: "CROSS-SUBSYSTEM", target: "records.RecordWriter.Patch(ref, order)", note: "Persists new order indices." }
-            ]
+            calls: [{ kind: "CROSS-SUBSYSTEM", target: "records.RecordWriter.Patch(ref, order)", note: "Persists new order indices." }]
           },
           {
-            sig: "(c Checklist) Archive() (Checklist, error) · Restore() (Checklist, error)",
-            argless: true,
-            desc: "Symmetric archive / restore lifecycle transitions.",
-            calls: [
-              { kind: "CROSS-SUBSYSTEM", target: "values.Record.Archive() / Restore()", note: "Delegates directly to universal Record archive lifecycle." }
-            ]
+            recv: "(c Checklist)", name: "Archive / Restore", params: "()", returns: "(Checklist, error)", argless: true,
+            desc: "Symmetric archive and restore lifecycle transitions.",
+            calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Archive() / Restore()", note: "Delegates directly to universal Record archive lifecycle." }]
           }
         ]
       }
@@ -576,7 +733,7 @@ const DESIGN_FILES = [
     types: [
       {
         name: "ChecklistItem",
-        kind: "struct (Tier 2 Stateful Aggregate)",
+        kw: "struct",
         badges: [["STATEFUL AGGREGATE", "b-stateful"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
         desc: "Sole owner of one checklist item's checked state, assignee (human/agent), notes, and order.",
         fields: [
@@ -584,97 +741,69 @@ const DESIGN_FILES = [
         ],
         funcs: [],
         methods: [
-          {
-            sig: "(i ChecklistItem) IsChecked() bool · IsUnchecked() bool · Title() string · Notes() string · Assignee() string",
-            argless: true,
-            desc: "Truthful predicates and property accessors.",
-            calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Field(name)", note: "Reads fields strictly through Record API." }]
-          },
-          {
-            sig: "(i ChecklistItem) Check() (ChecklistItem, error) · Uncheck() (ChecklistItem, error) · Toggle() (ChecklistItem, error)",
-            argless: true,
-            desc: "Symmetric argless check/uncheck/toggle transitions backed by Record.Set.",
-            calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Set(\"checked\", next)", note: "Persists bool toggle through universal Property pipeline." }]
-          },
-          {
-            sig: "(i ChecklistItem) Annotate(notes string) (ChecklistItem, error) · Rename(title string) (ChecklistItem, error) · Assign(who string) (ChecklistItem, error)",
-            argless: false,
-            desc: "Atomic single-purpose updates for notes, title, and human/agent assignee.",
-            calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Set(field, val)", note: "Persists property edit cleanly." }]
-          }
+          { recv: "(i ChecklistItem)", name: "IsChecked / IsUnchecked / Title / Notes / Assignee", params: "()", returns: "bool | string", pure: true, argless: true, desc: "Truthful predicates and property accessors.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Field(name)", note: "Reads fields strictly through Record API." }] },
+          { recv: "(i ChecklistItem)", name: "Check / Uncheck / Toggle", params: "()", returns: "(ChecklistItem, error)", argless: true, desc: "Symmetric argless transitions backed by Record.Set.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Set(\"checked\", next)", note: "Persists bool toggle through universal Property pipeline." }] },
+          { recv: "(i ChecklistItem)", name: "Annotate / Rename / Assign", params: "(val string)", returns: "(ChecklistItem, error)", desc: "Atomic single-purpose updates for notes, title, and assignee.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "values.Record.Set(field, val)", note: "Persists property edit cleanly." }] }
         ]
       }
     ]
   },
   {
     path: "subsystems/checklists/progress.go",
-    summary: "Pure Tier-2 decorators (ProgressView & ChecklistFilter) with 1-line Stateless Facade mirrors in checklists.go.",
-    badges: [["STATELESS FACADE + DECORATOR", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
+    summary: "Pure Tier-2 decorators (ProgressView and ChecklistFilter) with 1-line Stateless Facade mirrors.",
+    badges: [["PURE DECORATORS", "b-pure"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
     types: [
       {
         name: "ProgressView",
-        kind: "struct (Tier 2 Pure Decorator)",
-        badges: [["STATELESS MIRROR", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
-        desc: "Initialized once with a Checklist (`NewProgress(c)`), computes ratio, completion state, theme tone, and progress bar text.",
+        kw: "struct",
+        badges: [["PURE", "b-pure"], ["STATELESS MIRROR", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
+        desc: "Initialized once with a Checklist, computes ratio, completion state, theme tone, and progress label.",
         fields: [
           { name: "done", type: "int", vis: "private", note: "Count of checked items." },
           { name: "total", type: "int", vis: "private", note: "Total item count." }
         ],
         funcs: [
-          {
-            sig: "NewProgress(c Checklist) ProgressView",
-            desc: "Counts checked items via item.IsChecked() (zero field access).",
-            calls: [{ kind: "CROSS-TYPE", target: "Checklist.Items() & ChecklistItem.IsChecked()", note: "Reads via methods only." }]
-          }
+          { name: "NewProgress", params: "(c Checklist)", returns: "ProgressView", pure: true, desc: "Counts checked items via item.IsChecked().", calls: [{ kind: "CROSS-TYPE", target: "Checklist.Items() & ChecklistItem.IsChecked()", note: "Reads via methods only." }] }
         ],
         methods: [
-          { sig: "(p ProgressView) DoneCount() int · TotalCount() int · RemainingCount() int · Ratio() float64", argless: true, desc: "Distinct unambiguous quantity readers.", calls: [] },
-          { sig: "(p ProgressView) IsComplete() bool · IsEmpty() bool · Tone() string · Label() string", argless: true, desc: "Returns semantic theme tone (\"success\", \"info\", \"muted\") and \"7/10 (70%)\" label.", calls: [] }
+          { recv: "(p ProgressView)", name: "DoneCount / TotalCount / RemainingCount / Ratio", params: "()", returns: "int | float64", pure: true, argless: true, desc: "Distinct unambiguous quantity readers.", calls: [] },
+          { recv: "(p ProgressView)", name: "IsComplete / IsEmpty / Tone / Label", params: "()", returns: "bool | string", pure: true, argless: true, desc: "Returns semantic theme tone and \"7/10 (70%)\" label.", calls: [] }
         ]
       },
       {
         name: "ChecklistFilter",
-        kind: "struct (Tier 2 Pure Decorator)",
-        badges: [["STATELESS MIRROR", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
-        desc: "Closure-preserving filter decorator over a Checklist's items, backed by subsystems/search.",
+        kw: "struct",
+        badges: [["PURE", "b-pure"], ["STATELESS MIRROR", "b-facade"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
+        desc: "Closure-preserving filter, highlight, group, and sort decorator over a Checklist's items.",
         fields: [
           { name: "items", type: "[]ChecklistItem", vis: "private", note: "Current filtered slice." }
         ],
         funcs: [
-          { sig: "NewFilter(c Checklist) ChecklistFilter", desc: "Initializes filter over all items in c.", calls: [{ kind: "CROSS-TYPE", target: "Checklist.Items()", note: "Clones items slice via method." }] }
+          { name: "NewFilter", params: "(c Checklist)", returns: "ChecklistFilter", pure: true, desc: "Initializes decorator over all items in c.", calls: [{ kind: "CROSS-TYPE", target: "Checklist.Items()", note: "Clones items slice via method." }] }
         ],
         methods: [
-          {
-            sig: "(f ChecklistFilter) Search(query string) ChecklistFilter",
-            argless: false,
-            desc: "Filters items matching title or notes via shared subsystems/search.",
-            calls: [{ kind: "CROSS-SUBSYSTEM", target: "search.Matches(query, text)", note: "Uses 1-line stateless facade in subsystems/search." }]
-          },
-          {
-            sig: "(f ChecklistFilter) OnlyUnchecked() ChecklistFilter · OnlyChecked() ChecklistFilter · AssignedTo(who string) ChecklistFilter · Items() []ChecklistItem",
-            argless: true,
-            desc: "Chainable predicates returning closed ChecklistFilter values.",
-            calls: [{ kind: "CROSS-TYPE", target: "ChecklistItem.IsChecked() / Assignee()", note: "Delegates strictly via methods." }]
-          }
+          { recv: "(f ChecklistFilter)", name: "Search / Highlight", params: "(query string)", returns: "ChecklistFilter", pure: true, desc: "Filters or highlights matching items via shared subsystems/search.", calls: [{ kind: "CROSS-SUBSYSTEM", target: "search.Matches(query, text)", note: "Uses 1-line stateless facade in subsystems/search." }] },
+          { recv: "(f ChecklistFilter)", name: "GroupBy / SortBy", params: "(field string, ...)", returns: "ChecklistFilter", pure: true, desc: "Groups and sorts items without mutating the source snapshot.", calls: [] },
+          { recv: "(f ChecklistFilter)", name: "OnlyUnchecked / OnlyChecked / AssignedTo / Items", params: "()", returns: "ChecklistFilter | []ChecklistItem", pure: true, argless: true, desc: "Chainable predicates returning closed ChecklistFilter values.", calls: [{ kind: "CROSS-TYPE", target: "ChecklistItem.IsChecked() / Assignee()", note: "Delegates strictly via methods." }] }
         ]
       }
     ]
   },
   {
     path: "subsystems/checklists/specs.go",
-    summary: "Tier-3 flat input descriptors (zero *Request/*Response variants).",
+    summary: "Tier-3 flat input descriptors (zero *Request or *Response wrapper variants).",
     badges: [["TIER 3 ATOMS", "b-t3"]],
     types: [
       {
         name: "ChecklistSpec & ItemSpec",
-        kind: "struct (Tier 3 Flat Descriptors)",
-        badges: [["TIER 3 ATOM", "b-t3"]],
-        desc: "Universal data descriptors accepted by Go callers, MCP JSON-RPC tools, and HTTP POST payloads.",
+        kw: "struct",
+        badges: [["TIER 3 ATOM", "b-t3"], ["PURE", "b-pure"]],
+        desc: "Universal flat data descriptors accepted by Go callers, MCP JSON-RPC tools, and HTTP POST payloads.",
         fields: [
-          { name: "Title", type: "string", vis: "public", note: "Flat input descriptor field." },
+          { name: "Title", type: "string", vis: "public", note: "Checklist title." },
           { name: "Description", type: "string", vis: "public", note: "Optional checklist context." },
           { name: "OwnerKind", type: "string", vis: "public", note: "\"shared\" | \"human\" | \"agent\"." },
-          { name: "Items", type: "[]ItemSpec", vis: "public", note: "Optional initial items created atomically." },
+          { name: "Items", type: "[]ItemSpec", vis: "public", note: "Optional initial items." },
           { name: "ItemSpec.{Title, Notes, Assignee, Checked}", type: "flat fields", vis: "public", note: "Single item descriptor." }
         ],
         funcs: [],
@@ -684,17 +813,17 @@ const DESIGN_FILES = [
   },
   {
     path: "subsystems/ui/pages/checklists.json",
-    summary: "Pure JSON TUI page: live checklists table on left, interactive item toggle list & notes on right.",
-    badges: [["JSON PAGE CONFIG", "b-config"]],
+    summary: "Pure JSON TUI page: checklists table on left, interactive item toggle list and notes on right.",
+    badges: [["JSON PAGE", "b-config"]],
     types: [
       {
-        name: "checklists.json (PageConfig)",
-        kind: "JSON data instance",
+        name: "checklists.json",
+        kw: "json",
         badges: [["ZERO GO UI CODE", "b-config"]],
         desc: "Loaded by universal ui/config_loader.go — zero hardcoded Go page.",
         fields: [
           { name: "regions[0] (lists)", type: "RegionConfig", vis: "public", note: "source: query(checklist), live progress badges." },
-          { name: "regions[1] (items)", type: "RegionConfig", vis: "public", note: "source: related(checklist_item), follows: lists, space toggles checked." }
+          { name: "regions[1] (items)", type: "RegionConfig", vis: "public", note: "debounced + paged related items follower." }
         ],
         funcs: [],
         methods: []
@@ -703,132 +832,230 @@ const DESIGN_FILES = [
   }
 ];
 
-const treeRoot = document.getElementById("treeRoot");
+const indexRoot = document.getElementById("indexRoot");
+const detailRoot = document.getElementById("detailRoot");
 const matrixBody = document.getElementById("matrixBody");
-const crossings = [];
 
-function bHtml(label, cls) {
-  return `<span class="badge ${cls}">${label}</span>`;
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function badge(label, cls) {
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function badgesInline(list) {
+  if (!list || !list.length) return "";
+  return `<span class="badges">${list.map(([l, c]) => badge(l, c)).join("")}</span>`;
+}
+function kwTag(kind) {
+  const map = { file: "kw-file", struct: "kw-struct", iface: "kw-iface", func: "kw-func", method: "kw-method", field: "kw-field", json: "kw-json" };
+  return `<span class="kw ${map[kind] || "kw-struct"}">${esc(kind)}</span>`;
+}
+function fmtReturns(ret) {
+  if (!ret) return "";
+  return `<span class="sym-type">${esc(ret).replace(/\berror\b/g, '<span class="sym-err">error</span>')}</span>`;
 }
 function callBadge(kind) {
-  if (kind === "CROSS-SUBSYSTEM") return bHtml("CROSS-SUBSYSTEM", "b-xsub");
-  if (kind === "CROSS-TYPE") return bHtml("CROSS-TYPE", "b-xtype");
-  return bHtml("INTERNAL", "b-internal");
+  if (kind === "CROSS-SUBSYSTEM") return badge("CROSS-SUBSYSTEM", "b-xsub");
+  if (kind === "CROSS-TYPE") return badge("CROSS-TYPE", "b-xtype");
+  return badge("INTERNAL", "b-internal");
+}
+function memberBadges(m) {
+  const out = [];
+  if (m.pure) out.push(["PURE", "b-pure"]);
+  if (m.argless) out.push(["ARGLESS", "b-argless"]);
+  if (m.badges) out.push(...m.badges);
+  const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+  const hasType = m.calls.some(c => c.kind === "CROSS-TYPE");
+  if (hasSub) out.push(["CROSS-SUBSYSTEM", "b-xsub"]);
+  else if (hasType) out.push(["CROSS-TYPE", "b-xtype"]);
+  else if (!m.pure) out.push(["INTERNAL", "b-internal"]);
+  return out;
 }
 
-function renderTree() {
-  treeRoot.innerHTML = "";
-  crossings.length = 0;
+function renderAll() {
+  indexRoot.innerHTML = "";
+  detailRoot.innerHTML = "";
+  const crossings = [];
 
   DESIGN_FILES.forEach((f, fi) => {
-    const fileDet = document.createElement("details");
-    fileDet.className = "acc-file";
-    if (fi < 2) fileDet.open = true;
+    const fileID = `file-${fi}-${slug(f.path)}`;
 
-    const badges = f.badges.map(([l, c]) => bHtml(l, c)).join("");
-    fileDet.innerHTML = `<summary><span><code>${f.path}</code></span><span class="pills">${badges}</span></summary>`;
+    // --- 1. Index node ---
+    const idxFileLi = document.createElement("li");
+    idxFileLi.className = "idx-file";
+    idxFileLi.dataset.filterable = "file";
+    idxFileLi.innerHTML = `
+      <div class="idx-row">
+        <a href="#${fileID}">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span></a>
+        ${badgesInline(f.badges)}
+      </div>`;
+    const idxTypesUl = document.createElement("ul");
 
-    const body = document.createElement("div");
-    body.className = "file-body";
-    body.innerHTML = `<p class="sub">${f.summary}</p>`;
+    // --- 2. Detail section ---
+    const fileSec = document.createElement("section");
+    fileSec.className = "file-sec";
+    fileSec.id = fileID;
+    fileSec.dataset.filterable = "file";
+    fileSec.innerHTML = `
+      <h3 class="file-hd">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span>${badgesInline(f.badges)}</h3>
+      <p class="sub">${esc(f.summary)}</p>`;
 
     f.types.forEach((t, ti) => {
-      const typeDet = document.createElement("details");
-      typeDet.className = "acc-type";
-      if (fi < 2 && ti === 0) typeDet.open = true;
-      const tb = t.badges.map(([l, c]) => bHtml(l, c)).join("");
-      typeDet.innerHTML = `<summary><span><code>${t.name}</code> <span class="sub" style="font-weight:400;">— ${t.kind}</span></span><span class="pills">${tb}</span></summary>`;
+      const typeID = `${fileID}-t${ti}-${slug(t.name)}`;
+      const kw = t.kw || "struct";
 
-      const tbody = document.createElement("div");
-      tbody.className = "type-body";
-      tbody.innerHTML = `<p class="sub">${t.desc}</p>`;
+      // Index type node
+      const idxTypeLi = document.createElement("li");
+      idxTypeLi.dataset.filterable = "type";
+      idxTypeLi.innerHTML = `
+        <div class="idx-row">
+          <a href="#${typeID}">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span></a>
+          ${badgesInline(t.badges)}
+        </div>`;
+      const idxMembersUl = document.createElement("ul");
 
+      // Detail type block
+      const typeDiv = document.createElement("div");
+      typeDiv.className = `type-block ${kw === "json" ? "is-json" : kw === "iface" ? "is-iface" : ""}`;
+      typeDiv.id = typeID;
+      typeDiv.dataset.filterable = "type";
+      typeDiv.innerHTML = `
+        <h4 class="type-hd">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span>${badgesInline(t.badges)}</h4>
+        <p class="sub">${esc(t.desc)}</p>`;
+
+      // Fields
       if (t.fields.length) {
-        const fg = document.createElement("details");
-        fg.className = "acc-group";
-        fg.innerHTML = `<summary><span>Fields / Props</span><span>${t.fields.length}</span></summary>`;
-        const fgb = document.createElement("div");
-        fgb.className = "group-body";
-        t.fields.forEach(fld => {
-          const vBadge = fld.vis === "private" ? bHtml("PRIVATE", "b-priv") : bHtml("PUBLIC", "b-pub");
-          const row = document.createElement("div");
-          row.className = "field-row";
-          row.innerHTML = `${vBadge}<code>${fld.name}</code><code>${fld.type}</code><span class="sub">${fld.note}</span>`;
-          fgb.appendChild(row);
+        const fl = document.createElement("div");
+        fl.innerHTML = `<div class="group-label">Fields</div>`;
+        const ul = document.createElement("ul");
+        ul.className = "field-list";
+
+        t.fields.forEach((fld, j) => {
+          const fldID = `${typeID}-fld${j}`;
+          const visBadge = fld.vis === "private" ? [["PRIVATE", "b-priv"]] : [["PUBLIC", "b-pub"]];
+
+          // Index field
+          const idxFld = document.createElement("li");
+          idxFld.dataset.filterable = "member";
+          idxFld.dataset.cross = "0";
+          idxFld.innerHTML = `
+            <div class="idx-row">
+              <a href="#${fldID}">${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span></a>
+              ${badgesInline(visBadge)}
+            </div>`;
+          idxMembersUl.appendChild(idxFld);
+
+          // Detail field
+          const li = document.createElement("li");
+          li.className = "field-item";
+          li.id = fldID;
+          li.dataset.filterable = "member";
+          li.dataset.cross = "0";
+          li.innerHTML = `${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span>${badgesInline(visBadge)}<span class="sub">${esc(fld.note)}</span>`;
+          ul.appendChild(li);
         });
-        fg.appendChild(fgb);
-        tbody.appendChild(fg);
+        fl.appendChild(ul);
+        typeDiv.appendChild(fl);
       }
 
-      const addMemberGroup = (label, list) => {
+      // Functions & Methods helper
+      const renderMembers = (label, kwKind, list) => {
         if (!list.length) return;
-        const mg = document.createElement("details");
-        mg.className = "acc-group";
-        mg.open = fi === 0;
-        mg.innerHTML = `<summary><span>${label}</span><span>${list.length}</span></summary>`;
-        const mgb = document.createElement("div");
-        mgb.className = "group-body";
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<div class="group-label">${esc(label)}</div>`;
+        const box = document.createElement("div");
+        box.className = "member-list";
 
-        list.forEach(m => {
+        list.forEach((m, j) => {
+          const memID = `${typeID}-${kwKind}${j}-${slug(m.name)}`;
           const hasCross = m.calls.some(c => c.kind !== "INTERNAL");
-          const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+          const mb = memberBadges(m);
+
           m.calls.filter(c => c.kind === "CROSS-SUBSYSTEM").forEach(c => {
-            crossings.push({ caller: `${t.name} · ${m.sig.split("(")[0].trim()}`, target: c.target, note: c.note });
+            crossings.push({ caller: `${t.name}.${m.name}`, target: c.target, note: c.note });
           });
 
-          const md = document.createElement("details");
-          md.className = "acc-member";
-          md.dataset.cross = hasCross ? "1" : "0";
-          const mbadges = [];
-          if (m.argless) mbadges.push(bHtml("ARGLESS", "b-argless"));
-          if (hasSub) mbadges.push(bHtml("CROSS-SUBSYSTEM", "b-xsub"));
-          else if (hasCross) mbadges.push(bHtml("CROSS-TYPE", "b-xtype"));
-          else mbadges.push(bHtml("PURE / INTERNAL", "b-internal"));
+          // Index member
+          const idxMem = document.createElement("li");
+          idxMem.dataset.filterable = "member";
+          idxMem.dataset.cross = hasCross ? "1" : "0";
+          idxMem.innerHTML = `
+            <div class="idx-row">
+              <a href="#${memID}">${kwTag(kwKind)}<span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span> ${fmtReturns(m.returns)}</a>
+              ${badgesInline(mb)}
+            </div>`;
+          idxMembersUl.appendChild(idxMem);
 
-          md.innerHTML = `<summary><code>${m.sig}</code><span class="pills">${mbadges.join("")}</span></summary>`;
-          const mbody = document.createElement("div");
-          mbody.className = "member-body";
-          mbody.innerHTML = `<div>${m.desc}</div>`;
+          // Detail member card
+          const card = document.createElement("article");
+          card.className = `member-card ${kwKind === "func" ? "is-func" : ""}`;
+          card.id = memID;
+          card.dataset.filterable = "member";
+          card.dataset.cross = hasCross ? "1" : "0";
+
+          const recvHtml = m.recv ? `<span class="sym-recv">${esc(m.recv)}</span>` : "";
+          card.innerHTML = `
+            <div class="member-hd">
+              ${kwTag(kwKind)}
+              ${recvHtml}
+              <span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span>
+              ${fmtReturns(m.returns)}
+              ${badgesInline(mb)}
+            </div>
+            <p class="member-desc">${esc(m.desc)}</p>`;
 
           if (m.calls.length) {
-            const ul = document.createElement("ul");
-            ul.className = "call-list";
+            const cul = document.createElement("ul");
+            cul.className = "call-list";
             m.calls.forEach(c => {
-              const li = document.createElement("li");
-              li.className = "call-row";
-              li.innerHTML = `${callBadge(c.kind)}<code>${c.target}</code><span class="sub">${c.note}</span>`;
-              ul.appendChild(li);
+              const cli = document.createElement("li");
+              cli.className = "call-row";
+              cli.innerHTML = `${callBadge(c.kind)}<code>${esc(c.target)}</code><span class="sub">${esc(c.note)}</span>`;
+              cul.appendChild(cli);
             });
-            mbody.appendChild(ul);
-          } else {
-            mbody.innerHTML += `<div class="sub" style="margin-top:4px;">Leaf operation — zero outgoing calls.</div>`;
+            card.appendChild(cul);
           }
-          md.appendChild(mbody);
-          mgb.appendChild(md);
+          box.appendChild(card);
         });
-        mg.appendChild(mgb);
-        tbody.appendChild(mg);
+        wrap.appendChild(box);
+        typeDiv.appendChild(wrap);
       };
 
-      addMemberGroup("Package Functions / Constructors & Facade Mirrors", t.funcs);
-      addMemberGroup("Methods", t.methods);
+      renderMembers("Package Functions & Facade Mirrors", "func", t.funcs);
+      renderMembers("Methods", "method", t.methods);
 
-      typeDet.appendChild(tbody);
-      body.appendChild(typeDet);
+      if (idxMembersUl.children.length) idxTypeLi.appendChild(idxMembersUl);
+      idxTypesUl.appendChild(idxTypeLi);
+      fileSec.appendChild(typeDiv);
     });
 
-    fileDet.appendChild(body);
-    treeRoot.appendChild(fileDet);
+    idxFileLi.appendChild(idxTypesUl);
+    indexRoot.appendChild(idxFileLi);
+    detailRoot.appendChild(fileSec);
   });
 
   matrixBody.innerHTML = crossings.map(c =>
-    `<tr><td><code>${c.caller}</code></td><td><code>${c.target}</code></td><td>${c.note}</td></tr>`
+    `<tr><td><code>${esc(c.caller)}</code></td><td><code>${esc(c.target)}</code></td><td>${esc(c.note)}</td></tr>`
   ).join("");
 }
 
-renderTree();
+renderAll();
 
-// Controls
+// Smooth highlight flash when jumping from Index to Detail
+indexRoot.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href^='#']");
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  target.classList.remove("jump-flash");
+  void target.offsetWidth;
+  target.classList.add("jump-flash");
+});
+
+// Theme toggle
 const root = document.documentElement;
 document.getElementById("themeBtn").onclick = () => {
   const dark = root.getAttribute("data-theme") === "dark";
@@ -836,41 +1063,68 @@ document.getElementById("themeBtn").onclick = () => {
   document.getElementById("themeBtn").textContent = dark ? "Dark" : "Light";
 };
 
-document.getElementById("expandAll").onclick = () => {
-  document.querySelectorAll("details").forEach(d => d.open = true);
-};
-document.getElementById("collapseAll").onclick = () => {
-  document.querySelectorAll("details").forEach(d => d.open = false);
-};
-
-let boundaryOnly = false;
+// Filter (hides non-matching) + Non-filtering Highlight Search (prev/next jump) + Cross-Boundary toggle
+const filterBox = document.getElementById("filterBox");
+const highlightBox = document.getElementById("highlightBox");
 const boundaryBtn = document.getElementById("boundaryOnly");
-const searchBox = document.getElementById("searchBox");
+const matchStat = document.getElementById("matchStat");
+let boundaryOnly = false;
+let hits = [];
+let hitIdx = -1;
 
-function applyFilters() {
-  const q = searchBox.value.trim().toLowerCase();
-  document.querySelectorAll("details.acc-member").forEach(m => {
-    const matchB = !boundaryOnly || m.dataset.cross === "1";
-    const matchQ = !q || m.textContent.toLowerCase().includes(q);
-    m.classList.toggle("hidden", !(matchB && matchQ));
-    if (q && matchB && matchQ) {
-      let p = m.parentElement;
-      while (p) { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; }
-    }
+function applyFilter() {
+  const q = filterBox.value.trim().toLowerCase();
+  document.querySelectorAll('[data-filterable="member"]').forEach(el => {
+    const matchB = !boundaryOnly || el.dataset.cross === "1";
+    const matchQ = !q || el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hidden", !(matchB && matchQ));
   });
-  document.querySelectorAll("details.acc-file").forEach(f => {
-    const matchQ = !q || f.textContent.toLowerCase().includes(q);
-    f.classList.toggle("hidden", !matchQ);
+  document.querySelectorAll('[data-filterable="file"]').forEach(el => {
+    const hasVisibleMember = el.querySelector('[data-filterable="member"]:not(.hidden)');
+    const selfMatch = !boundaryOnly && (!q || el.textContent.toLowerCase().includes(q));
+    el.classList.toggle("hidden", !(hasVisibleMember || selfMatch));
   });
 }
 
+function applyHighlight() {
+  const q = highlightBox.value.trim().toLowerCase();
+  hits.forEach(el => el.classList.remove("hit-highlight"));
+  hits = [];
+  hitIdx = -1;
+  if (!q) {
+    matchStat.textContent = "";
+    return;
+  }
+  document.querySelectorAll('#detailRoot [data-filterable="member"]:not(.hidden), #detailRoot .type-hd').forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("hit-highlight");
+      hits.push(el);
+    }
+  });
+  matchStat.textContent = hits.length ? `0 / ${hits.length}` : "0 matches";
+}
+
+function jumpHit(delta) {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + delta + hits.length) % hits.length;
+  const el = hits[hitIdx];
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("jump-flash");
+  void el.offsetWidth;
+  el.classList.add("jump-flash");
+  matchStat.textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+filterBox.addEventListener("input", () => { applyFilter(); applyHighlight(); });
+highlightBox.addEventListener("input", applyHighlight);
+document.getElementById("nextHit").onclick = () => jumpHit(1);
+document.getElementById("prevHit").onclick = () => jumpHit(-1);
 boundaryBtn.onclick = () => {
   boundaryOnly = !boundaryOnly;
   boundaryBtn.classList.toggle("active", boundaryOnly);
-  if (boundaryOnly) document.querySelectorAll("details").forEach(d => d.open = true);
-  applyFilters();
+  applyFilter();
+  applyHighlight();
 };
-searchBox.addEventListener("input", applyFilters);
 </script>
 </body>
 </html>
