@@ -163,12 +163,16 @@ func TestPrototypeEndToEndIndexMotionFilterModal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step ?: %v", err)
 	}
-	if screen.Top().Z() != 1 {
-		t.Fatalf("expected help modal on Z=1, got Z=%d", screen.Top().Z())
+	if screen.Top().Z() != 1 || screen.ActiveRoute().View != "help" {
+		t.Fatalf("expected help on Z=1, got %s", screen.FormatSummary())
 	}
 	screen, _, _, err = proto.Step(screen, values.KeyEvent{Key: "j", Text: "j"}, target)
 	if err != nil {
 		t.Fatalf("step j inside modal: %v", err)
+	}
+	help, _ := screen.Top().Page().FocusedRegion()
+	if help.Kind() != values.RegionList || help.Nav().Window().Cursor != 1 {
+		t.Fatalf("help should scroll its collection, got %s cursor %d", help.Kind(), help.Nav().Window().Cursor)
 	}
 	baseRegion, _ := screen.Layers()[0].Page().FocusedRegion()
 	if baseRegion.Nav().Window().Cursor != 0 {

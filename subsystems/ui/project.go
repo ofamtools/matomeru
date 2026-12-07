@@ -245,6 +245,7 @@ func (p RegionProjector) regionParams(r values.Region, contentID, routeKey strin
 		"markdown": r.Markdown(),
 		"paneID":   r.PaneID(),
 		"title":    r.Title(),
+		"columns":  r.Columns(),
 		"scroll":   state.Window.Offset,
 		"active":   r.FormField(),
 	}

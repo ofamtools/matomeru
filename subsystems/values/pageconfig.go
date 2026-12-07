@@ -20,7 +20,7 @@ type PageConfig struct {
 type RegionConfig struct {
 	ID             string       `json:"id,omitempty"` // the route's view when empty
 	Title          string       `json:"title,omitempty"`
-	TitleFrom      string       `json:"titleFrom,omitempty"` // "" | "plural" | "record"
+	TitleFrom      string       `json:"titleFrom,omitempty"` // "" | "plural" | "record" | "param.<key>"
 	Kind           RegionKind   `json:"kind"`
 	ViewKey        string       `json:"viewKey,omitempty"`
 	ViewKeySetting string       `json:"viewKeySetting,omitempty"` // a setting that overrides ViewKey
@@ -28,6 +28,7 @@ type RegionConfig struct {
 	Follows        string       `json:"follows,omitempty"`        // a sibling region id
 	FollowMode     string       `json:"followMode,omitempty"`
 	Decorators     []string     `json:"decorators,omitempty"`
+	Columns        []string     `json:"columns,omitempty"`
 	ItemMode       string       `json:"itemMode,omitempty"`       // the binding mode of the region's rows
 	FilterSubmit   string       `json:"onFilterSubmit,omitempty"` // a verb run after the filter is accepted
 	Source         SourceConfig `json:"source,omitzero"`
@@ -53,6 +54,7 @@ type SourceConfig struct {
 	Groups       []GroupConfig `json:"groups,omitempty"`       // query source: labelled groups over the set
 	QueryFilter  bool          `json:"queryFilter,omitempty"`  // filter the whole query, across pages
 	GroupByParam string        `json:"groupByParam,omitempty"` // query source: a route param naming a field to group by
+	Items        []Map         `json:"items,omitempty"`        // items source: rows used when the route supplies none
 }
 
 // GroupConfig is one labelled group of a query source: the queried set

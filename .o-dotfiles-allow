@@ -7,3 +7,6 @@ e2e112887498a8ab9f2ec9aaf793c35c60667824f8ae822b620b02368be65ddd  examples/subsy
 bec39eddb4b3004e3b3d1e5b4f2d105ced80d6282ed400403e2148effcebbe99  subsystems/values/actions.go:222  # Advance the uint64 chord generation counter.
 f6f6b89422167423399e60e929360728fdff3f8ec2fd90f70f3317e017970b1e  subsystems/values/actions.go:235  # Preserve the uint64 chord generation when clearing the chord.
 77ff629755ee94f456c42edada1200af1787b829cf6b9eedc82577e690fe4aa0  subsystems/values/preview.go:339  # Forward the uint64 preview generation from its effect to the settle event.
+25e087f6fb052b2dccc03d2f0f77032381d7e7059bfbbf864693d8d5fffbe84a  cmd/mtm-next/main.go:74  # Forward the chord generation counter to its timeout event.
+3c4eb3c4751d0a833bef5ad99404509021d236f0317e3dacdcd6c6f36cf19e73  cmd/mtm-next/main.go:105  # Carry the chord generation counter in the timer message.
+5da3a44af4e55f7257ef76712158ab3cf4d9973f5de33f21492300fbb49335e7  cmd/mtm-next/main.go:108  # Carry the preview request generation in the debounce timer.

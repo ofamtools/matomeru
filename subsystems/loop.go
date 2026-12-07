@@ -243,6 +243,7 @@ func (p *Prototype) baseSteps() map[string]func(values.RunState, values.Args) va
 		"ui.notify":               p.stepUINotify,
 		"ui.commands.open":        p.stepCommandsOpen,
 		"ui.commands.choose":      p.stepCommandsChoose,
+		"bindings.active":         p.stepBindingsActive,
 	}
 }
 
@@ -326,43 +327,8 @@ func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.R
 }
 
 func (p *Prototype) stepUIPick(rs values.RunState, a values.Args) values.RunState {
-	set, _ := a["items"].(values.RecordSet)
-	modal := (ModalFactory{}).PickerModal(a.String("title", "Pick"), set)
-	return rs.WithScreen(rs.Screen().Push(modal))
-}
-
-// ModalFactory assembles the single-region pages used by standard overlays.
-type ModalFactory struct{}
-
-// PickerModal presents records with the picker bindings.
-func (ModalFactory) PickerModal(title string, set values.RecordSet) values.Page {
-	return modalPage("modal.picker", title, "picker", values.RegionSpec{
-		ID:      "modal.picker/list",
-		Title:   title,
-		Kind:    values.RegionList,
-		ViewKey: "picker",
-		Nav:     values.NewNav(title, set),
-	})
-}
-
-// HelpModal presents the evaluated bindings in responder order.
-func (ModalFactory) HelpModal(eval values.Evaluation) values.Page {
-	return modalPage("modal.help", "Binding Help", "markdown", values.RegionSpec{
-		ID:       "modal.help/body",
-		Title:    "Active Bindings",
-		Kind:     values.RegionMarkdown,
-		ViewKey:  "markdown",
-		Markdown: strings.Join(formatHelpLines(eval), "\n"),
-	})
-}
-
-func modalPage(id, title, view string, content values.RegionSpec) values.Page {
-	return values.NewPage(values.PageSpec{
-		ID:      id,
-		Title:   title,
-		Route:   values.Route{View: view},
-		FocusID: content.ID,
-		Regions: []values.Region{values.NewRegion(content)},
+	return p.stepRoutePush(rs, values.Args{
+		"view": a.String("page", "modal.picker"), "items": a["items"], "title": a["title"],
 	})
 }
 
@@ -372,7 +338,7 @@ func (p *Prototype) stepUINotify(rs values.RunState, a values.Args) values.RunSt
 	return rs.WithScreen(rs.Screen().Notify(values.Toast{Message: msg, Tone: tone}))
 }
 
-// prototypeAppRoot provides root app-level capabilities (?, ctrl+q, ctrl+c).
+// prototypeAppRoot provides root app-level capabilities.
 type prototypeAppRoot struct {
 	proto *Prototype
 }
@@ -383,7 +349,6 @@ func (a prototypeAppRoot) Ref() values.Ref   { return values.Ref{Kind: "app", ID
 
 func (a prototypeAppRoot) Capabilities() []values.Capability {
 	return []values.Capability{
-		a.helpCapability(),
 		a.screenCap("app.cancel", "cancel", navigation.CancelOverlay),
 		a.openTabCap("app.openTasks", "tasks index", routeFor("index", "task")),
 		a.openTabCap("app.openPortal", "project portal", routeFor("portal", "")),
@@ -394,13 +359,6 @@ func (a prototypeAppRoot) Capabilities() []values.Capability {
 			return rs.WithEffect(values.Effect{Kind: "quit"})
 		}),
 	}
-}
-
-func (a prototypeAppRoot) helpCapability() values.Capability {
-	return a.capability("app.help", "binding help", func(rs values.RunState, _ values.Args) values.RunState {
-		eval := a.proto.Actions().Evaluate(values.KeyEvent{}, rs.Screen())
-		return rs.WithScreen(rs.Screen().Push((ModalFactory{}).HelpModal(eval)))
-	})
 }
 
 func (a prototypeAppRoot) screenCap(name, hint string, change func(values.Screen) values.Screen) values.Capability {
@@ -436,24 +394,28 @@ func routeFor(view, kind string) func() values.Route {
 	}
 }
 
-func formatHelpLines(eval values.Evaluation) []string {
+func (p *Prototype) stepBindingsActive(rs values.RunState, _ values.Args) values.RunState {
+	eval := p.Actions().Evaluate(values.KeyEvent{}, rs.Screen())
+	path := eval.Chain().Path()
 	bindings := eval.Help()
-	var lines []string
-	for depth, responder := range eval.Chain().Path() {
-		lines = append(lines, "## "+responder.NounKind())
-		for len(bindings) > 0 && bindings[0].Depth == depth {
-			lines = append(lines, formatHelpBinding(bindings[0]))
-			bindings = bindings[1:]
-		}
-		lines = append(lines, "")
+	rows := make([]values.Record, 0, len(bindings))
+	for _, binding := range bindings {
+		rows = append(rows, bindingRecord(path[binding.Depth].NounKind(), binding))
 	}
-	return lines
+	return rs.WithValue("", rows)
 }
 
-func formatHelpBinding(binding values.LiveBinding) string {
+func bindingRecord(scope string, binding values.LiveBinding) values.Record {
 	key := binding.Class
 	if len(binding.Keys) > 0 {
 		key = strings.Join(binding.Keys, " ")
 	}
-	return fmt.Sprintf("- `%s`: %s (%s)", key, binding.Capability.Name, binding.Capability.Owner)
+	hint := binding.Rule.Hint
+	if hint == "" {
+		hint = binding.Capability.Hint
+	}
+	ref := values.Ref{Kind: "binding", ID: fmt.Sprintf("%d/%s", binding.Depth, key)}
+	return values.NewRecord(ref, values.Schema{}, values.Map{
+		"scope": scope, "key": key, "verb": binding.Rule.Verb, "owner": binding.Capability.Owner, "hint": hint,
+	}, nil, nil)
 }

@@ -2,7 +2,6 @@ package subsystems_test
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"ofam.dev/matomeru/subsystems"
@@ -75,15 +74,22 @@ func assertHelpOrder(t *testing.T, proto *subsystems.Prototype, screen values.Sc
 	}
 
 	overlay := prototypeKey(t, proto, screen, "?", "")
-	region, _ := overlay.Top().Page().FocusedRegion()
-	var headings []string
-	for _, line := range strings.Split(region.Markdown(), "\n") {
-		if label, ok := strings.CutPrefix(line, "## "); ok {
-			headings = append(headings, label)
-		}
+	page := overlay.Top().Page()
+	region, _ := page.FocusedRegion()
+	if page.Route().View != "help" || region.Kind() != values.RegionList || region.ViewKey() != "table" {
+		t.Fatalf("expected help table, got %s with %s/%s", page.Route().View, region.Kind(), region.ViewKey())
 	}
-	if want := []string{noun, "list", "page", "screen", "app"}; !slices.Equal(headings, want) {
-		t.Fatalf("help headings %v, want %v\n%s", headings, want, region.Markdown())
+	rows := region.Nav().VisibleItems().Items()
+	if len(rows) != len(bindings) {
+		t.Fatalf("help has %d rows for %d active bindings", len(rows), len(bindings))
+	}
+	path := eval.Chain().Path()
+	for i, binding := range bindings {
+		row := rows[i]
+		if row.Kind() != "binding" || row.Field("scope").DisplayText() != path[binding.Depth].NounKind() ||
+			row.Field("verb").DisplayText() != binding.Rule.Verb || row.Field("owner").DisplayText() != binding.Capability.Owner.String() {
+			t.Fatalf("help row %d = %s %v, want binding %+v", i, row.Kind(), row.Raw(), binding)
+		}
 	}
 }
 

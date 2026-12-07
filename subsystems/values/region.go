@@ -23,6 +23,7 @@ type RegionSpec struct {
 	Follows    string // optional sibling Region ID (derives from sibling.Selected())
 	FollowMode string // "" follows at once; FollowDebounced previews the selected noun's records after a pause
 	Decorators []string
+	Columns    []string
 	Nav        Nav
 	Markdown   string // static or loaded markdown content
 	PaneID     string // for RegionTerminal
@@ -40,6 +41,7 @@ type Region struct {
 	viewKey    string
 	follows    string
 	decorators []string
+	columns    []string
 	nav        Nav
 	formField  int
 	onSelect   func(RunState, Record) RunState
@@ -69,6 +71,7 @@ func NewRegion(spec RegionSpec) Region {
 		follows:      spec.Follows,
 		followMode:   spec.FollowMode,
 		decorators:   slices.Clone(spec.Decorators),
+		columns:      slices.Clone(spec.Columns),
 		nav:          spec.Nav,
 		markdown:     spec.Markdown,
 		paneID:       spec.PaneID,
@@ -85,6 +88,7 @@ func (r Region) ViewKey() string      { return r.viewKey }
 func (r Region) Follows() string      { return r.follows }
 func (r Region) FollowMode() string   { return r.followMode }
 func (r Region) Decorators() []string { return slices.Clone(r.decorators) }
+func (r Region) Columns() []string    { return slices.Clone(r.columns) }
 func (r Region) FormField() int       { return r.formField }
 func (r Region) Nav() Nav             { return r.nav }
 func (r Region) Markdown() string     { return r.markdown }
@@ -248,6 +252,94 @@ func (r Region) CancelFilter() Region {
 	return r
 }
 
+func (r Region) openCollectionInput(label, initial string, apply func(Nav, string) Nav) Region {
+	id := r.id
+	in := NewTextInput(id+"/collection-input", label, initial, "insert",
+		func(rs RunState, text string) RunState {
+			return rs.WithScreen(rs.Screen().UpdateRegion(id, func(cur Region) Region {
+				cur.nav = apply(cur.nav, text)
+				return cur.CloseInput()
+			}))
+		},
+		func(rs RunState) RunState {
+			return rs.WithScreen(rs.Screen().UpdateRegion(id, Region.CloseInput))
+		},
+	)
+	return r.WithInput(in)
+}
+
+func (r Region) collectionCapability(name, hint string, apply func(Region, Args) Region) Capability {
+	id := r.id
+	return Capability{
+		Name: name, Hint: hint, Owner: r.Ref(),
+		Apply: func(rs RunState, args Args) RunState {
+			return rs.WithScreen(rs.Screen().UpdateRegion(id, func(cur Region) Region {
+				return apply(cur, args)
+			}))
+		},
+	}
+}
+
+func (r Region) navCapability(name, hint string, apply func(Nav) Nav) Capability {
+	return r.collectionCapability(name, hint, func(cur Region, _ Args) Region {
+		cur.nav = apply(cur.nav)
+		return cur
+	})
+}
+
+func (r Region) filterCollection(args Args) Region {
+	if _, given := args["query"]; given {
+		return r.AcceptFilter(args.String("query", ""))
+	}
+	return r.OpenFilter()
+}
+
+func (r Region) searchCollection(args Args) Region {
+	if query, given := args["query"].(string); given {
+		r.nav = r.nav.Search(query)
+		return r
+	}
+	return r.openCollectionInput("Search", r.nav.SearchQuery(), Nav.Search)
+}
+
+func (r Region) groupCollection(args Args) Region {
+	if field, given := args["field"].(string); given {
+		r.nav = r.nav.GroupBy(field)
+	} else {
+		r.nav = r.nav.cycleGroup()
+	}
+	return r
+}
+
+func (r Region) sortCollection(args Args) Region {
+	desc := args.Bool("desc", false)
+	switch field, given := args["field"].(string); {
+	case given:
+		r.nav = r.nav.SortBy(field, desc)
+	case args.Bool("toggle", false) && r.nav.SortField() != "":
+		r.nav = r.nav.ReverseSort()
+	default:
+		return r.openCollectionInput("Sort by", r.nav.SortField(), func(nav Nav, field string) Nav {
+			return nav.SortBy(field, desc)
+		})
+	}
+	return r
+}
+
+func (r Region) collectionCapabilities() []Capability {
+	return []Capability{
+		r.collectionCapability("list.filter", "filter", Region.filterCollection),
+		r.collectionCapability("list.search", "search", Region.searchCollection),
+		r.navCapability("list.nextMatch", "next match", Nav.NextMatch),
+		r.navCapability("list.prevMatch", "previous match", Nav.PrevMatch),
+		r.navCapability("list.clearSearch", "clear search", Nav.ClearSearch),
+		r.collectionCapability("list.groupBy", "group by property", Region.groupCollection),
+		r.navCapability("list.clearGroup", "clear grouping", Nav.ClearGroup),
+		r.collectionCapability("list.sortBy", "sort by property", Region.sortCollection),
+		r.navCapability("list.reverseSort", "reverse sort", Nav.ReverseSort),
+	}
+}
+
 func (r Region) NounKind() string {
 	switch r.kind {
 	case RegionList, RegionNav:
@@ -320,22 +412,9 @@ func (r Region) Capabilities() []Capability {
 		caps = append(caps, r.motionCapability("list.up", "up", DirUp, UnitItem))
 	}
 	caps = append(caps, r.pageCapabilities()...)
-	id := r.id
-	return append(caps,
+	caps = append(caps,
 		r.motionCapability("list.top", "top", DirTop, UnitEdge),
 		r.motionCapability("list.bottom", "bottom", DirBottom, UnitEdge),
-		Capability{
-			Name:  "list.filter",
-			Hint:  "filter",
-			Owner: r.Ref(),
-			Apply: func(rs RunState, args Args) RunState {
-				return rs.WithScreen(rs.Screen().UpdateRegion(id, func(region Region) Region {
-					if _, given := args["query"]; given {
-						return region.AcceptFilter(args.String("query", ""))
-					}
-					return region.OpenFilter()
-				}))
-			},
-		},
 	)
+	return append(caps, r.collectionCapabilities()...)
 }

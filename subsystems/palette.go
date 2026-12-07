@@ -93,6 +93,9 @@ func (p *Prototype) stepCommandsChoose(rs values.RunState, args values.Args) val
 	raw := choice.Raw()
 	cmd, ok := raw["command"].(values.Command)
 	if !ok {
+		cmd.Verb, _ = raw["command"].(string)
+	}
+	if cmd.Verb == "" {
 		return rs.Fail(fmt.Errorf("%s does not contain a command", choice.Ref()))
 	}
 	params, _ := raw["params"].([]values.ParamSpec)
@@ -103,7 +106,10 @@ func (p *Prototype) stepCommandsChoose(rs values.RunState, args values.Args) val
 		}
 		return rs.WithScreen(rs.Screen().Push(page))
 	}
-	return rs.WithScreen(rs.Screen().Pop()).Invoke(cmd)
+	if !args.Bool("keepOpen", false) {
+		rs = rs.WithScreen(rs.Screen().Pop())
+	}
+	return rs.Invoke(cmd)
 }
 
 func missingArguments(args values.Args, params []values.ParamSpec) []string {

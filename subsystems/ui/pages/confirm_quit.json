@@ -1,0 +1,21 @@
+{
+  "id": "confirm_quit",
+  "title": "Quit Matomeru?",
+  "description": "Choose Quit to exit or Cancel to return.",
+  "regions": [
+    {
+      "id": "choices",
+      "kind": "list",
+      "viewKey": "picker",
+      "itemMode": "invoke-command",
+      "source": {
+        "from": "items",
+        "kind": "verb",
+        "items": [
+          {"id": "cancel", "title": "Cancel", "description": "Return to Matomeru", "command": "page.close"},
+          {"id": "quit", "title": "Quit", "description": "Exit Matomeru", "command": "app.quit"}
+        ]
+      }
+    }
+  ]
+}

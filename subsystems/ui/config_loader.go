@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 
 	"ofam.dev/matomeru/subsystems/values"
 )
@@ -180,7 +181,7 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 	}
 	spec := values.RegionSpec{
 		ID: regionID(a.route, id), Title: a.regionTitle(rc), Kind: rc.Kind,
-		ViewKey: a.viewKey(rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators,
+		ViewKey: a.viewKey(rc), FollowMode: rc.FollowMode, Decorators: rc.Decorators, Columns: rc.Columns,
 		ItemMode: rc.ItemMode, FilterSubmit: values.Command{Verb: rc.FilterSubmit},
 	}
 	if rc.Follows != "" {
@@ -200,6 +201,9 @@ func (a *PageAssembler) AssembleRegion(rc values.RegionConfig) (values.Region, e
 
 // regionTitle is rc's own title, or the one its titleFrom names.
 func (a *PageAssembler) regionTitle(rc values.RegionConfig) string {
+	if param, ok := strings.CutPrefix(rc.TitleFrom, "param."); ok {
+		return values.Args(a.route.Params).String(param, rc.Title)
+	}
 	switch rc.TitleFrom {
 	case "plural":
 		kind := rc.Source.Kind
@@ -241,16 +245,21 @@ func (a *PageAssembler) recordContent(rc values.RegionConfig, spec *values.Regio
 	}
 }
 
-// itemsSource draws the records the route carries in its "items" param: a
-// RecordSet or a slice of records the opener computed.
-func (a *PageAssembler) itemsSource(_ values.RegionConfig, title string) (values.Nav, error) {
+// itemsSource draws route-supplied records or the items defined in the source.
+func (a *PageAssembler) itemsSource(rc values.RegionConfig, title string) (values.Nav, error) {
 	switch items := a.route.Params["items"].(type) {
 	case values.RecordSet:
 		return values.NewNav(title, items), nil
 	case []values.Record:
 		return values.NewNav(title, values.NewRecordSet(items, nil)), nil
 	}
-	return values.NewNav(title, values.NewRecordSet(nil, nil)), nil
+	rows := make([]values.Record, 0, len(rc.Source.Items))
+	for index, item := range rc.Source.Items {
+		id := values.Args(item).String("id", fmt.Sprint(index+1))
+		ref := values.Ref{Kind: rc.Source.Kind, ID: regionID(a.route, rc.ID+"/"+id)}
+		rows = append(rows, values.NewRecord(ref, values.Schema{}, item, nil, nil))
+	}
+	return values.NewNav(title, values.NewRecordSet(rows, nil)), nil
 }
 
 func (a *PageAssembler) recordSource(_ values.RegionConfig, title string) (values.Nav, error) {

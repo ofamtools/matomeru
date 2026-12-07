@@ -1,0 +1,15 @@
+{
+  "id": "help",
+  "title": "Binding Help",
+  "description": "Active bindings in focused responder order.",
+  "regions": [
+    {
+      "id": "bindings",
+      "title": "Active Bindings",
+      "kind": "list",
+      "viewKey": "table",
+      "columns": ["scope", "key", "verb", "owner", "hint"],
+      "source": {"from": "items", "kind": "binding"}
+    }
+  ]
+}

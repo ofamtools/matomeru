@@ -311,17 +311,17 @@ func TestNoUnboundedUIQueries(t *testing.T) {
 		if table.props["subtitle"] != "Page 1/200 · 10,000 total" {
 			t.Errorf("subtitle = %v", table.props["subtitle"])
 		}
-		// list.prevPage is not offered on page 1; "]" turns the page.
-		if proto.Actions().Evaluate(values.KeyEvent{Key: "[", Text: "["}, screen).Ready() {
+		// list.prevPage is not offered on page 1; PgDown turns the page.
+		if proto.Actions().Evaluate(values.KeyEvent{Key: "pgup"}, screen).Ready() {
 			t.Error("list.prevPage is offered on page 1")
 		}
-		screen, frame, _, err := proto.Step(screen, values.KeyEvent{Key: "]", Text: "]"}, target)
+		screen, frame, _, err := proto.Step(screen, values.KeyEvent{Key: "pgdown"}, target)
 		if err != nil {
 			t.Fatal(err)
 		}
 		region, _ := screen.Top().Page().FocusedRegion()
 		if set := region.Nav().Items(); set.PageNumber() != 2 || set.Len() != 50 {
-			t.Errorf("after ]: page=%d len=%d", set.PageNumber(), set.Len())
+			t.Errorf("after PgDown: page=%d len=%d", set.PageNumber(), set.Len())
 		}
 		if !strings.Contains(frame.String(), "ctx 00050") || !strings.Contains(frame.String(), "Page 2/200") {
 			t.Errorf("page 2 is not drawn:\n%s", frame.String())

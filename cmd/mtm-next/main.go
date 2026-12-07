@@ -208,7 +208,7 @@ func seedDemo(proto *subsystems.Prototype) {
 	_, _ = l3.Relate("track", t2.Ref())
 	_, _ = l1.Relate("claim", p1.Ref())
 	_, _ = l2.Relate("claim", p2.Ref())
-	_, _ = proto.Messaging().Send(p2.Ref().ID, p1.Ref().ID, "note", "mtm-next ready: try keys 1-9, : palette, / filter, [ ] paging, and ? help.", l2.Ref())
+	_, _ = proto.Messaging().Send(p2.Ref().ID, p1.Ref().ID, "note", "mtm-next ready: try keys 1-9, : palette, / filter, [ ] page tabs, PgUp/PgDn list paging, and ? help.", l2.Ref())
 	_, _ = t3, t4
 }
 

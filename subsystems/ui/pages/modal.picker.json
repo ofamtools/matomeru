@@ -1,0 +1,15 @@
+{
+  "id": "modal.picker",
+  "titleFrom": "region",
+  "description": "Choose from the records supplied by the opener.",
+  "regions": [
+    {
+      "id": "list",
+      "title": "Pick",
+      "titleFrom": "param.title",
+      "kind": "list",
+      "viewKey": "picker",
+      "source": {"from": "items"}
+    }
+  ]
+}

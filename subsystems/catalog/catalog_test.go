@@ -142,9 +142,13 @@ func TestDefaultBindings(t *testing.T) {
 		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel", "ctrl+u->text.clear")
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
 		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
-		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage", "enter->list.accept")
+		"g /->list.search", "n->list.nextMatch", "N->list.prevMatch", "g b->list.groupBy", "g s->list.sortBy",
+		"pgdown->list.nextPage", "pgup->list.prevPage", "enter->list.accept")
 	wantBound(t, e.ForNoun("page").Bindings("normal"),
 		"tab->page.focusNext", "shift+tab->page.focusPrev", "h->page.focusLeft", "l->page.focusRight", "esc->page.close")
+	wantBound(t, e.ForNoun("screen").Bindings(""),
+		"[->screen.prevTab", "]->screen.nextTab", "H->screen.prevTab", "L->screen.nextTab",
+		"g T->screen.prevTab", "g t->screen.nextTab", "ctrl+o->screen.jumpBack", "ctrl+i->screen.jumpForward")
 	wantBound(t, e.ForNoun("file").Bindings(""),
 		"enter->file.open", "l->file.moveRight", "-->filesystem.parentDir", "backspace->filesystem.parentDir",
 		"~->filesystem.homeDir", "g r->filesystem.rootDir", ".->filesystem.toggleHidden",
@@ -153,8 +157,9 @@ func TestDefaultBindings(t *testing.T) {
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
 	wantBound(t, e.ForNoun("app").Bindings("normal"),
 		":->app.palette", "1->app.openTasks", "2->app.openPortal", "3->app.openRich", "4->app.openExplorer",
-		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "6->route.open", "7->route.open", "ctrl+q->app.quit", "8->route.open", "9->app.openSkillRunner")
+		"c->app.clearToasts", "?->app.help", "5->route.open", "6->route.open", "7->route.open", "ctrl+q->app.confirmQuit", "8->route.open", "9->app.openSkillRunner")
 	wantBound(t, e.ForNoun("verb").Bindings("choose-command"), "enter->ui.commands.choose", "tab->ui.commands.choose")
+	wantBound(t, e.ForNoun("verb").Bindings("invoke-command"), "enter->ui.commands.choose")
 
 	wantBound(t, e.ForNoun("text").Bindings("normal"))
 	wantBound(t, e.ForNoun("list").Bindings("insert"))

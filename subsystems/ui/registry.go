@@ -148,6 +148,36 @@ func viewportSet(in values.ViewInput) (values.RecordSet, int) {
 	return inputSet(in), 0
 }
 
+func viewportOffset(in values.ViewInput) int {
+	if in.Nav == nil || in.Nav.Window().Height <= 0 {
+		return 0
+	}
+	return in.Nav.Window().Offset
+}
+
+func collectionHeadings(in values.ViewInput, offset, count int) map[int]string {
+	if in.Nav == nil || count == 0 {
+		return nil
+	}
+	var headings map[int]string
+	start := 0
+	for _, group := range in.Nav.Groups() {
+		end := start + group.Items.Len()
+		if end > max(start, offset) && start < offset+count {
+			if headings == nil {
+				headings = map[int]string{}
+			}
+			headings[max(start-offset, 0)] = group.Label
+		}
+		start = end
+	}
+	return headings
+}
+
+func searchMatch(in values.ViewInput, index int) bool {
+	return in.Nav != nil && in.Nav.Matches(index)
+}
+
 // pageFacts returns the pagination facts of the collection in draws and
 // its one-line page label ("Page 1/20 · 1,000 total"); nil and "" when
 // the collection is not paged.
@@ -453,15 +483,36 @@ func tableColumns(set values.RecordSet) []string {
 func (r *ViewRegistry) buildTable(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	all := inputSet(in)
 	set, selected := viewportSet(in)
-	cols := tableColumns(set)
+	cols, _ := in.Params["columns"].([]string)
+	if len(cols) == 0 {
+		cols = tableColumns(set)
+	}
 	headers := cols
 	if len(in.Decorators) > 0 {
 		headers = append([]string{"flags"}, cols...)
 	}
 	rows := make([]ochazukeui.TableRowSpec, 0, set.Len())
 	refs := make([]string, 0, set.Len())
-	for _, rec := range set.Items() {
-		rows = append(rows, r.tableRow(rec, cols, in.Decorators))
+	offset := viewportOffset(in)
+	headings := collectionHeadings(in, offset, set.Len())
+	selection := selected
+	for i, rec := range set.Items() {
+		if label, exists := headings[i]; exists {
+			cells := []any{label}
+			if len(in.Decorators) > 0 {
+				cells = []any{"", label}
+			}
+			rows = append(rows, ochazukeui.TableRowSpec{Cells: cells, Tone: "accent"})
+			refs = append(refs, "")
+			if i <= selected {
+				selection++
+			}
+		}
+		row := r.tableRow(rec, cols, in.Decorators)
+		if searchMatch(in, offset+i) {
+			row.Tone = "match"
+		}
+		rows = append(rows, row)
 		refs = append(refs, rec.Ref().String())
 	}
 	id := nodeID(in, "table")
@@ -470,7 +521,7 @@ func (r *ViewRegistry) buildTable(in values.ViewInput) (ochazukeui.ViewNode, err
 		Traits: []string{"nav", "scroll", "filter", "select"},
 		Filter: &ochazukeui.FilterSpec{ID: id, Fields: cols},
 		Facts:  map[string]any{"empty": all.Empty(), "rows": all.Len(), "cursor": cursor(in)},
-		Props:  map[string]any{"columns": headers, "rows": rows, "rowRefs": refs, "selected": selected},
+		Props:  map[string]any{"columns": headers, "rows": rows, "rowRefs": refs, "selected": selection},
 	}, in), nil
 }
 
@@ -489,15 +540,19 @@ func (r *ViewRegistry) tableRow(rec values.Record, cols, decorators []string) oc
 	return row
 }
 
-func (r *ViewRegistry) treeNode(rec values.Record, decorators []string) ochazukeui.TreeNode {
+func (r *ViewRegistry) treeNode(in values.ViewInput, rec values.Record, index int) ochazukeui.TreeNode {
 	fields := make(map[string]any)
 	for _, f := range rec.Fields() {
 		fields[f.Name] = f.Value
 	}
-	return ochazukeui.TreeNode{
+	node := ochazukeui.TreeNode{
 		Label: rec.Title(), Icon: rec.Schema().Icon,
-		Badges: r.decorators.Decorate(decorators, rec), Fields: fields,
+		Badges: r.decorators.Decorate(in.Decorators, rec), Fields: fields,
 	}
+	if searchMatch(in, index) {
+		node.Tone = "match"
+	}
+	return node
 }
 
 func (r *ViewRegistry) treeView(in values.ViewInput, key string, nodes []ochazukeui.TreeNode, rows int) ochazukeui.ViewNode {
@@ -507,27 +562,28 @@ func (r *ViewRegistry) treeView(in values.ViewInput, key string, nodes []ochazuk
 		Traits: []string{"nav", "scroll", "filter", "select"},
 		Filter: &ochazukeui.FilterSpec{ID: id},
 		Facts:  map[string]any{"empty": rows == 0, "rows": rows},
-		Props:  map[string]any{"nodes": nodes, "active": cursor(in)},
+		Props:  map[string]any{"nodes": nodes, "active": cursor(in), "selected": cursor(in)},
 	}
 }
 
 func (r *ViewRegistry) buildTree(in values.ViewInput) (ochazukeui.ViewNode, error) {
+	if in.Nav != nil && len(in.Nav.Groups()) > 0 {
+		return r.buildGrouped(in)
+	}
 	set := inputSet(in)
 	nodes := make([]ochazukeui.TreeNode, 0, set.Len())
-	for _, rec := range set.Items() {
-		nodes = append(nodes, r.treeNode(rec, in.Decorators))
+	for i, rec := range set.Items() {
+		nodes = append(nodes, r.treeNode(in, rec, i))
 	}
 	return r.treeView(in, "tree", nodes, set.Len()), nil
 }
 
 // inputGroups returns the Nav's groups, or the set grouped by Params["groupBy"].
 func inputGroups(in values.ViewInput) []values.Group {
-	if in.Nav != nil && len(in.Nav.Groups()) > 0 {
-		groups := make([]values.Group, 0, len(in.Nav.Groups()))
-		for _, g := range in.Nav.Groups() {
-			groups = append(groups, values.NewGroup(g.Label, g.Items.Filter(in.Nav.Filter())))
+	if in.Nav != nil {
+		if groups := in.Nav.Groups(); len(groups) > 0 {
+			return groups
 		}
-		return groups
 	}
 	set := inputSet(in)
 	if field := param(in, "groupBy", ""); field != "" {
@@ -536,24 +592,30 @@ func inputGroups(in values.ViewInput) []values.Group {
 	return []values.Group{values.NewGroup(param(in, "title", "Items"), set)}
 }
 
-func (r *ViewRegistry) groupNodes(groups []values.Group, decorators []string, tone string) ([]ochazukeui.TreeNode, int) {
+func (r *ViewRegistry) groupNodes(in values.ViewInput, groups []values.Group) ([]ochazukeui.TreeNode, int, int) {
 	nodes := make([]ochazukeui.TreeNode, 0, len(groups))
 	total := 0
+	active := cursor(in)
+	selected := active
 	for _, g := range groups {
 		open := true
-		head := ochazukeui.TreeNode{Label: g.Label, Tone: tone, Expanded: &open, Badge: fmt.Sprint(g.Items.Len())}
-		for _, rec := range g.Items.Items() {
-			head.Children = append(head.Children, r.treeNode(rec, decorators))
+		head := ochazukeui.TreeNode{Label: g.Label, Tone: "accent", Expanded: &open, Badge: fmt.Sprint(g.Items.Len())}
+		if total <= active {
+			selected++
+		}
+		for i, rec := range g.Items.Items() {
+			head.Children = append(head.Children, r.treeNode(in, rec, total+i))
 		}
 		total += g.Items.Len()
 		nodes = append(nodes, head)
 	}
-	return nodes, total
+	return nodes, total, selected
 }
 
 func (r *ViewRegistry) buildGrouped(in values.ViewInput) (ochazukeui.ViewNode, error) {
-	nodes, total := r.groupNodes(inputGroups(in), in.Decorators, "accent")
+	nodes, total, selected := r.groupNodes(in, inputGroups(in))
 	n := r.treeView(in, "grouped", nodes, total)
+	n.Props["selected"] = selected
 	n.Filter.Group = &ochazukeui.GroupSpec{Placement: "heading"}
 	return n, nil
 }
@@ -562,11 +624,21 @@ func buildTabs(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	id := nodeID(in, "tabs")
 	set := inputSet(in)
 	kids := make([]ochazukeui.ViewNode, 0, set.Len())
+	headings := collectionHeadings(in, 0, set.Len())
 	for i, rec := range set.Items() {
 		tid := fmt.Sprintf("%s/%d", id, i)
+		var summary []ochazukeui.ViewNode
+		if heading := headings[i]; heading != "" {
+			summary = append(summary, textNode(tid+"/group", heading, "accent"))
+		}
+		tone := "muted"
+		if searchMatch(in, i) {
+			tone = "match"
+		}
+		summary = append(summary, textNode(tid+"/summary", rec.Ref().String(), tone))
 		kids = append(kids, ochazukeui.ViewNode{
 			ID: tid, Kind: ochazukeui.KindPanel, Title: rec.Title(), Ref: coreRef(rec.Ref()),
-			Children: []ochazukeui.ViewNode{textNode(tid+"/summary", rec.Ref().String(), "muted")},
+			Children: summary,
 		})
 	}
 	return ochazukeui.ViewNode{
@@ -603,14 +675,27 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	}
 	set, selected := viewportSet(in)
 	items := make([]map[string]any, 0, set.Len())
-	for _, rec := range set.Items() {
+	offset := viewportOffset(in)
+	headings := collectionHeadings(in, offset, set.Len())
+	selection := selected
+	for i, rec := range set.Items() {
+		if label, exists := headings[i]; exists {
+			items = append(items, map[string]any{"label": label})
+			if i <= selected {
+				selection++
+			}
+		}
 		description := rec.Field("description").DisplayText()
 		if description == "" {
 			description = rec.Ref().String()
 		}
+		badge := hints.Next(rec.Title())
+		if searchMatch(in, offset+i) {
+			badge = "• " + badge
+		}
 		items = append(items, map[string]any{
 			"label": rec.Title(), "desc": description,
-			"badge": hints.Next(rec.Title()), "ref": rec.Ref().String(),
+			"badge": badge, "ref": rec.Ref().String(),
 		})
 	}
 	query := ""
@@ -621,7 +706,7 @@ func buildPicker(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindPicker, Focusable: true, Title: param(in, "title", ""),
 		Traits: []string{"nav", "filter"}, Filter: &ochazukeui.FilterSpec{ID: id},
-		Props: map[string]any{"items": items, "query": query, "selected": selected},
+		Props: map[string]any{"items": items, "query": query, "selected": selection},
 	}, nil
 }
 
@@ -631,11 +716,23 @@ func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, err
 	id := nodeID(in, "cards")
 	set, _ := viewportSet(in)
 	cards := make([]ochazukeui.ViewNode, 0, set.Len())
+	offset := viewportOffset(in)
+	var headings map[int]string
+	if in.Nav != nil && in.Nav.GroupField() != "" {
+		headings = collectionHeadings(in, offset, set.Len())
+	}
 	for i, rec := range set.Items() {
 		cid := fmt.Sprintf("%s/%d", id, i)
+		if heading, exists := headings[i]; exists {
+			cards = append(cards, textNode(cid+"/group", heading, "accent"))
+		}
+		badges := r.decorators.Decorate(in.Decorators, rec)
+		if searchMatch(in, offset+i) {
+			badges = append(badges, ochazukeui.Badge{Text: "•", Tone: "match"})
+		}
 		cards = append(cards, ochazukeui.ViewNode{
 			ID: cid, Kind: ochazukeui.KindCard, Title: rec.Title(), Ref: coreRef(rec.Ref()),
-			Focusable: true, Badges: r.decorators.Decorate(in.Decorators, rec),
+			Focusable: true, Badges: badges,
 			Props:    map[string]any{"collapsed": true, "seam": "collapsed"},
 			Children: []ochazukeui.ViewNode{textNode(cid+"/summary", rec.Ref().String(), "muted")},
 		})
@@ -645,10 +742,11 @@ func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, err
 
 func (r *ViewRegistry) buildRich(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	id := nodeID(in, "rich")
-	nodes, total := r.groupNodes(inputGroups(in), in.Decorators, "accent")
+	nodes, total, selected := r.groupNodes(in, inputGroups(in))
 	treeIn := in
 	treeIn.Params = values.Map{"id": id + "/outline"}
 	tree := r.treeView(treeIn, "rich", nodes, total)
+	tree.Props["selected"] = selected
 	tree.Props["headingLayout"] = "heading"
 	cardsIn := in
 	cardsIn.Params = values.Map{"id": id + "/cards"}
