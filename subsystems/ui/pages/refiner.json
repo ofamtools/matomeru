@@ -1,0 +1,24 @@
+{
+  "id": "refiner",
+  "title": "Refinements",
+  "description": "Browse rewrite proposals, snapshots, and their review status.",
+  "live": true,
+  "regions": [
+    {
+      "id": "proposals",
+      "title": "Proposals",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "columns": ["title", "refinementStatus", "snapshot"],
+      "source": {"from": "query", "kind": "refinement", "queryFilter": true}
+    },
+    {
+      "id": "proposal",
+      "title": "Proposal",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "proposals"
+    }
+  ]
+}

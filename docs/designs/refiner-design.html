@@ -1,0 +1,2345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive Node Refinement · Design</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --accent: #4f46e5;
+    --inline-bg: #eef2f6;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --accent: #818cf8;
+    --inline-bg: #1e293b;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    flex: 1;
+    min-width: 210px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 12.5px;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .idx-tree, .idx-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
+  }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
+
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .file-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--kw-struct-fg);
+  }
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .idx-tree details summary { cursor: pointer; }
+  .idx-tree details summary .idx-row { display: inline-flex; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>
+          Recursive Node Refinement
+          <span class="kw kw-file">subsystems/refiner</span>
+          <span class="badges"><span class="badge b-t1">TIER 1 SUBSYSTEM</span><span class="badge b-sealed">ZERO EXPORTED FIELDS</span></span>
+        </h1>
+        <p class="verdict">Refine any selected subtrees, review the linked rewrite, and replace the originals only on approval.</p>
+        <p class="sub">Path: <code>docs/designs/refiner-design.html</code> · Lane: <code>lane:d78974fe403a</code> · Scannable index-first layout</p>
+      </div>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+    </div>
+    <div class="legend">
+      <span><span class="kw kw-file">file</span> source file</span>
+      <span><span class="kw kw-struct">struct</span> type / aggregate</span>
+      <span><span class="kw kw-func">func</span> package function</span>
+      <span><span class="kw kw-method">method</span> receiver method</span>
+      <span><span class="kw kw-field">field</span> struct field</span>
+      <span><span class="badge b-pure">PURE</span> side-effect free</span>
+      <span><span class="badge b-xtype">CROSS-TYPE</span> same subsystem</span>
+      <span><span class="badge b-xsub">CROSS-SUBSYSTEM</span> peer boundary</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input class="search" id="filterBox" type="search" aria-label="Filter symbols" placeholder="Filter (hides non-matching): e.g. Approve, Refiner, events">
+    <input class="search" id="highlightBox" type="search" aria-label="Highlight search matches" placeholder="Search highlight (keeps full structure): e.g. original, lineage">
+    <button class="btn" id="prevHit" type="button" title="Previous match">Prev</button>
+    <button class="btn" id="nextHit" type="button" title="Next match">Next</button>
+    <button class="btn" id="expandIndex" type="button">Expand all</button>
+    <button class="btn" id="collapseIndex" type="button">Collapse all</button>
+    <span class="match-stat" id="matchStat"></span>
+    <button class="btn" id="boundaryOnly" type="button" aria-pressed="false">Cross-Boundary Only</button>
+  </div>
+
+  <h2 class="sec-hd">1. Symbol Index <span class="sub">Nested file, type, and member outline · click a name for details</span></h2>
+  <nav class="index-card" aria-label="Symbol index">
+    <ul class="idx-tree" id="indexRoot"></ul>
+  </nav>
+
+  <h2 class="sec-hd">2. Detailed Architecture &amp; Call Graph <span class="sub">Flat scannable cards with inline badges and outgoing boundary calls</span></h2>
+  <div id="detailRoot"></div>
+
+  <h2 class="sec-hd">3. Boundary Crossings Matrix <span class="sub">Every invocation crossing into another peer subsystem</span></h2>
+  <table>
+    <thead><tr><th>Caller</th><th>Boundary Target</th><th>Reason</th></tr></thead>
+    <tbody id="matrixBody"></tbody>
+  </table>
+
+  <h2 class="sec-hd">4. Refinement lifecycle</h2>
+  <section class="file-sec">
+    <blockquote>i need the features that will take the node i'm on and all its children, or nodes i marked and their children, or visually selected and children....and send prompt to agent to get them refined. then i need the rewritten version linked with the original(s) and then replace them by archiving the originals or one way or another, hide originals unless i explicitly invoke something that says i want to see them.</blockquote>
+    <ul>
+      <li><strong>Collect.</strong> Focus, marks, and visual selection supply roots to the same traversal. Preserve ordered descendants and parent placement, deduplicate overlapping roots, and stop on repeated refs. Parent edges and configured child kinds both lead to descendants. Dispatch starts from the current-record projection by default.</li>
+      <li><strong>Dispatch.</strong> Persist the selection in a linked snapshot document and pass the structured prompt through the supplied agent delivery channel.</li>
+      <li><strong>Review.</strong> Stage each rewrite in its replacement parent and order slot with both lineage directions available through the graph. Originals retain their existing archive state until approval. An unchanged retry reuses its archived drafts and completes their lineage.</li>
+      <li><strong>Approve.</strong> Activate the rewrites in their staged slots, archive all originals, and advance the proposal in one transaction. Emit the approval event after commit.</li>
+      <li><strong>Reject and restore.</strong> Rejection archives the draft. Restoration reverses approval using the original placement and makes originals active again.</li>
+    </ul>
+    <p>The host supplies <code>WithAtomicPatches</code> with its existing multi-record transaction. The SQLite integration uses <code>data.Store.PatchMany</code> for a single change set covering the rewrites, originals, and proposal.</p>
+    <p>The Page Picker opens the proposal browser through the normal page registry. Focus, marks, and visual ranges are caller inputs to <code>RefineSpec.Roots</code>. A host action can call the same <code>Dispatch</code>, <code>Approve</code>, <code>Reject</code>, and <code>RestoreOriginals</code> methods from whichever surface supplies those inputs.</p>
+    <figure aria-label="Review lifecycle">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 838.9119999999999 214.25" width="838.9119999999999" height="214.25" role="img" aria-labelledby="refiner-lifecycle-title" style="display:block;width:100%;height:auto;--bg:var(--surface);--fg:var(--text);background:var(--bg)">
+<title id="refiner-lifecycle-title">Dispatch, review, and resolution of a refinement</title>
+<style>
+
+  figure svg text { font-family: system-ui, sans-serif; }
+  figure svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Roots" data-to="Dispatch" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="167.165,123.35 215.165,123.35" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Dispatch" data-to="Review" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="323.80499999999995,117.2 359.80499999999995,117.2 359.80499999999995,90.9 375.50999999999993,90.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Dispatch" data-to="Failed" data-style="dotted" data-arrow-start="false" data-arrow-end="true" points="323.80499999999995,129.5 367.2149999999999,129.5 367.2149999999999,155.8 375.50999999999993,155.8" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Review" data-to="Approved" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="508.6029999999999,90.9 530.7504999999999,90.9 530.7504999999999,58.45 552.8979999999999,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Review" data-to="Rejected" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="508.6029999999999,90.9 530.7504999999999,90.9 530.7504999999999,123.35000000000001 552.8979999999999,123.35000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Approved" data-to="Restored" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="654.1279999999999,58.45 702.1279999999999,58.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="node" data-id="Roots" data-label="Selected roots" data-shape="rectangle">
+  <rect x="40" y="104.9" width="127.16499999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="103.5825" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Selected roots</text>
+</g>
+<g class="node" data-id="Dispatch" data-label="Dispatched" data-shape="rectangle">
+  <rect x="215.165" y="104.9" width="108.64" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="269.485" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Dispatched</text>
+</g>
+<g class="node" data-id="Review" data-label="Pending review" data-shape="rectangle">
+  <rect x="375.50999999999993" y="72.45" width="133.09299999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="442.0564999999999" y="90.9" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Pending review</text>
+</g>
+<g class="node" data-id="Failed" data-label="Delivery failed" data-shape="rectangle">
+  <rect x="375.50999999999993" y="137.35000000000002" width="125.68299999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="438.35149999999993" y="155.8" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Delivery failed</text>
+</g>
+<g class="node" data-id="Approved" data-label="Approved" data-shape="rectangle">
+  <rect x="552.8979999999999" y="40" width="101.22999999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="603.5129999999999" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Approved</text>
+</g>
+<g class="node" data-id="Rejected" data-label="Rejected" data-shape="rectangle">
+  <rect x="552.8979999999999" y="104.9" width="93.82" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="599.8079999999999" y="123.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Rejected</text>
+</g>
+<g class="node" data-id="Restored" data-label="Restored" data-shape="rectangle">
+  <rect x="702.1279999999999" y="40" width="96.78399999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="750.52" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Restored</text>
+</g>
+</svg>
+    </figure>
+  </section>
+
+  <h2 class="sec-hd">5. Noun and page configuration</h2>
+  <section class="file-sec">
+    <div class="file-hd"><span class="kw kw-json">json</span><span class="sym-name">subsystems/config/defaults/nouns/refiner.json</span></div>
+    <p class="sub">The noun bundle uses ordinary record fields. The backing store can register the same bundle through its schema loader to present typed fields.</p>
+    <pre><code>{
+  "kind": "refinement",
+  "title": "Refinement",
+  "plural": "Refinements",
+  "icon": "↻",
+  "summaryField": "rejectionReason",
+  "defaultColumns": ["title", "refinementStatus", "snapshot", "archiveStatus"],
+  "fields": [
+    {"name": "title", "type": "string", "description": "Refinement proposal title"},
+    {"name": "refinementStatus", "type": "enum", "enum": [
+      "dispatched",
+      "dispatch_failed",
+      "pending_review",
+      "approved",
+      "rejected",
+      "restored"
+    ]},
+    {"name": "snapshot", "type": "ref", "refKinds": ["document"], "description": "Snapshot dossier containing the selection and agent prompt"},
+    {"name": "originals", "type": "list", "description": "Ordered original record references"},
+    {"name": "rewrites", "type": "list", "description": "Rewritten record references"},
+    {"name": "originalStates", "type": "list", "description": "Original states saved before approval"},
+    {"name": "deliveryError", "type": "string", "description": "Error recorded when agent delivery fails"},
+    {"name": "rejectionReason", "type": "string", "description": "Reason recorded when the draft is rejected"}
+  ],
+  "relations": [
+    {"kind": "snapshot", "title": "Snapshot dossier", "targetKinds": ["document"]},
+    {"kind": "originals", "title": "Original records"},
+    {"kind": "stagedRewrite", "title": "Staged rewrites"}
+  ]
+}</code></pre>
+  </section>
+  <section class="file-sec">
+    <div class="file-hd"><span class="kw kw-json">json</span><span class="sym-name">subsystems/ui/pages/refiner.json</span></div>
+    <p class="sub">The Page Picker discovers this query and detail page through the standard registry. Callers supply selected root refs and invoke review transitions through the subsystem API.</p>
+    <pre><code>{
+  "id": "refiner",
+  "title": "Refinements",
+  "description": "Browse rewrite proposals, snapshots, and their review status.",
+  "live": true,
+  "regions": [
+    {
+      "id": "proposals",
+      "title": "Proposals",
+      "kind": "list",
+      "viewKey": "table",
+      "viewKeySetting": "index.view",
+      "columns": ["title", "refinementStatus", "snapshot"],
+      "source": {"from": "query", "kind": "refinement", "queryFilter": true}
+    },
+    {
+      "id": "proposal",
+      "title": "Proposal",
+      "kind": "detail",
+      "viewKey": "show",
+      "follows": "proposals"
+    }
+  ]
+}</code></pre>
+  </section>
+</div>
+
+<script>
+const DESIGN_FILES = [
+  {
+    path: "subsystems/refiner/refiner.go",
+    summary: "Package entry point and agent launch contract.",
+    badges: [],
+    types: [
+      {
+        name: "Spawner",
+        kw: "iface",
+        desc: "Injected agent-launch port.",
+        fields: [],
+        funcs: [],
+        methods: [
+          {
+            name: "Spawn",
+            params: "(agent, prompt string)",
+            returns: "error",
+            desc: "Start the selected agent with the proposal prompt.",
+            calls: [],
+          },
+        ],
+        badges: [],
+      },
+      {
+        name: "Refiner",
+        kw: "struct",
+        desc: "Sole stateful entry point for managing refinement.",
+        fields: [
+          {name: "engine", type: "*engine", note: "Private execution state.", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "New",
+            params: "(reader values.GraphReader, writer values.RecordWriter, creator values.RecordCreator, mail *messaging.Messaging, bus *events.Events, spawner Spawner)",
+            returns: "*Refiner",
+            desc: "New wires the refiner to the store, mailbox, and event bus. For approval and restoration the writer must also implement AtomicWriter.",
+            calls: [],
+            pure: true,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "CollectSubtree",
+            params: "(roots ...values.Ref)",
+            returns: "(Selection, error)",
+            desc: "CollectSubtree gathers every descendant of each selected root.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.collect", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Dispatch",
+            params: "(spec RefineSpec)",
+            returns: "(Proposal, error)",
+            desc: "Dispatch creates an inspectable snapshot and sends a refinement request.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.dispatch", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "RecordRewrite",
+            params: "(proposalRef values.Ref, rewritten []RewrittenNode)",
+            returns: "(Proposal, error)",
+            desc: "RecordRewrite records the agent's drafts and their source lineage.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.recordRewrite", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Approve",
+            params: "(proposalRef values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "Approve activates drafts and archives every original in one change.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.approve", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Reject",
+            params: "(proposalRef values.Ref, reason string)",
+            returns: "(Proposal, error)",
+            desc: "Reject archives the rejected draft proposal and retains the originals.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.reject", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "RestoreOriginals",
+            params: "(proposalRef values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "RestoreOriginals restores the archive state of the originals and folds the rewrites.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "engine.restore", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["TIER 1 ENTRY", "b-t1"], ["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/atomic.go",
+    summary: "Transaction adapter for an existing record writer.",
+    badges: [],
+    types: [
+      {
+        name: "Patch",
+        kw: "struct",
+        desc: "Pure batch-mutation value supplied to the transaction port.",
+        fields: [
+          {name: "Ref", type: "values.Ref", note: "", vis: "public"},
+          {name: "Fields", type: "values.Map", note: "", vis: "public"},
+        ],
+        funcs: [],
+        methods: [],
+        badges: [],
+      },
+      {
+        name: "AtomicWriter",
+        kw: "iface",
+        desc: "Port for all-or-nothing patch application over the record store.",
+        fields: [
+          {name: "values.RecordWriter", type: "", note: "", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "WithAtomicPatches",
+            params: "(writer values.RecordWriter, patchMany func(string, []Patch) error)",
+            returns: "AtomicWriter",
+            desc: "WithAtomicPatches adds a transaction function to an existing record writer.",
+            calls: [],
+            pure: true,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "PatchMany",
+            params: "(action string, patches []Patch)",
+            returns: "error",
+            desc: "Apply the whole review transition in one store transaction.",
+            calls: [],
+          },
+        ],
+        badges: [],
+      },
+      {
+        name: "atomicWriter",
+        kw: "struct",
+        desc: "Private adapter for the host transaction function.",
+        fields: [
+          {name: "writer", type: "values.RecordWriter", note: "Commit record properties and links.", vis: "private"},
+          {name: "patchMany", type: "func(string, []Patch) error", note: "Injected host transaction function.", vis: "private"},
+        ],
+        funcs: [],
+        methods: [
+          {
+            name: "PatchMany",
+            params: "(action string, patches []Patch)",
+            returns: "error",
+            desc: "PatchMany",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "host transaction callback", note: "Commit patches through the host store."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Patch",
+            params: "(ref values.Ref, fields values.Map)",
+            returns: "(values.SaveResult, error)",
+            desc: "Patch",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Patch", note: "Write through the universal property pipeline."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Relate",
+            params: "(kind string, from, to values.Ref)",
+            returns: "(values.SaveResult, error)",
+            desc: "Relate",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Relate", note: "Persist explicit lineage."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Unrelate",
+            params: "(kind string, from, to values.Ref)",
+            returns: "(values.SaveResult, error)",
+            desc: "Unrelate",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Unrelate", note: "Remove a previously created relation."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Archive",
+            params: "(ref values.Ref)",
+            returns: "(values.SaveResult, error)",
+            desc: "Archive",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Archive", note: "Archive a staged or rejected record."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Restore",
+            params: "(ref values.Ref)",
+            returns: "(values.SaveResult, error)",
+            desc: "Restore",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Restore", note: "Restore one record."},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/dispatch.go",
+    summary: "Selection snapshot, proposal creation, and agent delivery.",
+    badges: [],
+    types: [
+      {
+        name: "snapshotNode",
+        kw: "struct",
+        desc: "JSON snapshot entry containing a record, its parent, and ordinary properties.",
+        fields: [
+          {name: "Ref", type: "values.Ref", note: "", vis: "public"},
+          {name: "Parent", type: "values.Ref", note: "", vis: "public"},
+          {name: "Fields", type: "values.Map", note: "", vis: "public"},
+        ],
+        funcs: [
+          {
+            name: "snapshot",
+            params: "(selection Selection, instructions string)",
+            returns: "(string, string, []values.Ref, error)",
+            desc: "Encode tree-ordered properties and parent references into the dossier.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "Selection.Nodes", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "errors.New", note: ""},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Record", note: ""},
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Parent", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Raw", note: "Snapshot the inspectable properties."},
+              {kind: "INTERNAL", target: "json.MarshalIndent", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "INTERNAL", target: "string", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        methods: [],
+        badges: [],
+      },
+      {
+        name: "engine",
+        kw: "struct",
+        desc: "Coordinates graph access, transaction plans, and delivery.",
+        fields: [],
+        funcs: [],
+        methods: [
+          {
+            name: "dispatch",
+            params: "(spec RefineSpec)",
+            returns: "(Proposal, error)",
+            desc: "Snapshot the current selected forest and deliver its prompt.",
+            calls: [
+              {kind: "INTERNAL", target: "strings.TrimSpace", note: ""},
+              {kind: "INTERNAL", target: "engine.deliveryReady", note: ""},
+              {kind: "INTERNAL", target: "engine.collect", note: ""},
+              {kind: "INTERNAL", target: "snapshot", note: ""},
+              {kind: "INTERNAL", target: "engine.createRequest", note: ""},
+              {kind: "INTERNAL", target: "fmt.Sprintf", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Snapshot", note: ""},
+              {kind: "INTERNAL", target: "engine.deliver", note: ""},
+              {kind: "INTERNAL", target: "engine.deliveryFailed", note: ""},
+              {kind: "INTERNAL", target: "engine.emit", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "deliveryReady",
+            params: "(spec RefineSpec)",
+            returns: "error",
+            desc: "Resolve the requested existing-pane or spawned-agent delivery port.",
+            calls: [
+              {kind: "INTERNAL", target: "errors.New", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "createRequest",
+            params: "(title, body string, originals []values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "Persist the proposal and link its dossier and selected originals.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordCreator.Create", note: "Create the proposal, dossier, or staged record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Archive", note: "Archive a staged or rejected record."},
+              {kind: "INTERNAL", target: "errors.Join", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Relate", note: "Persist explicit lineage."},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "INTERNAL", target: "engine.deliveryFailed", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "deliver",
+            params: "(spec RefineSpec, prompt string)",
+            returns: "error",
+            desc: "Deliver the planned prompt through the selected channel.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "messaging.Messaging.Send", note: "Send the prompt to a target pane."},
+              {kind: "CROSS-SUBSYSTEM", target: "Spawner.Spawn", note: "Start the selected agent with the proposal prompt."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "deliveryFailed",
+            params: "(proposal Proposal, cause error)",
+            returns: "(Proposal, error)",
+            desc: "Record a failed send and return its error with the saved proposal.",
+            calls: [
+              {kind: "INTERNAL", target: "sync.Mutex.Lock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "sync.Mutex.Unlock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+              {kind: "INTERNAL", target: "engine.update", note: ""},
+              {kind: "INTERNAL", target: "cause.Error", note: ""},
+              {kind: "INTERNAL", target: "errors.Join", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/engine.go",
+    summary: "Injected dependencies and durable state transitions.",
+    badges: [],
+    types: [
+      {
+        name: "engine",
+        kw: "struct",
+        desc: "Coordinates graph access, transaction plans, and delivery.",
+        fields: [
+          {name: "reader", type: "values.GraphReader", note: "Read the current records and graph links.", vis: "private"},
+          {name: "writer", type: "values.RecordWriter", note: "Commit record properties and links.", vis: "private"},
+          {name: "creator", type: "values.RecordCreator", note: "Create records through the shared record pipeline.", vis: "private"},
+          {name: "mail", type: "*messaging.Messaging", note: "Deliver to an existing agent pane.", vis: "private"},
+          {name: "bus", type: "*events.Events", note: "Publish lifecycle observations.", vis: "private"},
+          {name: "spawner", type: "Spawner", note: "Launch the chosen agent when requested.", vis: "private"},
+        ],
+        funcs: [],
+        methods: [
+          {
+            name: "open",
+            params: "(ref values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "Resolve the proposal reference as a current record.",
+            calls: [
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Load", note: "Read a current record by reference."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "update",
+            params: "(proposal Proposal, fields values.Map)",
+            returns: "(Proposal, error)",
+            desc: "Patch the proposal record through the ordinary writer.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Patch", note: "Write through the universal property pipeline."},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.SaveResult.Record", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "batch",
+            params: "(action string, proposal Proposal, patches []Patch)",
+            returns: "(Proposal, error)",
+            desc: "Commit every planned mutation through the injected transaction port.",
+            calls: [
+              {kind: "INTERNAL", target: "errors.New", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "AtomicWriter.PatchMany", note: "Apply the whole review transition in one store transaction."},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "emit",
+            params: "(topic string, proposal Proposal)",
+            returns: "",
+            desc: "Emit a lifecycle observation with its proposal and snapshot references.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "events.Events.Emit", note: "Notify observers after durable state changes."},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Snapshot", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/named.go",
+    summary: "Named instance registry using the shared values mechanism.",
+    badges: [],
+    types: [
+      {
+        name: "Package",
+        kw: "func",
+        desc: "Functions exposed through the refiner namespace.",
+        fields: [
+          {name: "instances", type: "*values.Named[Refiner]", vis: "private", note: "A thread-safe registry keyed by the caller’s chosen name."},
+        ],
+        funcs: [
+          {
+            name: "Register",
+            params: "(key string, inst *Refiner)",
+            returns: "*Refiner",
+            desc: "Register installs a refiner under key.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Named[Refiner].Register", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Get",
+            params: "(key string)",
+            returns: "(*Refiner, bool)",
+            desc: "Get returns the refiner registered under key.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Named[Refiner].Get", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Remove",
+            params: "(key string)",
+            returns: "bool",
+            desc: "Remove drops the instance under key.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Named[Refiner].Remove", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "Keys",
+            params: "()",
+            returns: "[]string",
+            desc: "Keys lists the registered instance keys.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Named[Refiner].Keys", note: ""},
+            ],
+            pure: false,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+        ],
+        methods: [],
+        badges: [],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/proposal.go",
+    summary: "Proposal record and refinement input values.",
+    badges: [],
+    types: [
+      {
+        name: "RefineSpec",
+        kw: "struct",
+        desc: "Selection roots, instructions, and destination supplied by the caller.",
+        fields: [
+          {name: "Roots", type: "[]values.Ref", note: "", vis: "public"},
+          {name: "Prompt", type: "string", note: "", vis: "public"},
+          {name: "FromPane", type: "string", note: "", vis: "public"},
+          {name: "TargetPane", type: "string", note: "", vis: "public"},
+          {name: "LaneRef", type: "values.Ref", note: "", vis: "public"},
+          {name: "Agent", type: "string", note: "", vis: "public"},
+        ],
+        funcs: [],
+        methods: [],
+        badges: [],
+      },
+      {
+        name: "RewrittenNode",
+        kw: "struct",
+        desc: "Agent-supplied replacement properties and references to source records.",
+        fields: [
+          {name: "Originals", type: "[]values.Ref", note: "", vis: "public"},
+          {name: "Kind", type: "string", note: "", vis: "public"},
+          {name: "Fields", type: "values.Map", note: "", vis: "public"},
+        ],
+        funcs: [],
+        methods: [],
+        badges: [],
+      },
+      {
+        name: "Proposal",
+        kw: "struct",
+        desc: "Stored refinement record, including snapshot and review state.",
+        fields: [
+          {name: "record", type: "values.Record", note: "Live record over the injected reader and writer.", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "refField",
+            params: "(rec values.Record, name string)",
+            returns: "values.Ref",
+            desc: "Read a reference through the ordinary property presenter.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.AsRef", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+          {
+            name: "refsField",
+            params: "(rec values.Record, name string)",
+            returns: "[]values.Ref",
+            desc: "Decode an ordered list of stored references.",
+            calls: [
+              {kind: "INTERNAL", target: "decodeField", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+          {
+            name: "decodeField",
+            params: "(rec values.Record, name string, into any)",
+            returns: "error",
+            desc: "Read the typed value encoded in a property.",
+            calls: [
+              {kind: "INTERNAL", target: "json.Marshal", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "json.Unmarshal", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "Ref",
+            params: "()",
+            returns: "values.Ref",
+            desc: "Ref returns the proposal's reference.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Record",
+            params: "()",
+            returns: "values.Record",
+            desc: "Record returns the proposal as an editable record.",
+            calls: [],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Status",
+            params: "()",
+            returns: "string",
+            desc: "Status returns the current refinement lifecycle state.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.DisplayText", note: "Format the resolved property value."},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Snapshot",
+            params: "()",
+            returns: "values.Ref",
+            desc: "Snapshot returns the linked document of the original tree and prompt.",
+            calls: [
+              {kind: "INTERNAL", target: "refField", note: ""},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Originals",
+            params: "()",
+            returns: "[]values.Ref",
+            desc: "Originals returns the ordered source references.",
+            calls: [
+              {kind: "INTERNAL", target: "refsField", note: ""},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Rewrites",
+            params: "()",
+            returns: "[]values.Ref",
+            desc: "Rewrites returns the draft references in submitted order.",
+            calls: [
+              {kind: "INTERNAL", target: "refsField", note: ""},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/review.go",
+    summary: "Approve, reject, or restore one proposal.",
+    badges: [],
+    types: [
+      {
+        name: "originalState",
+        kw: "struct",
+        desc: "Stored archive state and replacement reference used for restoration.",
+        fields: [
+          {name: "Ref", type: "values.Ref", note: "", vis: "public"},
+          {name: "Replacement", type: "values.Ref", note: "", vis: "public"},
+          {name: "ArchiveStatus", type: "string", note: "", vis: "public"},
+          {name: "ArchivedAt", type: "any", note: "", vis: "public"},
+        ],
+        funcs: [],
+        methods: [],
+        badges: [],
+      },
+      {
+        name: "engine",
+        kw: "struct",
+        desc: "Coordinates graph access, transaction plans, and delivery.",
+        fields: [],
+        funcs: [],
+        methods: [
+          {
+            name: "approve",
+            params: "(ref values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "Activate the replacement forest and emit the post-commit observation.",
+            calls: [
+              {kind: "INTERNAL", target: "engine.approveLocked", note: ""},
+              {kind: "INTERNAL", target: "engine.emit", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "approveLocked",
+            params: "(ref values.Ref)",
+            returns: "(Proposal, bool, error)",
+            desc: "Verify proposal state and commit its approval patches under lock.",
+            calls: [
+              {kind: "INTERNAL", target: "sync.Mutex.Lock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "sync.Mutex.Unlock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+              {kind: "INTERNAL", target: "wrongState", note: ""},
+              {kind: "INTERNAL", target: "engine.approvalPatches", note: ""},
+              {kind: "INTERNAL", target: "engine.batch", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "approvalPatches",
+            params: "(proposal Proposal)",
+            returns: "([]Patch, error)",
+            desc: "Plan draft activation and archive every replaced original.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "Proposal.Originals", note: ""},
+              {kind: "INTERNAL", target: "engine.replacementIndex", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Rewrites", note: ""},
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Load", note: "Read a current record by reference."},
+              {kind: "INTERNAL", target: "refField", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.DisplayText", note: "Format the resolved property value."},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "replacementIndex",
+            params: "(proposal Proposal, originals []values.Ref)",
+            returns: "(map[values.Ref]values.Ref, error)",
+            desc: "Resolve a primary replacement across the recorded lineage.",
+            calls: [
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Rewrites", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Related", note: "Load graph neighbors of the specified hop."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "slices.Contains", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "reject",
+            params: "(ref values.Ref, reason string)",
+            returns: "(Proposal, error)",
+            desc: "Archive the rejected proposal and retain its already archived drafts.",
+            calls: [
+              {kind: "INTERNAL", target: "sync.Mutex.Lock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "sync.Mutex.Unlock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+              {kind: "INTERNAL", target: "wrongState", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Rewrites", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Archive", note: "Archive a staged or rejected record."},
+              {kind: "INTERNAL", target: "engine.update", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "restore",
+            params: "(ref values.Ref)",
+            returns: "(Proposal, error)",
+            desc: "Restore the original archive states and archive the replacement forest.",
+            calls: [
+              {kind: "INTERNAL", target: "sync.Mutex.Lock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "sync.Mutex.Unlock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+              {kind: "INTERNAL", target: "wrongState", note: ""},
+              {kind: "INTERNAL", target: "engine.restorationPatches", note: ""},
+              {kind: "INTERNAL", target: "engine.batch", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "restorationPatches",
+            params: "(proposal Proposal)",
+            returns: "([]Patch, error)",
+            desc: "Reverse the proposal and original archive properties in one batch.",
+            calls: [
+              {kind: "INTERNAL", target: "decodeField", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Record", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Rewrites", note: ""},
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Load", note: "Read a current record by reference."},
+              {kind: "INTERNAL", target: "refField", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+      {
+        name: "Package",
+        kw: "func",
+        desc: "Functions exposed through the refiner namespace.",
+        fields: [],
+        funcs: [
+          {
+            name: "wrongState",
+            params: "(proposal Proposal, expected string)",
+            returns: "error",
+            desc: "Report the current proposal state and the expected transition state.",
+            calls: [
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        methods: [],
+        badges: [],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/rewrite.go",
+    summary: "Validate and stage drafts with explicit original-record lineage.",
+    badges: [],
+    types: [
+      {
+        name: "rewritePlan",
+        kw: "struct",
+        desc: "Transient placement and creation plan indexed by original and replacement.",
+        fields: [
+          {name: "nodes", type: "[]RewrittenNode", note: "Records indexed for traversal or retained in tree order.", vis: "private"},
+          {name: "sources", type: "map[values.Ref]SelectedNode", note: "", vis: "private"},
+          {name: "primary", type: "map[values.Ref]int", note: "", vis: "private"},
+          {name: "parents", type: "[]values.Ref", note: "", vis: "private"},
+          {name: "created", type: "[]values.Ref", note: "", vis: "private"},
+          {name: "key", type: "string", note: "", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "draftFields",
+            params: "(rewrite RewrittenNode, anchor SelectedNode, proposal, parent values.Ref)",
+            returns: "(string, values.Map)",
+            desc: "Carry the anchored parent and order slot into draft properties.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "SelectedNode.Record", note: ""},
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "maps.Copy", note: ""},
+              {kind: "INTERNAL", target: "anchor.ParentField", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "createDraft",
+            params: "(reader values.GraphReader, creator values.RecordCreator, kind string, fields values.Map, key string, proposal values.Ref)",
+            returns: "(values.Ref, error)",
+            desc: "Reuse the deterministic draft when a previously attempted submission is retried.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Args", note: ""},
+              {kind: "INTERNAL", target: "args.String", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordCreator.Create", note: "Create the proposal, dossier, or staged record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "reader.Load", note: ""},
+              {kind: "INTERNAL", target: "refField", note: ""},
+              {kind: "INTERNAL", target: "existing.Field", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.DisplayText", note: "Format the resolved property value."},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "linkDraft",
+            params: "(writer values.RecordWriter, draft, proposal, parent values.Ref, originals []values.Ref)",
+            returns: "error",
+            desc: "Link the draft to its proposal and each original.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordWriter.Relate", note: "Persist explicit lineage."},
+              {kind: "INTERNAL", target: "uniqueRefs", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "drafts",
+            params: "()",
+            returns: "[]values.Ref",
+            desc: "Read the staged rewrite references in submitted order.",
+            calls: [
+              {kind: "INTERNAL", target: "slices.Clone", note: ""},
+            ],
+            pure: false,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "index",
+            params: "(originals []values.Ref)",
+            returns: "error",
+            desc: "Index originals and verify the submitted rewrite covers the selection.",
+            calls: [
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "destination",
+            params: "(i int)",
+            returns: "values.Ref",
+            desc: "destination follows an original parent out of a merged replacement or onto the first replacement that takes that parent's slot.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "SelectedNode.Parent", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "validateParents",
+            params: "()",
+            returns: "error",
+            desc: "Detect cycles in the planned replacement parent graph.",
+            calls: [
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+            ],
+            pure: false,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "assignKey",
+            params: "(proposal values.Ref)",
+            returns: "error",
+            desc: "assignKey gives an unchanged submission the same draft identities on retry. A changed submission stages a new set while the prior drafts stay archived and inspectable.",
+            calls: [
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "anchor.ParentField", note: ""},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Record", note: ""},
+              {kind: "INTERNAL", target: "json.Marshal", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "INTERNAL", target: "sha256.Sum256", note: ""},
+              {kind: "INTERNAL", target: "fmt.Sprintf", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "stage",
+            params: "(reader values.GraphReader, creator values.RecordCreator, writer values.RecordWriter, proposal values.Ref, i int)",
+            returns: "error",
+            desc: "Stage parents before their dependent draft records.",
+            calls: [
+              {kind: "INTERNAL", target: "rewritePlan.stage", note: ""},
+              {kind: "INTERNAL", target: "draftFields", note: ""},
+              {kind: "INTERNAL", target: "fmt.Sprintf", note: ""},
+              {kind: "INTERNAL", target: "createDraft", note: ""},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "INTERNAL", target: "linkDraft", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+      {
+        name: "engine",
+        kw: "struct",
+        desc: "Coordinates graph access, transaction plans, and delivery.",
+        fields: [],
+        funcs: [],
+        methods: [
+          {
+            name: "recordRewrite",
+            params: "(ref values.Ref, rewritten []RewrittenNode)",
+            returns: "(Proposal, error)",
+            desc: "Validate and stage rewrites, then advance the proposal to review.",
+            calls: [
+              {kind: "INTERNAL", target: "sync.Mutex.Lock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "sync.Mutex.Unlock", note: "Serialize refiner review transitions."},
+              {kind: "INTERNAL", target: "engine.open", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Status", note: ""},
+              {kind: "INTERNAL", target: "wrongState", note: ""},
+              {kind: "INTERNAL", target: "engine.planRewrites", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.stage", note: ""},
+              {kind: "INTERNAL", target: "engine.update", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.drafts", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "planRewrites",
+            params: "(proposal Proposal, rewritten []RewrittenNode)",
+            returns: "(*rewritePlan, error)",
+            desc: "Compute deterministic parent placement for split and merged rewrites.",
+            calls: [
+              {kind: "INTERNAL", target: "engine.originals", note: ""},
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.index", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Originals", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.destination", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.validateParents", note: ""},
+              {kind: "CROSS-TYPE", target: "rewritePlan.assignKey", note: ""},
+              {kind: "CROSS-TYPE", target: "Proposal.Ref", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "originals",
+            params: "(proposal Proposal)",
+            returns: "(map[values.Ref]SelectedNode, error)",
+            desc: "Resolve selected original records with their parent properties.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "Proposal.Originals", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Load", note: "Read a current record by reference."},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "treeWalk.node", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/selection.go",
+    summary: "Ordered, cycle-safe traversal of the selected forest.",
+    badges: [],
+    types: [
+      {
+        name: "SelectedNode",
+        kw: "struct",
+        desc: "Complete input record and its original parent property.",
+        fields: [
+          {name: "record", type: "values.Record", note: "Live record over the injected reader and writer.", vis: "private"},
+          {name: "parent", type: "values.Ref", note: "Original parent reference, including ancestors beyond the selection.", vis: "private"},
+          {name: "parentField", type: "string", note: "Name the original parent property.", vis: "private"},
+        ],
+        funcs: [],
+        methods: [
+          {
+            name: "Record",
+            params: "()",
+            returns: "values.Record",
+            desc: "Record returns the complete selected record.",
+            calls: [],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Parent",
+            params: "()",
+            returns: "values.Ref",
+            desc: "Parent returns the original parent reference, if present.",
+            calls: [],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "ParentField",
+            params: "()",
+            returns: "string",
+            desc: "ParentField returns the ordinary property holding the original parent.",
+            calls: [],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+      {
+        name: "Selection",
+        kw: "struct",
+        desc: "Ordered forest of the chosen records and their descendants.",
+        fields: [
+          {name: "nodes", type: "[]SelectedNode", note: "Records indexed for traversal or retained in tree order.", vis: "private"},
+          {name: "reader", type: "values.GraphReader", note: "Read the current records and graph links.", vis: "private"},
+        ],
+        funcs: [],
+        methods: [
+          {
+            name: "Nodes",
+            params: "()",
+            returns: "[]SelectedNode",
+            desc: "Nodes returns the selected nodes in tree order.",
+            calls: [
+              {kind: "INTERNAL", target: "slices.Clone", note: ""},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "Records",
+            params: "()",
+            returns: "values.RecordSet",
+            desc: "Records returns the forest as an ordered record set.",
+            calls: [
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Record", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.NewRecordSet", note: "Build a shared record set in tree order."},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+      {
+        name: "treeWalk",
+        kw: "struct",
+        desc: "Private traversal scratch state keyed by record reference.",
+        fields: [
+          {name: "reader", type: "values.GraphReader", note: "Read the current records and graph links.", vis: "private"},
+          {name: "nodes", type: "map[values.Ref]SelectedNode", note: "Records indexed for traversal or retained in tree order.", vis: "private"},
+          {name: "children", type: "map[values.Ref][]values.Ref", note: "Direct children in sibling order.", vis: "private"},
+          {name: "visited", type: "map[values.Ref]bool", note: "Visit each reference at most once.", vis: "private"},
+          {name: "childKinds", type: "map[string][]string", note: "Declared child kinds indexed by their parent kind.", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "childKinds",
+            params: "(reader values.GraphReader)",
+            returns: "map[string][]string",
+            desc: "childKinds inverts the reader's declared hierarchy if it exposes one. Those kinds can have a parent property even when no edge was written.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "reader.Hierarchy (optional graph capability)", note: "Discover configured descendants through the reader hierarchy when available."},
+              {kind: "INTERNAL", target: "slices.Sorted", note: ""},
+              {kind: "INTERNAL", target: "maps.Keys", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "propertyParent",
+            params: "(rec values.Record)",
+            returns: "(values.Ref, string)",
+            desc: "propertyParent reads the generic parent property, then the noun's configured immediate parent property when it is named after its kind.",
+            calls: [
+              {kind: "INTERNAL", target: "refField", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Schema", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+          {
+            name: "compareSiblings",
+            params: "(a, b values.Record)",
+            returns: "int",
+            desc: "Compare sibling placement by order, then creation time.",
+            calls: [
+              {kind: "INTERNAL", target: "strconv.ParseFloat", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.DisplayText", note: "Format the resolved property value."},
+              {kind: "INTERNAL", target: "cmp.Compare", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+          {
+            name: "uniqueRefs",
+            params: "(refs []values.Ref)",
+            returns: "[]values.Ref",
+            desc: "Deduplicate refs in supplied order.",
+            calls: [
+              {kind: "INTERNAL", target: "make", note: ""},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+            ],
+            pure: true,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "visit",
+            params: "(rec values.Record, currentOnly bool)",
+            returns: "error",
+            desc: "Visit a record once and recurse over its direct children.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "treeWalk.node", note: ""},
+              {kind: "INTERNAL", target: "treeWalk.directChildren", note: ""},
+              {kind: "INTERNAL", target: "currentRecord", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "INTERNAL", target: "treeWalk.visit", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "node",
+            params: "(rec values.Record)",
+            returns: "(SelectedNode, error)",
+            desc: "Project the record together with its actual parent.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "propertyParent", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Ref.IsZero", note: ""},
+              {kind: "INTERNAL", target: "treeWalk.edgeParent", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "edgeParent",
+            params: "(ref values.Ref)",
+            returns: "(values.Ref, error)",
+            desc: "edgeParent intersects parent hops with outgoing lineage. The parent hop also contains incoming edges, so a neighbor alone gives no direction.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Related", note: "Load graph neighbors of the specified hop."},
+              {kind: "INTERNAL", target: "len", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.LineageReader.Outgoing", note: "Identify the direction of a parent edge."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.LineageItem.Depth", note: ""},
+              {kind: "INTERNAL", target: "slices.ContainsFunc", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.LineageItem.Ref", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "directChildren",
+            params: "(rec values.Record)",
+            returns: "([]values.Record, error)",
+            desc: "directChildren combines explicit parent edges with property references from same-kind records and declared child kinds.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Ref", note: "Read a record reference."},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Kind", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Related", note: "Load graph neighbors of the specified hop."},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "INTERNAL", target: "treeWalk.node", note: ""},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Parent", note: ""},
+              {kind: "INTERNAL", target: "slices.SortStableFunc", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+          {
+            name: "selection",
+            params: "(roots []values.Ref)",
+            returns: "Selection",
+            desc: "Yield roots before descendants, including cyclic components once.",
+            calls: [
+              {kind: "INTERNAL", target: "maps.Clone", note: ""},
+              {kind: "INTERNAL", target: "delete", note: ""},
+              {kind: "INTERNAL", target: "append", note: ""},
+              {kind: "INTERNAL", target: "appendTree", note: ""},
+              {kind: "CROSS-TYPE", target: "SelectedNode.Parent", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+      {
+        name: "engine",
+        kw: "struct",
+        desc: "Coordinates graph access, transaction plans, and delivery.",
+        fields: [],
+        funcs: [],
+        methods: [
+          {
+            name: "collect",
+            params: "(roots []values.Ref, currentOnly bool)",
+            returns: "(Selection, error)",
+            desc: "Collect a single ordered forest from all supplied roots.",
+            calls: [
+              {kind: "INTERNAL", target: "childKinds", note: ""},
+              {kind: "INTERNAL", target: "uniqueRefs", note: ""},
+              {kind: "CROSS-SUBSYSTEM", target: "values.GraphReader.Load", note: "Read a current record by reference."},
+              {kind: "INTERNAL", target: "fmt.Errorf", note: ""},
+              {kind: "CROSS-TYPE", target: "treeWalk.visit", note: ""},
+              {kind: "INTERNAL", target: "currentRecord", note: ""},
+              {kind: "CROSS-TYPE", target: "treeWalk.selection", note: ""},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+  {
+    path: "subsystems/refiner/view.go",
+    summary: "Pure current/original record projections.",
+    badges: [],
+    types: [
+      {
+        name: "RefinementView",
+        kw: "struct",
+        desc: "Record set projection with an explicit originals option.",
+        fields: [
+          {name: "set", type: "values.RecordSet", note: "Input records in caller order.", vis: "private"},
+        ],
+        funcs: [
+          {
+            name: "NewView",
+            params: "(set values.RecordSet)",
+            returns: "RefinementView",
+            desc: "NewView returns a view that shows current records by default.",
+            calls: [],
+            pure: true,
+            badges: [],
+          },
+          {
+            name: "Visible",
+            params: "(set values.RecordSet)",
+            returns: "values.RecordSet",
+            desc: "Visible returns the default projection of a set.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "RefinementView.HideOriginals", note: ""},
+            ],
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
+          },
+          {
+            name: "WithOriginals",
+            params: "(set values.RecordSet)",
+            returns: "values.RecordSet",
+            desc: "WithOriginals explicitly includes originals in the projection.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "RefinementView.ShowOriginals", note: ""},
+            ],
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
+          },
+          {
+            name: "OnlyOriginals",
+            params: "(set values.RecordSet)",
+            returns: "values.RecordSet",
+            desc: "OnlyOriginals returns just the superseded originals in a set.",
+            calls: [
+              {kind: "CROSS-TYPE", target: "RefinementView.OnlyOriginals", note: ""},
+            ],
+            pure: true,
+            badges: [["STATELESS MIRROR", "b-facade"]],
+          },
+          {
+            name: "currentRecord",
+            params: "(record values.Record)",
+            returns: "bool",
+            desc: "Apply the default projection to a candidate record.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.Record.Field", note: "Read a property from a record."},
+              {kind: "CROSS-SUBSYSTEM", target: "values.Field.DisplayText", note: "Format the resolved property value."},
+            ],
+            pure: false,
+            badges: [],
+          },
+        ],
+        methods: [
+          {
+            name: "HideOriginals",
+            params: "()",
+            returns: "values.RecordSet",
+            desc: "HideOriginals returns the default projection, excluding archived and superseded records.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordSet.Filter", note: "Filter in source order, without writes."},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "ShowOriginals",
+            params: "()",
+            returns: "values.RecordSet",
+            desc: "ShowOriginals returns every input record, including archived originals.",
+            calls: [],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+          {
+            name: "OnlyOriginals",
+            params: "()",
+            returns: "values.RecordSet",
+            desc: "OnlyOriginals returns originals with a recorded replacement.",
+            calls: [
+              {kind: "CROSS-SUBSYSTEM", target: "values.RecordSet.Filter", note: "Filter in source order, without writes."},
+            ],
+            pure: true,
+            badges: [["ARGLESS", "b-argless"]],
+          },
+        ],
+        badges: [["ZERO EXPORTED FIELDS", "b-sealed"]],
+      },
+    ],
+  },
+];
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function badge(label, cls) {
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function badgesInline(list) {
+  if (!list || !list.length) return "";
+  return `<span class="badges">${list.map(([l, c]) => badge(l, c)).join("")}</span>`;
+}
+function kwTag(kind) {
+  const map = { file: "kw-file", struct: "kw-struct", iface: "kw-iface", func: "kw-func", method: "kw-method", field: "kw-field", json: "kw-json" };
+  return `<span class="kw ${map[kind] || "kw-struct"}">${esc(kind)}</span>`;
+}
+function fmtReturns(ret) {
+  if (!ret) return "";
+  return `<span class="sym-type">${esc(ret).replace(/\berror\b/g, '<span class="sym-err">error</span>')}</span>`;
+}
+function callBadge(kind) {
+  if (kind === "CROSS-SUBSYSTEM") return badge("CROSS-SUBSYSTEM", "b-xsub");
+  if (kind === "CROSS-TYPE") return badge("CROSS-TYPE", "b-xtype");
+  return badge("INTERNAL", "b-internal");
+}
+function memberBadges(m) {
+  const out = [];
+  if (m.pure) out.push(["PURE", "b-pure"]);
+  if (m.argless) out.push(["ARGLESS", "b-argless"]);
+  if (m.badges) out.push(...m.badges);
+  const hasSub = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+  const hasType = m.calls.some(c => c.kind === "CROSS-TYPE");
+  if (hasSub) out.push(["CROSS-SUBSYSTEM", "b-xsub"]);
+  else if (hasType) out.push(["CROSS-TYPE", "b-xtype"]);
+  else if (!m.pure) out.push(["INTERNAL", "b-internal"]);
+  return out;
+}
+
+function renderAll() {
+  indexRoot.innerHTML = "";
+  detailRoot.innerHTML = "";
+  const crossings = [];
+
+  DESIGN_FILES.forEach((f, fi) => {
+    const fileID = `file-${fi}-${slug(f.path)}`;
+
+    // --- 1. Index node ---
+    const idxFileLi = document.createElement("li");
+    idxFileLi.className = "idx-file";
+    idxFileLi.dataset.filterable = "file";
+    idxFileLi.innerHTML = `
+      <div class="idx-row">
+        <a href="#${fileID}">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span></a>
+        ${badgesInline(f.badges)}
+      </div>`;
+    const idxTypesUl = document.createElement("ul");
+
+    // --- 2. Detail section ---
+    const fileSec = document.createElement("section");
+    fileSec.className = "file-sec";
+    fileSec.id = fileID;
+    fileSec.dataset.filterable = "file";
+    fileSec.innerHTML = `
+      <h3 class="file-hd">${kwTag("file")}<span class="sym-name">${esc(f.path)}</span>${badgesInline(f.badges)}</h3>
+      <p class="sub">${esc(f.summary)}</p>`;
+
+    f.types.forEach((t, ti) => {
+      const typeID = `${fileID}-t${ti}-${slug(t.name)}`;
+      const kw = t.kw || "struct";
+
+      // Index type node
+      const idxTypeLi = document.createElement("li");
+      idxTypeLi.dataset.filterable = "type";
+      idxTypeLi.innerHTML = `
+        <div class="idx-row">
+          <a href="#${typeID}">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span></a>
+          ${badgesInline(t.badges)}
+        </div>`;
+      const idxMembersUl = document.createElement("ul");
+
+      // Detail type block
+      const typeDiv = document.createElement("div");
+      typeDiv.className = `type-block ${kw === "json" ? "is-json" : kw === "iface" ? "is-iface" : ""}`;
+      typeDiv.id = typeID;
+      typeDiv.dataset.filterable = "type";
+      typeDiv.innerHTML = `
+        <h4 class="type-hd">${kwTag(kw)}<span class="sym-name">${esc(t.name)}</span>${badgesInline(t.badges)}</h4>
+        <p class="sub">${esc(t.desc)}</p>`;
+
+      // Fields
+      if (t.fields.length) {
+        const fl = document.createElement("div");
+        fl.innerHTML = `<div class="group-label">Fields</div>`;
+        const ul = document.createElement("ul");
+        ul.className = "field-list";
+
+        t.fields.forEach((fld, j) => {
+          const fldID = `${typeID}-fld${j}`;
+          const visBadge = fld.vis === "private" ? [["PRIVATE", "b-priv"]] : [["PUBLIC", "b-pub"]];
+
+          // Index field
+          const idxFld = document.createElement("li");
+          idxFld.dataset.filterable = "member";
+          idxFld.dataset.cross = "0";
+          idxFld.innerHTML = `
+            <div class="idx-row">
+              <a href="#${fldID}">${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span></a>
+              ${badgesInline(visBadge)}
+            </div>`;
+          idxMembersUl.appendChild(idxFld);
+
+          // Detail field
+          const li = document.createElement("li");
+          li.className = "field-item";
+          li.id = fldID;
+          li.dataset.filterable = "member";
+          li.dataset.cross = "0";
+          li.innerHTML = `${kwTag("field")}<span class="sym-name">${esc(fld.name)}</span><span class="sym-type">${esc(fld.type)}</span>${badgesInline(visBadge)}<span class="sub">${esc(fld.note)}</span>`;
+          ul.appendChild(li);
+        });
+        fl.appendChild(ul);
+        typeDiv.appendChild(fl);
+      }
+
+      // Functions & Methods helper
+      const renderMembers = (label, kwKind, list) => {
+        if (!list.length) return;
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<div class="group-label">${esc(label)}</div>`;
+        const box = document.createElement("div");
+        box.className = "member-list";
+
+        list.forEach((m, j) => {
+          const memID = `${typeID}-${kwKind}${j}-${slug(m.name)}`;
+          const hasCross = m.calls.some(c => c.kind === "CROSS-SUBSYSTEM");
+          const mb = memberBadges(m);
+
+          m.calls.filter(c => c.kind === "CROSS-SUBSYSTEM").forEach(c => {
+            crossings.push({ caller: `${t.name}.${m.name}`, target: c.target, note: c.note });
+          });
+
+          // Index member
+          const idxMem = document.createElement("li");
+          idxMem.dataset.filterable = "member";
+          idxMem.dataset.cross = hasCross ? "1" : "0";
+          idxMem.innerHTML = `
+            <div class="idx-row">
+              <a href="#${memID}">${kwTag(kwKind)}<span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span> ${fmtReturns(m.returns)}</a>
+              ${badgesInline(mb)}
+            </div>`;
+          idxMembersUl.appendChild(idxMem);
+
+          // Detail member card
+          const card = document.createElement("article");
+          card.className = `member-card ${kwKind === "func" ? "is-func" : ""}`;
+          card.id = memID;
+          card.dataset.filterable = "member";
+          card.dataset.cross = hasCross ? "1" : "0";
+
+          const recvHtml = m.recv ? `<span class="sym-recv">${esc(m.recv)}</span>` : "";
+          card.innerHTML = `
+            <div class="member-hd">
+              ${kwTag(kwKind)}
+              ${recvHtml}
+              <span class="sym-name">${esc(m.name)}</span><span class="sym-params">${esc(m.params)}</span>
+              ${fmtReturns(m.returns)}
+              ${badgesInline(mb)}
+            </div>
+            <p class="member-desc">${esc(m.desc)}</p>`;
+
+          if (m.calls.length) {
+            const cul = document.createElement("ul");
+            cul.className = "call-list";
+            m.calls.forEach(c => {
+              const cli = document.createElement("li");
+              cli.className = "call-row";
+              cli.innerHTML = `${callBadge(c.kind)}<code>${esc(c.target)}</code><span class="sub">${esc(c.note)}</span>`;
+              cul.appendChild(cli);
+            });
+            card.appendChild(cul);
+          }
+          box.appendChild(card);
+        });
+        wrap.appendChild(box);
+        typeDiv.appendChild(wrap);
+      };
+
+      renderMembers("Package functions", "func", t.funcs);
+      renderMembers("Methods", "method", t.methods);
+
+      if (idxMembersUl.children.length) idxTypeLi.appendChild(idxMembersUl);
+      idxTypesUl.appendChild(idxTypeLi);
+      fileSec.appendChild(typeDiv);
+    });
+
+    idxFileLi.appendChild(idxTypesUl);
+    indexRoot.appendChild(idxFileLi);
+    detailRoot.appendChild(fileSec);
+  });
+
+  matrixBody.innerHTML = crossings.map(c =>
+    `<tr><td><code>${esc(c.caller)}</code></td><td><code>${esc(c.target)}</code></td><td>${esc(c.note)}</td></tr>`
+  ).join("");
+}
+
+renderAll();
+
+for (const item of indexRoot.querySelectorAll("li")) {
+  const row = item.querySelector(":scope > .idx-row");
+  const children = item.querySelector(":scope > ul");
+  if (!row || !children) continue;
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  details.open = true;
+  summary.append(row);
+  details.append(summary, children);
+  item.append(details);
+}
+for (const [id, open] of [["expandIndex", true], ["collapseIndex", false]]) {
+  document.getElementById(id).onclick = () => {
+    indexRoot.querySelectorAll("details").forEach(item => { item.open = open; });
+  };
+}
+
+// Smooth highlight flash when jumping from Index to Detail
+indexRoot.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href^='#']");
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  target.classList.remove("jump-flash");
+  void target.offsetWidth;
+  target.classList.add("jump-flash");
+});
+
+// Theme toggle
+const root = document.documentElement;
+document.getElementById("themeBtn").onclick = () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = dark ? "Dark" : "Light";
+};
+
+// Filter (hides non-matching) + Non-filtering Highlight Search (prev/next jump) + Cross-Boundary toggle
+const filterBox = document.getElementById("filterBox");
+const highlightBox = document.getElementById("highlightBox");
+const boundaryBtn = document.getElementById("boundaryOnly");
+const matchStat = document.getElementById("matchStat");
+let boundaryOnly = false;
+let hits = [];
+let hitIdx = -1;
+
+function applyFilter() {
+  const q = filterBox.value.trim().toLowerCase();
+  document.querySelectorAll('[data-filterable="member"]').forEach(el => {
+    const matchB = !boundaryOnly || el.dataset.cross === "1";
+    const matchQ = !q || el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hidden", !(matchB && matchQ));
+  });
+  document.querySelectorAll('[data-filterable="file"]').forEach(el => {
+    const hasVisibleMember = el.querySelector('[data-filterable="member"]:not(.hidden)');
+    const selfMatch = !boundaryOnly && (!q || el.textContent.toLowerCase().includes(q));
+    el.classList.toggle("hidden", !(hasVisibleMember || selfMatch));
+  });
+}
+
+function applyHighlight() {
+  const q = highlightBox.value.trim().toLowerCase();
+  hits.forEach(el => el.classList.remove("hit-highlight"));
+  hits = [];
+  hitIdx = -1;
+  if (!q) {
+    matchStat.textContent = "";
+    return;
+  }
+  document.querySelectorAll('#detailRoot [data-filterable="member"]:not(.hidden), #detailRoot .type-hd').forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("hit-highlight");
+      hits.push(el);
+    }
+  });
+  matchStat.textContent = hits.length ? `0 / ${hits.length}` : "0 matches";
+}
+
+function jumpHit(delta) {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + delta + hits.length) % hits.length;
+  const el = hits[hitIdx];
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("jump-flash");
+  void el.offsetWidth;
+  el.classList.add("jump-flash");
+  matchStat.textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+filterBox.addEventListener("input", () => { applyFilter(); applyHighlight(); });
+highlightBox.addEventListener("input", applyHighlight);
+document.getElementById("nextHit").onclick = () => jumpHit(1);
+document.getElementById("prevHit").onclick = () => jumpHit(-1);
+boundaryBtn.onclick = () => {
+  boundaryOnly = !boundaryOnly;
+  boundaryBtn.classList.toggle("active", boundaryOnly);
+  boundaryBtn.setAttribute("aria-pressed", String(boundaryOnly));
+  applyFilter();
+  applyHighlight();
+};
+</script>
+</body>
+</html>
