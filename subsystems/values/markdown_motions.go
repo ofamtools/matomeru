@@ -147,13 +147,53 @@ func (r Region) markdownBlocks() []int {
 	if r.markdownGeometry != nil {
 		return slices.Clone(r.markdownGeometry.BlockOffsets)
 	}
+	return MarkdownBlockStarts(r.markdown)
+}
+
+// MarkdownBlockStarts returns source-line starts for headings and paragraphs.
+// Fenced content remains one block, so its literal markers are not navigation
+// boundaries. Renderers can measure the prefixes to map these starts to rows.
+func MarkdownBlockStarts(text string) []int {
 	var offsets []int
-	lines := strings.Split(r.markdown, "\n")
-	for i, line := range lines {
-		line = strings.TrimSpace(line)
-		if line != "" && (strings.HasPrefix(line, "#") || i == 0 || strings.TrimSpace(lines[i-1]) == "") {
+	lines := strings.Split(text, "\n")
+	var fence byte
+	fenceWidth := 0
+	for i, raw := range lines {
+		line := strings.TrimSpace(raw)
+		marker, width := markdownFence(line)
+		if fence != 0 {
+			if marker == fence && width >= fenceWidth && strings.TrimSpace(line[width:]) == "" {
+				fence = 0
+				fenceWidth = 0
+			}
+			continue
+		}
+		if line != "" && (i == 0 || strings.TrimSpace(lines[i-1]) == "" || markdownHeading(line) || markdownHeading(strings.TrimSpace(lines[i-1]))) {
 			offsets = append(offsets, i)
+		}
+		if width >= 3 {
+			fence = marker
+			fenceWidth = width
 		}
 	}
 	return offsets
+}
+
+func markdownHeading(line string) bool {
+	hashes := len(line) - len(strings.TrimLeft(line, "#"))
+	return hashes > 0 && hashes <= 6 && (hashes == len(line) || line[hashes] == ' ' || line[hashes] == '\t')
+}
+
+func markdownFence(line string) (byte, int) {
+	if len(line) == 0 || (line[0] != '`' && line[0] != '~') {
+		return 0, 0
+	}
+	width := 0
+	for width < len(line) && line[width] == line[0] {
+		width++
+	}
+	if width < 3 {
+		return 0, 0
+	}
+	return line[0], width
 }

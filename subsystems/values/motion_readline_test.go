@@ -314,3 +314,12 @@ func TestLayoutScrollGeometrySnapshotAndFeedback(t *testing.T) {
 		t.Fatal("layout block offsets did not reach region")
 	}
 }
+
+func TestMarkdownBlockStartsRespectFencedContent(t *testing.T) {
+	text := "# Top\nbody\n\nparagraph\n\n```md\n# literal\n\nliteral paragraph\n```\n\n## Next\nnext body"
+	want := []int{0, 1, 3, 5, 11, 12}
+	got := MarkdownBlockStarts(text)
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("block starts=%v want %v", got, want)
+	}
+}
