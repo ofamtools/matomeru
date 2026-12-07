@@ -209,10 +209,10 @@ func TestMarkdownScrollGeometry(t *testing.T) {
 	if got := region.Move(Motion{Direction: DirDown, Unit: UnitPage}).ScrollOffset(); got != 3 {
 		t.Fatalf("page down=%d", got)
 	}
-	if got := region.moveBlock(true).ScrollOffset(); got != 3 {
+	if got := region.moveBlock(true).ScrollOffset(); got != 1 {
 		t.Fatalf("next paragraph=%d", got)
 	}
-	if got := region.moveBlock(true).moveBlock(true).ScrollOffset(); got != 6 {
+	if got := region.moveBlock(true).moveBlock(true).moveBlock(true).ScrollOffset(); got != 6 {
 		t.Fatalf("next heading=%d", got)
 	}
 	if got := region.markdownAt(6).moveBlock(false).ScrollOffset(); got != 3 {

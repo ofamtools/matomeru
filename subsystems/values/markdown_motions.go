@@ -158,6 +158,7 @@ func MarkdownBlockStarts(text string) []int {
 	lines := strings.Split(text, "\n")
 	var fence byte
 	fenceWidth := 0
+	afterFence := false
 	for i, raw := range lines {
 		line := strings.TrimSpace(raw)
 		marker, width := markdownFence(line)
@@ -165,11 +166,15 @@ func MarkdownBlockStarts(text string) []int {
 			if marker == fence && width >= fenceWidth && strings.TrimSpace(line[width:]) == "" {
 				fence = 0
 				fenceWidth = 0
+				afterFence = true
 			}
 			continue
 		}
-		if line != "" && (i == 0 || strings.TrimSpace(lines[i-1]) == "" || markdownHeading(line) || markdownHeading(strings.TrimSpace(lines[i-1]))) {
+		if line != "" && (afterFence || width >= 3 || i == 0 || strings.TrimSpace(lines[i-1]) == "" || markdownHeading(line) || markdownHeading(strings.TrimSpace(lines[i-1]))) {
 			offsets = append(offsets, i)
+		}
+		if line != "" {
+			afterFence = false
 		}
 		if width >= 3 {
 			fence = marker
