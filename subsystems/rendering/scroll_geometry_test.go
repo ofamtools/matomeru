@@ -1,23 +1,31 @@
 package rendering
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
 
-	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/ui"
 )
 
-func markdownScrollRoot(source string, offset int) ui.ViewNode {
-	return ui.ViewNode{ID: "region", Kind: ui.KindPanel, Ref: &core.Ref{Kind: "list", ID: "doc"}, Facts: map[string]any{"focusRegion": true}, Children: []ui.ViewNode{{
+func markdownScrollRoot(t *testing.T, source string, offset int) ui.ViewNode {
+	t.Helper()
+	var root ui.ViewNode
+	if err := json.Unmarshal([]byte(`{"ref":{"kind":"list","id":"doc"}}`), &root); err != nil {
+		t.Fatal(err)
+	}
+	root.ID, root.Kind = "region", ui.KindPanel
+	root.Facts = map[string]any{"focusRegion": true}
+	root.Children = []ui.ViewNode{{
 		ID: "viewport", Kind: ui.KindScroll, Focusable: true, Traits: []string{"scroll"}, Props: map[string]any{"offset": offset}, Children: []ui.ViewNode{{ID: "body", Kind: ui.KindMarkdown, Props: map[string]any{"markdown": source}}},
-	}}}
+	}}
+	return root
 }
 
 func TestNativeMarkdownScrollGeometry(t *testing.T) {
 	source := strings.Repeat("wrapped words ", 25) + "\n\n## Second\n\n" + strings.Repeat("last paragraph ", 20)
-	root := markdownScrollRoot(source, 0)
+	root := markdownScrollRoot(t, source, 0)
 	theme := ui.DefaultDarkTheme()
 	_, solved := ui.Render(root, theme, "viewport", 24, 6)
 	e := newEngine()
@@ -36,13 +44,13 @@ func TestNativeMarkdownScrollGeometry(t *testing.T) {
 	if len(geometry.BlockOffsets) != 3 || geometry.BlockOffsets[0] != 0 {
 		t.Fatalf("blocks = %v", geometry.BlockOffsets)
 	}
-	root = markdownScrollRoot(source, geometry.BlockOffsets[1])
+	root = markdownScrollRoot(t, source, geometry.BlockOffsets[1])
 	frame, _ := ui.Render(root, theme, "viewport", 24, 6)
 	firstLine := strings.Split(StripEscapes(frame.ANSI), "\n")[0]
 	if !strings.Contains(firstLine, "Second") {
 		t.Fatalf("heading target first line = %q", firstLine)
 	}
-	root = markdownScrollRoot(source, geometry.MaxOffset)
+	root = markdownScrollRoot(t, source, geometry.MaxOffset)
 	_, bottom := ui.Render(root, theme, "viewport", 24, 6)
 	if bottom.Scrolls["viewport"].Offset != geometry.MaxOffset {
 		t.Fatal("bottom offset differs")
@@ -93,14 +101,14 @@ func TestMarkdownBlockPrefixPlacement(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			theme := ui.DefaultDarkTheme()
-			root := markdownScrollRoot(tc.source, 0)
+			root := markdownScrollRoot(t, tc.source, 0)
 			_, solved := ui.Render(root, theme, "viewport", 24, 3)
 			geometry, _ := newEngine().measuredLayout(solved, root, theme).ScrollOf("doc")
 			if len(geometry.BlockOffsets) != len(tc.labels) {
 				t.Fatalf("blocks %v labels %v", geometry.BlockOffsets, tc.labels)
 			}
 			for i, label := range tc.labels {
-				frame, _ := ui.Render(markdownScrollRoot(tc.source, geometry.BlockOffsets[i]), theme, "viewport", 24, 3)
+				frame, _ := ui.Render(markdownScrollRoot(t, tc.source, geometry.BlockOffsets[i]), theme, "viewport", 24, 3)
 				first := strings.Split(StripEscapes(frame.ANSI), "\n")[0]
 				if !strings.Contains(first, label) {
 					t.Fatalf("block %d at %d: %q lacks %q", i, geometry.BlockOffsets[i], first, label)
