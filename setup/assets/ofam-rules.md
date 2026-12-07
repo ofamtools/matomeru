@@ -83,4 +83,8 @@ This repository holds personal navigation links, selected machine settings, and 
   - **PRs, URLs and paths:** `data.add_context` (`context` records).
   - **Documents and pages:** link each `document` and `ui.page` to its task and lane (`lane.attach`, `data.relate`).
 - **Zero orphans:** before ending a turn, check that everything you made is linked both ways; the `mtm-graph-map` skill has the checklist and builds Markdown + Mermaid maps of the graph (`mtm map`, `data.map`, `data.related`).
+### 9. Feature & Concept Design Docs (`docs/designs/`)
+- **Mandatory location:** For every new concept, subsystem, or feature set, drop an interactive nested-accordion HTML design doc into `docs/designs/<concept>-design.html` inside the repo before implementing (opened via `mtm web open`).
+- **Required structure:** Expandable accordions (`File -> Struct / Class / Stateless Facade -> Fields/Props · Functions/Constructors · Methods -> Outgoing Call Graph`), tagging every call as `INTERNAL`, `CROSS-TYPE` (methods only — zero cross-type field access), or `CROSS-SUBSYSTEM`, with Expand/Collapse All, Search, Cross-Boundary filter, and a Boundary Crossings Matrix (`docs/designs/checklists-design.html`).
+- **Read repo rules:** When starting in `~/hub`, always read the target repo's `AGENTS.md` before designing or editing.
 <!-- ofam:end -->
