@@ -65,6 +65,7 @@ type BindingRule struct {
 	Class       string   `json:"class,omitempty"` // digit | alpha | printable | paste | any
 	Verb        string   `json:"verb,omitempty"`
 	Args        Args     `json:"args,omitempty"`
+	AwaitChar   bool     `json:"awaitChar,omitempty"`
 	Capture     bool     `json:"capture,omitempty"`
 	ExceptModes []string `json:"exceptModes,omitempty"` // focused modes in which the rule does not dispatch
 	Unbind      bool     `json:"unbind,omitempty"`

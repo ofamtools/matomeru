@@ -74,23 +74,34 @@ func newBindingTable(cat values.Catalog, globals map[string]StepFunc) BindingTab
 func (t BindingTable) Build(path []values.Capable) values.ResponderChain {
 	byName := capabilities.Mapping(path)
 	all := t.captureBindings(path, byName)
-	focusMode := focusedMode(path)
-	if len(path) > 0 && passThroughKeys(path[0]) {
-		return resolvedChain(path, byName, all)
-	}
-	for depth, obj := range path {
-		if depth > 0 && exclusiveKeys(path[0]) {
-			break
+	if len(path) > 0 && !passThroughKeys(path[0]) {
+		focusMode := focusedMode(path)
+		for depth, obj := range path {
+			all = append(all, t.objectBindings(depth, obj, focusMode)...)
 		}
-		all = append(all, t.objectBindings(depth, obj, focusMode)...)
 	}
-	return resolvedChain(path, byName, all)
+	maxDepth, scopeOwner := exclusiveKeyScope(path)
+	sortByPrecedence(all)
+	live, shadowed := partitionShadowed(all, maxDepth, scopeOwner)
+	return values.NewResponderChain(path, byName, live, shadowed)
 }
 
-func resolvedChain(path []values.Capable, byName map[string]values.Capability, all []values.LiveBinding) values.ResponderChain {
-	sortByPrecedence(all)
-	live, shadowed := partitionShadowed(all)
-	return values.NewResponderChain(path, byName, live, shadowed)
+// exclusiveKeyScope bounds ordinary dispatch at the first exclusive responder
+// or its declared enclosing scope. Candidates outside it remain inspectable.
+func exclusiveKeyScope(path []values.Capable) (int, values.Ref) {
+	for depth, obj := range path {
+		if !exclusiveKeys(obj) {
+			continue
+		}
+		if scoped, ok := obj.(interface{ KeyScope() values.Ref }); ok {
+			scope := scoped.KeyScope()
+			if offset := slices.IndexFunc(path[depth:], func(r values.Capable) bool { return r.Ref() == scope }); offset >= 0 {
+				return depth + offset, obj.Ref()
+			}
+		}
+		return depth, obj.Ref()
+	}
+	return len(path), values.Ref{}
 }
 
 func (e *engine) open() values.Catalog {
@@ -104,7 +115,7 @@ func (t BindingTable) captureBindings(path []values.Capable, byName map[string]v
 	var out []values.LiveBinding
 	focusMode := focusedMode(path)
 	for _, rule := range t.catalog.CaptureBindings() {
-		if rule.Unbind || slices.Contains(rule.ExceptModes, focusMode) {
+		if rule.Unbind || !captureInPath(rule, path) || slices.Contains(rule.ExceptModes, focusMode) {
 			continue
 		}
 		c, ok := byName[rule.Verb]
@@ -120,6 +131,18 @@ func (t BindingTable) captureBindings(path []values.Capable, byName map[string]v
 		}
 	}
 	return out
+}
+
+func captureInPath(rule values.BindingRule, path []values.Capable) bool {
+	if rule.NounKind == "" {
+		return true
+	}
+	for _, responder := range path {
+		if responder.NounKind() == rule.NounKind && (rule.Mode == "" || rule.Mode == responder.LocalMode()) {
+			return true
+		}
+	}
+	return false
 }
 
 func captureDepth(path []values.Capable, owner values.Ref, noun string) int {
@@ -266,15 +289,18 @@ func precedenceDepth(binding values.LiveBinding) int {
 	return binding.Depth
 }
 
-// partitionShadowed splits precedence-ordered bindings into the live table
-// and the bindings an earlier claim shadowed.
-func partitionShadowed(all []values.LiveBinding) (live, shadowed []values.LiveBinding) {
+// partitionShadowed separates live bindings from candidates shadowed by an
+// earlier claim or outside the exclusive key scope.
+func partitionShadowed(all []values.LiveBinding, maxDepth int, scopeOwner values.Ref) (live, shadowed []values.LiveBinding) {
 	claimed := map[string]values.Ref{}
 	var classes []values.LiveBinding
 	for _, lb := range all {
 		owner, hit := claimed[bindingSig(lb)]
 		if !hit {
 			owner, hit = shadowingClass(classes, lb)
+		}
+		if !hit && !lb.Capture && lb.Depth > maxDepth {
+			owner, hit = scopeOwner, true
 		}
 		if hit {
 			by := owner
@@ -413,6 +439,16 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	if ev.Key == "esc" && !chord.Idle() {
 		return finish(values.OutcomeCancelled, ev, screen.WithChord(chord.Clear()), nil, chain, nil, "chord cancelled")
 	}
+	if command, ok := chord.CharacterCommand(); ok {
+		if !KeyClass("printable").Matches(ev) {
+			return finish(values.OutcomePending, ev, screen, nil, chain, nil, "awaiting one printable character")
+		}
+		if command.Args == nil {
+			command.Args = values.Args{}
+		}
+		command.Args["char"] = keyText(ev)
+		return finish(values.OutcomeMatched, ev, screen.WithChord(chord.Clear()), &command, chain, nil, "character captured")
+	}
 	dispatch := compileDispatch(chain.Bindings())
 	exact, byClass := dispatch.Step(chord, ev)
 	if exact.Kind != trie.None {
@@ -420,6 +456,9 @@ func (e *engine) evalKey(ev values.KeyEvent, screen values.Screen, chain values.
 	}
 	if byClass != nil {
 		cmd := commandFor(*byClass, ev, true)
+		if byClass.Rule.AwaitChar {
+			return awaitCharacter(ev, screen, chain, *byClass, cmd)
+		}
 		return finish(values.OutcomeMatched, ev, screen, &cmd, chain, byClass, "class "+byClass.Class)
 	}
 	if !chord.Idle() {
@@ -450,6 +489,9 @@ func passThroughKeys(obj values.Capable) bool {
 
 func stepResult(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain, res trie.Result[values.LiveBinding]) values.Evaluation {
 	chord := screen.Chord()
+	if res.Value != nil && res.Value.Rule.AwaitChar {
+		return awaitCharacter(ev, screen, chain, *res.Value, commandFor(*res.Value, ev, false))
+	}
 	if res.Kind == trie.Exact {
 		cmd := commandFor(*res.Value, ev, false)
 		return finish(values.OutcomeMatched, ev, screen.WithChord(chord.Clear()), &cmd, chain, res.Value, "exact")
@@ -463,6 +505,11 @@ func stepResult(ev values.KeyEvent, screen values.Screen, chain values.Responder
 	fx := values.Effect{Kind: "timeout", Token: next.Token()}
 	trace := traceFor(ev, chord.Keys(), values.OutcomePending, chain, res.Value, res.Kind.String())
 	return values.NewEvaluation(values.OutcomePending, screen.WithChord(next), nil, false, &fx, chain, trace)
+}
+
+func awaitCharacter(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain, binding values.LiveBinding, command values.Command) values.Evaluation {
+	next := screen.Chord().AwaitCharacter(ev.Key, command)
+	return finish(values.OutcomePending, ev, screen.WithChord(next), nil, chain, &binding, "awaiting one printable character")
 }
 
 func brokenChord(ev values.KeyEvent, screen values.Screen, chain values.ResponderChain) values.Evaluation {

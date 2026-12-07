@@ -139,12 +139,85 @@ func TestBundledRoutesLoad(t *testing.T) {
 func TestDefaultBindings(t *testing.T) {
 	e := newEngine(t)
 	wantBound(t, e.ForNoun("text").Bindings("insert"),
-		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel",
-		"tab->text.cycleFilterMode", "shift+tab->text.toggleSearchMode", "ctrl+u->text.clear")
+		"class:printable->text.insert",
+		"class:paste->text.insert",
+		"enter->text.submit",
+		"esc->text.cancel",
+		"tab->text.cycleFilterMode",
+		"shift+tab->text.toggleSearchMode",
+		"ctrl+a->text.lineStart",
+		"home->text.lineStart",
+		"ctrl+e->text.lineEnd",
+		"end->text.lineEnd",
+		"ctrl+b->text.charBack",
+		"left->text.charBack",
+		"ctrl+f->text.charForward",
+		"right->text.charForward",
+		"alt+b->text.wordBack",
+		"ctrl+left->text.wordBack",
+		"alt+f->text.wordForward",
+		"ctrl+right->text.wordForward",
+		"ctrl+h->text.backspace",
+		"backspace->text.backspace",
+		"ctrl+d->text.deleteForward",
+		"delete->text.deleteForward",
+		"ctrl+w->text.killWordBack",
+		"alt+backspace->text.killWordBack",
+		"alt+d->text.killWordForward",
+		"ctrl+u->text.killToStart",
+		"ctrl+k->text.killToEnd",
+		"ctrl+y->text.yank",
+		"ctrl+t->text.transpose",
+		"ctrl+_->text.undo",
+		"ctrl+p->text.historyPrev",
+		"up->text.historyPrev",
+		"ctrl+n->text.historyNext",
+		"down->text.historyNext",
+		"ctrl+g->text.enterNormal",
+		"alt+esc->text.enterNormal",
+	)
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
-		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
-		"g /->list.search", "n->list.nextMatch", "N->list.prevMatch", "g b->list.groupBy", "g s->list.sortBy",
-		"pgdown->list.nextPage", "pgup->list.prevPage", "enter->list.accept")
+		"j->list.down",
+		"down->list.down",
+		"k->list.up",
+		"up->list.up",
+		"g g->list.top",
+		"G->list.bottom",
+		"/->list.filter",
+		"g /->list.search",
+		"n->list.nextMatch",
+		"N->list.prevMatch",
+		"g b->list.groupBy",
+		"g s->list.sortBy",
+		"pgdown->list.nextPage",
+		"pgup->list.prevPage",
+		"enter->list.accept",
+		"ctrl+d->list.halfDown",
+		"ctrl+u->list.halfUp",
+		"ctrl+f->list.pageDown",
+		"ctrl+b->list.pageUp",
+		"ctrl+e->list.scrollDown",
+		"ctrl+y->list.scrollUp",
+		"M->list.viewMid",
+		";->list.repeatFind",
+		",->list.repeatFindReverse",
+		"^->list.lineStart",
+		"0->list.lineStart",
+		"$->list.lineEnd",
+		"{->list.prevBlock",
+		"}->list.nextBlock",
+		"h->list.left",
+		"l->list.right",
+		"g H->list.viewTop",
+		"g L->list.viewBottom",
+		"z z->list.center",
+		"z t->list.scrollTop",
+		"z b->list.scrollBottom",
+		"f->list.findChar",
+		"t->list.findChar",
+		"F->list.findChar",
+		"T->list.findChar",
+	)
 	wantBound(t, e.ForNoun("page").Bindings("normal"),
 		"tab->page.focusNext", "shift+tab->page.focusPrev", "h->page.focusLeft", "l->page.focusRight", "esc->page.close")
 	wantBound(t, e.ForNoun("page").Bindings("open-page"), "enter->page.openEntry")
@@ -164,7 +237,55 @@ func TestDefaultBindings(t *testing.T) {
 	wantBound(t, e.ForNoun("verb").Bindings("choose-command"), "enter->ui.commands.choose", "tab->ui.commands.choose")
 	wantBound(t, e.ForNoun("verb").Bindings("invoke-command"), "enter->ui.commands.choose")
 
-	wantBound(t, e.ForNoun("text").Bindings("normal"))
+	wantBound(t, e.ForNoun("text").Bindings("normal"),
+		"h->text.charBack",
+		"l->text.charForward",
+		"0->text.lineStart",
+		"^->text.firstNonBlank",
+		"$->text.lineEnd",
+		"w->text.wordForward",
+		"b->text.wordBack",
+		"e->text.wordEnd",
+		";->text.repeatFind",
+		",->text.repeatFindReverse",
+		"x->text.deleteForward",
+		"D->text.killToEnd",
+		"C->text.changeToEnd",
+		"u->text.undo",
+		"i->text.enterInsert",
+		"a->text.append",
+		"I->text.insertStart",
+		"A->text.appendEnd",
+		"f->text.findChar",
+		"t->text.findChar",
+		"F->text.findChar",
+		"T->text.findChar",
+	)
+	wantBound(t, e.ForNoun("region").Bindings("browse"),
+		"j->list.down",
+		"down->list.down",
+		"k->list.up",
+		"up->list.up",
+		"g g->list.top",
+		"G->list.bottom",
+		"ctrl+d->list.halfDown",
+		"ctrl+u->list.halfUp",
+		"ctrl+f->list.pageDown",
+		"ctrl+b->list.pageUp",
+		"ctrl+e->list.scrollDown",
+		"ctrl+y->list.scrollUp",
+		"M->list.viewMid",
+		"^->list.lineStart",
+		"0->list.lineStart",
+		"$->list.lineEnd",
+		"{->list.prevBlock",
+		"}->list.nextBlock",
+		"g H->list.viewTop",
+		"g L->list.viewBottom",
+		"z z->list.center",
+		"z t->list.scrollTop",
+		"z b->list.scrollBottom",
+	)
 	wantBound(t, e.ForNoun("list").Bindings("insert"))
 	if e.ForNoun("text").Kind() != "text" {
 		t.Errorf("kind = %q", e.ForNoun("text").Kind())
@@ -194,7 +315,7 @@ func TestBindAndUnbind(t *testing.T) {
 	original := bound(open.Noun("list").Bindings("browse"))
 	wantRules := len(original)
 
-	rule := values.BindingRule{Mode: "browse", Keys: []string{"x"}, Verb: "list.clear", Args: values.Args{"confirm": true}}
+	rule := values.BindingRule{Mode: "browse", Keys: []string{"x"}, Verb: "list.clear", Args: values.Args{"confirm": true}, AwaitChar: true}
 	res, err := e.ForNoun("list").Bind(rule) // the profile fills in its own kind
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +324,7 @@ func TestBindAndUnbind(t *testing.T) {
 		t.Errorf("revision after Bind = %d (engine %d), want 1", res.Rev(), e.Rev())
 	}
 	rec := res.Record()
-	if rec.Kind() != BindingKind || rec.Raw()["nounKind"] != "list" || rec.Raw()["verb"] != "list.clear" {
+	if rec.Kind() != BindingKind || rec.Raw()["nounKind"] != "list" || rec.Raw()["verb"] != "list.clear" || rec.Raw()["awaitChar"] != true {
 		t.Errorf("saved record = %v %v", rec.Ref(), rec.Raw())
 	}
 	if !slices.Contains(res.ChangedFields(), "verb") {
@@ -211,7 +332,7 @@ func TestBindAndUnbind(t *testing.T) {
 	}
 
 	last := func(rules []values.BindingRule) values.BindingRule { return rules[len(rules)-1] }
-	if got := last(e.ForNoun("list").Bindings("browse")); got.Verb != "list.clear" || got.Args["confirm"] != true {
+	if got := last(e.ForNoun("list").Bindings("browse")); got.Verb != "list.clear" || got.Args["confirm"] != true || !got.AwaitChar {
 		t.Errorf("ForNoun does not see the new rule: %+v", got)
 	}
 	if got := last(e.Open().Noun("list").Bindings("browse")); got.Verb != "list.clear" {

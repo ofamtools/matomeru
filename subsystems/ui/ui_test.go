@@ -153,7 +153,7 @@ func TestEveryAdapterBuildsValidNode(t *testing.T) {
 	wantKinds := map[string]string{
 		"show": ochazukeui.KindTable, "edit": ochazukeui.KindForm, "table": ochazukeui.KindTable,
 		"tree": ochazukeui.KindTree, "grouped": ochazukeui.KindTree, "tabs": ochazukeui.KindTabs,
-		"chips": ochazukeui.KindHStack, "picker": ochazukeui.KindTable, "markdown": ochazukeui.KindMarkdown,
+		"chips": ochazukeui.KindHStack, "picker": ochazukeui.KindTable, "markdown": ochazukeui.KindScroll,
 		"rich": ochazukeui.KindVStack, "cards": ochazukeui.KindVStack, "screen": ochazukeui.KindTerminal,
 		"confirm": ochazukeui.KindCard, "help": ochazukeui.KindTable, "inspect": ochazukeui.KindTree,
 		"code": ochazukeui.KindMarkdown, "diff": ochazukeui.KindVStack, "composer": ochazukeui.KindVStack,

@@ -20,6 +20,7 @@ func (l Layer) Page() Page { return l.page }
 
 func (l Layer) NounKind() string           { return "trait.overlay" }
 func (l Layer) LocalMode() string          { return "" }
+func (l Layer) ExclusiveKeys() bool        { return l.z > 0 }
 func (l Layer) Ref() Ref                   { return Ref{Kind: l.NounKind(), ID: l.page.ID()} }
 func (l Layer) Capabilities() []Capability { return nil }
 
@@ -302,8 +303,8 @@ func (s Screen) StoreRev() int64        { return s.storeRev }
 func (s Screen) Tabs() TabBar           { return s.tabs }
 func (s Screen) ActiveRoute() Route     { return s.Top().Page().Route() }
 
-// ResponderPath walks from the active leaf to app without visiting any page
-// below the top layer. The screen and app are roots shared by all layers.
+// ResponderPath walks from the active leaf to the shared screen and app.
+// The top overlay ends ordinary key dispatch before those shared roots.
 func (s Screen) ResponderPath(app Capable) []Capable {
 	var path []Capable
 	if s.layers.Depth() > 0 {
@@ -444,10 +445,29 @@ func (s Screen) refreshRecord(prior Ref, saved SaveResult) Screen {
 	return s.AtRev(saved.Rev())
 }
 
-func (s Screen) WithChord(c Chord) Screen   { s.chord = c; return s }
-func (s Screen) WithSize(size Size) Screen  { s.size = size; return s }
-func (s Screen) WithLayout(l Layout) Screen { s.layout = l; return s }
-func (s Screen) AtRev(rev int64) Screen     { s.storeRev = rev; return s }
+func (s Screen) WithChord(c Chord) Screen { s.chord = c; return s }
+
+func (s Screen) WithSize(size Size) Screen { s.size = size; return s }
+
+// WithLayout retains solved geometry and updates the active region viewports.
+func (s Screen) WithLayout(l Layout) Screen {
+	next, _ := s.Reflow(l)
+	return next
+}
+
+// Reflow applies solved viewport geometry and reports a changed projection.
+func (s Screen) Reflow(l Layout) (Screen, bool) {
+	s.layout = l
+	changed := false
+	for _, region := range s.Top().Page().Regions() {
+		next, regionChanged := region.Reflow(l)
+		changed = changed || regionChanged
+		s = s.UpdateRegion(region.ID(), func(Region) Region { return next })
+	}
+	return s, changed
+}
+
+func (s Screen) AtRev(rev int64) Screen { s.storeRev = rev; return s }
 func (s Screen) Notify(t Toast) Screen {
 	s.notifications = s.notifications.Push(t)
 	return s
