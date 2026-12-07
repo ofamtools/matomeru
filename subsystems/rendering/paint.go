@@ -32,8 +32,9 @@ type SurfaceAdapter func(p Painted) ([]byte, error)
 // engine paints ViewTrees. It owns one ochazuke renderer (subtree cache and
 // remembered scroll offsets) and the surface adapter map.
 type engine struct {
-	renderer *ui.Renderer
-	adapters map[values.Surface]SurfaceAdapter
+	renderer         *ui.Renderer
+	adapters         map[values.Surface]SurfaceAdapter
+	markdownGeometry map[string]markdownGeometryEntry
 }
 
 // newEngine builds an engine with the four built-in surface adapters.
@@ -71,7 +72,7 @@ func (e *engine) Paint(tree viewtree.ViewTree, target values.RenderTarget) (valu
 	}
 	theme := ResolveTheme(target.Theme)
 	frame, solved := e.renderer.Render(tree.Root(), theme, tree.FocusID(), size.Width, size.Height)
-	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: layoutOf(solved, tree.Root())}
+	painted := Painted{Tree: tree, Theme: theme, Size: size, ANSI: frame.ANSI, Layout: e.measuredLayout(solved, tree.Root(), theme)}
 	out, err := adapter(painted)
 	if err != nil {
 		return values.Frame{}, fmt.Errorf("rendering: %s surface: %w", target.Surface, err)
