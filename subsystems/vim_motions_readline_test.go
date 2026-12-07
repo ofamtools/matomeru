@@ -222,7 +222,7 @@ func TestPrototypePolymorphicGroupAndOutlineMotions(t *testing.T) {
 func TestPrototypeMarkdownAndSpatialMotions(t *testing.T) {
 	_, p := openPrototypeStore(t)
 	body := "# First\n\n" + strings.Repeat("paragraph line\n\n", 25) + "# Second\n\n" + strings.Repeat("next line\n\n", 25)
-	markdown := values.NewRegion(values.RegionSpec{ID: "document", Kind: values.RegionMarkdown, Markdown: body})
+	markdown := values.NewRegion(values.RegionSpec{ID: "document", Kind: values.RegionMarkdown, ViewKey: "markdown", Markdown: body})
 	start := values.NewScreen(values.NewPage(values.PageSpec{ID: "markdown", Regions: []values.Region{markdown}}), "", values.Size{Width: 80, Height: 24})
 	start = vimStep(t, p, start, "f12")
 	region, _ := start.Top().Page().FocusedRegion()
@@ -283,7 +283,7 @@ func TestPrototypeWrappedMarkdownMotions(t *testing.T) {
 			if scenario == "blocks" {
 				body = "# OPENING\n\nPARASTART " + strings.Repeat("first paragraph words ", 90) + "\n\n# DESTINATION\n\nSECONDSTART " + strings.Repeat("second paragraph words ", 90) + "FINALE"
 			}
-			region := values.NewRegion(values.RegionSpec{ID: "wrapped", Kind: values.RegionMarkdown, Markdown: body})
+			region := values.NewRegion(values.RegionSpec{ID: "wrapped", Kind: values.RegionMarkdown, ViewKey: "markdown", Markdown: body})
 			screen := values.NewScreen(values.NewPage(values.PageSpec{ID: "wrapped-page", Regions: []values.Region{region}}), "", values.Size{Width: 40, Height: 14})
 			target := values.RenderTarget{Surface: values.SurfaceText, Size: values.Size{Width: 40, Height: 14}}
 			step := func(key string) values.Frame {
@@ -300,6 +300,13 @@ func TestPrototypeWrappedMarkdownMotions(t *testing.T) {
 				return frame
 			}
 			initial := step("f12")
+			first := "STARTMARK"
+			if scenario == "blocks" {
+				first = "OPENING"
+			}
+			if !strings.Contains(initial.String(), first) {
+				t.Fatalf("initial Markdown fixture did not render %q:\n%s", first, initial.String())
+			}
 			if strings.Contains(initial.String(), "FINALE") {
 				t.Fatal("fixture must wrap beyond the viewport")
 			}
