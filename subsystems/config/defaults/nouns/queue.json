@@ -1,0 +1,220 @@
+{
+  "kind": "queue",
+  "title": "Queue",
+  "plural": "Queues",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "queue name; tasks and lanes join it by this name"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "description": "what the queue is for",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "project",
+      "type": "ref",
+      "refKinds": [
+        "task",
+        "project"
+      ],
+      "description": "project (root task) the queue belongs to; empty is shared by every project"
+    },
+    {
+      "name": "defaultHarness",
+      "type": "string",
+      "description": "agent harness a new agent started for this queue runs"
+    },
+    {
+      "name": "defaultCwd",
+      "type": "path",
+      "description": "working directory a new agent started for this queue opens in"
+    },
+    {
+      "name": "watchMode",
+      "type": "string",
+      "default": "manual",
+      "enum": [
+        "on_done",
+        "schedule",
+        "manual"
+      ],
+      "description": "default cadence for agents watching the queue: on_done, schedule, or manual"
+    },
+    {
+      "name": "watchIntervalSec",
+      "type": "int",
+      "default": 300,
+      "description": "seconds between polls for schedule watchers"
+    },
+    {
+      "name": "orchestratorDefault",
+      "type": "bool",
+      "default": false,
+      "description": "new agents for this queue start as orchestrators by default"
+    },
+    {
+      "name": "includeContextDefault",
+      "type": "bool",
+      "default": true,
+      "description": "dispatch prompts include the project's default and official context by default"
+    },
+    {
+      "name": "agentProfile",
+      "type": "string",
+      "description": "agent_profiles id for a new agent started from this queue"
+    },
+    {
+      "name": "promptSegment",
+      "type": "string",
+      "description": "prompt_segments id for the queue handoff"
+    },
+    {
+      "name": "promptOverride",
+      "type": "string",
+      "description": "text to prepend, or a template containing {{prompt}}",
+      "showFormat": "markdown"
+    },
+    {
+      "name": "approvalMode",
+      "type": "string",
+      "default": "autonomous",
+      "enum": [
+        "autonomous",
+        "approval_only"
+      ],
+      "description": "queue approval mode"
+    },
+    {
+      "name": "defaultWorkerProfile",
+      "type": "string",
+      "description": "agent_profiles id for workers delegated by this queue"
+    },
+    {
+      "name": "parent",
+      "label": "Parent queue",
+      "type": "ref",
+      "refKinds": [
+        "queue"
+      ]
+    },
+    {
+      "name": "task",
+      "label": "Task",
+      "type": "ref",
+      "refKinds": [
+        "task"
+      ]
+    },
+    {
+      "name": "lane",
+      "label": "Lane",
+      "type": "ref",
+      "refKinds": [
+        "lane"
+      ]
+    },
+    {
+      "name": "model",
+      "label": "Model",
+      "type": "string"
+    },
+    {
+      "name": "paused",
+      "label": "Paused",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "maxConcurrent",
+      "label": "Max concurrent",
+      "type": "int",
+      "default": 0,
+      "description": "Maximum running items. Nonpositive values leave capacity uncapped."
+    },
+    {
+      "name": "priority",
+      "label": "Priority",
+      "type": "int",
+      "default": 0,
+      "description": "Higher values dispatch first."
+    },
+    {
+      "name": "order",
+      "label": "Order",
+      "type": "int",
+      "default": 0,
+      "description": "Lower values dispatch first within a priority."
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "enum",
+      "enum": [
+        "pending",
+        "running",
+        "completed",
+        "failed"
+      ]
+    },
+    {
+      "name": "reason",
+      "label": "Failure reason",
+      "type": "string"
+    }
+  ],
+  "defaultColumns": [
+    "title",
+    "parent",
+    "status",
+    "priority",
+    "order",
+    "paused",
+    "maxConcurrent",
+    "project",
+    "lane"
+  ],
+  "relations": [
+    {
+      "kind": "claim",
+      "title": "Worked by",
+      "targetKinds": [
+        "pane"
+      ],
+      "direction": "outgoing"
+    },
+    {
+      "kind": "about",
+      "title": "Notes",
+      "targetKinds": [
+        "note"
+      ],
+      "direction": "incoming"
+    },
+    {
+      "kind": "context",
+      "title": "Context",
+      "direction": "outgoing"
+    },
+    {
+      "kind": "tag",
+      "title": "Tags",
+      "targetKinds": [
+        "tag"
+      ],
+      "direction": "outgoing"
+    }
+  ],
+  "summaryField": "title",
+  "position": 170,
+  "parent": "queue",
+  "refs": [
+    "project",
+    "task",
+    "lane"
+  ]
+}

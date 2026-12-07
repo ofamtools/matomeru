@@ -1,0 +1,78 @@
+{
+  "kind": "reminder",
+  "title": "Reminder",
+  "plural": "Reminders",
+  "icon": "◷",
+  "summaryField": "title",
+  "defaultColumns": [
+    "title",
+    "dueAt",
+    "priority",
+    "status",
+    "recurring",
+    "targetRef",
+    "snoozedUntil"
+  ],
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "kind": "text",
+      "label": "Title"
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "kind": "text",
+      "label": "Message"
+    },
+    {
+      "name": "dueAt",
+      "type": "string",
+      "kind": "time",
+      "label": "Due",
+      "showFormat": "time",
+      "role": "prop"
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "kind": "number",
+      "label": "Priority"
+    },
+    {
+      "name": "recurring",
+      "type": "bool",
+      "kind": "bool",
+      "label": "Recurring"
+    },
+    {
+      "name": "targetRef",
+      "type": "ref",
+      "kind": "ref",
+      "label": "Target"
+    },
+    {
+      "name": "followUpOf",
+      "type": "ref",
+      "kind": "ref",
+      "label": "Follow-up of",
+      "refKind": "reminder",
+      "refKinds": [
+        "reminder"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "enum",
+      "kind": "choice",
+      "label": "Status",
+      "default": "pending",
+      "enum": [
+        "pending",
+        "acked",
+        "dismissed"
+      ]
+    }
+  ]
+}

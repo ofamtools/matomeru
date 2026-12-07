@@ -22,7 +22,7 @@ var entryPoints = map[string]string{
 	"caching": "Caching", "scheduling": "Scheduling", "capabilities": "Capabilities",
 	"notifications": "Notifications", "navigation": "Navigation", "events": "Events",
 	"search": "Search", "decks": "Decks", "checklists": "Checklists",
-	"refiner": "Refiner",
+	"refiner": "Refiner", "queue": "Queue", "reminders": "Reminders",
 }
 
 // sharedPackages are the directories under subsystems/ that are not
@@ -259,6 +259,7 @@ var statefulAggregates = []string{
 	"Checklists", "Checklist", "ChecklistItem", "ChecklistFilter", "ChecklistGroup", "ProgressView",
 	"Refiner", "RefinementView", "Proposal", "Selection", "SelectedNode",
 	"atomicWriter", "treeWalk", "rewritePlan",
+	"Queue", "WorkQueue", "Item", "QueueView", "Reminders", "Reminder", "ReminderView",
 }
 
 // TestEnginesSealed pins every subsystem package by path: no package exports
