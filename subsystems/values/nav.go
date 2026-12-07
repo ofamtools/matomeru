@@ -29,6 +29,7 @@ type Nav struct {
 	items          RecordSet
 	outline        *Outline
 	groups         []Group
+	groupSources   []Group
 	window         Window
 	filter         FilterSpec
 	querySource    *RecordSet
@@ -49,14 +50,19 @@ type Nav struct {
 
 // NewNav creates a flat Nav from items.
 func NewNav(title string, items RecordSet) Nav {
-	return Nav{title: title, items: items, visible: items, window: Window{Total: items.Len(), Height: 20}}
+	n := Nav{title: title, items: items, visible: items, window: Window{Total: items.Len(), Height: 20}}
+	if items.IsPaged() {
+		source := items
+		n.querySource = &source
+	}
+	return n
 }
 
 // NewGroupedNav creates a grouped Nav from explicit Groups.
 func NewGroupedNav(title string, groups ...Group) Nav {
 	items := flattenGroups(groups)
 	n := NewNav(title, items)
-	n.groups, n.visibleGroups = slices.Clone(groups), slices.Clone(groups)
+	n.groups, n.visibleGroups, n.groupSources = slices.Clone(groups), slices.Clone(groups), slices.Clone(groups)
 	return n
 }
 
@@ -123,6 +129,20 @@ func (n Nav) turnPage(set RecordSet, err error) (Nav, error) {
 	if err != nil {
 		return n, err
 	}
+	if n.querySource == nil {
+		source := n.items
+		if n.filter.Active() {
+			filtered, filterErr := source.filterPage(n.filter, set.PageSize())
+			if filterErr != nil {
+				return n, filterErr
+			}
+			set, err = filtered.Page(set.PageNumber(), set.PageSize())
+			if err != nil {
+				return n, err
+			}
+		}
+		n.querySource = &source
+	}
 	n.items = set
 	n.window.Cursor, n.window.Offset = 0, 0
 	return n.rebuild(), nil
@@ -152,6 +172,26 @@ func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
 func (n Nav) WithFilter(f FilterSpec) Nav {
 	n.viewportIntent = nil
 	selected, _ := n.Selected()
+	if len(n.groupSources) > 0 && !f.equivalent(n.filter) {
+		groups := slices.Clone(n.groupSources)
+		if f.Active() {
+			// Query results retain the complete candidate vocabulary, even when
+			// a group's initial interpretation produces no matches.
+			for i, group := range groups {
+				if all, err := group.Items.FilterAll(f); err == nil {
+					groups[i] = NewGroup(group.Label, all)
+				}
+			}
+			fields := flattenGroups(groups).AllFields()
+			resolved := f.resolved(fields)
+			for i, group := range n.groupSources {
+				if all, err := group.Items.WithFields(fields).FilterAll(resolved); err == nil {
+					groups[i] = NewGroup(group.Label, all.WithFields(fields))
+				}
+			}
+		}
+		n.groups, n.items = groups, flattenGroups(groups)
+	}
 	if n.querySource != nil && !f.equivalent(n.filter) {
 		if found, err := n.querySource.filterPage(f, n.items.PageSize()); err == nil {
 			n.items = found
@@ -241,7 +281,7 @@ func (n Nav) rebuild() Nav {
 		n.visibleGroups = n.projectItems(n.items).GroupBy(n.groupField)
 	case len(n.groups) > 0:
 		for _, group := range n.groups {
-			items := n.projectItems(group.Items)
+			items := n.projectItems(group.Items.WithFields(n.items.AllFields()))
 			n.visibleGroups = append(n.visibleGroups, NewGroup(group.Label, items))
 		}
 	default:
@@ -254,10 +294,12 @@ func (n Nav) rebuild() Nav {
 
 func flattenGroups(groups []Group) RecordSet {
 	var items []Record
+	var fields []Field
 	for _, group := range groups {
 		items = append(items, group.Items.Items()...)
+		fields = append(fields, group.Items.AllFields()...)
 	}
-	return NewRecordSet(items, nil)
+	return NewRecordSet(items, nil).WithFields(fields)
 }
 
 func (n Nav) normalizeWindow() Nav {
@@ -281,6 +323,14 @@ func (n Nav) restoreSelection(ref Ref) Nav {
 func (n Nav) refreshRecord(prior Ref, fresh Record) Nav {
 	selected, _ := n.Selected()
 	n.items = n.items.refreshRecord(prior, fresh)
+	if n.querySource != nil {
+		source := n.querySource.refreshRecord(prior, fresh)
+		n.querySource = &source
+	}
+	n.groupSources = slices.Clone(n.groupSources)
+	for i, group := range n.groupSources {
+		n.groupSources[i] = NewGroup(group.Label, group.Items.refreshRecord(prior, fresh))
+	}
 	if n.outline != nil {
 		outline := n.outline.WithRecords(n.items)
 		n.outline = &outline

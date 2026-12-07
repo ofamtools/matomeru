@@ -374,6 +374,8 @@ func (r Region) sortCollection(args Args) Region {
 func (r Region) collectionCapabilities() []Capability {
 	return []Capability{
 		r.collectionCapability("list.filter", "filter", Region.filterCollection),
+		r.filterByCapability(),
+		r.navCapability("list.clearFilter", "clear filters", Nav.ClearFilter),
 		r.collectionCapability("list.search", "search", Region.searchCollection),
 		r.navCapability("list.nextMatch", "next match", Nav.NextMatch),
 		r.navCapability("list.prevMatch", "previous match", Nav.PrevMatch),

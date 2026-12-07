@@ -33,7 +33,8 @@ func (e *engine) queryPagedInStore(plan search.QueryPlan) (values.RecordSet, err
 	if err != nil {
 		return values.RecordSet{}, err
 	}
-	return values.NewPagedRecordSet(e.projector().records(res.Items), e, plan.Spec(), page, res.Total), nil
+	schema, _ := e.Schema(plan.Spec().Kind)
+	return values.NewPagedRecordSet(e.projector().records(res.Items), e, plan.Spec(), page, res.Total).WithFields(schema.Fields), nil
 }
 
 // Paged refinement needs the full result for its total. An unpaged query
@@ -44,23 +45,24 @@ func (e *engine) queryRefined(plan search.QueryPlan) (values.RecordSet, error) {
 	if plan.IsPaged() {
 		limit = 0
 	}
-	items, err := e.refined(plan, limit)
+	set, err := e.refined(plan, limit)
 	if err != nil {
 		return values.RecordSet{}, err
 	}
 	if plan.IsPaged() {
-		return values.NewPagedRecordSet(plan.CutPage(items), e, spec, plan.Page(), len(items)), nil
+		return values.NewPagedRecordSet(plan.CutPage(set.Items()), e, spec, plan.Page(), set.Len()).WithFields(set.AllFields()), nil
 	}
-	return values.NewQueriedRecordSet(items, e, spec), nil
+	return values.NewQueriedRecordSet(set.Items(), e, spec).WithFields(set.AllFields()), nil
 }
 
-func (e *engine) refined(plan search.QueryPlan, limit int) ([]values.Record, error) {
+func (e *engine) refined(plan search.QueryPlan, limit int) (values.RecordSet, error) {
 	recs, sorted, err := e.fetch(plan)
 	if err != nil {
-		return nil, err
+		return values.RecordSet{}, err
 	}
-	set := values.NewRecordSet(e.projector().records(recs), e)
-	return plan.Refine(set, sorted, limit).Items(), nil
+	schema, _ := e.Schema(plan.Spec().Kind)
+	set := values.NewRecordSet(e.projector().records(recs), e).WithFields(schema.Fields)
+	return plan.Refine(set, sorted, limit).WithFields(set.AllFields()), nil
 }
 
 // fetch reports whether the store returned the candidates in the requested order.

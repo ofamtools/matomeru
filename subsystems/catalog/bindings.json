@@ -15,6 +15,8 @@
   {"nounKind": "list", "mode": "browse", "keys": ["g", "/"], "verb": "list.search", "hint": "search"},
   {"nounKind": "list", "mode": "browse", "keys": ["n"], "verb": "list.nextMatch", "hint": "next match"},
   {"nounKind": "list", "mode": "browse", "keys": ["N"], "verb": "list.prevMatch", "hint": "previous match"},
+  {"nounKind": "list", "mode": "browse", "keys": ["g", "f"], "verb": "list.filterBy", "hint": "filter by property"},
+  {"nounKind": "list", "mode": "browse", "keys": ["g", "F"], "verb": "list.clearFilter", "hint": "clear filters"},
   {"nounKind": "list", "mode": "browse", "keys": ["g", "b"], "verb": "list.groupBy", "hint": "cycle grouping"},
   {"nounKind": "list", "mode": "browse", "keys": ["g", "s"], "verb": "list.sortBy", "args": {"toggle": true}, "hint": "sort or reverse"},
   {"nounKind": "list", "mode": "browse", "keys": ["pgdown"], "verb": "list.nextPage", "hint": "next page"},

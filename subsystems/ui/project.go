@@ -308,9 +308,10 @@ func (p RegionProjector) buildView(r values.Region, contentID string, in values.
 
 // AttachInput places a region's active input in front of its content.
 func (p RegionProjector) AttachInput(r values.Region, id string, content ochazukeui.ViewNode) ([]ochazukeui.ViewNode, string) {
+	chips := collectionFilterChips(r.Nav(), id)
 	ti, has := r.Input()
 	if !has {
-		return []ochazukeui.ViewNode{content}, content.ID
+		return append(chips, content), content.ID
 	}
 	input := ochazukeui.ViewNode{
 		ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
@@ -320,9 +321,9 @@ func (p RegionProjector) AttachInput(r values.Region, id string, content ochazuk
 		Facts: map[string]any{"mode": ti.Mode(), "empty": ti.Value() == ""},
 	}
 	if ti.IsCollectionQuery() {
-		return []ochazukeui.ViewNode{queryBar(r.Nav(), id, input), content}, input.ID
+		return append(chips, queryBar(r.Nav(), id, input), content), input.ID
 	}
-	return []ochazukeui.ViewNode{input, content}, input.ID
+	return append(chips, input, content), input.ID
 }
 
 func queryBar(nav values.Nav, id string, input ochazukeui.ViewNode) ochazukeui.ViewNode {

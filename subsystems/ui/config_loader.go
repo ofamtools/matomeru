@@ -300,7 +300,8 @@ func (a *PageAssembler) recordSource(_ values.RegionConfig, title string) (value
 // labelled groups when rc names them or the route names a field to group by.
 func (a *PageAssembler) querySource(rc values.RegionConfig, title string) (values.Nav, error) {
 	spec := pagedQuerySpec(a.route, rc.Source.Kind)
-	if rc.Outline != nil {
+	if rc.Outline != nil || len(rc.Source.Groups) > 0 ||
+		(rc.Source.GroupByParam != "" && values.Args(a.route.Params).String(rc.Source.GroupByParam, "") != "") {
 		spec.Page = nil
 	}
 	if len(rc.Source.Where) != 0 {

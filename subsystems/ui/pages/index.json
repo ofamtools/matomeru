@@ -12,7 +12,7 @@
       "viewKey": "table",
       "viewKeySetting": "index.view",
       "decorators": ["flag_gutter"],
-      "source": {"from": "query"}
+      "source": {"from": "query", "queryFilter": true}
     },
     {
       "id": "noun.detail",

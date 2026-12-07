@@ -1,0 +1,402 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Universal property filters</title><style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #dbe3ee;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --accent: #4f46e5;
+    --inline-bg: #eef2f6;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --mark-bg: #fef08a;
+    --mark-fg: #713f12;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+
+    /* Semantic Keyword Pop Colors (Light) */
+    --kw-file-fg: #0f766e;   --kw-file-bg: #ccfbf1;
+    --kw-struct-fg: #6d28d9; --kw-struct-bg: #ede9fe;
+    --kw-iface-fg: #0369a1;  --kw-iface-bg: #e0f2fe;
+    --kw-func-fg: #047857;   --kw-func-bg: #d1fae5;
+    --kw-method-fg: #1d4ed8; --kw-method-bg: #dbeafe;
+    --kw-field-fg: #b45309;  --kw-field-bg: #fef3c7;
+    --kw-json-fg: #a21caf;   --kw-json-bg: #fae8ff;
+    --kw-type-fg: #4338ca;
+    --kw-err-fg: #be123c;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1a2436;
+    --border: #253247;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --accent: #818cf8;
+    --inline-bg: #1e293b;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --mark-bg: #854d0e;
+    --mark-fg: #fef9c3;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+
+    /* Semantic Keyword Pop Colors (Dark) */
+    --kw-file-fg: #5eead4;   --kw-file-bg: rgba(20,184,166,.18);
+    --kw-struct-fg: #c4b5fd; --kw-struct-bg: rgba(139,92,246,.2);
+    --kw-iface-fg: #7dd3fc;  --kw-iface-bg: rgba(14,165,233,.2);
+    --kw-func-fg: #6ee7b7;   --kw-func-bg: rgba(16,185,129,.2);
+    --kw-method-fg: #93c5fd; --kw-method-bg: rgba(59,130,246,.22);
+    --kw-field-fg: #fcd34d;  --kw-field-bg: rgba(245,158,11,.2);
+    --kw-json-fg: #f0abfc;   --kw-json-bg: rgba(217,70,239,.2);
+    --kw-type-fg: #a5b4fc;
+    --kw-err-fg: #fda4af;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 26px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verdict { margin: 0 0 4px; font-weight: 600; font-size: 14.5px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Sticky Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    flex: 1;
+    min-width: 210px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .match-stat { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Semantic Keyword Pills (Pop Style) */
+  .kw {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    flex-shrink: 0;
+  }
+  .kw-file   { color: var(--kw-file-fg);   background: var(--kw-file-bg); }
+  .kw-struct { color: var(--kw-struct-fg); background: var(--kw-struct-bg); }
+  .kw-iface  { color: var(--kw-iface-fg);  background: var(--kw-iface-bg); }
+  .kw-func   { color: var(--kw-func-fg);   background: var(--kw-func-bg); }
+  .kw-method { color: var(--kw-method-fg); background: var(--kw-method-bg); }
+  .kw-field  { color: var(--kw-field-fg);  background: var(--kw-field-bg); }
+  .kw-json   { color: var(--kw-json-fg);   background: var(--kw-json-bg); }
+
+  /* Inline Badges — ALWAYS immediately after the name, NEVER far-right aligned */
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-left: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-t1       { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+  .b-facade   { background: #ecfeff; color: #155e75; border-color: #22d3ee; }
+  .b-stateful { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+  .b-t3       { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+  .b-config   { background: #faf5ff; color: #6b21a8; border-color: #c084fc; }
+  .b-sealed   { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+  .b-pure     { background: #ecfdf5; color: #047857; border-color: #10b981; }
+  .b-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .b-xtype    { background: #f0f9ff; color: #075985; border-color: #38bdf8; }
+  .b-xsub     { background: #fff1f2; color: #9f1239; border-color: #fb7185; }
+  .b-argless  { background: #f7fee7; color: #3f6212; border-color: #84cc16; }
+  .b-priv     { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .b-pub      { background: #ecfdf5; color: #065f46; border-color: #34d399; }
+
+  [data-theme="dark"] .b-t1       { background: rgba(99,102,241,.22); color: #c7d2fe; border-color: rgba(129,140,248,.5); }
+  [data-theme="dark"] .b-facade   { background: rgba(6,182,212,.2);   color: #a5f3fc; border-color: rgba(34,211,238,.45); }
+  [data-theme="dark"] .b-stateful { background: rgba(245,158,11,.2);  color: #fde68a; border-color: rgba(251,191,36,.45); }
+  [data-theme="dark"] .b-t3       { background: rgba(148,163,184,.18);color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+  [data-theme="dark"] .b-config   { background: rgba(192,132,252,.2); color: #e9d5ff; border-color: rgba(192,132,252,.45); }
+  [data-theme="dark"] .b-sealed,
+  [data-theme="dark"] .b-pure,
+  [data-theme="dark"] .b-pub      { background: rgba(16,185,129,.2);  color: #a7f3d0; border-color: rgba(52,211,153,.45); }
+  [data-theme="dark"] .b-internal,
+  [data-theme="dark"] .b-priv     { background: rgba(100,116,139,.2); color: #cbd5e1; border-color: rgba(148,163,184,.35); }
+  [data-theme="dark"] .b-xtype    { background: rgba(14,165,233,.2);  color: #bae6fd; border-color: rgba(56,189,248,.45); }
+  [data-theme="dark"] .b-xsub     { background: rgba(244,63,94,.22);  color: #fecdd3; border-color: rgba(251,113,133,.5); }
+  [data-theme="dark"] .b-argless  { background: rgba(132,204,22,.2);  color: #d9f99d; border-color: rgba(163,230,53,.45); }
+
+  /* Syntax Highlight Tokens */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+  .sym-name { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-weight: 700; color: var(--text); }
+  .sym-recv { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-params { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--muted); font-size: 12.5px; }
+  .sym-type { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color: var(--kw-type-fg); font-weight: 600; font-size: 12.5px; }
+  .sym-err { color: var(--kw-err-fg); font-weight: 600; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 12.5px;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  .sec-hd {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-hd .sub { font-weight: 400; font-size: 12.5px; }
+
+  /* 1. Nested Scannable Index */
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .idx-tree, .idx-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .idx-tree ul {
+    margin-left: 16px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--border);
+    margin-top: 3px;
+    margin-bottom: 6px;
+  }
+  .idx-file { margin-bottom: 10px; }
+  .idx-file:last-child { margin-bottom: 0; }
+  .idx-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2.5px 4px;
+    border-radius: 5px;
+  }
+  .idx-row:hover { background: var(--surface-2); }
+  .idx-row a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idx-row a:hover .sym-name { color: var(--accent); text-decoration: underline; }
+  .idx-note { color: var(--faint); font-size: 12px; }
+
+  /* 2. Flat Scannable Detail Sections (No Nested Accordions!) */
+  .file-sec {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--kw-file-fg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .file-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .type-block {
+    margin-top: 14px;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--kw-struct-fg);
+  }
+  .type-block.is-json { border-left-color: var(--kw-json-fg); }
+  .type-block.is-iface { border-left-color: var(--kw-iface-fg); }
+  .type-hd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 14.5px;
+  }
+  .group-label {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .field-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .field-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--kw-method-fg);
+  }
+  .member-card.is-func { border-left-color: var(--kw-func-fg); }
+  .member-hd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .member-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .call-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--border);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .call-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .hit-highlight {
+    outline: 2px solid #f59e0b !important;
+    background: color-mix(in srgb, var(--mark-bg) 35%, var(--surface)) !important;
+  }
+  .jump-flash {
+    animation: flash 1.3s ease;
+  }
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: none; }
+  }
+
+  /* Tables & Config */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .hidden { display: none !important; }
+</style><style>.cards{display:grid;gap:16px}.card{padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:10px}.badge{display:inline-block;color:var(--accent);background:var(--surface-2);padding:2px 6px;margin-left:6px;font-size:11px}code{color:var(--kw-method-fg)}svg text{fill:var(--text);font-size:14px}svg rect{fill:var(--surface-2);stroke:var(--accent)}svg path{stroke:var(--accent);fill:none}mark{background:var(--mark-bg);color:var(--mark-fg)}</style></head><body><main class="wrap"><header class="hero"><h1>Universal property filters <span class="badge">PURE VALUES</span><span class="badge">CROSS-SUBSYSTEM</span></h1><p>Every property participates in one filter pipeline. Inline predicates and picker selections combine before pagination.</p></header><nav class="card"><h2>Symbol index</h2><ul><li><a href="#filter-values">values/filter.go</a><ul><li>PropertyPredicate: Field · Op · Value</li><li>FilterSpec: WithPredicate · TogglePredicate · RemovePredicate · ClearPredicates · Predicates · And · ReferencesField · withoutField · resolved · PropertyPredicates · MarshalJSON · UnmarshalJSON · matcher</li></ul></li><li><a href="#source">values/records.go · pagination.go</a><ul><li>RecordSet: Filter · AllFields · PossibleValuesWithEmpty · WithFields · All · FilterAll</li></ul></li><li><a href="#picker">values/collection_controls.go</a><ul><li>Nav: FilterSource · FilterValues · FilterPredicates · ClearFilter</li><li>Region: filterByCapability · pickFilterProperty · pickFilterValue · pickCollectionValue</li></ul></li><li><a href="#query">values/Nav · records/Query · search/QueryPlan</a></li><li><a href="#chrome">ui/registry.go · catalog JSON</a></li></ul></nav><div class="toolbar"><input id="filter" class="search" placeholder="Filter cards"><input id="highlight" class="search" placeholder="Highlight text"><label><input id="cross" type="checkbox"> Cross-boundary only</label></div><section class="card"><h2>One pipeline</h2><svg viewBox="0 0 960 140" role="img" aria-label="Query and picker converge on predicates, full records, then pagination"><rect x="10" y="20" width="185" height="80" rx="8"/><text x="25" y="52">Query / picker</text><text x="25" y="76">same predicates</text><path d="M195 60H235"/><rect x="235" y="20" width="190" height="80" rx="8"/><text x="250" y="52">FilterSpec</text><text x="250" y="76">pure AND matcher</text><path d="M425 60H465"/><rect x="465" y="20" width="230" height="80" rx="8"/><text x="480" y="52">Complete SQLite candidates</text><text x="480" y="76">project all properties</text><path d="M695 60H735"/><rect x="735" y="20" width="210" height="80" rx="8"/><text x="750" y="52">Filter → count → page</text><text x="750" y="76">collection + chips</text></svg></section><div class="cards">
+<article id="filter-values" class="card" data-cross="false"><h2>FilterSpec <span class="badge">PURE</span></h2><p>Private predicate slice; value-returning builders and defensive copies preserve immutability. Scalar PropertyPredicate values describe eq, neq, empty, nonempty. JSON round trips preserve structured predicates and composed filters. And retains base query constraints; resolved binds inline names against a shared vocabulary; withoutField removes only the selected facet’s comparisons after terms have been resolved.</p><p>Inline syntax: field:value, field=value, field!=value, -field:value, field:, field:empty, field:none, field:*, +field:. Quotes preserve spaces; only the first operator separates reference values. Unknown field prefixes remain searchable text. Recognized properties come from the complete field union, so missing extra values still match empty.</p><p>Calls: <code>WithPredicate / TogglePredicate / RemovePredicate → Predicates</code> INTERNAL; <code>And → Active</code> INTERNAL; <code>ReferencesField → PropertyPredicates → parse</code> INTERNAL; <code>withoutField / parse → queryTokens → inlinePredicate → unquoteQueryValue</code> INTERNAL; <code>resolved → parse / resolved</code> INTERNAL; <code>MarshalJSON / UnmarshalJSON → encoding/json</code> INTERNAL; <code>matcher → parse / textMatcher / recordTextMatches</code> INTERNAL; <code>predicate match → Record.Field → Field.DisplayText / IsZero</code> CROSS-TYPE. Plain queries retain existing substring/fuzzy/regex behavior.</p></article>
+<article id="source" class="card" data-cross="true"><h2>RecordSet <span class="badge">CROSS-TYPE</span></h2><p>All loads the original query without pagination; local paged sets use their full backing rows. AllFields includes every schema and extra property. PossibleValuesWithEmpty adds a counted empty choice; the picker also offers a counted nonempty choice. Concrete values keep schema choices and counts from the exact predicate matcher. Counts describe facet occurrences with other-property filters applied and the selected field’s comparisons removed; toggling retains AND semantics, so conflicting same-field predicates can yield zero rows. Complementary empty/nonempty queries discover the candidate scope for a field, retaining other active filters and base query constraints; this also includes archived candidates when the query asks for them.</p><p>Calls: <code>All / FilterAll → GraphReader.Query</code> CROSS-SUBSYSTEM; <code>Filter → FilterSpec.matcher</code> CROSS-TYPE; <code>PossibleValuesWithEmpty → Record.Field</code> CROSS-TYPE.</p></article>
+<article id="picker" class="card" data-cross="true"><h2>Two-step picker <span class="badge">ZERO EXPORTED STATE</span></h2><p>g f invokes JSON list.filterBy with the existing modal.picker page. A pure collection capability projects all fields into records, opens the standard page, and installs a selection callback. Choosing a property opens its values in the same page pipeline. Choosing a value toggles a predicate on the originating region. Esc closes only the active overlay.</p><p>Calls: <code>filterByCapability → FilterSource → RecordSet.All</code> CROSS-TYPE; <code>FilterValues → FilterSpec.resolved / withoutField → RecordSet.FilterAll</code> CROSS-TYPE; <code>Region → Page.Loader.Open</code> CROSS-SUBSYSTEM; <code>Region → Screen.Push / Pop / UpdateRegion</code> CROSS-TYPE. FilterSource reads original sources; FilterValues resolves shared vocabulary, removes the selected facet, and queries both empty and nonempty cases. FilterPredicates feeds display chips; ClearFilter restores the original query. No custom modal or per-noun branch.</p></article>
+<article id="query" class="card" data-cross="true"><h2>Query before pagination <span class="badge">CROSS-SUBSYSTEM</span></h2><p>index.json enables queryFilter. Every paged Nav retains its complete source; grouped query sources are read before grouping and keep their source groups for filtering. Local paging and refresh preserve filter and source snapshots. Nav passes the complete FilterSpec through QuerySpec.Filter. Active predicates disable early store paging. records.Query loads complete candidates; search.QueryPlan.Refine applies the shared pure matcher, then counts and cuts the page. This is query-level pushdown, with exact property matching in memory after SQLite projection, not SQL predicate compilation.</p><p>Calls: <code>PageAssembler.querySource → querySet → queryNav</code> INTERNAL; <code>Nav.WithFilter → RecordSet.filterPage → GraphReader.Query</code> CROSS-SUBSYSTEM; <code>records.Query → search.QueryPlan.Refine → RecordSet.Filter</code> CROSS-SUBSYSTEM; <code>QueryPlan.CutPage</code> CROSS-TYPE.</p></article>
+<article id="chrome" class="card" data-cross="true"><h2>Collection chrome and catalog <span class="badge">DATA INSTANCES</span></h2><p>Active predicates render as visible badges through shared collection chrome for every adapter. g F clears text and structured predicates. JSON owns verbs, key rows and picker page composition; all collection types use the same capabilities.</p><p>Calls: <code>RegionProjector.AttachInput → collectionFilterChips → Nav.FilterPredicates</code> CROSS-SUBSYSTEM. Existing theme tokens style chips; no color literals enter Go.</p></article>
+<article class="card" data-cross="false"><h2>Behavioral checks</h2><p>Pure parser cases, copy safety, JSON round trips, every field category, empty counts, multi-page SQLite predicates, standard picker toggling and cancellation, visible chips and g F clearing. Existing filter modes remain covered.</p></article></div><section class="card"><h2>Boundary crossings matrix</h2><table><tr><th>Caller</th><th>Callee</th><th>Contract</th></tr><tr><td>values</td><td>GraphReader</td><td>QuerySpec</td></tr><tr><td>records</td><td>search</td><td>QueryPlan</td></tr><tr><td>ui</td><td>values</td><td>Nav / FilterSpec</td></tr><tr><td>Region</td><td>PageLoader</td><td>Route + records</td></tr></table></section></main><script>const cards=[...document.querySelectorAll('.cards .card')],search=document.querySelector('input#filter'),cross=document.querySelector('#cross');function apply(){for(const card of cards)card.hidden=!card.textContent.toLowerCase().includes(search.value.toLowerCase())||(cross.checked&&card.dataset.cross!=='true')}search.oninput=cross.onchange=apply;const high=document.querySelector('#highlight');high.oninput=()=>{for(const mark of document.querySelectorAll('mark'))mark.replaceWith(mark.textContent);if(!high.value)return;for(const card of cards){const walker=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);const texts=[];while(walker.nextNode())texts.push(walker.currentNode);for(const node of texts){const at=node.textContent.toLowerCase().indexOf(high.value.toLowerCase());if(at<0)continue;const part=node.splitText(at);part.splitText(high.value.length);const mark=document.createElement('mark');part.replaceWith(mark);mark.append(part)}}};</script></body></html>
