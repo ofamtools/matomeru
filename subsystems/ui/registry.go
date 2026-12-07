@@ -466,9 +466,12 @@ func buildMarkdown(in values.ViewInput) (ochazukeui.ViewNode, error) {
 			text = rec.Field(param(in, "field", "body")).DisplayText()
 		}
 	}
+	id := nodeID(in, "markdown")
 	return ochazukeui.ViewNode{
-		ID: nodeID(in, "markdown"), Kind: ochazukeui.KindMarkdown, Ref: ref, Focusable: true,
-		Traits: []string{"scroll"}, Props: map[string]any{"markdown": text},
+		ID: id, Kind: ochazukeui.KindScroll, Ref: ref, Focusable: true,
+		Traits: []string{"scroll"}, Props: map[string]any{"offset": values.Args(in.Params).Int("scroll", 0)},
+		Children: []ochazukeui.ViewNode{{ID: id + "/body", Kind: ochazukeui.KindMarkdown,
+			Props: map[string]any{"markdown": text}}},
 	}, nil
 }
 
@@ -896,7 +899,7 @@ func buildComposer(in values.ViewInput) (ochazukeui.ViewNode, error) {
 		Children: []ochazukeui.ViewNode{
 			{
 				ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
-				Props: map[string]any{"value": param(in, "value", ""), "placeholder": param(in, "placeholder", "")},
+				Props: map[string]any{"value": param(in, "value", ""), "placeholder": param(in, "placeholder", ""), "cursor": values.Args(in.Params).Int("cursor", len([]rune(param(in, "value", ""))))},
 			},
 			textNode(id+"/hint", param(in, "hint", "enter send · esc cancel"), "muted"),
 		},

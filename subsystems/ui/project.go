@@ -238,7 +238,6 @@ func (p RegionProjector) ResolveInput(r values.Region) (values.ViewInput, string
 }
 
 func (p RegionProjector) regionParams(r values.Region, contentID, routeKey string) values.Map {
-	state := r.CachedState(routeKey)
 	return values.Map{
 		"id":       contentID,
 		"layout":   p.settings.String("show.layout", "classic"),
@@ -246,7 +245,7 @@ func (p RegionProjector) regionParams(r values.Region, contentID, routeKey strin
 		"paneID":   r.PaneID(),
 		"title":    r.Title(),
 		"columns":  r.Columns(),
-		"scroll":   state.Window.Offset,
+		"scroll":   r.ScrollOffset(routeKey),
 		"active":   r.FormField(),
 	}
 }
@@ -291,7 +290,7 @@ func (p RegionProjector) AttachInput(r values.Region, id string, content ochazuk
 		ID: id + "/input", Kind: ochazukeui.KindInput, Focusable: true,
 		Scope: ti.NounKind(), Ref: coreRef(ti.Ref()),
 		Box:   layout.Constraints{FixedH: 1},
-		Props: map[string]any{"value": ti.Value(), "prefix": ti.Label()},
+		Props: map[string]any{"value": ti.Value(), "prefix": ti.Label(), "cursor": ti.Cursor()},
 		Facts: map[string]any{"mode": ti.Mode(), "empty": ti.Value() == ""},
 	}
 	if ti.IsCollectionQuery() {
