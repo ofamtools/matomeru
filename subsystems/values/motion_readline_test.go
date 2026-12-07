@@ -323,3 +323,47 @@ func TestMarkdownBlockStartsRespectFencedContent(t *testing.T) {
 		t.Fatalf("block starts=%v want %v", got, want)
 	}
 }
+
+func TestViewportIntentSurvivesResizeUntilExplicitMotion(t *testing.T) {
+	titles := make([]string, 100)
+	for i := range titles {
+		titles[i] = fmt.Sprint(i)
+	}
+	base := NewNav("rows", motionRows(titles...)).WithViewport(9, 0).atIndex(40)
+	for _, anchor := range []string{"top", "center", "bottom"} {
+		nav := base.AnchorViewport(anchor).WithViewport(10, 0)
+		want := 40
+		if anchor == "center" {
+			want -= 5
+		}
+		if anchor == "bottom" {
+			want -= 9
+		}
+		if nav.Window().Offset != want {
+			t.Fatalf("%s resize=%+v want offset %d", anchor, nav.Window(), want)
+		}
+		moved, _ := nav.ApplyMotion(Motion{Direction: DirDown, Unit: UnitItem})
+		if moved.viewportIntent != nil {
+			t.Fatalf("%s ordinary move retained intent", anchor)
+		}
+	}
+	jumped := base.AnchorViewport("top").JumpViewport("bottom").WithViewport(10, 0)
+	if jumped.Window().Cursor != 49 {
+		t.Fatalf("bottom jump after resize=%+v", jumped.Window())
+	}
+	if jumped.WithFilter(FilterSpec{}).viewportIntent != nil {
+		t.Fatal("filter retained viewport intent")
+	}
+	if jumped.FindChar(FindChar{Char: 'x', Forward: true}).viewportIntent != nil {
+		t.Fatal("failed find retained viewport intent")
+	}
+	if jumped.ScrollViewport(1).viewportIntent != nil {
+		t.Fatal("scroll retained viewport intent")
+	}
+	region := NewRegion(RegionSpec{ID: "rows", Kind: RegionList, Nav: jumped})
+	layout := NewLayout(map[string]Rect{"rows": {H: 10, W: 40}})
+	_, changed := region.Reflow(layout)
+	if changed {
+		t.Fatal("stable layout requests another projection")
+	}
+}

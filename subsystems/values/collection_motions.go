@@ -2,6 +2,23 @@ package values
 
 import "slices"
 
+// viewportIntent retains a relative viewport target across geometry changes.
+// An explicit movement or collection edit replaces this positioning intent.
+type viewportIntent struct{ operation, anchor string }
+
+func (n Nav) reapplyViewportIntent() Nav {
+	if n.viewportIntent == nil {
+		return n
+	}
+	switch n.viewportIntent.operation {
+	case "anchor":
+		n.window = n.window.AnchorViewport(n.viewportIntent.anchor).Window
+	case "jump":
+		n.window = n.window.JumpViewport(n.viewportIntent.anchor).Window
+	}
+	return n
+}
+
 // WithViewport sets the collection's viewport dimensions and scroll margin.
 func (n Nav) WithViewport(height, scrollOff int) Nav {
 	n.window.Height, n.window.ScrollOff = height, max(0, scrollOff)
@@ -22,29 +39,33 @@ func (n Nav) WithViewport(height, scrollOff int) Nav {
 	if n.window.Cursor >= n.window.Offset+height {
 		n.window.Offset = n.window.Cursor - height + 1
 	}
-	return n
+	return n.reapplyViewportIntent()
 }
 
 // ScrollViewport shifts the viewport while retaining the visible selected item.
 func (n Nav) ScrollViewport(delta int) Nav {
+	n.viewportIntent = nil
 	n.window = n.window.ScrollViewport(delta).Window
 	return n
 }
 
 // AnchorViewport places the selected item within the viewport.
 func (n Nav) AnchorViewport(anchor string) Nav {
+	n.viewportIntent = &viewportIntent{operation: "anchor", anchor: anchor}
 	n.window = n.window.AnchorViewport(anchor).Window
 	return n
 }
 
 // JumpViewport selects an item within the visible viewport.
 func (n Nav) JumpViewport(anchor string) Nav {
+	n.viewportIntent = &viewportIntent{operation: "jump", anchor: anchor}
 	n.window = n.window.JumpViewport(anchor).Window
 	return n
 }
 
 // FindChar searches visible titles, recording the immutable search descriptor.
 func (n Nav) FindChar(fc FindChar) Nav {
+	n.viewportIntent = nil
 	n.lastFind = &fc
 	if index, found := FindInTitles(n.titles(), n.window.Cursor, fc); found {
 		n = n.atIndex(index)
@@ -54,6 +75,7 @@ func (n Nav) FindChar(fc FindChar) Nav {
 
 // RepeatFind repeats the last search, optionally in the opposite direction.
 func (n Nav) RepeatFind(reverse bool) Nav {
+	n.viewportIntent = nil
 	if n.lastFind == nil {
 		return n
 	}
@@ -76,12 +98,14 @@ func (n Nav) titles() []string {
 }
 
 func (n Nav) atIndex(index int) Nav {
+	n.viewportIntent = nil
 	n.window.Cursor = index
 	return n.normalizeWindow()
 }
 
 // LineBoundary selects the first or last sibling, group member, or flat row.
 func (n Nav) LineBoundary(end bool) Nav {
+	n.viewportIntent = nil
 	indices := n.blockIndices()
 	if len(indices) == 0 {
 		return n
@@ -95,6 +119,7 @@ func (n Nav) LineBoundary(end bool) Nav {
 
 // MoveBlock selects a sibling or group boundary, or moves a flat half page.
 func (n Nav) MoveBlock(forward bool) Nav {
+	n.viewportIntent = nil
 	if n.outline != nil {
 		return n.adjacentIndex(n.blockIndices(), forward)
 	}
@@ -176,6 +201,7 @@ func (n Nav) blockIndices() []int {
 // Horizontal moves within an outline, reporting false at its spatial boundary.
 // A collection without an outline leaves horizontal focus movement to its page.
 func (n Nav) Horizontal(right bool) (Nav, bool) {
+	n.viewportIntent = nil
 	outline, ok := n.Outline()
 	selected, selectedOK := n.Selected()
 	if !ok || !selectedOK {

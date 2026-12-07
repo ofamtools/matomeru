@@ -247,7 +247,15 @@ func (t *TurnCoordinator) Render(target values.RenderTarget) (values.Screen, val
 	if err != nil {
 		return t.result(frame, err)
 	}
-	t.screen = t.screen.WithLayout(frame.Layout())
+	var reflow bool
+	t.screen, reflow = t.screen.Reflow(frame.Layout())
+	if reflow {
+		frame, err = t.proto.Rendering().Paint(t.proto.UI().Project(t.screen), target)
+		if err != nil {
+			return t.result(frame, err)
+		}
+		t.screen = t.screen.WithLayout(frame.Layout())
+	}
 	t.effects = append(t.effects, t.previous.ResourceDiff(t.screen)...)
 	return t.result(frame, nil)
 }

@@ -114,6 +114,7 @@ func (n Nav) Search(query string) Nav {
 }
 
 func (n Nav) searchFor(query string) Nav {
+	n.viewportIntent = nil
 	n.search = FilterSpec{Query: query, Mode: n.FilterMode()}
 	n = n.updateMatches()
 	if n.Matches(n.window.Cursor) {
@@ -123,6 +124,7 @@ func (n Nav) searchFor(query string) Nav {
 }
 
 func (n Nav) ClearSearch() Nav {
+	n.viewportIntent = nil
 	n.search, n.matches = FilterSpec{}, nil
 	return n
 }

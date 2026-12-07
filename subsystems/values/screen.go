@@ -437,20 +437,22 @@ func (s Screen) WithChord(c Chord) Screen { s.chord = c; return s }
 
 // WithLayout retains solved geometry and updates the active region viewports.
 func (s Screen) WithLayout(l Layout) Screen {
-	s.layout = l
-	for _, region := range s.Top().Page().Regions() {
-		if geometry, ok := l.ScrollOf(region.ID()); ok && geometry.ViewportHeight > 0 {
-			s = s.UpdateRegion(region.ID(), func(current Region) Region { return current.WithScrollGeometry(geometry) })
-			continue
-		}
-		if rect, ok := l.RectOf(region.ID()); ok && rect.H > 0 {
-			s = s.UpdateRegion(region.ID(), func(current Region) Region {
-				return current.WithViewport(rect.H, current.Nav().Window().ScrollOff)
-			})
-		}
-	}
-	return s
+	next, _ := s.Reflow(l)
+	return next
 }
+
+// Reflow applies solved viewport geometry and reports a changed projection.
+func (s Screen) Reflow(l Layout) (Screen, bool) {
+	s.layout = l
+	changed := false
+	for _, region := range s.Top().Page().Regions() {
+		next, regionChanged := region.Reflow(l)
+		changed = changed || regionChanged
+		s = s.UpdateRegion(region.ID(), func(Region) Region { return next })
+	}
+	return s, changed
+}
+
 func (s Screen) AtRev(rev int64) Screen { s.storeRev = rev; return s }
 func (s Screen) Notify(t Toast) Screen {
 	s.notifications = s.notifications.Push(t)
