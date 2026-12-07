@@ -19,6 +19,10 @@ type PageRenderOptions struct {
 	BasePath   string
 	AssetQuery string
 	PairedHTML string
+	// AbsolutePath is the resolved path for the copy button. IR.File remains the route key.
+	AbsolutePath string
+	// CustomStylesheet links the optional custom.css after app.css.
+	CustomStylesheet bool
 	// DisableSideBySide leaves out the side-by-side lightbox and its script
 	// (settings.json "web.md.sideBySide": false).
 	DisableSideBySide bool
@@ -51,6 +55,13 @@ func formatAssetQuery(q string) string {
 		return q
 	}
 	return "?" + q
+}
+
+func renderCustomStylesheet(base, query string, enabled bool) string {
+	if !enabled {
+		return ""
+	}
+	return "\n" + `<link rel="stylesheet" href="` + escapeHTML(base+"/static/custom.css"+query) + `">`
 }
 
 func sanitizeHref(raw string) string {
@@ -107,7 +118,7 @@ func RenderDocumentHTML(ir *DocumentIR, basePath, docFile string) (bodyHTML, toc
 func renderTOC(ir *DocumentIR) string {
 	var items []HeadingInfo
 	for _, h := range ir.Headings {
-		if h.Level >= 1 && h.Level <= 3 {
+		if h.Level >= 1 && h.Level <= 6 {
 			items = append(items, h)
 		}
 	}
@@ -115,7 +126,7 @@ func renderTOC(ir *DocumentIR) string {
 		return ""
 	}
 	var sb strings.Builder
-	sb.WriteString(`<nav class="toc" aria-label="Table of contents">` + "\n  <div class=\"toc-title\">On this page</div>\n  <ul>")
+	sb.WriteString(`<nav class="toc" aria-label="Table of contents"><ul>`)
 	for _, h := range items {
 		fmt.Fprintf(&sb, `<li class="toc-l%d"><a href="#%s">%s</a></li>`, h.Level, escapeHTML(h.ID), escapeHTML(h.Text))
 	}
@@ -459,11 +470,15 @@ func RenderFullPage(opts PageRenderOptions) string {
 		SideBySideProxy bool `json:"sideBySideProxy"`
 	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide, !opts.DisableSideBySide && !opts.DisableSideBySideProxy})
 
-	shellClass := "shell"
-	if tocHTML != "" {
-		shellClass = "shell has-toc"
+	tocState := "open"
+	if tocHTML == "" {
+		tocState = "open hidden"
 	}
-
+	absolutePath := opts.AbsolutePath
+	if absolutePath == "" {
+		absolutePath = ir.File
+	}
+	pathAttr := strings.ReplaceAll(escapeHTML(absolutePath), "\r", "&#13;")
 	mermaidScript := ""
 	if ir.Stats.MermaidCount > 0 {
 		mermaidScript = fmt.Sprintf(`<script src="%s/static/beautiful-mermaid.js%s"></script>`+"\n", base, query)
@@ -485,39 +500,60 @@ func RenderFullPage(opts PageRenderOptions) string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s · md-live</title>
-<link rel="stylesheet" href="%s/static/app.css%s">
+<link rel="stylesheet" href="%s/static/app.css%s">%s
 </head>
-<body>
+<body class="md-document">
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand-group">
       <a class="brand-tag" href="%s/" title="Root: %s">md-live</a>
       <a class="bar-btn index-nav-link" href="%s/index">Index</a>
       %s
-      <select class="file-picker" id="file-picker" aria-label="Select markdown file">%s</select>
+      <div class="file-controls">
+        <select class="file-picker" id="file-picker" aria-label="Select markdown file">%s</select>
+        <button type="button" class="bar-btn copy-path" data-copy-path="%s" title="Copy absolute path" aria-label="Copy absolute path">
+          <svg class="copy-path-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="6" width="10" height="11" rx="2"/>
+            <path d="M13 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>
+          </svg>
+          <svg class="copy-path-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 10 4 4 8-8"/>
+          </svg>
+        </button>
+      </div>
       %s
     </div>
     <div class="status-group">
       <span class="sync-pill" id="sync-pill"><span class="sync-dot"></span><span id="sync-text">Synced · %s</span></span>
       <button type="button" class="bar-btn" id="refresh-btn" title="Refresh from disk">Refresh</button>
       <button type="button" class="bar-btn" id="live-toggle" aria-pressed="false" title="Opt in to live SSE auto-reload streams">Live: Off</button>
-      <button type="button" class="bar-btn" id="drawer-toggle">Source &amp; Actions</button>
       <button type="button" class="bar-btn" id="theme-toggle">Theme</button>
     </div>
   </div>
 </header>
 
-<div class="%s" id="shell">
-  %s
-  <main class="doc-card"><article class="doc-body" id="doc-body">%s</article></main>
-  <aside class="drawer" id="drawer" aria-label="Live markdown source and actions">
-    <div class="drawer-tabs">
-      <button type="button" class="drawer-tab is-active" data-drawer-tab="source">Live .md Source</button>
-      <button type="button" class="drawer-tab" data-drawer-tab="actions">Action Stream</button>
+<div class="shell" id="shell">
+  <details class="toc-rail" id="toc-rail" %s>
+    <summary>On this page</summary>
+    <div id="toc-content">%s</div>
+  </details>
+  <main class="doc-card">
+    <div class="document-tabs" id="document-tabs" role="tablist" aria-label="Document view">
+      <button type="button" role="tab" id="tab-rendered" aria-controls="pane-rendered" aria-selected="true">Rendered</button>
+      <button type="button" role="tab" id="tab-source" aria-controls="pane-source" aria-selected="false" tabindex="-1">Live .md Source</button>
+      <button type="button" role="tab" id="tab-actions" aria-controls="pane-actions" aria-selected="false" tabindex="-1">Action Stream</button>
     </div>
-    <div class="drawer-pane" id="pane-source"><pre class="source-pre" id="live-source">%s</pre></div>
-    <div class="drawer-pane" id="pane-actions" hidden><div class="action-list" id="action-list"><div class="action-empty">Click a checkbox, edit a field, or press an action button to see live events streamed from the server.</div></div></div>
-  </aside>
+    <section class="document-panel" role="tabpanel" id="pane-rendered" aria-labelledby="tab-rendered" tabindex="0">
+      <article class="doc-body" id="doc-body">%s</article>
+    </section>
+    <section class="document-panel" role="tabpanel" id="pane-source" aria-labelledby="tab-source" tabindex="0" hidden>
+      <pre class="source-pre" id="live-source">
+%s</pre>
+    </section>
+    <section class="document-panel" role="tabpanel" id="pane-actions" aria-labelledby="tab-actions" tabindex="0" hidden>
+      <div class="action-list" id="action-list"><div class="action-empty">Click a checkbox, edit a field, or press an action button to see live events streamed from the server.</div></div>
+    </section>
+  </main>
 </div>
 
 <div class="lightbox" id="mermaid-lightbox" hidden role="dialog" aria-modal="true" aria-label="Mermaid PNG lightbox">
@@ -557,10 +593,11 @@ func RenderFullPage(opts PageRenderOptions) string {
 %s<script src="%s/static/app.js%s"></script>
 %s</body>
 </html>`,
-		escapeHTML(ir.Title), base, query, escapeHTML(base), escapeHTML(opts.RootLabel),
+		escapeHTML(ir.Title), base, query, renderCustomStylesheet(base, query, opts.CustomStylesheet),
+		escapeHTML(base), escapeHTML(opts.RootLabel),
 		escapeHTML(base), pairedHTMLLink,
-		fileOpts.String(), renderStatChips(ir.Stats), escapeHTML(shortRevision(ir.Revision)),
-		shellClass, tocHTML, bodyHTML, escapeHTML(opts.Source),
+		fileOpts.String(), pathAttr, renderStatChips(ir.Stats), escapeHTML(shortRevision(ir.Revision)),
+		tocState, tocHTML, bodyHTML, escapeHTML(opts.Source),
 		sideBySideBox, bootstrap, mermaidScript, base, query, sideBySideScript)
 }
 

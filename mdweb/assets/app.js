@@ -27,8 +27,10 @@
   const liveSource = document.getElementById('live-source');
   const actionList = document.getElementById('action-list');
   const filePicker = document.getElementById('file-picker');
-  const shell = document.getElementById('shell');
-  const drawerToggle = document.getElementById('drawer-toggle');
+  const copyPath = document.querySelector('[data-copy-path]');
+  const tocRail = document.getElementById('toc-rail');
+  const tocContent = document.getElementById('toc-content');
+  const renderedPane = document.getElementById('pane-rendered');
   const refreshBtn = document.getElementById('refresh-btn');
   const liveToggle = document.getElementById('live-toggle');
   const toastEl = document.getElementById('toast');
@@ -126,30 +128,83 @@
     cards.forEach((card) => renderMermaidCard(card));
   }
 
-  // Drawer setup
-  const savedDrawer = localStorage.getItem('md-live-drawer') === '1';
-  if (savedDrawer && shell && drawerToggle) {
-    shell.classList.add('with-drawer');
-    drawerToggle.classList.add('is-active');
+  function updateTOCVisibility() {
+    if (tocRail && tocContent && renderedPane) {
+      tocRail.hidden = renderedPane.hidden || tocContent.childElementCount === 0;
+    }
   }
-  if (drawerToggle && shell) {
-    drawerToggle.addEventListener('click', () => {
-      const open = shell.classList.toggle('with-drawer');
-      drawerToggle.classList.toggle('is-active', open);
-      localStorage.setItem('md-live-drawer', open ? '1' : '0');
-    });
+
+  const tabs = Array.from(document.querySelectorAll('#document-tabs [role="tab"]'));
+  function selectTab(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      const pane = document.getElementById(tab.getAttribute('aria-controls'));
+      if (pane) pane.hidden = !active;
+    }
+    updateTOCVisibility();
+    if (selected.id === 'tab-actions') loadActionsOnce();
   }
-  document.querySelectorAll('.drawer-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.drawer-tab').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      const tab = btn.getAttribute('data-drawer-tab');
-      const paneSource = document.getElementById('pane-source');
-      const paneActions = document.getElementById('pane-actions');
-      if (paneSource) paneSource.hidden = tab !== 'source';
-      if (paneActions) paneActions.hidden = tab !== 'actions';
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      let next;
+      switch (event.key) {
+        case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+        case 'ArrowRight': next = (index + 1) % tabs.length; break;
+        case 'Home': next = 0; break;
+        case 'End': next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectTab(tabs[next]);
+      tabs[next].focus();
     });
   });
+
+  async function copyText(text) {
+    if (typeof navigator.clipboard?.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Some origins and browsers only support the selection-based copy.
+      }
+    }
+    const focused = document.activeElement;
+    const field = document.createElement('textarea');
+    field.className = 'clipboard-input';
+    field.value = text;
+    field.readOnly = true;
+    field.tabIndex = -1;
+    document.body.appendChild(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+    }
+  }
+
+  if (copyPath) {
+    let copiedTimer;
+    copyPath.addEventListener('click', async () => {
+      if (!await copyText(copyPath.dataset.copyPath)) {
+        showToast('Could not copy absolute path');
+        return;
+      }
+      showToast('Copied');
+      copyPath.classList.add('is-copied');
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => copyPath.classList.remove('is-copied'), 1200);
+    });
+  }
 
   // File picker navigation
   if (filePicker) {
@@ -802,9 +857,10 @@
 
     // Copy code block
     if (btn.classList.contains('copy-code-btn')) {
-      const codeEl = btn.closest('.code-card') && btn.closest('.code-card').querySelector('pre code');
-      if (codeEl && navigator.clipboard) {
-        navigator.clipboard.writeText(codeEl.textContent || '').then(() => {
+      const codeEl = btn.closest('.code-card')?.querySelector('pre code');
+      if (codeEl) {
+        copyText(codeEl.textContent).then((copied) => {
+          if (!copied) return;
           btn.textContent = 'Copied';
           setTimeout(() => {
             btn.textContent = 'Copy';
@@ -841,19 +897,9 @@
       await ensureMermaidLoaded();
       renderAllMermaidCards(docBody);
     }
-    if (typeof data.toc === 'string' && shell) {
-      const existingToc = shell.querySelector('nav.toc');
-      if (data.toc) {
-        if (existingToc) {
-          existingToc.outerHTML = data.toc;
-        } else {
-          shell.insertAdjacentHTML('afterbegin', data.toc);
-        }
-        shell.classList.add('has-toc');
-      } else {
-        if (existingToc) existingToc.remove();
-        shell.classList.remove('has-toc');
-      }
+    if (typeof data.toc === 'string' && tocContent) {
+      tocContent.innerHTML = data.toc;
+      updateTOCVisibility();
     }
     if (liveSource && typeof data.source === 'string') liveSource.textContent = data.source;
     updateChecklistChip(data.stats);
@@ -951,12 +997,6 @@
       } else {
         disconnectLiveStreams();
       }
-    });
-  }
-
-  if (drawerToggle && state.file) {
-    drawerToggle.addEventListener('click', () => {
-      loadActionsOnce();
     });
   }
 

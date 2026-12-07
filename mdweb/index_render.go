@@ -8,16 +8,19 @@ import (
 
 // IndexRenderOptions configures RenderIndexView.
 type IndexRenderOptions struct {
-	BasePath    string
-	RootLabel   string
-	Snapshot    IndexSnapshot
-	RecentFiles []string
+	BasePath         string
+	RootLabel        string
+	Snapshot         IndexSnapshot
+	RecentFiles      []string
+	AssetQuery       string
+	CustomStylesheet bool
 }
 
 // RenderIndexView renders the rich interactive Index page showing indexed entries
 // sorted newest-first, paired Markdown+HTML links, and add/scan controls.
 func RenderIndexView(opts IndexRenderOptions) string {
 	base := normalizeBasePath(opts.BasePath)
+	query := formatAssetQuery(opts.AssetQuery)
 	bootstrap := safeBootstrapJSON(struct {
 		BasePath string        `json:"basePath"`
 		Snapshot IndexSnapshot `json:"snapshot"`
@@ -29,7 +32,7 @@ func RenderIndexView(opts IndexRenderOptions) string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Index · md-live</title>
-<link rel="stylesheet" href="%s/static/app.css">
+<link rel="stylesheet" href="%s/static/app.css%s">%s
 </head>
 <body>
 <header class="topbar">
@@ -106,16 +109,17 @@ func RenderIndexView(opts IndexRenderOptions) string {
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>window.__MD_LIVE__ = %s;</script>
-<script src="%s/static/app.js"></script>
-<script src="%s/static/index.js"></script>
+<script src="%s/static/app.js%s"></script>
+<script src="%s/static/index.js%s"></script>
 </body>
 </html>`,
-		base, escapeHTML(base), escapeHTML(opts.RootLabel), escapeHTML(base), opts.Snapshot.Count,
+		base, query, renderCustomStylesheet(base, query, opts.CustomStylesheet),
+		escapeHTML(base), escapeHTML(opts.RootLabel), escapeHTML(base), opts.Snapshot.Count,
 		renderIndexSourcesHTML(opts.Snapshot.Sources),
 		renderIndexEntriesHTML(base, opts.Snapshot.Entries),
 		escapeHTML(base),
 		renderRecentSectionHTML(base, opts.RecentFiles, opts.Snapshot.Entries),
-		bootstrap, base, base)
+		bootstrap, base, query, base, query)
 }
 
 func renderIndexSourcesHTML(sources []IndexSource) string {

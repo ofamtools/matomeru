@@ -69,11 +69,14 @@ func (h *Handler) renderIndexResponse(w http.ResponseWriter, r *http.Request) {
 	} else {
 		extraFiles = discoverFiles(h.rootDir, 2)
 	}
+	query, custom := h.assetPageOptions()
 	_, _ = io.WriteString(w, RenderIndexView(IndexRenderOptions{
-		BasePath:    h.basePath,
-		RootLabel:   h.rootLabel(),
-		Snapshot:    snap,
-		RecentFiles: extraFiles,
+		BasePath:         h.basePath,
+		RootLabel:        h.rootLabel(),
+		Snapshot:         snap,
+		RecentFiles:      extraFiles,
+		AssetQuery:       query,
+		CustomStylesheet: custom,
 	}))
 }
 
