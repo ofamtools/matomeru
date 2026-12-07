@@ -370,6 +370,11 @@ var policies = map[string]policy{
 	mod + "/subsystems/navigation":    horizontalPeerPolicy,
 	mod + "/subsystems/events":        horizontalPeerPolicy,
 	mod + "/subsystems/search":        horizontalPeerPolicy,
+	mod + "/subsystems/checklists": {
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/search", mod + "/subsystems/events"},
+		allowTests: []string{mod + "/data", mod + "/subsystems", mod + "/subsystems/config"},
+		forbidDeps: horizontalPeerPolicy.forbidDeps,
+	},
 	mod + "/cmd/mtm-next": {
 		allow: []string{
 			mod + "/subsystems",

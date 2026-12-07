@@ -1,0 +1,17 @@
+{
+  "kind": "checklist_item",
+  "title": "Checklist Item",
+  "plural": "Checklist Items",
+  "icon": "☐",
+  "parent": "checklist",
+  "summaryField": "title",
+  "defaultColumns": ["checked", "title", "assignee", "notes", "order"],
+  "fields": [
+    {"name": "parent", "type": "ref", "refKinds": ["checklist"]},
+    {"name": "title", "type": "string", "required": true},
+    {"name": "checked", "type": "bool", "default": false},
+    {"name": "assignee", "type": "string"},
+    {"name": "notes", "type": "string"},
+    {"name": "order", "type": "int", "default": 0}
+  ]
+}

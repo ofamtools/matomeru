@@ -1,0 +1,32 @@
+{
+  "kind": "checklist",
+  "title": "Checklist",
+  "plural": "Checklists",
+  "icon": "☑",
+  "parent": "task",
+  "refs": ["project", "lane", "pane"],
+  "summaryField": "title",
+  "defaultColumns": ["title", "ownerKind", "doneCount", "totalCount", "status"],
+  "fields": [
+    {"name": "title", "type": "string", "required": true},
+    {"name": "description", "type": "string"},
+    {"name": "ownerKind", "type": "enum", "enum": ["shared", "human", "agent"], "default": "shared"},
+    {"name": "status", "type": "enum", "enum": ["active", "done", "archived"], "default": "active"},
+    {"name": "doneCount", "type": "int", "default": 0},
+    {"name": "totalCount", "type": "int", "default": 0}
+  ],
+  "bindings": [
+    {"keys": ["enter"], "verb": "route.open", "args": {"view": "checklist_items", "ref": "$subject"}, "hint": "open items"}
+  ],
+  "pages": [
+    {
+      "id": "checklist_items",
+      "titleFrom": "region",
+      "focus": "items",
+      "regions": [
+        {"id": "checklist", "titleFrom": "record", "kind": "detail", "viewKey": "show", "source": {"from": "record"}},
+        {"id": "items", "title": "Items", "kind": "list", "viewKey": "table", "viewKeySetting": "index.view", "source": {"from": "related", "kind": "checklist_item"}}
+      ]
+    }
+  ]
+}
