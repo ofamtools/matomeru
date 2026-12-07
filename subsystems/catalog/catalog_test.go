@@ -290,7 +290,7 @@ func TestBindAndUnbind(t *testing.T) {
 	original := bound(open.Noun("list").Bindings("browse"))
 	wantRules := len(original)
 
-	rule := values.BindingRule{Mode: "browse", Keys: []string{"x"}, Verb: "list.clear", Args: values.Args{"confirm": true}}
+	rule := values.BindingRule{Mode: "browse", Keys: []string{"x"}, Verb: "list.clear", Args: values.Args{"confirm": true}, AwaitChar: true}
 	res, err := e.ForNoun("list").Bind(rule) // the profile fills in its own kind
 	if err != nil {
 		t.Fatal(err)
@@ -299,7 +299,7 @@ func TestBindAndUnbind(t *testing.T) {
 		t.Errorf("revision after Bind = %d (engine %d), want 1", res.Rev(), e.Rev())
 	}
 	rec := res.Record()
-	if rec.Kind() != BindingKind || rec.Raw()["nounKind"] != "list" || rec.Raw()["verb"] != "list.clear" {
+	if rec.Kind() != BindingKind || rec.Raw()["nounKind"] != "list" || rec.Raw()["verb"] != "list.clear" || rec.Raw()["awaitChar"] != true {
 		t.Errorf("saved record = %v %v", rec.Ref(), rec.Raw())
 	}
 	if !slices.Contains(res.ChangedFields(), "verb") {
@@ -307,7 +307,7 @@ func TestBindAndUnbind(t *testing.T) {
 	}
 
 	last := func(rules []values.BindingRule) values.BindingRule { return rules[len(rules)-1] }
-	if got := last(e.ForNoun("list").Bindings("browse")); got.Verb != "list.clear" || got.Args["confirm"] != true {
+	if got := last(e.ForNoun("list").Bindings("browse")); got.Verb != "list.clear" || got.Args["confirm"] != true || !got.AwaitChar {
 		t.Errorf("ForNoun does not see the new rule: %+v", got)
 	}
 	if got := last(e.Open().Noun("list").Bindings("browse")); got.Verb != "list.clear" {
