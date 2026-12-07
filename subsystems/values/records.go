@@ -1,6 +1,7 @@
 package values
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -126,6 +127,7 @@ const (
 	FieldNumber FieldKind = "number"
 	FieldTime   FieldKind = "time"
 	FieldList   FieldKind = "list"
+	FieldObject FieldKind = "object"
 )
 
 // ChoiceOption is one valid option for a choice/enum field.
@@ -183,9 +185,14 @@ func (f Field) DisplayText() string {
 		return v.String()
 	case []string:
 		return strings.Join(v, ", ")
-	default:
-		return fmt.Sprint(v)
+	case Map:
+		if f.Kind == FieldObject {
+			if encoded, err := json.Marshal(v); err == nil {
+				return string(encoded)
+			}
+		}
 	}
+	return fmt.Sprint(f.Value)
 }
 
 // AsBool extracts a boolean value when present.

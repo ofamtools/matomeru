@@ -1,0 +1,17 @@
+{
+  "id": "page_picker",
+  "title": "Pages",
+  "description": "Find and open a page in a tab.",
+  "presentation": "overlay",
+  "regions": [
+    {
+      "id": "pages",
+      "title": "Pages",
+      "kind": "list",
+      "viewKey": "picker",
+      "itemMode": "open-page",
+      "onFilterSubmit": "page.openEntry",
+      "source": {"from": "pages"}
+    }
+  ]
+}

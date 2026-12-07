@@ -1,5 +1,6 @@
 {
   "id": "arguments",
+  "presentation": "overlay",
   "title": "Arguments",
   "description": "A command's parameters as Markdown (the route's markdown param) above a text input that takes its arguments as a JSON object.",
   "regions": [

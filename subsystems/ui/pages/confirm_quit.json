@@ -1,5 +1,6 @@
 {
   "id": "confirm_quit",
+  "presentation": "overlay",
   "title": "Quit Matomeru?",
   "description": "Choose Quit to exit or Cancel to return.",
   "regions": [

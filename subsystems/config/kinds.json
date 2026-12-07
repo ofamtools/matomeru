@@ -27,6 +27,9 @@
         {"name": "title", "label": "Title", "kind": "text"},
         {"name": "titleFrom", "label": "Title from", "kind": "choice", "choices": [{"value": "", "label": "own title"}, {"value": "region", "label": "first region"}]},
         {"name": "description", "label": "Description", "kind": "text"},
+        {"name": "presentation", "label": "Presentation", "kind": "choice", "choices": [{"value": "", "label": "Default"}, {"value": "overlay", "label": "Overlay"}]},
+        {"name": "routeDefaults", "label": "Route defaults", "kind": "object"},
+        {"name": "openWith", "label": "Open with", "kind": "text"},
         {"name": "focus", "label": "Focus", "kind": "text"},
         {"name": "regions", "label": "Regions", "kind": "list"}
       ]

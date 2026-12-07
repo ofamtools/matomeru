@@ -289,6 +289,25 @@ func (p *Prototype) stepRecordsRelated(rs values.RunState, a values.Args) values
 }
 
 func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunState {
+	if a["page"] != nil {
+		entry, err := p.readStepRecord(a, "page")
+		if err != nil {
+			return rs.Fail(err)
+		}
+		if entry.Kind() != "page" {
+			return rs.Fail(fmt.Errorf("route.open: expected a page record, got %s", entry.Ref()))
+		}
+		cfg, err := values.DecodePageConfig(entry)
+		if err != nil {
+			return rs.Fail(err)
+		}
+		a = maps.Clone(a)
+		delete(a, "page")
+		if _, hasRef := a.Ref("ref"); cfg.OpenWith != "" && !hasRef {
+			return rs.Invoke(values.Command{Verb: cfg.OpenWith, Args: a})
+		}
+		a["view"] = entry.Ref().ID
+	}
 	route, err := p.resolveRouteArg(rs, a)
 	if err != nil {
 		return rs.Fail(err)

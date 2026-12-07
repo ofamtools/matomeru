@@ -57,7 +57,7 @@ func (l *Loader) Open(route values.Route) (values.Page, error) {
 	if err != nil {
 		return values.Page{}, err
 	}
-	return l.build(cfg, route)
+	return l.build(cfg, cfg.ApplyRouteDefaults(route))
 }
 
 func (l *Loader) pageConfig(route values.Route) (values.PageConfig, error) {

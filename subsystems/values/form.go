@@ -1,6 +1,7 @@
 package values
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -101,6 +102,13 @@ func parseFieldText(field Field, text string) (any, error) {
 			parts[i] = strings.TrimSpace(parts[i])
 		}
 		return parts, nil
+	case FieldObject:
+		if text == "" {
+			return nil, nil
+		}
+		var object Map
+		err := json.Unmarshal([]byte(text), &object)
+		return object, err
 	default:
 		return text, nil
 	}

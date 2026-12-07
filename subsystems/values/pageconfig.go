@@ -1,5 +1,10 @@
 package values
 
+import (
+	"encoding/json"
+	"maps"
+)
+
 // PageConfig is one page definition as data: a JSON file under
 // subsystems/ui/pages/ (built in) or <configDir>/pages/ (the user's). Every
 // page, built in or added later, opens through the same loader from one of
@@ -9,11 +14,63 @@ type PageConfig struct {
 	Title         string         `json:"title,omitempty"`
 	TitleFrom     string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title)
 	Description   string         `json:"description,omitempty"`
-	Focus         string         `json:"focus,omitempty"` // region id; the first region when empty
+	Presentation  string         `json:"presentation,omitempty"` // "overlay" for pages entered with overlay context
+	RouteDefaults Map            `json:"routeDefaults,omitempty"`
+	OpenWith      string         `json:"openWith,omitempty"` // verb that prepares and opens a standalone route
+	Focus         string         `json:"focus,omitempty"`    // region id; the first region when empty
 	Layout        string         `json:"layout,omitempty"`
 	LayoutSetting string         `json:"layoutSetting,omitempty"`
 	Live          bool           `json:"live,omitempty"`
 	Regions       []RegionConfig `json:"regions"`
+}
+
+// DecodePageConfig reads a registered page record through the page schema.
+func DecodePageConfig(rec Record) (PageConfig, error) {
+	raw, err := json.Marshal(rec.Raw())
+	if err != nil {
+		return PageConfig{}, err
+	}
+	var cfg PageConfig
+	err = json.Unmarshal(raw, &cfg)
+	return cfg, err
+}
+
+// ApplyRouteDefaults fills inputs the caller left unset.
+func (p PageConfig) ApplyRouteDefaults(route Route) Route {
+	if len(p.RouteDefaults) != 0 {
+		params := maps.Clone(p.RouteDefaults)
+		maps.Copy(params, route.Params)
+		route.Params = params
+	}
+	return route
+}
+
+// CanOpenStandalone reports whether the page can be entered without context
+// from a caller. Its record remains inspectable in either case.
+func (p PageConfig) CanOpenStandalone() bool {
+	if p.Presentation == "overlay" {
+		return false
+	}
+	if p.OpenWith != "" {
+		return true
+	}
+	route := p.ApplyRouteDefaults(Route{})
+	for _, region := range p.Regions {
+		source := region.Source.ForRoute(route)
+		switch source.From {
+		case SourceRecord, SourceRelated:
+			return false
+		case SourceQuery:
+			if source.Kind == "" && Args(route.Params).String("kind", "") == "" {
+				return false
+			}
+		case SourceItems:
+			if len(source.Items) == 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // RegionConfig is one region of a PageConfig.
@@ -43,6 +100,7 @@ const (
 	SourceNouns   = "nouns"   // one count row per noun kind
 	SourceKinds   = "kinds"   // one group per noun kind, each a page of its records
 	SourceItems   = "items"   // the records the route hands over in its "items" param
+	SourcePages   = "pages"   // one row per registered page with a standalone entry
 )
 
 // SourceConfig is the collection a region draws: where its records come from
@@ -55,6 +113,15 @@ type SourceConfig struct {
 	QueryFilter  bool          `json:"queryFilter,omitempty"`  // filter the whole query, across pages
 	GroupByParam string        `json:"groupByParam,omitempty"` // query source: a route param naming a field to group by
 	Items        []Map         `json:"items,omitempty"`        // items source: rows used when the route supplies none
+	WithoutRef   *SourceConfig `json:"withoutRef,omitempty"`   // alternative for a route with no record subject
+}
+
+// ForRoute resolves a source's reference-free alternative.
+func (s SourceConfig) ForRoute(route Route) SourceConfig {
+	if route.Ref == nil && s.WithoutRef != nil {
+		return *s.WithoutRef
+	}
+	return s
 }
 
 // GroupConfig is one labelled group of a query source: the queried set

@@ -1,6 +1,8 @@
 {
   "id": "rich",
+  "title": "Rich",
   "titleFrom": "region",
+  "routeDefaults": {"kind": "task"},
   "description": "A queried set as grouped headings over compact cards (route param groupBy names the field).",
   "regions": [
     {

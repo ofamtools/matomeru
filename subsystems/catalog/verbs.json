@@ -36,6 +36,8 @@
   {"id": "app.help", "description": "Show the bindings that apply here", "composedOf": [{"verb": "bindings.active", "as": "bindings"}, {"verb": "route.push", "args": {"view": "help", "items": "$step.bindings"}}]},
   {"id": "bindings.active", "description": "Read the current bindings in focused responder order"},
   {"id": "app.confirmQuit", "description": "Ask before exiting", "composedOf": [{"verb": "route.push", "args": {"view": "confirm_quit"}}]},
+  {"id": "app.openPagePicker", "description": "Choose a page to open", "composedOf": [{"verb": "route.push", "args": {"view": "page_picker"}}]},
+  {"id": "page.openEntry", "description": "Open the selected page in a tab", "composedOf": [{"verb": "route.open", "when": "$subject", "args": {"page": "$subject"}}]},
   {"id": "app.quit", "description": "Quit the app"},
   {"id": "app.cancel", "description": "Cancel the running action"},
   {"id": "terminal.leader", "description": "Start a leader key sequence from inside a terminal"},
@@ -111,6 +113,12 @@
     ]},
   {"id": "file_handler.launch", "description": "Launch the selected file handler and close the picker",
     "composedOf": [{"verb": "aitools.launch_handler"}, {"verb": "page.close"}]},
+  {"id": "route.open", "description": "Open a route in a tab",
+    "params": [
+      {"name": "view", "type": "string", "description": "Page ID or record view"},
+      {"name": "ref", "type": "ref", "description": "Subject of the route"},
+      {"name": "page", "type": "ref", "description": "Page record to open using its standalone entry"}
+    ]},
   {"id": "route.push", "description": "Open a route in an overlay"},
   {"id": "form.previousField", "description": "Focus the previous form field"},
   {"id": "form.nextField", "description": "Focus the next form field"},
