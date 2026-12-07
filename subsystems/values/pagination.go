@@ -279,3 +279,16 @@ func (s RecordSet) window(start, end int) RecordSet {
 	end = max(start, min(end, len(s.items)))
 	return NewRecordSet(s.items[start:end], s.reader)
 }
+
+// search asks the original query for the first page with a new search.
+func (s RecordSet) search(text string, size int) (RecordSet, error) {
+	if s.query == nil || s.reader == nil {
+		return s, nil
+	}
+	spec := *s.query
+	if text != "" {
+		spec.Query = text
+	}
+	spec.Page = NewPagination(1, size)
+	return s.reader.Query(spec)
+}

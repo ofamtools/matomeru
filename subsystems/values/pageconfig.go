@@ -5,12 +5,15 @@ package values
 // page, built in or added later, opens through the same loader from one of
 // these; no page has Go code of its own.
 type PageConfig struct {
-	ID          string         `json:"id"`
-	Title       string         `json:"title,omitempty"`
-	TitleFrom   string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title)
-	Description string         `json:"description,omitempty"`
-	Focus       string         `json:"focus,omitempty"` // region id; the first region when empty
-	Regions     []RegionConfig `json:"regions"`
+	ID            string         `json:"id"`
+	Title         string         `json:"title,omitempty"`
+	TitleFrom     string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title)
+	Description   string         `json:"description,omitempty"`
+	Focus         string         `json:"focus,omitempty"` // region id; the first region when empty
+	Layout        string         `json:"layout,omitempty"`
+	LayoutSetting string         `json:"layoutSetting,omitempty"`
+	Live          bool           `json:"live,omitempty"`
+	Regions       []RegionConfig `json:"regions"`
 }
 
 // RegionConfig is one region of a PageConfig.
@@ -32,12 +35,13 @@ type RegionConfig struct {
 
 // Source names the collection a region draws.
 const (
-	SourceNone   = ""       // a follower: it draws what its sibling selects
-	SourceQuery  = "query"  // a page of the route's (or Kind's) records
-	SourceRecord = "record" // the route's record
-	SourceNouns  = "nouns"  // one count row per noun kind
-	SourceKinds  = "kinds"  // one group per noun kind, each a page of its records
-	SourceItems  = "items"  // the records the route hands over in its "items" param
+	SourceNone    = ""        // a follower: it draws what its sibling selects
+	SourceRelated = "related" // records of Kind related to the route ref
+	SourceQuery   = "query"   // a page of the route's (or Kind's) records
+	SourceRecord  = "record"  // the route's record
+	SourceNouns   = "nouns"   // one count row per noun kind
+	SourceKinds   = "kinds"   // one group per noun kind, each a page of its records
+	SourceItems   = "items"   // the records the route hands over in its "items" param
 )
 
 // SourceConfig is the collection a region draws: where its records come from
@@ -47,6 +51,7 @@ type SourceConfig struct {
 	Kind         string        `json:"kind,omitempty"`         // a fixed kind; the route's kind when empty
 	Kinds        []string      `json:"kinds,omitempty"`        // nouns/kinds sources; the route's "kinds" param wins
 	Groups       []GroupConfig `json:"groups,omitempty"`       // query source: labelled groups over the set
+	QueryFilter  bool          `json:"queryFilter,omitempty"`  // filter the whole query, across pages
 	GroupByParam string        `json:"groupByParam,omitempty"` // query source: a route param naming a field to group by
 }
 

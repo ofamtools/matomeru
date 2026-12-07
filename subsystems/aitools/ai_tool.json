@@ -1,0 +1,27 @@
+{
+  "kind": "ai_tool",
+  "title": "AI Tool",
+  "plural": "AI Tools",
+  "summaryField": "name",
+  "defaultColumns": ["name", "toolKind", "source", "harnesses"],
+  "fields": [
+    {"name": "name", "label": "Name", "kind": "text"},
+    {"name": "toolKind", "label": "Kind", "kind": "choice", "choices": [
+      {"value": "skill", "label": "Skill"},
+      {"value": "agent", "label": "Agent"},
+      {"value": "command", "label": "Command"},
+      {"value": "tool", "label": "Tool"}
+    ]},
+    {"name": "source", "label": "Source", "kind": "choice", "choices": [
+      {"value": "system", "label": "System"},
+      {"value": "builtin", "label": "Built in"},
+      {"value": "both", "label": "Both"}
+    ]},
+    {"name": "harnesses", "label": "Harnesses", "kind": "text"},
+    {"name": "path", "label": "Path", "kind": "text"},
+    {"name": "locations", "label": "Installations", "kind": "list"},
+    {"name": "description", "label": "Description", "kind": "text"},
+    {"name": "modes", "label": "Modes", "kind": "text"},
+    {"name": "agents", "label": "Agents", "kind": "text"}
+  ]
+}

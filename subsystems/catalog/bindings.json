@@ -42,5 +42,18 @@
   {"nounKind": "app", "keys": ["ctrl+q"], "verb": "app.quit", "hint": "quit"},
 
   {"nounKind": "app", "keys": ["ctrl+c"], "verb": "app.cancel", "capture": true, "hint": "cancel"},
+  {"nounKind": "app", "keys": ["8"], "verb": "route.open", "args": {"view": "ai_tools"}, "hint": "AI Tools"},
+  {"nounKind": "app", "keys": ["9"], "verb": "app.openSkillRunner", "hint": "Skill Runner"},
+  {"nounKind": "ai_tool", "keys": ["r"], "verb": "ai_tool.openRunner", "hint": "configure run"},
+  {"nounKind": "ai_run", "keys": ["i"], "verb": "aitools.invoke", "args": {"run": "$subject"}, "hint": "start run"},
+  {"nounKind": "ai_run", "keys": ["A"], "verb": "aitools.record_artifact", "args": {"run": "$subject"}, "hint": "record artifact"},
+  {"nounKind": "artifact", "keys": ["o"], "verb": "aitools.open_artifact", "args": {"ref": "$subject"}, "hint": "open artifact"},
+  {"nounKind": "artifact", "keys": ["O"], "verb": "artifact.chooseOpener", "hint": "choose opener"},
+  {"nounKind": "opener", "keys": ["enter"], "verb": "opener.openArtifact", "args": {"ref": "$subject"}, "hint": "open with selection"},
+  {"nounKind": "form", "mode": "browse", "keys": ["up"], "verb": "form.previousField", "hint": "previous field"},
+  {"nounKind": "form", "mode": "browse", "keys": ["down"], "verb": "form.nextField", "hint": "next field"},
+  {"nounKind": "form", "mode": "browse", "keys": ["enter"], "verb": "form.editField", "args": {"picker": "ref_picker"}, "hint": "edit field"},
+  {"nounKind": "list", "mode": "browse", "keys": ["enter"], "verb": "list.accept", "hint": "select"},
+  {"nounKind": "text", "mode": "insert", "keys": ["ctrl+u"], "verb": "text.clear", "hint": "clear input"},
   {"nounKind": "terminal", "keys": ["ctrl+a"], "verb": "terminal.leader", "capture": true, "hint": "leader"}
 ]

@@ -129,7 +129,10 @@ func (p *Projector) pageNode(page values.Page, prefix string, inOverlay bool, ac
 		regions = append(regions, p.regionNode(page, r, prefix, inOverlay, acc))
 	}
 	body := ochazukeui.ViewNode{ID: prefix + "regions", Kind: ochazukeui.KindVStack, Box: layout.Constraints{Flex: 1}, Children: regions}
-	if len(regions) == 2 {
+	switch {
+	case page.Layout() == "columns":
+		body.Kind, body.Gap = ochazukeui.KindHStack, 1
+	case page.Layout() == "" && len(regions) == 2:
 		body.Kind = ochazukeui.KindSplit
 		body.Ratio = float64(p.settings.Int("index.listWidth", 55)) / 100
 		body.Gap = 1
@@ -196,6 +199,7 @@ func (p *Projector) regionParams(r values.Region, contentID, routeKey string) va
 		"paneID":   r.PaneID(),
 		"title":    r.Title(),
 		"scroll":   state.Window.Offset,
+		"active":   r.FormField(),
 	}
 }
 

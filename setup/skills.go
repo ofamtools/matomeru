@@ -1,7 +1,6 @@
 package setup
 
 import (
-	"bytes"
 	"fmt"
 	"io/fs"
 	"os"
@@ -187,86 +186,54 @@ func SyncSkills(opts Options) ([]Action, error) {
 func seedEmbeddedSkills(hubDir string, opts Options) ([]Action, error) {
 	actions := make([]Action, 0, len(embeddedSkills))
 	for _, es := range embeddedSkills {
+		skillDir := filepath.Join(hubDir, es.name)
+		skillFile := filepath.Join(skillDir, "SKILL.md")
+		target := "hub/" + es.name
+		replaced := false
+		if info, err := os.Lstat(skillDir); err == nil && info.Mode()&os.ModeSymlink != 0 {
+			act := skillSymlinkAction(target, skillDir, opts)
+			if act.Status != StatusUpdated {
+				actions = append(actions, act)
+				continue
+			}
+			if err := os.Remove(skillDir); err != nil {
+				return actions, fmt.Errorf("remove symlinked skill dir %s: %w", skillDir, err)
+			}
+			replaced = true
+		}
 		want, err := fs.ReadFile(embeddedSkillsFS, es.embedPath)
 		if err != nil {
 			return actions, fmt.Errorf("read embedded skill %s: %w", es.name, err)
 		}
-		skillDir := filepath.Join(hubDir, es.name)
-		skillFile := filepath.Join(skillDir, "SKILL.md")
-		act := Action{
-			Component: "skills",
-			Target:    "hub/" + es.name,
-			Path:      skillFile,
+		act, err := seedOneFile(skillFile, want, opts)
+		if err != nil {
+			return actions, err
 		}
-
-		if fi, lerr := os.Lstat(skillDir); lerr == nil && fi.Mode()&os.ModeSymlink != 0 {
-			if !opts.Force {
-				act.Path = skillDir
-				act.Status = StatusSkipped
-				act.Detail = "symlinked skill dir preserved (use --force to replace)"
-				actions = append(actions, act)
-				continue
-			}
-			switch {
-			case opts.Check:
-				act.Path = skillDir
-				act.Status = StatusOutdated
-				act.Detail = "symlinked skill dir would be replaced with --force"
-			case opts.DryRun:
-				act.Path = skillDir
-				act.Status = StatusWouldUpdate
-				act.Detail = "would replace symlinked skill dir with embedded copy"
-			default:
-				if err := os.Remove(skillDir); err != nil {
-					return actions, fmt.Errorf("remove symlinked skill dir %s: %w", skillDir, err)
-				}
-				if _, err := atomicWriteWithBackup(skillFile, want, 0o644, opts.now()); err != nil {
-					return actions, fmt.Errorf("write embedded skill %s: %w", skillFile, err)
-				}
-				act.Status = StatusUpdated
-			}
-			actions = append(actions, act)
-			continue
-		}
-
-		existing, rerr := os.ReadFile(skillFile)
-		exists := rerr == nil
-		if rerr != nil && !os.IsNotExist(rerr) {
-			return actions, fmt.Errorf("read %s: %w", skillFile, rerr)
-		}
-
-		switch {
-		case exists && bytes.Equal(existing, want):
-			act.Status = StatusUnchanged
-		case opts.Check:
-			if !exists {
-				act.Status = StatusMissing
-				act.Detail = "embedded skill not seeded"
-			} else {
-				act.Status = StatusOutdated
-				act.Detail = "embedded skill differs from hub copy"
-			}
-		case opts.DryRun:
-			if !exists {
-				act.Status = StatusWouldCreate
-			} else {
-				act.Status = StatusWouldUpdate
-			}
-		default:
-			backup, werr := atomicWriteWithBackup(skillFile, want, 0o644, opts.now())
-			if werr != nil {
-				return actions, fmt.Errorf("write %s: %w", skillFile, werr)
-			}
-			if !exists {
-				act.Status = StatusCreated
-			} else {
-				act.Status = StatusUpdated
-				act.Backup = backup
-			}
+		act.Target = target
+		if replaced {
+			act.Status = StatusUpdated
 		}
 		actions = append(actions, act)
+		bundled, err := seedBundledFiles(es, skillDir, opts)
+		actions = append(actions, bundled...)
+		if err != nil {
+			return actions, err
+		}
 	}
 	return actions, nil
+}
+
+func skillSymlinkAction(target, dir string, opts Options) Action {
+	act := Action{Component: "skills", Target: target, Path: dir, Status: StatusUpdated}
+	switch {
+	case !opts.Force:
+		act.Status, act.Detail = StatusSkipped, "symlinked skill dir preserved (use --force to replace)"
+	case opts.Check:
+		act.Status, act.Detail = StatusOutdated, "symlinked skill dir would be replaced with --force"
+	case opts.DryRun:
+		act.Status, act.Detail = StatusWouldUpdate, "would replace symlinked skill dir with embedded copy"
+	}
+	return act
 }
 
 func isValidSkillDir(dir string) bool {

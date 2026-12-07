@@ -1,0 +1,27 @@
+{
+  "kind": "ai_run",
+  "title": "AI Run",
+  "plural": "AI Runs",
+  "summaryField": "title",
+  "defaultColumns": ["title", "runStatus", "harness", "artifactCount"],
+  "fields": [
+    {"name": "title", "label": "Title", "kind": "text"},
+    {"name": "tool", "label": "Tool", "kind": "ref", "refKind": "ai_tool"},
+    {"name": "mode", "label": "Mode", "kind": "text"},
+    {"name": "baseDir", "label": "Base directory", "kind": "text"},
+    {"name": "subdirs", "label": "Subdirectories", "kind": "list"},
+    {"name": "harness", "label": "Harness", "kind": "text"},
+    {"name": "model", "label": "Model", "kind": "text"},
+    {"name": "prompt", "label": "Prompt", "kind": "text"},
+    {"name": "runStatus", "label": "Status", "kind": "choice", "choices": [
+      {"value": "draft", "label": "Draft"},
+      {"value": "running", "label": "Running", "tone": "info"},
+      {"value": "failed", "label": "Failed", "tone": "danger"},
+      {"value": "done", "label": "Done", "tone": "success"}
+    ]},
+    {"name": "error", "label": "Error", "kind": "text"},
+    {"name": "paneId", "label": "Pane", "kind": "text"},
+    {"name": "command", "label": "Command", "kind": "text"},
+    {"name": "artifactCount", "label": "Artifacts", "kind": "number"}
+  ]
+}

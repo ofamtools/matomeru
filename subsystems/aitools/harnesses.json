@@ -1,0 +1,34 @@
+{
+  "order": ["claude", "codex", "omp", "gemini", "agents", "hub", "matomeru"],
+  "clis": [
+    {"id": "claude", "bin": "claude", "modelFlag": "--model", "dirFlag": "--add-dir"},
+    {"id": "codex", "bin": "codex", "modelFlag": "--model", "dirFlag": "--add-dir"},
+    {"id": "omp", "bin": "omp", "modelFlag": "--model"},
+    {"id": "gemini", "bin": "gemini", "modelFlag": "--model", "dirFlag": "--include-directories"}
+  ],
+  "roots": [
+    {"dir": ".claude/skills", "harness": "claude", "toolKind": "skill"},
+    {"dir": ".claude/agents", "harness": "claude", "toolKind": "agent"},
+    {"dir": ".claude/commands", "harness": "claude", "toolKind": "command"},
+    {"dir": ".codex/skills", "harness": "codex", "toolKind": "skill"},
+    {"dir": ".codex/agents", "harness": "codex", "toolKind": "agent"},
+    {"dir": ".codex/prompts", "harness": "codex", "toolKind": "command"},
+    {"dir": ".omp/agent/skills", "harness": "omp", "toolKind": "skill"},
+    {"dir": ".omp/agent/agents", "harness": "omp", "toolKind": "agent"},
+    {"dir": ".gemini/skills", "harness": "gemini", "toolKind": "skill"},
+    {"dir": ".gemini/agents", "harness": "gemini", "toolKind": "agent"},
+    {"dir": ".agents/skills", "harness": "agents", "toolKind": "skill"},
+    {"dir": ".agents/agents", "harness": "agents", "toolKind": "agent"},
+    {"dir": ".codex/commands", "harness": "codex", "toolKind": "command"},
+    {"dir": ".omp/skills", "harness": "omp", "toolKind": "skill"},
+    {"dir": ".omp/agents", "harness": "omp", "toolKind": "agent"},
+    {"dir": ".omp/agent/commands", "harness": "omp", "toolKind": "command"},
+    {"dir": ".omp/agent/prompts", "harness": "omp", "toolKind": "command"},
+    {"dir": ".gemini/commands", "harness": "gemini", "toolKind": "command"},
+    {"dir": ".agents/commands", "harness": "agents", "toolKind": "command"},
+    {"dir": "hub/ai/skills", "harness": "hub", "toolKind": "skill"},
+    {"dir": "hub/ai/agents", "harness": "hub", "toolKind": "agent"},
+    {"dir": "hub/ai/commands", "harness": "hub", "toolKind": "command"},
+    {"dir": "hub/ai/tools", "harness": "hub", "toolKind": "tool"}
+  ]
+}

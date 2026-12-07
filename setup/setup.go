@@ -16,7 +16,10 @@ import (
 //go:embed assets/ofam-rules.md
 var embeddedOFAMRules string
 
-//go:embed assets/skills/*/SKILL.md
+// Every file of every skill ships: SKILL.md plus any bundled references/,
+// agents/ or other files the skill carries.
+//
+//go:embed assets/skills
 var embeddedSkillsFS embed.FS
 
 //go:embed assets/extensions/mtm-omp-agent-state.ts

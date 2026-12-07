@@ -35,5 +35,29 @@
   {"id": "records.load", "description": "Load one record by reference", "params": [{"name": "ref", "type": "ref", "description": "Record reference", "required": true}]},
   {"id": "records.create", "description": "Create a record in the record store", "params": [{"name": "kind", "type": "string", "description": "Noun kind", "required": true}, {"name": "fields", "type": "object", "description": "Record properties"}]},
   {"id": "registry.kinds", "description": "List registered noun kinds", "params": []},
-  {"id": "registry.page", "description": "Page through instances of a registered noun kind", "params": [{"name": "kind", "type": "string", "description": "Noun kind", "required": true}, {"name": "page", "type": "int", "description": "Page number starting at one"}, {"name": "size", "type": "int", "description": "Maximum instances per page"}]}
+  {"id": "registry.page", "description": "Page through instances of a registered noun kind", "params": [{"name": "kind", "type": "string", "description": "Noun kind", "required": true}, {"name": "page", "type": "int", "description": "Page number starting at one"}, {"name": "size", "type": "int", "description": "Maximum instances per page"}]},
+  {"id": "app.openSkillRunner", "description": "Prepare a blank run and open the Skill Runner",
+    "composedOf": [
+      {"verb": "aitools.prepare", "as": "draft"},
+      {"verb": "route.open", "args": {"view": "skill_runner", "ref": "$step.draft"}}
+    ]},
+  {"id": "ai_tool.openRunner", "description": "Open the Skill Runner for the selected AI tool",
+    "composedOf": [
+      {"verb": "aitools.prepare", "args": {"tool": "$subject"}, "as": "draft"},
+      {"verb": "route.open", "args": {"view": "skill_runner", "ref": "$step.draft"}}
+    ]},
+  {"id": "aitools.prepare", "description": "Prepare a draft AI run"},
+  {"id": "aitools.invoke", "description": "Start a configured AI run"},
+  {"id": "aitools.record_artifact", "description": "Track a file or URL produced by an AI run"},
+  {"id": "aitools.open_artifact", "description": "Open an artifact with its preferred opener"},
+  {"id": "artifact.chooseOpener", "description": "Choose a compatible opener for an artifact",
+    "composedOf": [{"verb": "route.push", "args": {"view": "artifact_openers", "ref": "$subject"}}]},
+  {"id": "opener.openArtifact", "description": "Open an artifact with this opener and close the picker",
+    "composedOf": [{"verb": "aitools.open_artifact"}, {"verb": "page.close"}]},
+  {"id": "route.push", "description": "Open a route in an overlay"},
+  {"id": "form.previousField", "description": "Focus the previous form field"},
+  {"id": "form.nextField", "description": "Focus the next form field"},
+  {"id": "form.editField", "description": "Edit the focused property"},
+  {"id": "list.accept", "description": "Accept the selected record"},
+  {"id": "text.clear", "description": "Clear the focused text input"}
 ]

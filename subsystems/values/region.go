@@ -41,6 +41,8 @@ type Region struct {
 	follows    string
 	decorators []string
 	nav        Nav
+	formField  int
+	onSelect   func(RunState, Record) RunState
 	input      *TextInput             // non-nil when inline filter/text input is focused inside this Region
 	markdown   string                 // static or loaded markdown content
 	paneID     string                 // for RegionTerminal
@@ -83,9 +85,36 @@ func (r Region) ViewKey() string      { return r.viewKey }
 func (r Region) Follows() string      { return r.follows }
 func (r Region) FollowMode() string   { return r.followMode }
 func (r Region) Decorators() []string { return slices.Clone(r.decorators) }
+func (r Region) FormField() int       { return r.formField }
 func (r Region) Nav() Nav             { return r.nav }
 func (r Region) Markdown() string     { return r.markdown }
 func (r Region) PaneID() string       { return r.paneID }
+
+// WithInput gives this region the usual inline editor.
+func (r Region) WithInput(input TextInput) Region { r.input = &input; return r }
+
+// CloseInput returns focus to the region.
+func (r Region) CloseInput() Region { r.input = nil; return r }
+
+// WithSelection sets the action a selection surface applies on Enter.
+func (r Region) WithSelection(selectRecord func(RunState, Record) RunState) Region {
+	r.onSelect = selectRecord
+	return r
+}
+
+// ownsLeafFocus reports whether the region itself (a form editing a field or a
+// picker accepting a selection) sits at the top of the focused path ahead of
+// its subject record.
+func (r Region) ownsLeafFocus() bool {
+	return r.kind == RegionForm || r.onSelect != nil
+}
+
+func (r Region) refresh(fresh Region) Region {
+	fresh.nav = r.nav.refresh(fresh.nav)
+	fresh.input, fresh.formField, fresh.onSelect = r.input, r.formField, r.onSelect
+	fresh.cache, fresh.preview = r.cache, r.preview
+	return fresh
+}
 
 // Input returns the inline TextInput when one is focused inside this Region.
 func (r Region) Input() (TextInput, bool) {
@@ -93,12 +122,6 @@ func (r Region) Input() (TextInput, bool) {
 		return TextInput{}, false
 	}
 	return *r.input, true
-}
-
-// WithInput returns the Region with input as its inline TextInput.
-func (r Region) WithInput(input TextInput) Region {
-	r.input = &input
-	return r
 }
 
 // CachedState returns the remembered per-route state for routeKey.
@@ -275,12 +298,21 @@ func (r Region) motionCapability(name, hint string, dir Dir, unit Unit) Capabili
 
 // Capabilities returns ONLY actions valid for this Region's current state (omits list.down at bottom!).
 func (r Region) Capabilities() []Capability {
+	if r.kind == RegionForm {
+		return r.formCapabilities()
+	}
 	if r.kind != RegionList && r.kind != RegionNav {
 		return nil
 	}
 	win := r.nav.Window()
 	win.Total = r.nav.VisibleItems().Len()
 	var caps []Capability
+	if rec, ok := r.Selected(); ok && r.onSelect != nil {
+		caps = append(caps, Capability{
+			Name: "list.accept", Hint: "select", Owner: r.Ref(),
+			Apply: func(rs RunState, _ Args) RunState { return r.onSelect(rs, rec) },
+		})
+	}
 	if !win.AtBottom() {
 		caps = append(caps, r.motionCapability("list.down", "down", DirDown, UnitItem))
 	}

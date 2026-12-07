@@ -58,12 +58,13 @@ type source func(l *Loader, b *pageBuild, rc values.RegionConfig, title string) 
 
 // sources are the collections a RegionConfig can name (values.Source*).
 var sources = map[string]source{
-	values.SourceNone:   func(*Loader, *pageBuild, values.RegionConfig, string) (values.Nav, error) { return values.Nav{}, nil },
-	values.SourceQuery:  (*Loader).querySource,
-	values.SourceRecord: (*Loader).recordSource,
-	values.SourceNouns:  (*Loader).nounsSource,
-	values.SourceKinds:  (*Loader).kindsSource,
-	values.SourceItems:  (*Loader).itemsSource,
+	values.SourceNone:    func(*Loader, *pageBuild, values.RegionConfig, string) (values.Nav, error) { return values.Nav{}, nil },
+	values.SourceQuery:   (*Loader).querySource,
+	values.SourceRelated: (*Loader).relatedSource,
+	values.SourceRecord:  (*Loader).recordSource,
+	values.SourceNouns:   (*Loader).nounsSource,
+	values.SourceKinds:   (*Loader).kindsSource,
+	values.SourceItems:   (*Loader).itemsSource,
 }
 
 // build turns cfg into the Page route opens.
@@ -80,7 +81,12 @@ func (l *Loader) build(cfg values.PageConfig, route values.Route) (values.Page, 
 		}
 		regions = append(regions, r)
 	}
+	layout := cfg.Layout
+	if cfg.LayoutSetting != "" {
+		layout = l.settings.String(cfg.LayoutSetting, layout)
+	}
 	spec := values.PageSpec{
+		Layout: layout, Live: cfg.Live,
 		ID: route.Key(), Title: cfg.Title, Route: route, Regions: regions, Warnings: b.warnings,
 		Reader: l.reader, Settings: l.settings, Loader: l,
 	}
@@ -230,7 +236,19 @@ func (l *Loader) querySource(b *pageBuild, rc values.RegionConfig, title string)
 	if field := values.Args(b.route.Params).String(rc.Source.GroupByParam, ""); rc.Source.GroupByParam != "" && field != "" {
 		return values.NewGroupedNav(title, set.GroupBy(field)...), nil
 	}
-	return values.NewNav(title, set), nil
+	nav := values.NewNav(title, set)
+	if rc.Source.QueryFilter {
+		nav = nav.WithQueryFilter()
+	}
+	return nav, nil
+}
+
+func (l *Loader) relatedSource(b *pageBuild, rc values.RegionConfig, title string) (values.Nav, error) {
+	if b.route.Ref == nil {
+		return values.Nav{}, fmt.Errorf("ui: related source requires a record")
+	}
+	rows, err := l.reader.Related(*b.route.Ref, rc.Source.Kind)
+	return values.NewNav(title, values.NewRecordSet(rows, l.reader)), err
 }
 
 // sourceKinds are the kinds a nouns or kinds source lists: the route's

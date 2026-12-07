@@ -1,0 +1,8 @@
+{
+  "id": "ref_picker",
+  "title": "Choose a Record",
+  "description": "Select a record for a reference field.",
+  "regions": [
+    {"id": "records", "titleFrom": "plural", "kind": "list", "viewKey": "table", "source": {"from": "query", "queryFilter": true}}
+  ]
+}

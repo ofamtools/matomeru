@@ -27,6 +27,9 @@ func (t TextInput) Ref() Ref          { return Ref{Kind: "text", ID: t.id} }
 // Insert returns a copy with text appended to the value.
 func (t TextInput) Insert(text string) TextInput { t.value += text; return t }
 
+// Clear empties the input without submitting it.
+func (t TextInput) Clear() TextInput { t.value = ""; return t }
+
 // Backspace returns a copy with the last rune removed.
 func (t TextInput) Backspace() TextInput {
 	runes := []rune(t.value)
@@ -75,6 +78,12 @@ func (t TextInput) Capabilities() []Capability {
 			Owner: t.Ref(),
 			Apply: func(rs RunState, _ Args) RunState {
 				return rs.WithScreen(rs.Screen().UpdateFocusedText(TextInput.Backspace))
+			},
+		},
+		{
+			Name: "text.clear", Hint: "clear", Owner: t.Ref(),
+			Apply: func(rs RunState, _ Args) RunState {
+				return rs.WithScreen(rs.Screen().UpdateFocusedText(TextInput.Clear))
 			},
 		},
 		{Name: "text.submit", Hint: "accept", Owner: t.Ref(), Apply: func(rs RunState, _ Args) RunState { return t.Submit(rs) }},

@@ -9,9 +9,21 @@ import "ofam.dev/matomeru/subsystems/values"
 type peerReader struct {
 	primary values.GraphReader
 	peers   map[string]values.GraphReader
+	readers []values.GraphReader
 }
 
 var _ values.GraphReader = peerReader{}
+
+func newPeerReader(primary values.GraphReader) *peerReader {
+	return &peerReader{primary: primary, peers: make(map[string]values.GraphReader)}
+}
+
+func (r *peerReader) add(reader values.GraphReader, kinds ...string) {
+	for _, kind := range kinds {
+		r.peers[kind] = reader
+	}
+	r.readers = append(r.readers, reader)
+}
 
 func (r peerReader) reader(kind string) values.GraphReader {
 	if peer, ok := r.peers[kind]; ok {
@@ -35,7 +47,7 @@ func (r peerReader) Schema(kind string) (values.Schema, bool) { return r.reader(
 // Rev grows with a change on any side.
 func (r peerReader) Rev() int64 {
 	rev := r.primary.Rev()
-	for _, peer := range r.peers {
+	for _, peer := range r.readers {
 		rev += peer.Rev()
 	}
 	return rev

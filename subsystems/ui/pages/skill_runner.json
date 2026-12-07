@@ -1,0 +1,15 @@
+{
+  "id": "skill_runner",
+  "title": "Skill Runner",
+  "description": "Configure and launch an AI tool. Inspect tracked runs and open their artifacts.",
+  "layout": "columns",
+  "layoutSetting": "skillRunner.layout",
+  "live": true,
+  "regions": [
+    {"id": "form", "title": "Run Configuration", "kind": "form", "viewKey": "edit", "source": {"from": "record"}},
+    {"id": "runs", "title": "Tracked Runs", "kind": "list", "viewKey": "table",
+      "source": {"from": "query", "kind": "ai_run", "queryFilter": true}},
+    {"id": "artifacts", "title": "Artifacts", "kind": "list", "viewKey": "table",
+      "source": {"from": "query", "kind": "artifact", "queryFilter": true}}
+  ]
+}

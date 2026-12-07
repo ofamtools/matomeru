@@ -278,11 +278,12 @@ type NavSpec struct {
 
 // Nav is a first-class grouped navigation value object.
 type Nav struct {
-	title  string
-	items  RecordSet
-	groups []Group
-	window Window
-	filter Filter
+	title       string
+	items       RecordSet
+	groups      []Group
+	window      Window
+	filter      Filter
+	querySource *RecordSet
 }
 
 // NewNav creates a flat Nav from items.
@@ -301,6 +302,12 @@ func NewGroupedNav(title string, groups ...Group) Nav {
 	return n
 }
 
+// WithQueryFilter makes this Nav search the query behind all its pages.
+func (n Nav) WithQueryFilter() Nav {
+	n.querySource = &n.items
+	return n
+}
+
 func (n Nav) Title() string    { return n.title }
 func (n Nav) Items() RecordSet { return n.items }
 func (n Nav) Groups() []Group  { return slices.Clone(n.groups) }
@@ -310,6 +317,9 @@ func (n Nav) Filter() Filter   { return n.filter }
 // VisibleItems returns the flat filtered RecordSet across all groups.
 func (n Nav) VisibleItems() RecordSet {
 	if len(n.groups) == 0 {
+		if n.querySource != nil {
+			return n.items
+		}
 		return n.items.Filter(n.filter)
 	}
 	var all []Record
@@ -386,6 +396,11 @@ func (n Nav) ApplyMotion(m Motion) (Nav, MotionResult) {
 
 // WithFilter applies a new Filter and clamps cursor.
 func (n Nav) WithFilter(f Filter) Nav {
+	if n.querySource != nil && f.Query != n.filter.Query {
+		if found, err := n.querySource.search(f.Query, n.items.PageSize()); err == nil {
+			n, _ = n.turnPage(found, nil)
+		}
+	}
 	n.filter = f
 	n.window.Total = n.VisibleItems().Len()
 	if n.window.Total == 0 {
@@ -500,4 +515,24 @@ func absInt(n int) int {
 type RegionState struct {
 	Window Window
 	Filter Filter
+}
+
+// refresh applies this Nav's cursor and filter to the records read again.
+func (n Nav) refresh(fresh Nav) Nav {
+	fresh = fresh.WithFilter(n.filter)
+	if page := min(n.items.PageNumber(), fresh.items.TotalPages()); page > 1 {
+		fresh, _ = fresh.GoToPage(page, n.items.PageSize())
+	}
+	fresh.window = n.window
+	fresh.window.Total = fresh.VisibleItems().Len()
+	if selected, ok := n.Selected(); ok {
+		for index, rec := range fresh.VisibleItems().Items() {
+			if rec.Ref() == selected.Ref() {
+				fresh.window.Cursor = index
+				break
+			}
+		}
+	}
+	fresh.window = (Motion{Unit: UnitItem}).Apply(fresh.window).Window
+	return fresh
 }

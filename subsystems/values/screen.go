@@ -205,6 +205,16 @@ func (s Screen) withTop(page Page) Screen {
 	return s
 }
 
+// RefreshTop updates the visible live page after a graph change.
+func (s Screen) RefreshTop() (Screen, error) {
+	page := s.Top().Page()
+	fresh, err := page.Refresh()
+	if err != nil || page.revision == fresh.revision {
+		return s, err
+	}
+	return s.withTop(fresh), nil
+}
+
 // UpdateRegion applies fn to region id on the top Z layer.
 func (s Screen) UpdateRegion(id string, fn func(Region) Region) Screen {
 	return s.withTop(s.Top().Page().UpdateRegion(id, fn))

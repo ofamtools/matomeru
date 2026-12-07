@@ -6,6 +6,7 @@ import (
 
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems/actions"
+	"ofam.dev/matomeru/subsystems/aitools"
 	"ofam.dev/matomeru/subsystems/catalog"
 	"ofam.dev/matomeru/subsystems/config"
 	"ofam.dev/matomeru/subsystems/filesystem"
@@ -33,8 +34,10 @@ type Prototype struct {
 	messaging  *messaging.Messaging
 	filesystem *filesystem.Filesystem
 	serving    *serving.Serving
+	aiTools    *aitools.AITools
 
 	settings values.SettingsReader
+	reader   values.GraphReader
 }
 
 // NewPrototype wires every subsystem together over store (and optional
@@ -51,11 +54,17 @@ func NewPrototype(store *data.Store, settings values.SettingsReader) *Prototype 
 // pages, settings and config records come from cfg, and every config change
 // reaches the running catalog, records hierarchy, UI and registry at once.
 func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config) *Prototype {
+	return newConfiguredPrototype(store, settings, cfg, aitools.New(aitools.Options{}))
+}
+
+func newConfiguredPrototype(store *data.Store, settings values.SettingsReader, cfg *config.Config, tools *aitools.AITools) *Prototype {
 	rec := records.New(store)
 	cat := catalog.New()
 	live := layeredSettings{first: settings, then: cfg.Settings()}
 	files, _ := filesystem.Get(filesystem.DefaultKey)
-	reader := peerReader{primary: cfg.Over(rec.Reader()), peers: map[string]values.GraphReader{filesystem.Kind: files.Reader()}}
+	reader := newPeerReader(cfg.Over(rec.Reader()))
+	reader.add(files.Reader(), filesystem.Kind)
+	reader.add(tools.Reader(), aitools.Kinds()...)
 	p := &Prototype{
 		records:   rec,
 		catalog:   cat,
@@ -64,11 +73,16 @@ func NewConfiguredPrototype(store *data.Store, settings values.SettingsReader, c
 		registry:  registry.New(),
 		config:    cfg,
 		settings:  live,
+		reader:    reader,
 
 		messaging:  messaging.New(rec.Reader(), rec.Creator()),
 		filesystem: files,
+		aiTools:    tools,
 	}
 	p.registerNouns()
+	for _, kind := range aitools.Kinds() {
+		p.registry.RegisterSource(kind, pagedSource(reader.Query, kind))
+	}
 	p.registerConfigs()
 	p.actions = actions.New(cat.Reader(), prototypeAppRoot{proto: p}, p.globalSteps())
 	p.serving = serving.New(cat.Reader(), p.actions, rec, p.registry)
@@ -106,10 +120,17 @@ func (p *Prototype) Filesystem() *filesystem.Filesystem { return p.filesystem }
 // actions, records and registry.
 func (p *Prototype) Serving() *serving.Serving { return p.serving }
 
+// AITools returns the AI tools discovery, Skill Runner, and artifact opener subsystem.
+func (p *Prototype) AITools() *aitools.AITools { return p.aiTools }
+
 // Step runs one complete input-to-frame turn using ONLY the subsystem entry-point APIs:
 // actions.Evaluate -> actions.Execute -> ui.Project -> rendering.Paint -> ResourceDiff.
 func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values.RenderTarget) (values.Screen, values.Frame, []values.Effect, error) {
-	eval := p.actions.Evaluate(ev, prev)
+	ready, err := prev.RefreshTop()
+	if err != nil {
+		return prev, values.Frame{}, nil, err
+	}
+	eval := p.actions.Evaluate(ev, ready)
 	next := eval.Screen()
 
 	var effects []values.Effect
@@ -138,6 +159,9 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 		}
 	}
 
+	if next, err = next.RefreshTop(); err != nil {
+		return next, values.Frame{}, effects, err
+	}
 	if settle, ok := ev.(values.SettleEvent); ok {
 		next = p.settlePreview(next, settle)
 	}
@@ -156,17 +180,22 @@ func (p *Prototype) Step(prev values.Screen, ev values.InputEvent, target values
 
 func (p *Prototype) globalSteps() map[string]func(values.RunState, values.Args) values.RunState {
 	return map[string]func(values.RunState, values.Args) values.RunState{
-		"records.related":    p.stepRecordsRelated,
-		"records.query":      p.stepRecordsQuery,
-		"records.load":       p.stepRecordsLoad,
-		"records.create":     p.stepRecordsCreate,
-		"registry.kinds":     p.stepRegistryKinds,
-		"registry.page":      p.stepRegistryPage,
-		"route.open":         p.stepRouteOpen,
-		"ui.pick":            p.stepUIPick,
-		"ui.notify":          p.stepUINotify,
-		"ui.commands.open":   p.stepCommandsOpen,
-		"ui.commands.choose": p.stepCommandsChoose,
+		"records.related":         p.stepRecordsRelated,
+		"records.query":           p.stepRecordsQuery,
+		"records.load":            p.stepRecordsLoad,
+		"records.create":          p.stepRecordsCreate,
+		"registry.kinds":          p.stepRegistryKinds,
+		"registry.page":           p.stepRegistryPage,
+		"route.open":              p.stepRouteOpen,
+		"route.push":              p.stepRoutePush,
+		"aitools.prepare":         p.stepAIPrepare,
+		"aitools.invoke":          p.stepAIInvoke,
+		"aitools.open_artifact":   p.stepOpenArtifact,
+		"aitools.record_artifact": p.stepRecordArtifact,
+		"ui.pick":                 p.stepUIPick,
+		"ui.notify":               p.stepUINotify,
+		"ui.commands.open":        p.stepCommandsOpen,
+		"ui.commands.choose":      p.stepCommandsChoose,
 	}
 }
 
@@ -175,7 +204,7 @@ func (p *Prototype) stepRecordsRelated(rs values.RunState, a values.Args) values
 	if !ok {
 		return rs.Fail(fmt.Errorf("records.related: missing from ref"))
 	}
-	rec, err := p.records.Load(ref)
+	rec, err := p.reader.Load(ref)
 	if err != nil {
 		return rs.Fail(err)
 	}
@@ -195,9 +224,21 @@ func (p *Prototype) stepRouteOpen(rs values.RunState, a values.Args) values.RunS
 	return rs.WithScreen(rs.Screen().OpenTab(page))
 }
 
+func (p *Prototype) stepRoutePush(rs values.RunState, a values.Args) values.RunState {
+	route, err := p.resolveRouteArg(rs, a)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	page, err := p.ui.Open(route)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	return rs.WithScreen(rs.Screen().Push(page))
+}
+
 func (p *Prototype) resolveRouteArg(rs values.RunState, a values.Args) (values.Route, error) {
 	if ref, ok := a.Ref("ref"); ok {
-		rec, err := p.records.Load(ref)
+		rec, err := p.reader.Load(ref)
 		if err != nil {
 			return values.Route{}, err
 		}

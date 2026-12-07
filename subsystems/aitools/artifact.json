@@ -1,0 +1,25 @@
+{
+  "kind": "artifact",
+  "title": "Artifact",
+  "plural": "Artifacts",
+  "summaryField": "title",
+  "defaultColumns": ["title", "mediaKind", "optimalOpener", "uri"],
+  "fields": [
+    {"name": "title", "label": "Title", "kind": "text"},
+    {"name": "uri", "label": "URI", "kind": "text"},
+    {"name": "mediaKind", "label": "Media", "kind": "choice", "choices": [
+      {"value": "html", "label": "HTML"},
+      {"value": "markdown", "label": "Markdown"},
+      {"value": "code", "label": "Code"},
+      {"value": "json", "label": "JSON"},
+      {"value": "url", "label": "URL"},
+      {"value": "text", "label": "Text"},
+      {"value": "dir", "label": "Directory"},
+      {"value": "file", "label": "File"}
+    ]},
+    {"name": "runId", "label": "Run", "kind": "ref", "refKind": "ai_run"},
+    {"name": "tool", "label": "Tool", "kind": "ref", "refKind": "ai_tool"},
+    {"name": "optimalOpener", "label": "Best opener", "kind": "text"},
+    {"name": "openers", "label": "Openers", "kind": "text"}
+  ]
+}

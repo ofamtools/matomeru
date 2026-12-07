@@ -1,0 +1,10 @@
+{
+  "id": "ai_tools",
+  "title": "AI Tools Hub",
+  "description": "Browse discovered skills, agents, commands and built-in tools. Select a tool to see its description, modes, bundled agents and harnesses.",
+  "regions": [
+    {"id": "tools", "title": "AI Tools", "kind": "list", "viewKey": "table", "viewKeySetting": "index.view",
+      "source": {"from": "query", "kind": "ai_tool", "queryFilter": true}},
+    {"id": "detail", "title": "Tool Details", "kind": "detail", "viewKey": "show", "follows": "tools"}
+  ]
+}

@@ -18,6 +18,8 @@ type PageLoader interface {
 type PageSpec struct {
 	ID       string
 	Title    string
+	Layout   string
+	Live     bool
 	Record   Record
 	Route    Route
 	FocusID  string
@@ -32,6 +34,9 @@ type PageSpec struct {
 type Page struct {
 	id       string
 	title    string
+	layout   string
+	live     bool
+	revision int64
 	record   Record
 	route    Route
 	focusID  string
@@ -44,9 +49,16 @@ type Page struct {
 
 // NewPage constructs a Page from spec.
 func NewPage(spec PageSpec) Page {
+	rev := int64(0)
+	if spec.Live && spec.Reader != nil {
+		rev = spec.Reader.Rev()
+	}
 	return Page{
 		id:       spec.ID,
 		title:    spec.Title,
+		layout:   spec.Layout,
+		live:     spec.Live,
+		revision: rev,
 		record:   spec.Record,
 		route:    spec.Route,
 		focusID:  spec.FocusID,
@@ -58,6 +70,7 @@ func NewPage(spec PageSpec) Page {
 	}
 }
 
+func (p Page) Layout() string           { return p.layout }
 func (p Page) ID() string               { return p.id }
 func (p Page) Title() string            { return p.title }
 func (p Page) Record() Record           { return p.record }
@@ -109,10 +122,17 @@ func (p Page) FocusedPath() []Capable {
 		if in, has := r.Input(); has {
 			path = append(path, in)
 		}
-		if rec, hasRec := p.focusedRecord(r); hasRec {
-			path = append(path, rec)
+		if r.ownsLeafFocus() {
+			path = append(path, r)
+			if rec, hasRec := p.focusedRecord(r); hasRec {
+				path = append(path, rec)
+			}
+		} else {
+			if rec, hasRec := p.focusedRecord(r); hasRec {
+				path = append(path, rec)
+			}
+			path = append(path, r)
 		}
-		path = append(path, r)
 	} else if !p.record.Ref().IsZero() {
 		path = append(path, p.record)
 	}
@@ -201,6 +221,22 @@ func (p Page) refreshRecord(prior Ref, fresh Record) Page {
 		p.regions[i].nav = p.regions[i].nav.refreshRecord(prior, fresh)
 	}
 	return p
+}
+
+// Refresh reads a live page again when its graph changes.
+func (p Page) Refresh() (Page, error) {
+	if !p.live || p.reader.Rev() == p.revision {
+		return p, nil
+	}
+	next, err := p.loader.Open(p.route)
+	if err != nil {
+		return p, err
+	}
+	next = next.Focus(p.focusID)
+	for _, old := range p.regions {
+		next = next.UpdateRegion(old.ID(), func(fresh Region) Region { return old.refresh(fresh) })
+	}
+	return next, nil
 }
 
 // Capabilities returns live Page-level actions.

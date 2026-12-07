@@ -39,6 +39,11 @@ func assetsHash(rules string, skillsFS fs.FS, ompExtension string) string {
 			continue
 		}
 		writePart(es.embedPath, raw)
+		for _, extra := range bundledFiles(skillsFS, es) {
+			if data, rerr := fs.ReadFile(skillsFS, extra); rerr == nil {
+				writePart(extra, data)
+			}
+		}
 	}
 	writePart("omp-extension", []byte(ompExtension))
 	return hex.EncodeToString(h.Sum(nil))

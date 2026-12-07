@@ -343,12 +343,16 @@ func TestPurgeAgents_DedupDryRunAndRoundTrip(t *testing.T) {
 
 func TestAssetsHash_CoversEveryDiscoveredSkill(t *testing.T) {
 	skills := fstest.MapFS{}
-	for _, es := range embeddedSkills {
-		raw, err := fs.ReadFile(embeddedSkillsFS, es.embedPath)
-		if err != nil {
-			t.Fatalf("read %s: %v", es.embedPath, err)
+	err := fs.WalkDir(embeddedSkillsFS, "assets/skills", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
 		}
-		skills[es.embedPath] = &fstest.MapFile{Data: raw}
+		raw, rerr := fs.ReadFile(embeddedSkillsFS, p)
+		skills[p] = &fstest.MapFile{Data: raw}
+		return rerr
+	})
+	if err != nil {
+		t.Fatalf("copy embedded skills: %v", err)
 	}
 	hash := func() string { return assetsHash(embeddedOFAMRules, skills, embeddedOMPExtension) }
 	base := hash()
@@ -365,6 +369,15 @@ func TestAssetsHash_CoversEveryDiscoveredSkill(t *testing.T) {
 		}
 		skills[es.embedPath].Data = orig
 	}
+
+	// Editing a bundled reference or agent file changes it too.
+	bundled := "assets/skills/subsystems/agents/subsystem-builder.md"
+	orig := skills[bundled].Data
+	skills[bundled].Data = append(append([]byte{}, orig...), '\n')
+	if hash() == base {
+		t.Errorf("editing %s did not change AssetsHash", bundled)
+	}
+	skills[bundled].Data = orig
 
 	// So does adding one, with no list to update.
 	skills["assets/skills/mtm-new/SKILL.md"] = &fstest.MapFile{Data: []byte("---\nname: mtm-new\n---\n")}

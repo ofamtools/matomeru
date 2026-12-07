@@ -351,7 +351,7 @@ func buildEdit(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	return ochazukeui.ViewNode{
 		ID: id, Kind: ochazukeui.KindForm, Ref: coreRef(rec.Ref()), Title: "Edit " + rec.Title(),
 		Focusable: true, Facts: recordFacts(rec, nil),
-		Props: map[string]any{"fields": specs, "values": vals, "labels": labels, "active": 0},
+		Props: map[string]any{"fields": specs, "values": vals, "labels": labels, "active": values.Args(in.Params).Int("active", 0)},
 	}, nil
 }
 

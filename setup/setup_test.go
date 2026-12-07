@@ -1338,6 +1338,7 @@ func TestSetupDryRunAndCheck(t *testing.T) {
 // wantEmbeddedSkillNames are the skills shipped in the binary, in the sorted
 // order discovery returns them.
 var wantEmbeddedSkillNames = []string{
+	"atomic-api",
 	"mtm-data",
 	"mtm-graph-map",
 	"mtm-lanes",
@@ -1348,8 +1349,10 @@ var wantEmbeddedSkillNames = []string{
 	"ofam-wave-release",
 	"report-and-guide",
 	"scannable-output",
+	"subsystem-build",
 	"subsystem-discovery",
 	"subsystem-spec",
+	"subsystems",
 }
 
 func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {
@@ -1379,6 +1382,20 @@ func TestEmbeddedSkills_DiscoveredSeededAndLinkedEverywhere(t *testing.T) {
 		byTarget[a.Target] = a
 	}
 	hub := filepath.Join(home, ".agents", "skills")
+	for _, rel := range []string{
+		"references/mode-atomic-api.md", "references/mode-build.md", "references/mode-discover.md",
+		"references/mode-refactor-plan.md", "references/mode-review.md", "references/mode-spec.md", "references/principles.md",
+		"agents/subsystem-builder.md", "agents/architecture-reviewer.md", "agents/subsystem-researcher.md",
+	} {
+		want, _ := fs.ReadFile(embeddedSkillsFS, "assets/skills/subsystems/"+rel)
+		seeded, rerr := os.ReadFile(filepath.Join(hub, "subsystems", filepath.FromSlash(rel)))
+		if rerr != nil || len(want) == 0 || !bytes.Equal(seeded, want) {
+			t.Errorf("bundled subsystems/%s not seeded (err %v)", rel, rerr)
+		}
+		if got := byTarget["hub/subsystems/"+rel]; got.Status != StatusCreated {
+			t.Errorf("hub/subsystems/%s = %+v, want created", rel, got)
+		}
+	}
 	for _, es := range embeddedSkills {
 		want, _ := fs.ReadFile(embeddedSkillsFS, es.embedPath)
 		seeded, rerr := os.ReadFile(filepath.Join(hub, es.name, "SKILL.md"))

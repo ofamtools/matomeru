@@ -139,17 +139,17 @@ func TestBundledRoutesLoad(t *testing.T) {
 func TestDefaultBindings(t *testing.T) {
 	e := newEngine(t)
 	wantBound(t, e.ForNoun("text").Bindings("insert"),
-		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel")
+		"class:printable->text.insert", "class:paste->text.insert", "backspace->text.backspace", "enter->text.submit", "esc->text.cancel", "ctrl+u->text.clear")
 	wantBound(t, e.ForNoun("list").Bindings("browse"),
 		"j->list.down", "down->list.down", "k->list.up", "up->list.up", "g g->list.top", "G->list.bottom", "/->list.filter",
-		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage")
+		"]->list.nextPage", "pgdown->list.nextPage", "[->list.prevPage", "pgup->list.prevPage", "enter->list.accept")
 	wantBound(t, e.ForNoun("page").Bindings("normal"),
 		"tab->page.focusNext", "l->page.focusNext", "esc->page.close")
 	wantBound(t, e.ForNoun("*").Bindings("normal"),
 		"a->record.archive", "s->record.star", "@->route.open", "enter->route.open")
 	wantBound(t, e.ForNoun("app").Bindings("normal"),
 		":->app.palette", "1->app.openTasks", "2->app.openPortal", "3->app.openRich", "4->app.openExplorer",
-		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "ctrl+q->app.quit")
+		"q->app.quit", "c->app.clearToasts", "?->app.help", "5->route.open", "ctrl+q->app.quit", "8->route.open", "9->app.openSkillRunner")
 	wantBound(t, e.ForNoun("verb").Bindings("choose-command"), "enter->ui.commands.choose", "tab->ui.commands.choose")
 
 	wantBound(t, e.ForNoun("text").Bindings("normal"))
@@ -179,6 +179,8 @@ func TestCaptureBindings(t *testing.T) {
 func TestBindAndUnbind(t *testing.T) {
 	e := newEngine(t)
 	open := e.Open() // a snapshot: later changes do not reach it
+	original := bound(open.Noun("list").Bindings("browse"))
+	wantRules := len(original)
 
 	rule := values.BindingRule{Mode: "browse", Keys: []string{"x"}, Verb: "list.clear", Args: values.Args{"confirm": true}}
 	res, err := e.ForNoun("list").Bind(rule) // the profile fills in its own kind
@@ -203,8 +205,8 @@ func TestBindAndUnbind(t *testing.T) {
 	if got := last(e.Open().Noun("list").Bindings("browse")); got.Verb != "list.clear" {
 		t.Errorf("Open does not see the new rule: %+v", got)
 	}
-	if n := len(open.Noun("list").Bindings("browse")); n != 11 {
-		t.Errorf("the earlier snapshot changed: %d rules", n)
+	if got := bound(open.Noun("list").Bindings("browse")); !slices.Equal(got, original) {
+		t.Errorf("the earlier snapshot changed: %v", got)
 	}
 
 	// Binding the same keys again replaces the rule.
@@ -213,15 +215,15 @@ func TestBindAndUnbind(t *testing.T) {
 		t.Fatalf("rebind = rev %d, %v", res.Rev(), err)
 	}
 	browse := e.ForNoun("list").Bindings("browse")
-	if len(browse) != 12 || last(browse).Verb != "list.new" {
+	if len(browse) != wantRules+1 || last(browse).Verb != "list.new" {
 		t.Errorf("rebind: %v", bound(browse))
 	}
 
 	if res, err = e.ForNoun("list").Unbind(values.BindingRule{Mode: "browse", Keys: []string{"x"}}); err != nil || res.Rev() != 3 {
 		t.Fatalf("unbind = rev %d, %v", res.Rev(), err)
 	}
-	if n := len(e.ForNoun("list").Bindings("browse")); n != 11 {
-		t.Errorf("after Unbind: %d rules, want 11", n)
+	if n := len(e.ForNoun("list").Bindings("browse")); n != wantRules {
+		t.Errorf("after Unbind: %d rules, want %d", n, wantRules)
 	}
 	if res, err = e.Unbind(rule); err != nil || res.Rev() != 3 || len(res.ChangedFields()) != 0 {
 		t.Errorf("unbinding an absent rule = rev %d changed %v, %v", res.Rev(), res.ChangedFields(), err)
