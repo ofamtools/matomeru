@@ -50,12 +50,22 @@ func (e *engine) emit(topic string, subject values.Ref, payload values.Map) {
 func (e *engine) create(spec DeckSpec) (Deck, error) {
 	deck, err := e.storeDeck(spec)
 	if err == nil {
-		e.emit("deck.created", deck.Ref(), values.Map{"count": len(deck.Entries())})
+		e.emitCreated(deck)
 	}
 	return deck, err
 }
 
+func (e *engine) emitCreated(deck Deck) {
+	e.emit("deck.created", deck.Ref(), values.Map{"count": len(deck.Entries())})
+}
+
 func (e *engine) storeDeck(spec DeckSpec) (Deck, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.storeDeckLocked(spec, values.Ref{})
+}
+
+func (e *engine) storeDeckLocked(spec DeckSpec, source values.Ref) (Deck, error) {
 	if strings.TrimSpace(spec.Title) == "" {
 		return Deck{}, fmt.Errorf("%w: title is required", ErrInvalid)
 	}
@@ -113,8 +123,7 @@ func (e *engine) storeDeck(spec DeckSpec) (Deck, error) {
 	putRef(fields, "pane", spec.OriginPane)
 	putRef(fields, "originPane", spec.OriginPane)
 
-	e.mu.Lock()
-	defer e.mu.Unlock()
+	putRef(fields, "sourcePage", source)
 	record, err := e.creator.Create(DeckKind, fields)
 	if err != nil {
 		return Deck{}, err
@@ -126,6 +135,11 @@ func (e *engine) storeDeck(spec DeckSpec) (Deck, error) {
 			return Deck{}, errors.Join(err, e.archiveCreated(created))
 		}
 		created = append(created, entry.Ref())
+	}
+	if !source.IsZero() {
+		if _, err := e.writer.Relate(values.EdgeSource, record.Ref(), source); err != nil {
+			return Deck{}, errors.Join(err, e.archiveCreated(created))
+		}
 	}
 	deck, err := e.load(record.Ref())
 	if err != nil {

@@ -70,6 +70,11 @@ func (r *Records) SetPath(kind, name string, hops []string) { r.engine.SetPath(k
 // named returns the instance with its database known by key.
 func (r *Records) named(key string) *Records { return &Records{engine: r.engine.Named(key)} }
 
+// PatchMany applies all property edits in one transaction and change set.
+func (r *Records) PatchMany(patches []values.PropertyPatch) error {
+	return r.engine.patchMany(patches)
+}
+
 // Reader returns the graph reader other subsystems resolve records with.
 func (r *Records) Reader() values.GraphReader { return r.engine }
 

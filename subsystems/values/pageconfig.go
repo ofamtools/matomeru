@@ -3,6 +3,7 @@ package values
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 )
 
 // PageConfig is one page definition as data: a JSON file under
@@ -12,7 +13,7 @@ import (
 type PageConfig struct {
 	ID            string         `json:"id"`
 	Title         string         `json:"title,omitempty"`
-	TitleFrom     string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title)
+	TitleFrom     string         `json:"titleFrom,omitempty"` // "" | "region" (the first region's title) | "record"
 	Description   string         `json:"description,omitempty"`
 	Presentation  string         `json:"presentation,omitempty"` // "overlay" for pages entered with overlay context
 	RouteDefaults Map            `json:"routeDefaults,omitempty"`
@@ -58,8 +59,12 @@ func (p PageConfig) CanOpenStandalone() bool {
 	for _, region := range p.Regions {
 		source := region.Source.ForRoute(route)
 		switch source.From {
-		case SourceRecord, SourceRelated:
+		case SourceRecord:
 			return false
+		case SourceRelated:
+			if region.Follows == "" {
+				return false
+			}
 		case SourceQuery:
 			if source.Kind == "" && Args(route.Params).String("kind", "") == "" {
 				return false
@@ -75,45 +80,74 @@ func (p PageConfig) CanOpenStandalone() bool {
 
 // RegionConfig is one region of a PageConfig.
 type RegionConfig struct {
-	ID             string       `json:"id,omitempty"` // the route's view when empty
-	Title          string       `json:"title,omitempty"`
-	TitleFrom      string       `json:"titleFrom,omitempty"` // "" | "plural" | "record" | "param.<key>"
-	Kind           RegionKind   `json:"kind"`
-	ViewKey        string       `json:"viewKey,omitempty"`
-	ViewKeySetting string       `json:"viewKeySetting,omitempty"` // a setting that overrides ViewKey
-	ViewKeyFrom    string       `json:"viewKeyFrom,omitempty"`    // "" | "route" (the route's view)
-	Follows        string       `json:"follows,omitempty"`        // a sibling region id
-	FollowMode     string       `json:"followMode,omitempty"`
-	Decorators     []string     `json:"decorators,omitempty"`
-	Columns        []string     `json:"columns,omitempty"`
-	ItemMode       string       `json:"itemMode,omitempty"`       // the binding mode of the region's rows
-	FilterSubmit   string       `json:"onFilterSubmit,omitempty"` // a verb run after the filter is accepted
-	Source         SourceConfig `json:"source,omitzero"`
+	ID             string         `json:"id,omitempty"` // the route's view when empty
+	Title          string         `json:"title,omitempty"`
+	TitleFrom      string         `json:"titleFrom,omitempty"` // "" | "plural" | "record" | "param.<key>"
+	Kind           RegionKind     `json:"kind"`
+	Outline        *OutlineConfig `json:"outline,omitempty"`
+	ViewKeys       []string       `json:"viewKeys,omitempty"`
+	BaseMode       string         `json:"baseMode,omitempty"` // a mode whose bindings this region inherits
+	Mode           string         `json:"mode,omitempty"`
+	ViewKey        string         `json:"viewKey,omitempty"`
+	ViewKeySetting string         `json:"viewKeySetting,omitempty"` // a setting that overrides ViewKey
+	ViewKeyFrom    string         `json:"viewKeyFrom,omitempty"`    // "" | "route" (the route's view)
+	Follows        string         `json:"follows,omitempty"`        // a sibling region id
+	FollowMode     string         `json:"followMode,omitempty"`
+	Decorators     []string       `json:"decorators,omitempty"`
+	Columns        []string       `json:"columns,omitempty"`
+	ItemMode       string         `json:"itemMode,omitempty"`       // the binding mode of the region's rows
+	FilterSubmit   string         `json:"onFilterSubmit,omitempty"` // a verb run after the filter is accepted
+	Source         SourceConfig   `json:"source,omitzero"`
+}
+
+// OutlineConfig supplies the properties that describe a collection hierarchy.
+type OutlineConfig struct {
+	Parent string `json:"parent"`
+	Order  string `json:"order"`
 }
 
 // Source names the collection a region draws.
 const (
-	SourceNone    = ""        // a follower: it draws what its sibling selects
-	SourceRelated = "related" // records of Kind related to the route ref
-	SourceQuery   = "query"   // a page of the route's (or Kind's) records
-	SourceRecord  = "record"  // the route's record
-	SourceNouns   = "nouns"   // one count row per noun kind
-	SourceKinds   = "kinds"   // one group per noun kind, each a page of its records
-	SourceItems   = "items"   // the records the route hands over in its "items" param
-	SourcePages   = "pages"   // one row per registered page with a standalone entry
+	SourceNone     = ""         // a follower: it draws what its sibling selects
+	SourceRelated  = "related"  // records of Kind related to the route ref
+	SourceQuery    = "query"    // a page of the route's (or Kind's) records
+	SourceRecord   = "record"   // the route's record
+	SourceNouns    = "nouns"    // one count row per noun kind
+	SourceKinds    = "kinds"    // one group per noun kind, each a page of its records
+	SourceItems    = "items"    // the records the route hands over in its "items" param
+	SourceProperty = "property" // rows read from a list-valued record property
+	SourcePages    = "pages"    // one row per registered page with a standalone entry
 )
 
 // SourceConfig is the collection a region draws: where its records come from
 // and how they are grouped.
 type SourceConfig struct {
 	From         string        `json:"from,omitempty"`
-	Kind         string        `json:"kind,omitempty"`         // a fixed kind; the route's kind when empty
-	Kinds        []string      `json:"kinds,omitempty"`        // nouns/kinds sources; the route's "kinds" param wins
-	Groups       []GroupConfig `json:"groups,omitempty"`       // query source: labelled groups over the set
+	Kind         string        `json:"kind,omitempty"`   // a fixed kind; the route's kind when empty
+	Kinds        []string      `json:"kinds,omitempty"`  // nouns/kinds sources; the route's "kinds" param wins
+	Groups       []GroupConfig `json:"groups,omitempty"` // query source: labelled groups over the set
+	ScopeFields  []string      `json:"scopeFields,omitempty"`
+	Unpaged      bool          `json:"unpaged,omitempty"`
+	Selection    string        `json:"selectionProperty,omitempty"`
+	SortBy       string        `json:"sortBy,omitempty"`
+	Where        Map           `json:"where,omitempty"`
+	Property     string        `json:"property,omitempty"`
+	Fallback     string        `json:"fallbackProperty,omitempty"`
 	QueryFilter  bool          `json:"queryFilter,omitempty"`  // filter the whole query, across pages
 	GroupByParam string        `json:"groupByParam,omitempty"` // query source: a route param naming a field to group by
 	Items        []Map         `json:"items,omitempty"`        // items source: rows used when the route supplies none
 	WithoutRef   *SourceConfig `json:"withoutRef,omitempty"`   // alternative for a route with no record subject
+}
+
+// Refine applies the configured property filters and sort to resolved rows.
+func (s SourceConfig) Refine(set RecordSet) RecordSet {
+	for _, field := range slices.Sorted(maps.Keys(s.Where)) {
+		set = set.Where(field, s.Where[field])
+	}
+	if s.SortBy != "" {
+		set = set.SortBy(s.SortBy, false)
+	}
+	return set
 }
 
 // ForRoute resolves a source's reference-free alternative.

@@ -14,6 +14,7 @@
     {"name": "lane", "label": "Lane", "kind": "ref", "type": "ref", "refKind": "lane", "refKinds": ["lane"]},
     {"name": "originPane", "label": "Origin Pane", "kind": "ref", "type": "ref", "refKind": "pane", "refKinds": ["pane"]},
     {"name": "pane", "label": "Pane", "kind": "ref", "type": "ref", "refKind": "pane", "refKinds": ["pane"]},
+    {"name": "sourcePage", "label": "Source page", "kind": "ref", "type": "ref", "refKind": "ui.page", "refKinds": ["ui.page"]},
     {"name": "webUrl", "label": "Web URL", "kind": "text", "type": "string"},
     {"name": "defaultActions", "label": "Default actions", "kind": "text", "type": "string"},
     {"name": "groups", "label": "Groups", "kind": "text", "type": "string"}

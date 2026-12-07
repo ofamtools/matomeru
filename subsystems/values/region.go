@@ -19,6 +19,10 @@ type RegionSpec struct {
 	ID         string
 	Title      string
 	Kind       RegionKind
+	ViewKeys   []string
+	Mode       string
+	BaseMode   string
+	Source     SourceConfig
 	ViewKey    string // adapter key in ViewRegistry ("table", "tree", "grouped", "show", "edit", "screen", "rich", "cards", "markdown")
 	Follows    string // optional sibling Region ID (derives from sibling.Selected())
 	FollowMode string // "" follows at once; FollowDebounced previews the selected noun's records after a pause
@@ -38,6 +42,10 @@ type Region struct {
 	id         string
 	title      string
 	kind       RegionKind
+	viewKeys   []string
+	mode       string
+	baseMode   string
+	source     SourceConfig
 	viewKey    string
 	follows    string
 	decorators []string
@@ -49,6 +57,8 @@ type Region struct {
 	markdown   string                 // static or loaded markdown content
 	paneID     string                 // for RegionTerminal
 	cache      map[string]RegionState // keyed by Route.Key() so scroll never bleeds across switches
+	followRef  Ref
+	followRev  int64
 	followMode string
 	preview    PreviewSlot // the debounced preview this Region shows (see preview.go)
 
@@ -68,6 +78,10 @@ func NewRegion(spec RegionSpec) Region {
 		title:        spec.Title,
 		kind:         spec.Kind,
 		viewKey:      spec.ViewKey,
+		viewKeys:     slices.Clone(spec.ViewKeys),
+		mode:         spec.Mode,
+		baseMode:     spec.BaseMode,
+		source:       spec.Source,
 		follows:      spec.Follows,
 		followMode:   spec.FollowMode,
 		decorators:   slices.Clone(spec.Decorators),
@@ -114,7 +128,14 @@ func (r Region) ownsLeafFocus() bool {
 }
 
 func (r Region) refresh(fresh Region) Region {
-	fresh.nav = r.nav.refresh(fresh.nav)
+	if fresh.IsCollectionFollower() && fresh.followRef != r.followRef {
+		fresh.nav, fresh.followRef, fresh.followRev = r.nav, r.followRef, r.followRev
+	} else {
+		fresh.nav = r.nav.refresh(fresh.nav)
+	}
+	if slices.Contains(fresh.viewKeys, r.viewKey) {
+		fresh.viewKey = r.viewKey
+	}
 	fresh.input, fresh.formField, fresh.onSelect = r.input, r.formField, r.onSelect
 	fresh.cache, fresh.preview = r.cache, r.preview
 	return fresh
@@ -364,8 +385,14 @@ func (r Region) LocalMode() string {
 	if r.kind == RegionTerminal {
 		return "terminal"
 	}
+	if r.mode != "" {
+		return r.mode
+	}
 	return "browse"
 }
+
+// BaseMode returns the optional mode providing inherited region bindings.
+func (r Region) BaseMode() string { return r.baseMode }
 
 func (r Region) Ref() Ref { return Ref{Kind: r.NounKind(), ID: r.id} }
 
@@ -423,5 +450,15 @@ func (r Region) Capabilities() []Capability {
 		r.motionCapability("list.top", "top", DirTop, UnitEdge),
 		r.motionCapability("list.bottom", "bottom", DirBottom, UnitEdge),
 	)
-	return append(caps, r.collectionCapabilities()...)
+	caps = append(caps, r.collectionCapabilities()...)
+	if len(r.viewKeys) > 1 {
+		caps = append(caps, r.collectionCapability("view.cycle", "cycle view", Region.cycleView))
+	}
+	if r.nav.outline != nil {
+		caps = append(caps, r.outlineCapabilities()...)
+	}
+	if r.input == nil {
+		caps = append(caps, r.inputCapability())
+	}
+	return caps
 }

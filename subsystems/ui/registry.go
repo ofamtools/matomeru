@@ -7,6 +7,7 @@ package ui
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 
@@ -567,6 +568,13 @@ func (r *ViewRegistry) treeView(in values.ViewInput, key string, nodes []ochazuk
 }
 
 func (r *ViewRegistry) buildTree(in values.ViewInput) (ochazukeui.ViewNode, error) {
+	if in.Nav != nil && in.Nav.GroupField() == "" {
+		if outline, ok := in.Nav.Outline(); ok {
+			set := in.Nav.VisibleItems()
+			tree := outlineProjection{outline: outline, records: set.Items(), input: in, views: r}
+			return r.treeView(in, "tree", tree.nodes(0), set.Len()), nil
+		}
+	}
 	if in.Nav != nil && len(in.Nav.Groups()) > 0 {
 		return r.buildGrouped(in)
 	}
@@ -660,7 +668,18 @@ func buildChips(in values.ViewInput) (ochazukeui.ViewNode, error) {
 		}
 	} else {
 		for i, rec := range set.Items() {
-			chip := textNode(fmt.Sprintf("%s/%d", id, i), rec.Title(), "accent")
+			tone := rec.Field("tone").DisplayText()
+			if tone == "" {
+				tone = "accent"
+			}
+			label := rec.Title()
+			if selected, _ := rec.Field("selected").AsBool(); selected {
+				label = "✓ " + label
+			}
+			if in.Nav != nil && in.Nav.Window().Cursor == i {
+				label = "▸ " + label
+			}
+			chip := textNode(fmt.Sprintf("%s/%d", id, i), label, tone)
 			chip.Ref = coreRef(rec.Ref())
 			kids = append(kids, chip)
 		}
@@ -718,6 +737,7 @@ func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, err
 	if in.Nav != nil && in.Nav.GroupField() != "" {
 		headings = collectionHeadings(in, offset, set.Len())
 	}
+	fields := values.Args(in.Params).Strings("columns")
 	for i, rec := range set.Items() {
 		cid := fmt.Sprintf("%s/%d", id, i)
 		if heading, exists := headings[i]; exists {
@@ -727,26 +747,55 @@ func (r *ViewRegistry) buildCards(in values.ViewInput) (ochazukeui.ViewNode, err
 		if searchMatch(in, offset+i) {
 			badges = append(badges, ochazukeui.Badge{Text: "•", Tone: "match"})
 		}
+		active := in.Nav != nil && in.Nav.Window().Cursor == offset+i && len(fields) > 0
+		if active {
+			badges = append(badges, ochazukeui.Badge{Text: "▸", Tone: "accent"})
+		}
 		cards = append(cards, ochazukeui.ViewNode{
 			ID: cid, Kind: ochazukeui.KindCard, Title: rec.Title(), Ref: coreRef(rec.Ref()),
 			Focusable: true, Badges: badges,
-			Props:    map[string]any{"collapsed": true, "seam": "collapsed"},
-			Children: []ochazukeui.ViewNode{textNode(cid+"/summary", rec.Ref().String(), "muted")},
+			Props:    map[string]any{"collapsed": !active, "seam": "collapsed"},
+			Children: cardFields(cid, rec, fields),
 		})
 	}
 	return ochazukeui.ViewNode{ID: id, Kind: ochazukeui.KindVStack, Traits: []string{"scroll"}, Children: cards}, nil
 }
 
+func cardFields(id string, record values.Record, names []string) []ochazukeui.ViewNode {
+	if len(names) == 0 {
+		return []ochazukeui.ViewNode{textNode(id+"/summary", record.Ref().String(), "muted")}
+	}
+	var fields []ochazukeui.ViewNode
+	for _, name := range names {
+		if name == "title" {
+			continue
+		}
+		field := record.Field(name)
+		if text := field.DisplayText(); text != "" {
+			fields = append(fields, textNode(id+"/"+name, fieldLabel(field)+"  "+text, "muted"))
+		}
+	}
+	return fields
+}
 func (r *ViewRegistry) buildRich(in values.ViewInput) (ochazukeui.ViewNode, error) {
 	id := nodeID(in, "rich")
 	nodes, total, selected := r.groupNodes(in, inputGroups(in))
 	treeIn := in
-	treeIn.Params = values.Map{"id": id + "/outline"}
+	treeIn.Params = make(values.Map, len(in.Params)+1)
+	maps.Copy(treeIn.Params, in.Params)
+	treeIn.Params["id"] = id + "/outline"
 	tree := r.treeView(treeIn, "rich", nodes, total)
 	tree.Props["selected"] = selected
+	if in.Nav != nil {
+		if _, ok := in.Nav.Outline(); ok && in.Nav.GroupField() == "" {
+			tree, _ = r.buildTree(treeIn)
+		}
+	}
 	tree.Props["headingLayout"] = "heading"
 	cardsIn := in
-	cardsIn.Params = values.Map{"id": id + "/cards"}
+	cardsIn.Params = make(values.Map, len(in.Params)+1)
+	maps.Copy(cardsIn.Params, in.Params)
+	cardsIn.Params["id"] = id + "/cards"
 	cards, err := r.buildCards(cardsIn)
 	if err != nil {
 		return ochazukeui.ViewNode{}, err

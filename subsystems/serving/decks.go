@@ -243,7 +243,7 @@ func DeckSteps(service *decks.Decks, baseURL ...string) map[string]func(values.R
 	}
 	return map[string]func(values.RunState, values.Args) values.RunState{
 		"decks.create": steps.create, "decks.get": steps.get, "decks.decide": steps.decide,
-		"decks.add_entry": steps.add, "decks.submit": steps.submit,
+		"decks.add_entry": steps.add, "decks.submit": steps.submit, "decks.openPage": steps.openPage,
 	}
 }
 
@@ -351,6 +351,18 @@ func (s deckSteps) submit(rs values.RunState, args values.Args) values.RunState 
 		return rs.Fail(err)
 	}
 	return rs.WithValue("", deckSubmissionJSON(submission))
+}
+
+func (s deckSteps) openPage(rs values.RunState, args values.Args) values.RunState {
+	ref, ok := args.Ref("page")
+	if !ok {
+		return rs.Fail(fmt.Errorf("%w: a page reference is required", decks.ErrInvalid))
+	}
+	deck, err := s.service.OpenPage(ref)
+	if err != nil {
+		return rs.Fail(err)
+	}
+	return rs.WithValue("", deck.Ref())
 }
 
 func (s deckSteps) open(rs values.RunState, args values.Args) (decks.Deck, error) {

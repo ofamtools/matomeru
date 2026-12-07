@@ -501,3 +501,27 @@ func TestInvokedCommandResumesBeforeCallerSteps(t *testing.T) {
 		t.Fatalf("caller did not resume after the child: %v, %+v", done.Completed(), done.Values())
 	}
 }
+
+func TestModeBindingsHonorLocalOverridesAndInheritedRules(t *testing.T) {
+	cat := catalogOf(
+		[]values.VerbSpec{{ID: "outline.top", NounKind: "outline", ComposedOf: []values.StepSpec{{Verb: "list.top"}}}},
+		values.BindingRule{NounKind: "list", Mode: "browse", Keys: []string{"g", "g"}, Unbind: true},
+		bind("list", "browse", "list.down", "j"),
+		bind("list", "outline", "outline.top", "g", "g"),
+		values.BindingRule{NounKind: "list", Mode: "outline", Keys: []string{"/"}, Unbind: true},
+		bind("list", "browse", "list.filter", "/"),
+	)
+	eng := actions.New(cat, nil, nil)
+	region := values.NewRegion(values.RegionSpec{
+		ID: "items", Kind: values.RegionList, Mode: "outline", BaseMode: "browse",
+		Nav: values.NewNav("Tasks", tasks(3)),
+	})
+	screen := screenOf(values.NewPage(values.PageSpec{Regions: []values.Region{region}}))
+
+	mustCommand(t, eng.Evaluate(key("j"), screen), "list.down")
+	pending := eng.Evaluate(key("g"), screen)
+	mustCommand(t, eng.Evaluate(key("g"), pending.Screen()), "outline.top")
+	if ev := eng.Evaluate(key("/"), screen); ev.Ready() {
+		t.Fatalf("inherited filter remained bound after the local unbind: %+v", ev)
+	}
+}

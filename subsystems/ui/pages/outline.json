@@ -1,0 +1,20 @@
+{
+  "id": "outline",
+  "title": "Outline",
+  "description": "Fold, focus, and rearrange the task hierarchy.",
+  "live": true,
+  "regions": [
+    {
+      "id": "tasks",
+      "title": "Tasks",
+      "kind": "list",
+      "mode": "outline",
+      "baseMode": "browse",
+      "viewKey": "tree",
+      "viewKeySetting": "outline.view",
+      "outline": {"parent": "parent", "order": "order"},
+      "decorators": ["flag_gutter"],
+      "source": {"from": "query", "kind": "task"}
+    }
+  ]
+}

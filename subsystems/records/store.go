@@ -229,3 +229,13 @@ func valueRef(ref core.Ref) values.Ref { return values.Ref{Kind: ref.Kind, ID: r
 
 // notFound reports an error that only says a record is not there.
 func notFound(err error) bool { return errors.Is(err, data.ErrNotFound) }
+
+func (e *engine) patchMany(patches []values.PropertyPatch) error {
+	inputs := make([]data.PatchInput, 0, len(patches))
+	for _, patch := range patches {
+		ref := patch.Ref()
+		inputs = append(inputs, data.PatchInput{Ref: coreRef(ref), Fields: e.storedFields(ref.Kind, patch.Fields())})
+	}
+	_, err := e.store.PatchMany(inputs, "", "", e.actor)
+	return err
+}

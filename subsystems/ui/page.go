@@ -97,7 +97,7 @@ func pagedQuerySpec(route values.Route, fixed string) values.QuerySpec {
 		spec = *route.SetSpec
 	}
 	if fixed != "" {
-		spec = values.QuerySpec{Kind: fixed}
+		spec.Kind = fixed
 	}
 	if spec.Page == nil {
 		spec.Page = &values.Pagination{}
@@ -105,8 +105,7 @@ func pagedQuerySpec(route values.Route, fixed string) values.QuerySpec {
 	return spec
 }
 
-func (a *PageAssembler) querySet(fixed string) (values.RecordSet, error) {
-	spec := pagedQuerySpec(a.route, fixed)
+func (a *PageAssembler) querySet(spec values.QuerySpec) (values.RecordSet, error) {
 	set, err := a.reader.Query(spec)
 	if err != nil {
 		return values.RecordSet{}, fmt.Errorf("ui: query %s: %w", spec.Kind, err)

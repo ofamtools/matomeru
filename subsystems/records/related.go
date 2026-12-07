@@ -104,23 +104,33 @@ func (w *relatedWalk) ownRefs() error {
 }
 
 func (w *relatedWalk) referrers() error {
-	schema, ok := w.engine.store.Registry().Get(w.hop)
-	if !ok {
-		return nil
-	}
-	for _, f := range schema.Fields {
-		if f.Type != core.ParamRef || (len(f.RefKinds) > 0 && !slices.Contains(f.RefKinds, w.at.Kind)) {
+	schema, _ := w.engine.store.Registry().Get(w.hop)
+	kindFieldQueried := false
+	for _, field := range schema.Fields {
+		if field.Type != core.ParamRef || (len(field.RefKinds) > 0 && !slices.Contains(field.RefKinds, w.at.Kind)) {
 			continue
 		}
-		res, err := w.engine.store.QueryCurrent(sqlite.Query{Kind: w.hop, Parent: &w.at, ParentField: f.Name, IncludeArchived: true})
-		if err != nil {
+		if err := w.referrersIn(field.Name); err != nil {
 			return err
 		}
-		for _, rec := range res.Items {
-			if !w.seen[rec.Ref()] {
-				w.seen[rec.Ref()] = true
-				w.found = append(w.found, rec)
-			}
+		kindFieldQueried = kindFieldQueried || field.Name == w.at.Kind
+	}
+	// Kind-named reference properties can be supplied on records as extra data.
+	if !kindFieldQueried {
+		return w.referrersIn(w.at.Kind)
+	}
+	return nil
+}
+
+func (w *relatedWalk) referrersIn(field string) error {
+	res, err := w.engine.store.QueryCurrent(sqlite.Query{Kind: w.hop, Parent: &w.at, ParentField: field, IncludeArchived: true})
+	if err != nil {
+		return err
+	}
+	for _, rec := range res.Items {
+		if !w.seen[rec.Ref()] {
+			w.seen[rec.Ref()] = true
+			w.found = append(w.found, rec)
 		}
 	}
 	return nil

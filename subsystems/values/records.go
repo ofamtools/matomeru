@@ -707,6 +707,12 @@ func (s RecordSet) Where(field string, value any) RecordSet {
 	return NewRecordSet(out, s.reader)
 }
 
+// furtherProjection retains traversal when a view selects and orders the
+// records of a collection independently of its query pagination.
+func (s RecordSet) furtherProjection(items []Record) RecordSet {
+	return NewRecordSet(items, s.reader)
+}
+
 // SortBy returns a new RecordSet sorted by field.
 func (s RecordSet) SortBy(field string, desc bool) RecordSet {
 	out := slices.Clone(s.items)
