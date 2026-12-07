@@ -400,43 +400,62 @@ func TestOpenRecordViews(t *testing.T) {
 	}
 }
 
-func TestPortalFollowFlipsBetweenScreenAndShow(t *testing.T) {
-	_, _, loader, proj := setup(t)
+func TestTabHostProjectsSelectedChildWithLocalScrollKey(t *testing.T) {
+	_, _, loader, projector := setup(t)
 	page, err := loader.Open(values.Route{View: "portal"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	nav := page.Regions()[0]
-	if len(nav.Nav().Groups()) != 3 || nav.Nav().VisibleItems().Len() != 3 {
-		t.Fatalf("portal groups = %+v", nav.Nav().Groups())
-	}
+	nav, host := page.Regions()[0], page.Regions()[1]
 	screen := loader.Mount(page)
-	rightID := "z0/" + page.Regions()[1].ID() + "/view"
-	views := []string{}
-	keys := []string{}
-	cur := screen
-	for i := range 3 {
-		if i > 0 {
-			cur = cur.UpdateRegion(nav.ID(), func(r values.Region) values.Region {
-				return r.Move(values.Motion{Direction: values.DirDown, Unit: values.UnitItem, Count: 1})
-			})
-		}
-		right, ok := findNode(proj.Project(cur).Root(), rightID)
+	view := func(screen values.Screen) ochazukeui.ViewNode {
+		t.Helper()
+		host, _ := screen.Top().Page().RegionByID(host.ID())
+		child, ok := host.InnerTabs().ActivePage()
 		if !ok {
-			t.Fatal("no right region")
+			t.Fatal("inner tab host is empty")
 		}
-		views = append(views, right.Facts["view"].(string))
-		keys = append(keys, right.Props["scrollKey"].(string))
+		region, _ := child.FocusedRegion()
+		id := values.InnerRegionPrefix(values.RegionNodeID(0, host.ID())) + region.ID() + "/view"
+		node, ok := findNode(projector.Project(screen).Root(), id)
+		if !ok {
+			t.Fatalf("no nested view at %s", id)
+		}
+		return node
 	}
-	if !slices.Equal(views, []string{"screen", "show", "show"}) {
-		t.Errorf("right views = %v", views)
-	}
-	if keys[0] == keys[1] || keys[1] == keys[2] {
-		t.Errorf("scroll keys bleed across selections: %v", keys)
+	terminal := view(screen)
+	if got := terminal.Facts["view"]; got != "screen" {
+		t.Fatalf("initial inner view = %v, want screen", got)
 	}
 	pty := screen.MountedResources()
 	if len(pty) != 1 || pty[0].PaneID != "p1" {
-		t.Errorf("pane selection should mount its pty: %+v", pty)
+		t.Fatalf("initial tab should mount pane p1: %+v", pty)
+	}
+
+	screen = screen.UpdateRegion(nav.ID(), func(r values.Region) values.Region {
+		return r.Move(values.Motion{Direction: values.DirDown, Unit: values.UnitItem, Count: 1})
+	})
+	nav, _ = screen.Top().Page().RegionByID(nav.ID())
+	var open values.Capability
+	for _, capability := range nav.Capabilities() {
+		if capability.Name == "region.openTab" {
+			open = capability
+			break
+		}
+	}
+	if open.Apply == nil {
+		t.Fatal("nav did not offer inner tab open")
+	}
+	state := open.Apply(values.NewRunState(screen, nil), nil)
+	if state.Err() != nil {
+		t.Fatal(state.Err())
+	}
+	show := view(state.Screen())
+	if got := show.Facts["view"]; got != "show" {
+		t.Fatalf("selected inner view = %v, want show", got)
+	}
+	if terminal.Props["scrollKey"] == show.Props["scrollKey"] {
+		t.Errorf("scroll key shared across child views: %v", show.Props["scrollKey"])
 	}
 }
 

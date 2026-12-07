@@ -1,0 +1,23 @@
+{
+  "id": "workspace-collection",
+  "title": "Context Items",
+  "description": "Context items related to the current pane or its task.",
+  "live": true,
+  "regions": [
+    {
+      "id": "items",
+      "title": "Context Items",
+      "kind": "list",
+      "viewKey": "table",
+      "columns": ["title", "contextKind", "pinStatus"],
+      "source": {
+        "from": "related",
+        "kind": "context",
+        "scopeFields": ["task"],
+        "sortBy": "title",
+        "pageSize": 50,
+        "queryFilter": true
+      }
+    }
+  ]
+}

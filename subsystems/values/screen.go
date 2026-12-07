@@ -133,7 +133,7 @@ func (q ToastQueue) Dismiss(index int) ToastQueue {
 	return ToastQueue{items: slices.Delete(q.Active(), index, index+1)}
 }
 
-// TabBar holds open base-layer tabs (Z=0).
+// TabBar holds open pages and their current selection.
 type TabBar struct {
 	pages  []Page
 	active int
@@ -413,24 +413,29 @@ func (s Screen) withTop(page Page) Screen {
 func (s Screen) RefreshTop() (Screen, error) {
 	page := s.Top().Page()
 	fresh, err := page.Refresh()
-	if err != nil || page.Revision() == fresh.Revision() {
+	if err != nil {
 		return s, err
 	}
 	return s.withTop(fresh), nil
 }
 
-// UpdateRegion applies fn to region id on the top Z layer.
+// UpdateRegion applies fn to a region on the active page tree of the top layer.
 func (s Screen) UpdateRegion(id string, fn func(Region) Region) Screen {
-	return s.withTop(s.Top().Page().UpdateRegion(id, fn))
+	return s.updateContainingPage(id, func(page Page) Page { return page.UpdateRegion(id, fn) })
+}
+
+func (s Screen) updateContainingPage(id string, fn func(Page) Page) Screen {
+	page, ok := s.Top().Page().updateContainingPage(id, fn)
+	if !ok {
+		return s
+	}
+	return s.withTop(page)
 }
 
 // UpdateFocusedRegion applies fn to the focused region on the top Z layer.
 func (s Screen) UpdateFocusedRegion(fn func(Region) Region) Screen {
-	r, ok := s.Top().Page().FocusedRegion()
-	if !ok {
-		return s
-	}
-	return s.UpdateRegion(r.ID(), fn)
+	_, region := s.Top().Page().FocusedLeaf()
+	return s.UpdateRegion(region.ID(), fn)
 }
 
 // UpdateFocusedText applies fn to the focused Region's TextInput on the top Z layer.
@@ -458,13 +463,11 @@ func (s Screen) WithLayout(l Layout) Screen {
 // Reflow applies solved viewport geometry and reports a changed projection.
 func (s Screen) Reflow(l Layout) (Screen, bool) {
 	s.layout = l
-	changed := false
-	for _, region := range s.Top().Page().Regions() {
-		next, regionChanged := region.Reflow(l)
-		changed = changed || regionChanged
-		s = s.UpdateRegion(region.ID(), func(Region) Region { return next })
+	if s.layers.Depth() == 0 {
+		return s, false
 	}
-	return s, changed
+	page, changed := s.Top().Page().reflow(l)
+	return s.withTop(page), changed
 }
 
 func (s Screen) AtRev(rev int64) Screen { s.storeRev = rev; return s }
@@ -478,29 +481,43 @@ func (s Screen) ClearToasts() Screen { s.notifications = s.notifications.Clear()
 func (s Screen) MountedResources() []ResourceMount {
 	var mounts []ResourceMount
 	for _, layer := range s.Layers() {
-		page := layer.Page()
-		for _, r := range page.Regions() {
-			if m, ok := s.mountFor(layer, r); ok {
-				mounts = append(mounts, m)
-			}
+		z := layer.Z()
+		mounts = s.mountPage(mounts, layer.Page(), z, LayerNodePrefix(z))
+	}
+	return mounts
+}
+
+func (s Screen) mountPage(mounts []ResourceMount, page Page, z int, prefix string) []ResourceMount {
+	for _, region := range page.Regions() {
+		id := prefix + region.ID()
+		if child, ok := region.InnerTabs().ActivePage(); ok {
+			mounts = s.mountPage(mounts, child, z, InnerRegionPrefix(id))
+		} else if mount, ok := s.mountFor(page, region, z, id+"/view"); ok {
+			mounts = append(mounts, mount)
 		}
 	}
 	return mounts
 }
 
+// LayerNodePrefix supplies the node namespace for a layer's page.
+func LayerNodePrefix(z int) string { return fmt.Sprintf("z%d/", z) }
+
+// InnerRegionPrefix supplies the node namespace for a tab host's child page.
+func InnerRegionPrefix(hostNodeID string) string { return hostNodeID + "/inner/" }
+
 // RegionNodeID supplies the structural node ID shared by layout and projection.
-func RegionNodeID(z int, regionID string) string { return fmt.Sprintf("z%d/%s", z, regionID) }
+func RegionNodeID(z int, regionID string) string { return LayerNodePrefix(z) + regionID }
 
 // RegionViewID names the region's content node inside its chrome.
 func RegionViewID(z int, regionID string) string { return RegionNodeID(z, regionID) + "/view" }
 
-func (s Screen) mountFor(layer Layer, r Region) (ResourceMount, bool) {
-	terminal, ok := layer.Page().TerminalRegion(r)
+func (s Screen) mountFor(page Page, r Region, z int, viewID string) (ResourceMount, bool) {
+	terminal, ok := page.TerminalRegion(r)
 	if !ok {
 		return ResourceMount{}, false
 	}
-	rect, ok := s.layout.InnerRectOf(RegionViewID(layer.Z(), r.ID()))
-	if s.layout.Solved() && (!ok || rect.W <= 0 || rect.H <= 0 || s.viewportCovered(layer.Z(), rect)) {
+	rect, ok := s.layout.InnerRectOf(viewID)
+	if s.layout.Solved() && (!ok || rect.W <= 0 || rect.H <= 0 || s.viewportCovered(z, rect)) {
 		return ResourceMount{}, false
 	}
 	return ResourceMount{Kind: "pty", PaneID: terminal.PaneID(), Width: rect.W, Height: rect.H}, true
@@ -571,11 +588,10 @@ func (s Screen) ResourceDiff(next Screen) []Effect {
 func (s Screen) Trail() []Crumb {
 	top := s.Top().Page()
 	out := []Crumb{{Label: top.Title()}}
-	if r, ok := top.FocusedRegion(); ok {
-		if rec, ok := r.Selected(); ok {
-			ref := rec.Ref()
-			out = append(out, Crumb{Label: rec.Title(), Ref: &ref})
-		}
+	_, region := top.FocusedLeaf()
+	if rec, ok := region.Selected(); ok {
+		ref := rec.Ref()
+		out = append(out, Crumb{Label: rec.Title(), Ref: &ref})
 	}
 	return out
 }

@@ -32,6 +32,9 @@ type RegionSpec struct {
 	Markdown   string // static or loaded markdown content
 	PaneID     string // for RegionTerminal
 
+	InnerTabs    bool
+	ScopeKind    string
+	TabTarget    string
 	ItemMode     string
 	Input        *TextInput
 	FilterSubmit Command
@@ -65,6 +68,11 @@ type Region struct {
 	followMode     string
 	preview        PreviewSlot // the debounced preview this Region shows (see preview.go)
 
+	hasInnerTabs bool
+	innerTabs    TabBar
+	innerScope   Ref
+	scopeKind    string
+	tabTarget    string
 	itemMode     string
 	filterSubmit Command
 
@@ -95,6 +103,9 @@ func NewRegion(spec RegionSpec) Region {
 		markdown:       spec.Markdown,
 		markdownWindow: Window{Height: 20},
 		paneID:         spec.PaneID,
+		hasInnerTabs:   spec.InnerTabs,
+		scopeKind:      spec.ScopeKind,
+		tabTarget:      spec.TabTarget,
 		itemMode:       spec.ItemMode,
 		filterSubmit:   spec.FilterSubmit,
 		input:          input,
@@ -152,7 +163,21 @@ func (r Region) refresh(fresh Region) Region {
 	}
 	fresh = fresh.normalizeMarkdown()
 	fresh.terminalPane, fresh.terminalMode = r.terminalPane, r.terminalMode
+	if r.HasInnerTabs() && fresh.HasInnerTabs() {
+		fresh.innerTabs, fresh.innerScope = r.InnerTabs(), r.ScopeRef()
+	}
 	return fresh
+}
+
+func (r Region) refreshRecord(prior Ref, fresh Record) Region {
+	r.nav = r.nav.refreshRecord(prior, fresh)
+	if r.HasInnerTabs() {
+		r.innerTabs = r.innerTabs.refreshRecord(prior, fresh)
+		if r.ScopeRef() == prior {
+			r.innerScope = fresh.Ref()
+		}
+	}
+	return r
 }
 
 // Input returns the inline TextInput when one is focused inside this Region.
@@ -446,15 +471,15 @@ func (r Region) Capabilities() []Capability {
 	if r.kind == RegionForm {
 		return r.formCapabilities()
 	}
+	caps := r.innerTabCapabilities()
 	if r.kind == RegionMarkdown {
-		return r.markdownCapabilities()
+		return append(caps, r.markdownCapabilities()...)
 	}
 	if r.kind != RegionList && r.kind != RegionNav {
-		return nil
+		return caps
 	}
 	win := r.nav.Window()
 	win.Total = r.nav.VisibleItems().Len()
-	var caps []Capability
 	if rec, ok := r.Selected(); ok && r.onSelect != nil {
 		caps = append(caps, Capability{
 			Name: "list.accept", Hint: "select", Owner: r.Ref(),
@@ -473,6 +498,12 @@ func (r Region) Capabilities() []Capability {
 		r.motionCapability("list.bottom", "bottom", DirBottom, UnitEdge),
 	)
 	caps = append(caps, r.collectionCapabilities()...)
+	if r.Nav().CanCollapseGroup() {
+		caps = append(caps, r.navCapability("list.collapseGroup", "collapse group", Nav.CollapseGroup))
+	}
+	if r.Nav().HasCollapsedGroups() {
+		caps = append(caps, r.navCapability("list.expandGroups", "expand groups", Nav.ExpandGroups))
+	}
 	caps = append(caps, r.motionCapabilities()...)
 	caps = append(caps, r.findCapabilities()...)
 	caps = append(caps, r.horizontalCapabilities()...)

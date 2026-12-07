@@ -16,35 +16,38 @@ type PageLoader interface {
 
 // PageSpec is the plain input DTO handed to NewPage.
 type PageSpec struct {
-	ID       string
-	Title    string
-	Layout   string
-	Live     bool
-	Record   Record
-	Route    Route
-	FocusID  string
-	Regions  []Region
-	Warnings []string
-	Reader   GraphReader
-	Settings SettingsReader
-	Loader   PageLoader
+	ID                string
+	Title             string
+	Layout            string
+	SplitRatioSetting string
+	Live              bool
+	Record            Record
+	Route             Route
+	FocusID           string
+	Regions           []Region
+	Warnings          []string
+	Reader            GraphReader
+	Settings          SettingsReader
+	Loader            PageLoader
 }
 
 // Page is the aggregate for one open route/tab or modal body.
 type Page struct {
-	id       string
-	title    string
-	layout   string
-	live     bool
-	revision int64
-	record   Record
-	route    Route
-	focusID  string
-	regions  []Region
-	warnings []string
-	reader   GraphReader
-	settings SettingsReader
-	loader   PageLoader
+	id                string
+	title             string
+	layout            string
+	splitRatioSetting string
+	tabSubject        Ref
+	live              bool
+	revision          int64
+	record            Record
+	route             Route
+	focusID           string
+	regions           []Region
+	warnings          []string
+	reader            GraphReader
+	settings          SettingsReader
+	loader            PageLoader
 }
 
 // NewPage constructs a Page from spec.
@@ -54,30 +57,32 @@ func NewPage(spec PageSpec) Page {
 		rev = spec.Reader.Rev()
 	}
 	return Page{
-		id:       spec.ID,
-		title:    spec.Title,
-		layout:   spec.Layout,
-		live:     spec.Live,
-		revision: rev,
-		record:   spec.Record,
-		route:    spec.Route,
-		focusID:  spec.FocusID,
-		regions:  slices.Clone(spec.Regions),
-		warnings: slices.Clone(spec.Warnings),
-		reader:   spec.Reader,
-		settings: spec.Settings,
-		loader:   spec.Loader,
+		id:                spec.ID,
+		title:             spec.Title,
+		layout:            spec.Layout,
+		splitRatioSetting: spec.SplitRatioSetting,
+		live:              spec.Live,
+		revision:          rev,
+		record:            spec.Record,
+		route:             spec.Route,
+		focusID:           spec.FocusID,
+		regions:           slices.Clone(spec.Regions),
+		warnings:          slices.Clone(spec.Warnings),
+		reader:            spec.Reader,
+		settings:          spec.Settings,
+		loader:            spec.Loader,
 	}
 }
 
-func (p Page) Layout() string     { return p.layout }
-func (p Page) ID() string         { return p.id }
-func (p Page) Title() string      { return p.title }
-func (p Page) Record() Record     { return p.record }
-func (p Page) Route() Route       { return p.route }
-func (p Page) FocusID() string    { return p.focusID }
-func (p Page) Regions() []Region  { return slices.Clone(p.regions) }
-func (p Page) Warnings() []string { return slices.Clone(p.warnings) }
+func (p Page) Layout() string            { return p.layout }
+func (p Page) SplitRatioSetting() string { return p.splitRatioSetting }
+func (p Page) ID() string                { return p.id }
+func (p Page) Title() string             { return p.title }
+func (p Page) Record() Record            { return p.record }
+func (p Page) Route() Route              { return p.route }
+func (p Page) FocusID() string           { return p.focusID }
+func (p Page) Regions() []Region         { return slices.Clone(p.regions) }
+func (p Page) Warnings() []string        { return slices.Clone(p.warnings) }
 
 // Revision reports the graph revision read to build the page.
 func (p Page) Revision() int64 { return p.revision }
@@ -123,6 +128,9 @@ func (p Page) FocusedRegion() (Region, bool) {
 func (p Page) FocusedPath() []Capable {
 	var path []Capable
 	if r, ok := p.FocusedRegion(); ok {
+		if child, ok := r.InnerTabs().ActivePage(); ok {
+			return append(child.FocusedPath(), r, p)
+		}
 		if in, has := r.Input(); has {
 			path = append(path, in)
 		}
@@ -190,11 +198,42 @@ func (p Page) FocusNextRegion() Page { return p.stepRegion(1) }
 func (p Page) FocusPrevRegion() Page { return p.stepRegion(-1) }
 
 func (p Page) stepRegion(delta int) Page {
-	if len(p.regions) <= 1 {
+	if next, ok := p.advanceRegion(delta); ok {
+		return next
+	}
+	return p.focusEdge(delta)
+}
+
+func (p Page) advanceRegion(delta int) (Page, bool) {
+	current, _ := p.FocusedRegion()
+	if child, ok := current.InnerTabs().ActivePage(); ok {
+		if next, moved := child.advanceRegion(delta); moved {
+			return p.withChildPage(current, next), true
+		}
+	}
+	index := p.focusedIndex() + delta
+	if index < 0 || index >= len(p.regions) {
+		return p, false
+	}
+	return p.focusRegionEdge(p.regions[index], delta), true
+}
+
+func (p Page) focusEdge(delta int) Page {
+	if len(p.regions) == 0 {
 		return p
 	}
-	idx := p.focusedIndex()
-	p.focusID = p.regions[(idx+delta+len(p.regions))%len(p.regions)].ID()
+	index := 0
+	if delta < 0 {
+		index = len(p.regions) - 1
+	}
+	return p.focusRegionEdge(p.regions[index], delta)
+}
+
+func (p Page) focusRegionEdge(region Region, delta int) Page {
+	p = p.Focus(region.ID())
+	if child, ok := region.InnerTabs().ActivePage(); ok {
+		p = p.withChildPage(region, child.focusEdge(delta))
+	}
 	return p
 }
 
@@ -210,21 +249,32 @@ func (p Page) focusedIndex() int {
 // FocusNeighbor moves focus spatially using solved Layout geometry within this
 // Page's regions, falling back to linear left/right order when unmeasured.
 func (p Page) FocusNeighbor(l Layout, dir Dir) Page {
+	next, _ := p.focusNeighbor(l, dir, "")
+	return next
+}
+
+func (p Page) focusNeighbor(l Layout, dir Dir, prefix string) (Page, bool) {
+	current, _ := p.FocusedRegion()
+	if child, ok := current.InnerTabs().ActivePage(); ok {
+		if next, moved := child.focusNeighbor(l, dir, InnerRegionPrefix(prefix+current.ID())); moved {
+			return p.withChildPage(current, next), true
+		}
+	}
 	ids := make([]string, len(p.regions))
 	for i, r := range p.regions {
-		ids[i] = r.ID()
+		ids[i] = prefix + r.ID()
 	}
-	if nextID, ok := l.Neighbor(p.focusID, dir, ids); ok {
-		p.focusID = nextID
-		return p
+	if nextID, ok := l.Neighbor(prefix+current.ID(), dir, ids); ok {
+		return p.Focus(nextID[len(prefix):]), true
 	}
 	idx := p.focusedIndex()
 	if dir == DirRight && idx+1 < len(p.regions) {
-		p.focusID = p.regions[idx+1].ID()
-	} else if dir == DirLeft && idx > 0 {
-		p.focusID = p.regions[idx-1].ID()
+		return p.Focus(p.regions[idx+1].ID()), true
 	}
-	return p
+	if dir == DirLeft && idx > 0 {
+		return p.Focus(p.regions[idx-1].ID()), true
+	}
+	return p, false
 }
 
 // UpdateRegion returns a copy of Page with region id transformed by fn.
@@ -241,6 +291,9 @@ func (p Page) UpdateRegion(id string, fn func(Region) Region) Page {
 }
 
 func (p Page) refreshRecord(prior Ref, fresh Record) Page {
+	if p.tabSubject == prior {
+		p.tabSubject = fresh.Ref()
+	}
 	if p.record.Ref() == prior {
 		p.record = fresh.InheritAncestry(p.record).InMode(p.record.LocalMode())
 	}
@@ -250,7 +303,7 @@ func (p Page) refreshRecord(prior Ref, fresh Record) Page {
 	}
 	p.regions = slices.Clone(p.regions)
 	for i := range p.regions {
-		p.regions[i].nav = p.regions[i].nav.refreshRecord(prior, fresh)
+		p.regions[i] = p.regions[i].refreshRecord(prior, fresh)
 	}
 	return p
 }
@@ -258,13 +311,14 @@ func (p Page) refreshRecord(prior Ref, fresh Record) Page {
 // Refresh reads a live page again when its graph changes.
 func (p Page) Refresh() (Page, error) {
 	if !p.live || p.reader.Rev() == p.revision {
-		return p, nil
+		return p.SyncCollections()
 	}
 	next, err := p.loader.Open(p.route)
 	if err != nil {
 		return p, err
 	}
 	next = next.Focus(p.focusID)
+	next.tabSubject = p.tabSubject
 	for _, old := range p.regions {
 		next = next.UpdateRegion(old.ID(), func(fresh Region) Region { return old.refresh(fresh) })
 	}
@@ -306,7 +360,9 @@ func (p Page) focusDirCap(name, hint string, dir Dir) Capability {
 		Name: name, Hint: hint, Owner: p.Ref(),
 		Apply: func(rs RunState, _ Args) RunState {
 			s := rs.Screen()
-			return rs.WithScreen(s.withTop(s.Top().Page().FocusNeighbor(s.Layout(), dir)))
+			top := s.Top()
+			next, _ := top.Page().focusNeighbor(s.Layout(), dir, LayerNodePrefix(top.Z()))
+			return rs.WithScreen(s.withTop(next))
 		},
 	}
 }

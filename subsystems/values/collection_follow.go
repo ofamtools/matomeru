@@ -4,13 +4,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"slices"
 )
 
 // IsCollectionFollower identifies a region whose own collection derives from
 // a sibling's selected record.
 func (r Region) IsCollectionFollower() bool {
-	return r.Follows() != "" && (r.source.From == SourceRelated || r.source.From == SourceProperty)
+	return (r.source.From == SourceRelated && r.source.ScopeFrom != "") ||
+		(r.Follows() != "" && (r.source.From == SourceRelated || r.source.From == SourceProperty))
+}
+
+// ScopeForRegion returns the record scope supplied to a region by its source.
+func (p Page) ScopeForRegion(region Region) Ref {
+	source, _ := p.RegionByID(region.source.ScopeFrom)
+	return source.ScopeRef()
 }
 
 // SyncCollections updates declared collection followers before projection.
@@ -18,32 +24,56 @@ func (p Page) SyncCollections() (Page, error) {
 	if p.reader == nil {
 		return p, nil
 	}
+	p, err := p.seedInnerTabs()
+	if err != nil {
+		return p, err
+	}
 	rev := p.reader.Rev()
 	for _, follower := range p.regions {
 		if !follower.IsCollectionFollower() {
 			continue
 		}
-		source, _ := p.RegionByID(follower.Follows())
-		selected, _ := source.Selected()
-		if follower.followRef == selected.Ref() && follower.followRev == rev {
-			continue
-		}
-		next, err := follower.followCollection(selected, p.route, p.reader, rev)
+		p, err = p.syncCollectionFollower(follower, rev)
 		if err != nil {
 			return p, err
 		}
-		p = p.UpdateRegion(follower.ID(), func(Region) Region { return next })
 	}
-	return p, nil
+	return p.syncInnerCollections()
+}
+
+func (p Page) syncCollectionFollower(follower Region, rev int64) (Page, error) {
+	sourceID := follower.Follows()
+	if follower.source.ScopeFrom != "" {
+		sourceID = follower.source.ScopeFrom
+	}
+	source, _ := p.RegionByID(sourceID)
+	selected, _ := source.Selected()
+	ref := selected.Ref()
+	if follower.source.ScopeFrom != "" {
+		ref = source.ScopeRef()
+	}
+	if follower.followRef == ref && follower.followRev == rev {
+		return p, nil
+	}
+	if ref.IsZero() {
+		selected = Record{}
+	} else if ref != selected.Ref() {
+		var err error
+		selected, err = p.reader.Load(ref)
+		if err != nil {
+			return p, err
+		}
+	}
+	next, err := follower.followCollection(selected, p.route, p.reader, rev)
+	if err != nil {
+		return p, err
+	}
+	return p.UpdateRegion(follower.ID(), func(Region) Region { return next }), nil
 }
 
 // SyncCollections keeps the mounted page's dependent collections in step.
 func (s Screen) SyncCollections() (Screen, error) {
-	top := s.Top().Page()
-	if !slices.ContainsFunc(top.regions, Region.IsCollectionFollower) {
-		return s, nil
-	}
-	page, err := top.SyncCollections()
+	page, err := s.Top().Page().SyncCollections()
 	if err != nil {
 		return s, err
 	}
@@ -56,57 +86,25 @@ func (r Region) followCollection(record Record, route Route, reader GraphReader,
 	if err != nil {
 		return r, fmt.Errorf("region %s: %w", r.ID(), err)
 	}
-	if r.followRef == ref {
+	if r.followRef == ref || r.source.ScopeFrom != "" {
 		nav = r.nav.refresh(nav)
+	}
+	if r.source.ScopeFrom != "" && r.followRef != ref {
+		nav = nav.restoreSelection(ref)
 	}
 	r.nav, r.followRef, r.followRev = nav, ref, rev
 	return r, nil
 }
 
 func (r Region) collectionFor(record Record, route Route, reader GraphReader) (Nav, error) {
-	if record.Ref().IsZero() {
-		return NewNav(r.title, NewRecordSet(nil, reader)), nil
-	}
 	if r.source.From == SourceProperty {
+		if record.Ref().IsZero() {
+			return NewNav(r.title, NewRecordSet(nil, reader)), nil
+		}
 		rows, err := r.source.propertyRows(record, route, reader)
 		return NewNav(r.title, NewRecordSet(rows, reader)), err
 	}
-	return r.relatedCollection(record, reader), nil
-}
-
-func (r Region) relatedCollection(record Record, reader GraphReader) Nav {
-	scope := NewRecordSet(r.source.scopeRecords(record, reader), reader)
-	if len(r.source.Groups) == 0 {
-		return NewNav(r.title, r.source.Refine(scope.Related(r.source.Kind)))
-	}
-	groups := make([]Group, 0, len(r.source.Groups))
-	for _, group := range r.source.Groups {
-		rows := r.source.Refine(scope.Related(group.Related...))
-		if !rows.Empty() {
-			groups = append(groups, NewGroup(group.Label, rows))
-		}
-	}
-	return NewGroupedNav(r.title, groups...)
-}
-
-func (s SourceConfig) scopeRecords(record Record, reader GraphReader) []Record {
-	records := []Record{record}
-	seen := map[Ref]bool{record.Ref(): true}
-	for i := 0; i < len(records); i++ {
-		for _, name := range s.ScopeFields {
-			ref, ok := records[i].Field(name).AsRef()
-			if !ok || seen[ref] {
-				continue
-			}
-			related, err := reader.Load(ref)
-			if err != nil {
-				continue
-			}
-			seen[ref] = true
-			records = append(records, related)
-		}
-	}
-	return records
+	return r.source.RelatedNav(r.title, record, route, reader)
 }
 
 func (s SourceConfig) propertyRows(record Record, route Route, reader GraphReader) ([]Record, error) {

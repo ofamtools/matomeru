@@ -19,3 +19,18 @@ func (r Region) Reflow(layout Layout) (Region, bool) {
 	}
 	return r, r.Viewport() != before
 }
+
+func (p Page) reflow(layout Layout) (Page, bool) {
+	changed := false
+	for _, region := range p.Regions() {
+		next, regionChanged := region.Reflow(layout)
+		changed = changed || regionChanged
+		p = p.UpdateRegion(region.ID(), func(Region) Region { return next })
+		if child, ok := next.InnerTabs().ActivePage(); ok {
+			child, childChanged := child.reflow(layout)
+			changed = changed || childChanged
+			p = p.withChildPage(next, child)
+		}
+	}
+	return p, changed
+}

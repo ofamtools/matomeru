@@ -120,7 +120,8 @@ func TestLiveTerminalPortal(t *testing.T) {
 	if probe.screen.TerminalInputPane() != "" {
 		t.Fatal("leader navigation left typing active")
 	}
-	probe.requireEffect(t, probe.key(t, "j"), "pty.detach")
+	probe.requireNoPTYEffects(t, probe.key(t, "j"))
+	probe.requireEffect(t, probe.key(t, "enter"), "pty.detach")
 	if len(term.Attached()) != 0 {
 		t.Fatalf("still attached: %v", term.Attached())
 	}
@@ -241,12 +242,21 @@ func (p *liveTerminalProbe) requireViewport(t *testing.T, effect values.Effect) 
 	layer := p.screen.Top()
 	regions := layer.Page().Regions()
 	region := regions[len(regions)-1]
-	nodeID := values.RegionViewID(layer.Z(), region.ID())
-	inner, ok := p.frame.Layout().InnerRectOf(nodeID)
+	outerID := values.RegionNodeID(layer.Z(), region.ID())
+	nodeID := outerID
+	for {
+		child, ok := region.InnerTabs().ActivePage()
+		if !ok {
+			break
+		}
+		region, _ = child.FocusedRegion()
+		nodeID = values.InnerRegionPrefix(nodeID) + region.ID()
+	}
+	inner, ok := p.frame.Layout().InnerRectOf(nodeID + "/view")
 	if !ok || inner.W <= 0 || inner.H <= 0 || effect.Width != inner.W || effect.Height != inner.H {
 		t.Fatalf("%s dimensions %+v differ from terminal viewport %+v (present %t)", effect.Kind, effect, inner, ok)
 	}
-	outer, _ := p.frame.Layout().RectOf(values.RegionNodeID(layer.Z(), region.ID()))
+	outer, _ := p.frame.Layout().RectOf(outerID)
 	if inner.W >= outer.W || inner.H >= outer.H {
 		t.Fatalf("terminal viewport %+v includes outer chrome %+v", inner, outer)
 	}
@@ -258,8 +268,7 @@ func (p *liveTerminalProbe) requireViewport(t *testing.T, effect values.Effect) 
 
 func (p *liveTerminalProbe) requireMode(t *testing.T, want string) {
 	t.Helper()
-	page := p.screen.Top().Page()
-	focus, _ := page.FocusedRegion()
+	page, focus := p.screen.Top().Page().FocusedLeaf()
 	region, ok := page.TerminalRegion(focus)
 	if !ok || region.LocalMode() != want {
 		t.Fatalf("%s focused with mode %q, want %s", focus.ID(), region.LocalMode(), want)
