@@ -29,7 +29,7 @@ const (
 	harnessBuiltin = "matomeru"
 )
 
-//go:embed ai_tool.json ai_run.json artifact.json opener.json openers.json harnesses.json tools.json
+//go:embed ai_tool.json ai_run.json artifact.json opener.json harnesses.json tools.json
 var dataFiles embed.FS
 
 // schemas holds each noun's schema, by kind.
@@ -58,34 +58,6 @@ func mustJSON(name string, into any) {
 	}
 }
 
-// openerRule is one opener of openers.json: the media it opens and the
-// command it runs, with {path}, {uri}, {dir}, {editor} and {bin} filled in.
-type openerRule struct {
-	ID         string              `json:"id"`
-	Label      string              `json:"label"`
-	MediaKinds []string            `json:"mediaKinds"`
-	Argv       []string            `json:"argv"`
-	ArgvByOS   map[string][]string `json:"argvByOS"`
-	Terminal   bool                `json:"terminal"`
-	Viewers    bool                `json:"viewers"`
-}
-
-// viewerRule is one OFAM viewer binary looked for in the bin directory.
-type viewerRule struct {
-	Terminal   bool     `json:"terminal"`
-	Extensions []string `json:"extensions"`
-	Bin        string   `json:"bin"`
-	MediaKinds []string `json:"mediaKinds"`
-	Argv       []string `json:"argv"`
-}
-
-// openerTable is openers.json.
-type openerTable struct {
-	MediaKinds map[string]string `json:"mediaKinds"`
-	Openers    []openerRule      `json:"openers"`
-	Viewers    []viewerRule      `json:"viewers"`
-}
-
 // harnessCLI is how one harness's CLI takes a model and extra directories.
 type harnessCLI struct {
 	ID        string `json:"id"`
@@ -110,7 +82,6 @@ type builtinTool struct {
 
 var (
 	builtinTools = mustTable[[]builtinTool]("tools.json")
-	openers      = mustTable[openerTable]("openers.json")
 	harnesses    = mustTable[harnessTable]("harnesses.json")
 )
 

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"ofam.dev/matomeru/ext/aitoolhost"
+	"ofam.dev/matomeru/ext/exec"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -120,7 +120,7 @@ func (s settings) defaultHarness(tool values.Record) string {
 		}
 	}
 	for _, cli := range harnesses.CLIs {
-		if aitoolhost.Find(s.binDir, cli.Bin) != "" {
+		if exec.Find(s.binDir, cli.Bin) != "" {
 			return cli.ID
 		}
 	}
@@ -203,7 +203,7 @@ func (e *engine) buildLaunch(ref values.Ref, spec RunSpec, tool values.Record) (
 	if !ok {
 		return Launch{}, fmt.Errorf("aitools: unknown harness %q", spec.Harness)
 	}
-	argv := []string{firstText(aitoolhost.Find(e.cfg.binDir, cli.Bin), cli.Bin)}
+	argv := []string{firstText(exec.Find(e.cfg.binDir, cli.Bin), cli.Bin)}
 	if cli.ModelFlag != "" && spec.Model != "" {
 		argv = append(argv, cli.ModelFlag, spec.Model)
 	}
@@ -274,8 +274,8 @@ func (s settings) writeEmbeddedDefinition(b *strings.Builder, location, mode str
 type paneSpawner struct{ mtm string }
 
 func (s paneSpawner) Spawn(l Launch) (string, error) {
-	if !aitoolhost.Available(l.Argv[0]) {
+	if _, err := exec.LookPath(l.Argv[0]); err != nil {
 		return "", fmt.Errorf("aitools: harness executable %q is unavailable", l.Argv[0])
 	}
-	return aitoolhost.Spawn(s.mtm, "AI Run "+l.RunID, l.Harness, l.Cwd, l.Prompt, l.Argv)
+	return spawnPane(s.mtm, "AI Run "+l.RunID, l.Harness, l.Cwd, l.Prompt, l.Argv)
 }

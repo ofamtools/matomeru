@@ -30,7 +30,7 @@ func TestDependencyFirewall(t *testing.T) {
 			}
 			switch path {
 			case module + "subsystems/values", module + "setup",
-				module + "ext/aitoolhost", module + "subsystems/aitools":
+				module + "ext/exec", module + "subsystems/aitools", module + "subsystems/filesystem":
 			default:
 				t.Errorf("%s imports %s outside the AI tools boundary", file, path)
 			}

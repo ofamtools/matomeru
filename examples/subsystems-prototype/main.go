@@ -8,11 +8,10 @@ import (
 	"strings"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
-	"ofam.dev/matomeru/data"
+	tea "ofam.dev/matomeru/ext/bubbletea"
 	"ofam.dev/matomeru/subsystems"
+	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/values"
-	ochazuketea "ofam.dev/ochazuke/tea"
 )
 
 type chordTimeoutMsg struct{ token uint64 }
@@ -75,8 +74,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.step(values.KeyEvent{Key: "paste", Text: msg.Content}, "paste")
 
 	case tea.KeyPressMsg:
-		k := tea.Key(msg)
-		name := ochazuketea.KeyName(k)
+		k := msg.Key()
+		name := tea.KeyName(msg)
 		return m.step(values.KeyEvent{Key: name, Text: k.Text}, name)
 	}
 	return m, nil
@@ -180,7 +179,7 @@ func main() {
 		path = filepath.Join(dir, "mtm.db")
 	}
 
-	store, err := data.Open(path)
+	store, err := records.OpenStore(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -205,7 +204,7 @@ func main() {
 		return
 	}
 
-	if _, err := tea.NewProgram(m).Run(); err != nil {
+	if _, err := tea.Run(m); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

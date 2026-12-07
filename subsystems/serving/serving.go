@@ -39,7 +39,12 @@ func New(catalog values.CatalogReader, actions Actions, records Records, registr
 }
 
 // Handler returns the HTTP transport: POST one JSON-RPC message or batch.
-func (s *Serving) Handler() http.Handler { return s.engine }
+func (s *Serving) Handler() http.Handler { return s.engine.handler() }
+
+// ListenAndServe serves JSON-RPC over HTTP at addr until the HTTP server stops.
+func (s *Serving) ListenAndServe(addr string) error {
+	return s.engine.listenAndServe(addr)
+}
 
 // HandleJSON handles one JSON-RPC message or batch and returns the response
 // body (nil for notifications), for any transport that carries JSON.

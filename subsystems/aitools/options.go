@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"slices"
 
-	"ofam.dev/matomeru/ext/aitoolhost"
+	"ofam.dev/matomeru/ext/exec"
 	"ofam.dev/matomeru/setup"
 )
 
@@ -88,7 +88,7 @@ func resolve(o Options) settings {
 	s.binDir = firstText(s.binDir, filepath.Join(s.home, "bin"))
 	s.editor = firstText(s.editor, os.Getenv("EDITOR"), "nvim")
 	s.goos = firstText(s.goos, runtime.GOOS)
-	s.mtm = firstText(aitoolhost.Find(s.binDir, "mtm"), "mtm")
+	s.mtm = firstText(exec.Find(s.binDir, "mtm"), "mtm")
 	if s.spawner == nil {
 		s.spawner = paneSpawner{mtm: s.mtm}
 	}

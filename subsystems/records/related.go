@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ext/sqlite"
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/core"
 )
@@ -111,7 +112,7 @@ func (w *relatedWalk) referrers() error {
 		if f.Type != core.ParamRef || (len(f.RefKinds) > 0 && !slices.Contains(f.RefKinds, w.at.Kind)) {
 			continue
 		}
-		res, err := w.engine.store.QueryCurrent(data.Query{Kind: w.hop, Parent: &w.at, ParentField: f.Name, IncludeArchived: true})
+		res, err := w.engine.store.QueryCurrent(sqlite.Query{Kind: w.hop, Parent: &w.at, ParentField: f.Name, IncludeArchived: true})
 		if err != nil {
 			return err
 		}

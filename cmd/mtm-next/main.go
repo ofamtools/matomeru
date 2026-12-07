@@ -4,20 +4,18 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
-	"ofam.dev/matomeru/data"
+	tea "ofam.dev/matomeru/ext/bubbletea"
 	"ofam.dev/matomeru/subsystems"
 	"ofam.dev/matomeru/subsystems/config"
 	"ofam.dev/matomeru/subsystems/filesystem"
+	"ofam.dev/matomeru/subsystems/records"
 	"ofam.dev/matomeru/subsystems/terminal"
 	"ofam.dev/matomeru/subsystems/values"
-	ochazuketea "ofam.dev/ochazuke/tea"
 )
 
 type chordTimeoutMsg struct{ token uint64 }
@@ -79,8 +77,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.step(msg.event, "settle")
 
 	case tea.KeyPressMsg:
-		k := tea.Key(msg)
-		name := ochazuketea.KeyName(k)
+		k := msg.Key()
+		name := tea.KeyName(msg)
 		return m.step(values.KeyEvent{Key: name, Text: k.Text}, name)
 	}
 	return m, nil
@@ -279,7 +277,7 @@ func main() {
 	}
 	terminal.Register(terminal.DefaultKey, terminal.New(terminal.NewDaemonClient(*socket)))
 
-	store, err := data.Open(path)
+	store, err := records.OpenStore(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -297,9 +295,8 @@ func main() {
 	}
 
 	if *serveMCP != "" {
-		srv := &http.Server{Addr: *serveMCP, Handler: proto.Serving().Handler()}
 		go func() {
-			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			if err := proto.Serving().ListenAndServe(*serveMCP); err != nil {
 				fmt.Fprintf(os.Stderr, "mcp server error: %v\n", err)
 			}
 		}()
@@ -318,7 +315,7 @@ func main() {
 		return
 	}
 
-	if _, err := tea.NewProgram(m).Run(); err != nil {
+	if _, err := tea.Run(m); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

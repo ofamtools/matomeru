@@ -2,9 +2,8 @@ package terminal
 
 import (
 	"context"
-	"os"
 
-	"ofam.dev/matomeru/daemon"
+	"ofam.dev/matomeru/ext/daemon"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -17,15 +16,13 @@ type daemonClient struct {
 // socketPath (the daemon's own default socket when empty). It only talks to
 // a daemon that is already there: it never starts one.
 func NewDaemonClient(socketPath string) Client {
-	return daemonClient{client: daemon.NewClient(socketPath)}
+	return daemonClient{client: daemon.Connect(socketPath)}
 }
 
 // DaemonSocket resolves socketPath as the daemon does, and reports whether
 // a socket exists there.
 func DaemonSocket(socketPath string) (string, bool) {
-	path := daemon.ResolveSocketPath(socketPath)
-	info, err := os.Stat(path)
-	return path, err == nil && info.Mode()&os.ModeSocket != 0
+	return daemon.Socket(socketPath)
 }
 
 func (d daemonClient) Snapshot(paneID string) (ScreenBuffer, bool, error) {
@@ -34,15 +31,14 @@ func (d daemonClient) Snapshot(paneID string) (ScreenBuffer, bool, error) {
 		return ScreenBuffer{}, false, err
 	}
 	return NewScreenBuffer(ScreenSpec{
-		PaneID: paneID, Lines: frame.Plain, Styled: frame.Lines, Scrollback: frame.Scrollback,
+		PaneID: paneID, Lines: frame.Plain, Styled: frame.Styled, Scrollback: frame.Scrollback,
 		Size: values.Size{Width: frame.Cols, Height: frame.Rows}, Title: frame.Title,
-		// A hidden cursor has the zero shape.
-		Cursor: Cursor{X: frame.Cursor.X, Y: frame.Cursor.Y, Visible: frame.Cursor.Shape != 0},
+		Cursor: Cursor{X: frame.CursorX, Y: frame.CursorY, Visible: frame.CursorVisible},
 	}), true, nil
 }
 
 func (d daemonClient) Write(paneID string, data []byte) error {
-	return d.client.Write(context.Background(), paneID, data)
+	return d.client.Send(context.Background(), paneID, data)
 }
 
 func (d daemonClient) Resize(paneID string, size values.Size) error {
@@ -50,27 +46,12 @@ func (d daemonClient) Resize(paneID string, size values.Size) error {
 }
 
 func (d daemonClient) Status(paneID string) (PaneStatus, bool, error) {
-	panes, err := d.client.List(context.Background())
-	if err != nil {
+	p, found, err := d.client.Status(context.Background(), paneID)
+	if err != nil || !found {
 		return PaneStatus{}, false, err
 	}
-	for _, p := range panes {
-		if p.ID == paneID {
-			return PaneStatus{
-				PaneID: p.ID, Running: !p.Exited, HookState: d.hookState(paneID), PID: p.PID,
-				ExitCode: p.ExitCode, Title: p.Title, Size: values.Size{Width: p.Cols, Height: p.Rows},
-			}, true, nil
-		}
-	}
-	return PaneStatus{}, false, nil
-}
-
-// hookState is the state paneID's agent hooks last reported, or "" when it
-// has none (a plain shell) or telemetry cannot be read.
-func (d daemonClient) hookState(paneID string) string {
-	res, err := d.client.Telemetry(context.Background(), paneID)
-	if err != nil || res == nil || res.Telemetry[paneID] == nil {
-		return ""
-	}
-	return res.Telemetry[paneID].State
+	return PaneStatus{
+		PaneID: p.ID, Running: !p.Exited, HookState: p.HookState, PID: p.PID,
+		ExitCode: p.ExitCode, Title: p.Title, Size: values.Size{Width: p.Cols, Height: p.Rows},
+	}, true, nil
 }

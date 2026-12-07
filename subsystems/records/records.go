@@ -13,6 +13,9 @@ type Records struct {
 	engine *engine
 }
 
+// OpenStore opens a database for records and its configured sources.
+func OpenStore(dsn string) (*data.Store, error) { return openStore(dsn) }
+
 // New returns the records subsystem over store, writing as DefaultActor.
 func New(store *data.Store) *Records { return &Records{engine: newEngine(store)} }
 

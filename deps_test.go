@@ -15,9 +15,9 @@ const (
 	ochazuke = "ofam.dev/ochazuke"
 	oden     = "ofam.dev/oden"
 	sqlite   = "modernc.org/sqlite"
-	// bubbletea is allowed only in app and cmd/mtm.
+	// Bubble Tea is used by the legacy app and the standalone host adapter.
 	bubbletea = "charm.land/bubbletea/v2"
-	// examples/... are programs for readers: they may import anything.
+	// Examples without an explicit policy are standalone reader programs.
 	examples = mod + "/examples/"
 	// The PTY and the VT emulator are allowed only in ptyhost.
 	pty = "github.com/creack/pty"
@@ -70,6 +70,8 @@ type policy struct {
 	// allow lists the exact non-stdlib import paths the package and its
 	// tests may import directly.
 	allow []string
+	// allowTests adds imports for internal and external test packages.
+	allowTests []string
 	// forbidDeps lists substrings no transitive dependency may contain.
 	forbidDeps []string
 }
@@ -87,6 +89,18 @@ var horizontalPeerPolicy = policy{
 	forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 }
 
+const externalDrivers = mod + "/ext/"
+
+// Each driver has explicit importers. Process launch and the standalone UI
+// adapter have two designated hosts. A path prefix grants no ownership.
+var extOwners = map[string][]string{
+	externalDrivers + "git":       {mod + "/subsystems/filesystem"},
+	externalDrivers + "exec":      {mod + "/subsystems/filesystem", mod + "/subsystems/aitools"},
+	externalDrivers + "daemon":    {mod + "/subsystems/terminal"},
+	externalDrivers + "sqlite":    {mod + "/subsystems/records"},
+	externalDrivers + "http":      {mod + "/subsystems/serving"},
+	externalDrivers + "bubbletea": {mod + "/cmd/mtm-next", mod + "/examples/subsystems-prototype"},
+}
 var policies = map[string]policy{
 	// The module root holds only tests: this one and the hygiene guards, which
 	// drive the app to render every registered page (hygiene_test.go).
@@ -263,7 +277,7 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite}, noTea...),
 	},
 	mod + "/subsystems/records": {
-		allow:      []string{mod + "/subsystems/values", mod + "/data", ochazuke + "/core", ochazuke + "/query"},
+		allow:      []string{mod + "/subsystems/values", mod + "/data", externalDrivers + "sqlite", ochazuke + "/core", ochazuke + "/query"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noUI...),
 	},
 	mod + "/subsystems/catalog": {
@@ -290,14 +304,12 @@ var policies = map[string]policy{
 		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/catalog", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/defaults/routes", mod + "/data"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui"}, noTea...),
 	},
-	// The runtime peers: terminal (the daemon's PTYs), messaging (the pane
-	// mailbox) and filesystem (files and git under one root). None imports a
-	// sibling subsystem: they share only subsystems/values. terminal's one
-	// import beside it is daemon, whose own dependencies (views, mcpui) come
-	// with it; subsystems/clean_room_test.go keeps terminal's own imports
-	// off them.
+	// The runtime peers exchange values. The terminal daemon adapter uses
+	// the existing daemon client, which still brings its server dependencies.
 	mod + "/subsystems/terminal": {
-		allow:      []string{mod + "/subsystems/values", mod + "/daemon"},
+		allow: []string{mod + "/subsystems/values", externalDrivers + "daemon"},
+		// The integration test starts a real daemon and seeds its PTY.
+		allowTests: []string{mod + "/daemon"},
 		forbidDeps: append([]string{mod + "/app", mod + "/subsystems/records", mod + "/subsystems/ui", mod + "/subsystems/rendering"}, noTea...),
 	},
 	mod + "/subsystems/messaging": {
@@ -305,18 +317,36 @@ var policies = map[string]policy{
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/filesystem": {
-		allow:      []string{mod + "/subsystems/values"},
+		allow:      []string{mod + "/subsystems/values", externalDrivers + "git", externalDrivers + "exec"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 	},
-	mod + "/ext/aitoolhost": {
-		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
+	externalDrivers + "git": {
+		forbidDeps: []string{mod, ochazuke, sqlite, bubbletea},
+	},
+	externalDrivers + "exec": {
+		forbidDeps: []string{mod, ochazuke, sqlite, bubbletea},
+	},
+	externalDrivers + "daemon": {
+		allow:      []string{mod + "/daemon"},
+		forbidDeps: append([]string{mod + "/app", mod + "/subsystems"}, noTea...),
+	},
+	externalDrivers + "sqlite": {
+		allow:      []string{mod + "/data"},
+		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/subsystems"}, noUI...),
+	},
+	externalDrivers + "http": {
+		forbidDeps: []string{mod, ochazuke, sqlite, bubbletea},
+	},
+	externalDrivers + "bubbletea": {
+		allow:      []string{bubbletea, ochazuke + "/tea"},
+		forbidDeps: []string{mod},
 	},
 	mod + "/subsystems/aitools": {
-		allow:      []string{mod + "/subsystems/values", mod + "/setup", mod + "/ext/aitoolhost"},
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems/filesystem", mod + "/setup", externalDrivers + "exec"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", mod + "/daemon", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/serving": {
-		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data"},
+		allow:      []string{mod + "/subsystems/values", mod + "/subsystems", mod + "/data", externalDrivers + "http"},
 		forbidDeps: append([]string{mod + "/app", mod + "/views", mod + "/mcpui", mod + "/data", sqlite, ochazuke}, noUI...),
 	},
 	mod + "/subsystems/caching":       horizontalPeerPolicy,
@@ -326,19 +356,24 @@ var policies = map[string]policy{
 	mod + "/subsystems/navigation":    horizontalPeerPolicy,
 	mod + "/subsystems/events":        horizontalPeerPolicy,
 	mod + "/subsystems/search":        horizontalPeerPolicy,
-	// The side-by-side clean-room binary: wires only subsystems/ and data/
-	// (subsystems/terminal brings daemon's transitive views/mcpui until ext/daemon
-	// splits out in lane:bde62e8ac8b4; allow guarantees zero direct imports).
 	mod + "/cmd/mtm-next": {
 		allow: []string{
-			mod + "/data",
 			mod + "/subsystems",
 			mod + "/subsystems/config",
 			mod + "/subsystems/filesystem",
+			mod + "/subsystems/records",
 			mod + "/subsystems/terminal",
 			mod + "/subsystems/values",
-			ochazuke + "/tea",
-			bubbletea,
+			externalDrivers + "bubbletea",
+		},
+		forbidDeps: []string{mod + "/app"},
+	},
+	mod + "/examples/subsystems-prototype": {
+		allow: []string{
+			mod + "/subsystems",
+			mod + "/subsystems/records",
+			mod + "/subsystems/values",
+			externalDrivers + "bubbletea",
 		},
 		forbidDeps: []string{mod + "/app"},
 	},
@@ -386,8 +421,8 @@ func TestDependencyBoundaries(t *testing.T) {
 
 	for _, p := range pkgs {
 		pol, governed := policies[p.ImportPath]
-		if strings.HasPrefix(p.ImportPath, examples) {
-			continue // examples show the whole surface: they import what they like
+		if !governed && strings.HasPrefix(p.ImportPath, examples) {
+			continue
 		}
 		if !governed {
 			t.Errorf("unexpected package %q: add a policy to deps_test.go", p.ImportPath)
@@ -401,7 +436,8 @@ func TestDependencyBoundaries(t *testing.T) {
 				if imp == p.ImportPath || std[imp] { // xtests import their own package
 					continue
 				}
-				if !slices.Contains(pol.allow, imp) {
+				allowedInTest := kind != "Imports" && slices.Contains(pol.allowTests, imp)
+				if !slices.Contains(pol.allow, imp) && !allowedInTest {
 					t.Errorf("%s %s %q is outside its allowlist %v", p.ImportPath, kind, imp, pol.allow)
 				}
 			}
@@ -414,4 +450,62 @@ func TestDependencyBoundaries(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestExtBoundary enforces exact ownership across every package in the
+// module, including examples and both forms of Go test package.
+func TestExtBoundary(t *testing.T) {
+	found := make(map[string]bool)
+	for _, pkg := range runGoList(t, "list", "-json", "./...") {
+		found[pkg.ImportPath] = true
+		if strings.HasPrefix(pkg.ImportPath, externalDrivers) && len(extOwners[pkg.ImportPath]) == 0 {
+			t.Errorf("external driver %q has no designated owner", pkg.ImportPath)
+		}
+		for _, imports := range [][]string{pkg.Imports, pkg.TestImports, pkg.XTestImports} {
+			for _, dependency := range imports {
+				if !extImportAllowed(pkg.ImportPath, dependency) {
+					t.Errorf("%s imports external driver %q, whose only owners are %v",
+						pkg.ImportPath, dependency, extOwners[dependency])
+				}
+			}
+		}
+	}
+	for driver, owners := range extOwners {
+		if !found[driver] {
+			t.Errorf("external driver %q is missing from go list", driver)
+		}
+		for _, owner := range owners {
+			if !found[owner] {
+				t.Errorf("owner %q of external driver %q does not exist", owner, driver)
+			}
+		}
+	}
+
+	t.Run("exact ownership", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, importer, driver string
+			allowed                bool
+		}{
+			{"filesystem owns git", "/subsystems/filesystem", "git", true},
+			{"AI tools own exec", "/subsystems/aitools", "exec", true},
+			{"example hosts Bubble Tea", "/examples/subsystems-prototype", "bubbletea", true},
+			{"values", "/subsystems/values", "git", false},
+			{"sibling subsystem", "/subsystems/terminal", "git", false},
+			{"subsystems root", "/subsystems", "git", false},
+			{"feature code", "/app", "git", false},
+			{"other example", "/examples/mcp-agent", "bubbletea", false},
+			{"other driver", "/ext/git", "exec", false},
+			{"owner subpackage", "/subsystems/filesystem/internal", "git", false},
+			{"driver subpackage", "/subsystems/filesystem", "git/internal", false},
+			{"unregistered driver", "/subsystems/filesystem", "new-driver", false},
+		} {
+			if got := extImportAllowed(mod+tc.importer, externalDrivers+tc.driver); got != tc.allowed {
+				t.Errorf("%s: allowed = %t, want %t", tc.name, got, tc.allowed)
+			}
+		}
+	})
+}
+
+func extImportAllowed(importer, dependency string) bool {
+	return !strings.HasPrefix(dependency, externalDrivers) || slices.Contains(extOwners[dependency], importer)
 }

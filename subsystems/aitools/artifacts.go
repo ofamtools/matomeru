@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"ofam.dev/matomeru/subsystems/filesystem"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -19,12 +20,12 @@ func (e *engine) RecordArtifact(runID, uri, title string) (values.Record, error)
 	if err != nil {
 		return values.Record{}, err
 	}
-	if target.local != "" {
-		title = firstText(title, filepath.Base(target.local))
+	if target.LocalPath() != "" {
+		title = firstText(title, filepath.Base(target.LocalPath()))
 	}
 	tool, _ := run.Field("tool").AsRef()
-	fields := values.Map{"title": firstText(title, target.uri), "runId": runRef, "tool": tool}
-	choices := e.cfg.openersFor(target)
+	fields := values.Map{"title": firstText(title, target.URI()), "runId": runRef, "tool": tool}
+	choices := target.Openers(e.cfg.openerOptions()...)
 	describeArtifact(fields, target, choices)
 
 	e.mu.Lock()
@@ -39,12 +40,12 @@ func (e *engine) RecordArtifact(runID, uri, title string) (values.Record, error)
 	return e.record(ref, fields), nil
 }
 
-func describeArtifact(fields values.Map, target artifactTarget, choices []OpenerSpec) {
+func describeArtifact(fields values.Map, target filesystem.FileHandle, choices []OpenerSpec) {
 	ids := make([]string, 0, len(choices))
 	for _, choice := range choices {
 		ids = append(ids, choice.ID())
 	}
-	fields["uri"], fields["mediaKind"], fields["openers"] = target.uri, target.media, strings.Join(ids, ", ")
+	fields["uri"], fields["mediaKind"], fields["openers"] = target.URI(), target.MediaKind(), strings.Join(ids, ", ")
 	fields["optimalOpener"] = ""
 	if len(ids) > 0 {
 		fields["optimalOpener"] = ids[0]
@@ -83,7 +84,7 @@ func (e *engine) patchArtifactURI(ref values.Ref, next values.Map) error {
 	if err != nil {
 		return err
 	}
-	choices := e.cfg.openersFor(target)
+	choices := target.Openers(e.cfg.openerOptions()...)
 	describeArtifact(next, target, choices)
 	e.storeOpeners(ref, choices)
 	return nil

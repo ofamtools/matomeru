@@ -4,10 +4,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/subsystems"
 	"ofam.dev/matomeru/subsystems/config"
 	"ofam.dev/matomeru/subsystems/filesystem"
+	"ofam.dev/matomeru/subsystems/records"
 )
 
 func TestSmokeWalksAllPagesAndPalette(t *testing.T) {
@@ -15,7 +15,7 @@ func TestSmokeWalksAllPagesAndPalette(t *testing.T) {
 	filesystem.Register(filesystem.DefaultKey, filesystem.New(dir))
 	t.Cleanup(func() { filesystem.Remove(filesystem.DefaultKey) })
 
-	store, err := data.Open(filepath.Join(dir, "mtm.db"))
+	store, err := records.OpenStore(filepath.Join(dir, "mtm.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

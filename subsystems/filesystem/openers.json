@@ -11,7 +11,7 @@
     ".txt": "text", ".log": "text", ".csv": "text", ".tsv": "text", ".xml": "text"
   },
   "openers": [
-    {"id": "mtm-web", "label": "Matomeru Web", "mediaKinds": ["html", "markdown"], "argv": ["{mtm}", "web", "open", "{path}"]},
+    {"id": "mtm-web", "label": "Matomeru Web", "mediaKinds": ["html", "markdown"], "bin": "mtm", "argv": ["{bin}", "web", "open", "{path}"]},
     {"id": "browser", "label": "Browser", "mediaKinds": ["url", "html"], "argvByOS": {"darwin": ["open", "{uri}"], "linux": ["xdg-open", "{uri}"]}},
     {"id": "editor", "label": "Editor", "mediaKinds": ["html", "markdown", "code", "json", "text"], "argv": ["{editor}", "{path}"], "terminal": true},
     {"id": "ofam", "label": "OFAM viewer", "mediaKinds": ["html", "markdown", "code", "json", "text", "file", "dir"], "viewers": true},

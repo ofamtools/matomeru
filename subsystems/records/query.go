@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ext/sqlite"
 	"ofam.dev/matomeru/subsystems/values"
 )
 
@@ -33,7 +34,7 @@ func (e *engine) Query(spec values.QuerySpec) (values.RecordSet, error) {
 	}
 	page := *spec.Page
 	if storePages(spec) {
-		res, err := e.store.QueryCurrent(data.Query{
+		res, err := e.store.QueryCurrent(sqlite.Query{
 			Kind: spec.Kind, SortField: spec.SortBy, SortDesc: spec.Desc,
 			IncludeArchived: readsArchived(spec), Limit: page.MaxSize(), Offset: page.Offset(),
 		})
@@ -87,7 +88,7 @@ func (e *engine) refined(spec values.QuerySpec, limit int) ([]values.Record, err
 func (e *engine) fetch(spec values.QuerySpec) ([]data.Record, bool, error) {
 	archived := readsArchived(spec)
 	if spec.Query != "" {
-		opt := data.SearchOptions{Limit: -1, IncludeArchived: archived}
+		opt := sqlite.SearchOptions{Limit: -1, IncludeArchived: archived}
 		if spec.Kind != "" {
 			opt.Kinds = []string{spec.Kind}
 		}
@@ -98,7 +99,7 @@ func (e *engine) fetch(spec values.QuerySpec) ([]data.Record, bool, error) {
 		}
 		return recs, false, err
 	}
-	res, err := e.store.QueryCurrent(data.Query{
+	res, err := e.store.QueryCurrent(sqlite.Query{
 		Kind: spec.Kind, SortField: spec.SortBy, SortDesc: spec.Desc, IncludeArchived: archived,
 	})
 	return res.Items, true, err

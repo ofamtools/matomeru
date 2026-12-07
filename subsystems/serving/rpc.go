@@ -3,8 +3,6 @@ package serving
 import (
 	"bytes"
 	"encoding/json"
-	"io"
-	"net/http"
 )
 
 type rpcRequest struct {
@@ -136,24 +134,4 @@ func encodeResponse(response *rpcResponse) []byte {
 		encoded, _ = json.Marshal(failure(response.ID, -32603, "Internal error"))
 	}
 	return encoded
-}
-
-func (e *engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "Use POST for JSON-RPC requests", http.StatusMethodNotAllowed)
-		return
-	}
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, "Unable to read the request body", http.StatusBadRequest)
-		return
-	}
-	response := e.HandleJSON(body)
-	if len(response) == 0 {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(response)
 }

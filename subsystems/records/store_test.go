@@ -11,7 +11,7 @@ import (
 
 func testEngine(t *testing.T) *engine {
 	t.Helper()
-	store, err := data.Open(filepath.Join(t.TempDir(), "records.db"))
+	store, err := OpenStore(filepath.Join(t.TempDir(), "records.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}

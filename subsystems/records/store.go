@@ -11,6 +11,7 @@ import (
 	"sort"
 
 	"ofam.dev/matomeru/data"
+	"ofam.dev/matomeru/ext/sqlite"
 	"ofam.dev/matomeru/subsystems/values"
 	"ofam.dev/ochazuke/core"
 )
@@ -21,7 +22,7 @@ var DefaultActor = core.Actor{Kind: "system", ID: "records", Label: "records sub
 // engine implements values.GraphReader and values.RecordWriter over one
 // data.Store.
 type engine struct {
-	store *data.Store
+	store *sqlite.Store
 	actor core.Actor
 	dbKey string
 	scope values.Scope
@@ -34,8 +35,10 @@ var (
 	_ values.RecordCreator = (*engine)(nil)
 )
 
+func openStore(dsn string) (*sqlite.Store, error) { return sqlite.Open(dsn) }
+
 // newEngine returns an engine over store, writing as DefaultActor.
-func newEngine(store *data.Store) *engine {
+func newEngine(store *sqlite.Store) *engine {
 	return &engine{store: store, actor: DefaultActor, dbKey: values.DefaultKey, graph: newHierarchy()}
 }
 
