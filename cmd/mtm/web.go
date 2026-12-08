@@ -190,7 +190,8 @@ func runWebServe(ctx context.Context, target, host string, port int, openBrowser
 	if err != nil {
 		return fmt.Errorf("stat %q: %w", absTarget, err)
 	}
-	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath, DisableSideBySide: !iconfig.WebMDSideBySide(configDir()), DisableSideBySideProxy: !iconfig.WebMDSideBySideProxy(configDir())}
+	cfg := mdweb.Config{RootDir: absTarget, IndexPath: indexPath, DisableSideBySide: !iconfig.WebMDSideBySide(configDir()), DisableSideBySideProxy: !iconfig.WebMDSideBySideProxy(configDir()),
+		DisableSideBySideProxyBar: !iconfig.WebMDSideBySideProxyBar(configDir()), SideBySideProxyMode: iconfig.WebMDSideBySideProxyMode(configDir())}
 	if webMDAutoRefresh(configDir()) {
 		cfg.IndexRefreshInterval = mdweb.DefaultIndexRefreshInterval
 	}

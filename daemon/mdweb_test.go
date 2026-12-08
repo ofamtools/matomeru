@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -113,5 +114,75 @@ func TestDaemonServesInteractiveMarkdown(t *testing.T) {
 	defer healthResp.Body.Close()
 	if healthResp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /health status = %d, want 200", healthResp.StatusCode)
+	}
+}
+
+// Test the actual daemon listener so the application mux order is exercised.
+func TestDaemonProxyHostDispatchIsolatesMCP(t *testing.T) {
+	dir, err := os.MkdirTemp("/tmp", "mtm-mdproxy-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	store, err := data.Open(filepath.Join(dir, "mtm.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	srv, err := New(Config{SocketPath: filepath.Join(dir, "mtm.sock"), MCPAddr: "127.0.0.1:0", Store: store, SchedulerInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = srv.Shutdown(context.Background()) }()
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/shop" {
+			t.Errorf("isolated request reached upstream path %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(upstream.Close)
+	base := srv.MCPURL()
+	response, err := http.Get(base + "/md/proxy/sub?url=" + url.QueryEscape(upstream.URL+"/shop") + "&format=json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var isolated struct{ ProxyURL string }
+	if response.StatusCode != http.StatusOK || json.NewDecoder(response.Body).Decode(&isolated) != nil {
+		t.Fatalf("subdomain registration status=%d", response.StatusCode)
+	}
+	host, err := url.Parse(isolated.ProxyURL)
+	if err != nil || !strings.HasSuffix(host.Hostname(), ".mtm-proxy.localhost") {
+		t.Fatalf("invalid isolated origin %q", isolated.ProxyURL)
+	}
+	for _, tc := range []struct {
+		host, path string
+		status     int
+	}{
+		{host.Host, "/shop", 200},
+		{host.Host, "/mcp", 404},
+		{host.Host, "/md/api/doc", 404},
+		{"unknown.mtm-proxy.localhost", "/mcp", 404},
+		{"", "/health", 200},
+	} {
+		req, err := http.NewRequest(http.MethodGet, base+tc.path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.host != "" {
+			req.Host = tc.host
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != tc.status {
+			t.Errorf("GET %s%s status %d, want %d", tc.host, tc.path, resp.StatusCode, tc.status)
+		}
 	}
 }

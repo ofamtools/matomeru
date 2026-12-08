@@ -299,16 +299,18 @@ func runDaemonServe(ctx context.Context, g globalOpts, socketFlag, mcpAddr strin
 
 	sock := daemon.ResolveSocketPath(socketFlag)
 	srv, err := daemon.New(daemon.Config{
-		ConfigAccess:               app.NewConfigAccess,
-		SocketPath:                 sock,
-		MCPAddr:                    mcpAddr,
-		Store:                      store,
-		HooksPath:                  daemon.HooksPath(configDir()),
-		TailscaleAccess:            iconfig.WebTailscaleAccess(configDir()),
-		RefreshSchemas:             schemas.Refresh,
-		DisableWebIndexAutoRefresh: !webMDAutoRefresh(configDir()),
-		DisableWebSideBySide:       !iconfig.WebMDSideBySide(configDir()),
-		DisableWebSideBySideProxy:  !iconfig.WebMDSideBySideProxy(configDir()),
+		ConfigAccess:                 app.NewConfigAccess,
+		SocketPath:                   sock,
+		MCPAddr:                      mcpAddr,
+		Store:                        store,
+		HooksPath:                    daemon.HooksPath(configDir()),
+		TailscaleAccess:              iconfig.WebTailscaleAccess(configDir()),
+		RefreshSchemas:               schemas.Refresh,
+		DisableWebIndexAutoRefresh:   !webMDAutoRefresh(configDir()),
+		DisableWebSideBySide:         !iconfig.WebMDSideBySide(configDir()),
+		DisableWebSideBySideProxy:    !iconfig.WebMDSideBySideProxy(configDir()),
+		DisableWebSideBySideProxyBar: !iconfig.WebMDSideBySideProxyBar(configDir()),
+		WebSideBySideProxyMode:       iconfig.WebMDSideBySideProxyMode(configDir()),
 		// Rolling pane handoffs: settings from settings.json, written by the
 		// headless command of the agent.handoffHarness harness.
 		ConfigDir:         configDir(),

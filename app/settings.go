@@ -202,6 +202,8 @@ const (
 	SetWebMDAutoRefresh                = "web.md.autoRefresh"
 	SetWebMDSideBySide                 = "web.md.sideBySide"
 	SetWebMDSideBySideProxy            = "web.md.sideBySideProxy"
+	SetWebMDSideBySideProxyBar         = "web.md.sideBySideProxyBar"
+	SetWebMDSideBySideProxyMode        = "web.md.sideBySideProxyMode"
 	SetExtensionsGoPrivate             = "extensions.goPrivate"
 	SetExtensionsMountOnStart          = "extensions.mountOnStart"
 	SetFocusHintsStyle                 = "hints.focusStyle"

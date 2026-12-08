@@ -32,7 +32,11 @@ type Config struct {
 	// ProxyHeadersPath overrides the default location of proxy_headers.json.
 	ProxyHeadersPath string
 	// ProxyHeaders supplies rules by host pattern. A non-nil map bypasses the file.
-	ProxyHeaders map[string]map[string]string
+	ProxyHeaders              map[string]map[string]string
+	HeadlessChromePath        string
+	HeadlessRenderer          HeadlessRenderer
+	DisableSideBySideProxyBar bool
+	SideBySideProxyMode       string
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
@@ -75,6 +79,10 @@ type Handler struct {
 	closeOnce    sync.Once
 	wg           sync.WaitGroup
 	proxyHeaders proxyHeadersCache
+
+	proxyOrigins    originProxyPool
+	proxySubOrigins subOriginRegistry
+	proxySnapshots  proxySnapshotCache
 
 	mu         sync.Mutex
 	seq        int64
@@ -156,7 +164,10 @@ func (h *Handler) Index() *IndexStore { return h.index }
 
 // Close shuts down all SSE streams and background pollers.
 func (h *Handler) Close() {
-	h.closeOnce.Do(func() { close(h.done) })
+	h.closeOnce.Do(func() {
+		close(h.done)
+		h.proxyOrigins.Close()
+	})
 	h.wg.Wait()
 }
 
@@ -172,6 +183,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.NotFound(w, r)
+		return
+	}
+	if path == "/proxy" || strings.HasPrefix(path, "/proxy/") {
+		h.handleProxyRoute(w, r, strings.TrimPrefix(path, "/proxy"))
 		return
 	}
 	if h.handleIndexRoute(w, r, path) {
@@ -194,8 +209,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.handleActions(w, r)
 	case "/api/actions/stream":
 		h.handleActionStream(w, r)
-	case "/proxy":
-		h.handleProxy(w, r)
 	case "/assets":
 		h.handleAssets(w, r)
 	default:
