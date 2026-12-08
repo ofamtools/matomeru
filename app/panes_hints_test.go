@@ -11,6 +11,7 @@ import (
 	"ofam.dev/matomeru/data"
 	"ofam.dev/matomeru/handlers"
 	"ofam.dev/ochazuke/core"
+	"ofam.dev/ochazuke/ui"
 	"ofam.dev/ochazuke/widgets/commandline"
 	"ofam.dev/ochazuke/widgets/form"
 	"ofam.dev/ochazuke/widgets/hints"
@@ -59,7 +60,10 @@ func setupHintsApp(t *testing.T, lines []string, settings map[string]any) (*App,
 
 func triggerHintsFromCurrentState(t *testing.T, a *App) []hints.Target {
 	t.Helper()
-	step := a.paneHints(a.Shell.State, core.Command{ID: CmdPaneHints})
+	// Through the engine, as a key would: the app's command path keeps the
+	// hints mode laid over an open modal (modal_modes.go).
+	s := a.Shell.State
+	step := a.Engine.Step(s, ui.ContextChain(a.View(s), s.ActiveFrame().FocusID, nil), core.CommandEvent{Command: core.Command{ID: CmdPaneHints, Actor: User}})
 	a.Shell.State = step.State
 	if a.Mode() != ModeHints || a.panes.hints == nil || !a.panes.hints.session.Active() {
 		t.Fatalf("paneHints did not activate ModeHints: mode=%q status=%q", a.Mode(), a.Status())

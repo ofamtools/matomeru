@@ -12,6 +12,7 @@ import (
 	"ofam.dev/ochazuke/widgets/bindings"
 	"ofam.dev/ochazuke/widgets/commandline"
 	"ofam.dev/ochazuke/widgets/input"
+	"ofam.dev/ochazuke/widgets/modal"
 	"ofam.dev/ochazuke/widgets/table"
 )
 
@@ -71,6 +72,7 @@ type NavController struct {
 	nodeTargets      *ui.NodeTargets         // cursors and viewports of nodes drawn without a model
 	viewports        map[any]viewportApplied // last margin and height per viewport (viewports.go)
 	filterModes      traits.ModeStack
+	modalModes       map[modal.Modal]string // modes the app set on a modal's frame over the modal's own (modal_modes.go)
 	filterTarget     string
 	filterSpec       *ui.FilterSpec
 	filterPreview    *filterPreview // the filter typed but not applied (filter.previewOnType)
@@ -189,12 +191,18 @@ func (a *App) settle(s core.State) core.State {
 }
 
 // settleModal keeps the top modal's focus valid when the modal draws
-// changing content (it implements SettleFocus): its frame follows.
+// changing content (it implements SettleFocus), then makes the modal stack
+// the one source of truth for every modal frame (modal.Stack.Sync): order,
+// mode and focus come from the modals after every command, whatever wrote
+// the frames during it.
 func (a *App) settleModal(s core.State) core.State {
-	if m, ok := a.modals.Top().(interface{ SettleFocus() bool }); ok && m.SettleFocus() {
-		return a.modals.SyncFrame(s)
+	if a.modals == nil {
+		return s
 	}
-	return s
+	if m, ok := a.modals.Top().(interface{ SettleFocus() bool }); ok {
+		m.SettleFocus()
+	}
+	return a.applyModalModes(a.modals.Sync(s))
 }
 
 // step moves the focus by delta nodes in drawing order. Entering a list from

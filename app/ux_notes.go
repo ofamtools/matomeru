@@ -190,6 +190,7 @@ func (a *App) sessionNoteCapture(s core.State, c core.Command) core.StepResult {
 		OnSubmit: func(vals map[string]any) modal.Result {
 			text := strings.TrimSpace(fdString(vals, "note"))
 			if text == "" {
+				fm.HandleCommand(core.Command{ID: form.CmdEdit}) // the form is the truth for the mode (Stack.Sync)
 				return modal.Result{Handled: true, Mode: ModeFormEdit, Status: "note text is required", SetStatus: true}
 			}
 			tag := strings.TrimSpace(fdString(vals, "tag"))
