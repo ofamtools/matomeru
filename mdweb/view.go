@@ -37,5 +37,6 @@ func (h *Handler) handleView(w http.ResponseWriter, r *http.Request) {
 		RootLabel: h.rootLabel(), BasePath: h.basePath, AbsolutePath: doc.absPath,
 		AssetQuery: query, CustomStylesheet: custom,
 		PairedHTML: h.pairedHTMLForDoc(doc.absPath), DisableSideBySide: h.cfg.DisableSideBySide, DisableSideBySideProxy: h.cfg.DisableSideBySideProxy,
+		DisableSideBySideProxyBar: h.cfg.DisableSideBySideProxyBar, SideBySideProxyMode: h.cfg.SideBySideProxyMode,
 	}))
 }

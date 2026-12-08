@@ -33,6 +33,9 @@ type Config struct {
 	ProxyHeadersPath string
 	// ProxyHeaders supplies rules by host pattern. A non-nil map bypasses the file.
 	ProxyHeaders map[string]map[string]string
+
+	DisableSideBySideProxyBar bool
+	SideBySideProxyMode       string
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
