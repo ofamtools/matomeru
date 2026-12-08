@@ -32,10 +32,11 @@ type Config struct {
 	// ProxyHeadersPath overrides the default location of proxy_headers.json.
 	ProxyHeadersPath string
 	// ProxyHeaders supplies rules by host pattern. A non-nil map bypasses the file.
-	ProxyHeaders map[string]map[string]string
-
-	HeadlessChromePath string
-	HeadlessRenderer   HeadlessRenderer
+	ProxyHeaders              map[string]map[string]string
+	HeadlessChromePath        string
+	HeadlessRenderer          HeadlessRenderer
+	DisableSideBySideProxyBar bool
+	SideBySideProxyMode       string
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.

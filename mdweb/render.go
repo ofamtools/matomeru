@@ -28,7 +28,9 @@ type PageRenderOptions struct {
 	DisableSideBySide bool
 	// DisableSideBySideProxy frames external links directly instead of through
 	// <basePath>/proxy (settings.json "web.md.sideBySideProxy": false).
-	DisableSideBySideProxy bool
+	DisableSideBySideProxy    bool
+	DisableSideBySideProxyBar bool
+	SideBySideProxyMode       string
 }
 
 var (
@@ -459,6 +461,11 @@ func RenderFullPage(opts PageRenderOptions) string {
 		fmt.Fprintf(&fileOpts, `<option value="%s"%s>%s</option>`, fEsc, sel, fEsc)
 	}
 
+	proxyBarEnabled := !opts.DisableSideBySide && !opts.DisableSideBySideProxy && !opts.DisableSideBySideProxyBar
+	proxyMode := opts.SideBySideProxyMode
+	if proxyMode == "" {
+		proxyMode = "classic"
+	}
 	bootstrap := safeBootstrapJSON(struct {
 		File     string        `json:"file"`
 		Revision string        `json:"revision"`
@@ -467,8 +474,10 @@ func RenderFullPage(opts PageRenderOptions) string {
 		// SideBySide is false when web.md.sideBySide is off.
 		SideBySide bool `json:"sideBySide"`
 		// SideBySideProxy is false when web.md.sideBySideProxy (or sideBySide) is off.
-		SideBySideProxy bool `json:"sideBySideProxy"`
-	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide, !opts.DisableSideBySide && !opts.DisableSideBySideProxy})
+		SideBySideProxy     bool   `json:"sideBySideProxy"`
+		SideBySideProxyBar  bool   `json:"sideBySideProxyBar"`
+		SideBySideProxyMode string `json:"sideBySideProxyMode"`
+	}{ir.File, ir.Revision, ir.Stats, base, !opts.DisableSideBySide, !opts.DisableSideBySide && !opts.DisableSideBySideProxy, proxyBarEnabled, proxyMode})
 
 	tocState := "open"
 	if tocHTML == "" {
@@ -483,9 +492,14 @@ func RenderFullPage(opts PageRenderOptions) string {
 	if ir.Stats.MermaidCount > 0 {
 		mermaidScript = fmt.Sprintf(`<script src="%s/static/beautiful-mermaid.js%s"></script>`+"\n", base, query)
 	}
+	proxyBar, proxyControls := "", ""
+	if proxyBarEnabled {
+		proxyBar = `<div class="proxy-bar">` + renderProxyControls(base, "proxy", "proxy-mode-select", "proxy-lab-link", proxyMode) + `<span id="proxy-route-hint" class="proxy-route-hint"></span></div>`
+		proxyControls = `<div class="sbs-proxy-controls">` + renderProxyControls(base, "sbs-proxy", "sbs-proxy-select", "sbs-proxy-lab", proxyMode) + `</div>`
+	}
 	sideBySideBox, sideBySideScript := "", ""
 	if !opts.DisableSideBySide {
-		sideBySideBox = sideBySideLightboxHTML
+		sideBySideBox = strings.Replace(sideBySideLightboxHTML, "<!-- proxy-controls -->", proxyControls, 1)
 		sideBySideScript = fmt.Sprintf(`<script src="%s/static/side_by_side.js%s"></script>`+"\n", base, query)
 	}
 	pairedHTMLLink := ""
@@ -531,7 +545,7 @@ func RenderFullPage(opts PageRenderOptions) string {
     </div>
   </div>
 </header>
-
+%s
 <div class="shell" id="shell">
   <details class="toc-rail" id="toc-rail" %s>
     <summary>On this page</summary>
@@ -597,14 +611,47 @@ func RenderFullPage(opts PageRenderOptions) string {
 		escapeHTML(base), escapeHTML(opts.RootLabel),
 		escapeHTML(base), pairedHTMLLink,
 		fileOpts.String(), pathAttr, renderStatChips(ir.Stats), escapeHTML(shortRevision(ir.Revision)),
-		tocState, tocHTML, bodyHTML, escapeHTML(opts.Source),
+		proxyBar, tocState, tocHTML, bodyHTML, escapeHTML(opts.Source),
 		sideBySideBox, bootstrap, mermaidScript, base, query, sideBySideScript)
 }
+
+// renderProxyControls shares the same strategy controls across both surfaces.
+func renderProxyControls(base, prefix, selectID, labID, mode string) string {
+	badges := strings.Replace(proxyStrategyBadgesHTML, `aria-checked="false" data-proxy-mode="`+mode+`"`, `aria-checked="true" data-proxy-mode="`+mode+`"`, 1)
+	options := strings.Replace(proxyStrategyOptionsHTML, `value="`+mode+`"`, `value="`+mode+`" selected`, 1)
+	return fmt.Sprintf(`<span class="proxy-label">Proxy</span>
+<button type="button" class="proxy-pager" id="%[1]s-prev" title="Previous proxy strategy ([)" aria-label="Previous proxy strategy">‹</button>
+<div class="proxy-badges" id="%[1]s-badges" role="radiogroup" aria-label="Proxy strategy">%[2]s</div>
+<select class="proxy-select" id="%[3]s" aria-label="Proxy strategy">%[4]s</select>
+<button type="button" class="proxy-pager" id="%[1]s-next" title="Next proxy strategy (])" aria-label="Next proxy strategy">›</button>
+<a class="proxy-lab" id="%[5]s" href="%[6]s/proxy/lab" target="_blank" rel="noopener">Lab</a>`, prefix, badges, selectID, options, labID, escapeHTML(base))
+}
+
+const proxyStrategyBadgesHTML = `  <button type="button" role="radio" aria-checked="false" data-proxy-mode="classic" title="/proxy">classic</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="static" title="/proxy/static">static</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="origin" title="/proxy/origin">origin</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="sub" title="/proxy/sub">sub</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="site" title="/proxy/site">site</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="shim" title="/proxy/shim">shim</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="sw" title="/proxy/sw">sw</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="render" title="/proxy/render">render</button>
+  <button type="button" role="radio" aria-checked="false" data-proxy-mode="shot" title="/proxy/shot">shot</button>`
+
+const proxyStrategyOptionsHTML = `  <option value="classic">Classic</option>
+  <option value="static">Static SSR</option>
+  <option value="origin">Origin Port</option>
+  <option value="sub">Subdomain</option>
+  <option value="site">Site Prefix</option>
+  <option value="shim">Fetch Shim</option>
+  <option value="sw">Service Worker</option>
+  <option value="render">Headless DOM</option>
+  <option value="shot">Screenshot</option>`
 
 // sideBySideLightboxHTML is the overlay side_by_side.js fills with one
 // same-size iframe per compared link.
 const sideBySideLightboxHTML = `<div class="lightbox sbs-lightbox" id="sbs-lightbox" hidden role="dialog" aria-modal="true" aria-label="Side-by-side comparison">
   <div class="lb-bar sbs-bar">
+    <!-- proxy-controls -->
     <div class="lb-left">
       <span class="lb-title" id="sbs-title">Side-by-Side</span>
       <span class="lb-meta sbs-pill" id="sbs-count">0 frames</span>

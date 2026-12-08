@@ -303,6 +303,8 @@
     "web.md.autoRefresh",
     "web.md.sideBySide",
     "web.md.sideBySideProxy",
+    "web.md.sideBySideProxyBar",
+    "web.md.sideBySideProxyMode",
     "agent.autoHandoff",
     "agent.handoffHarness",
     "agent.handoffEveryTurns",

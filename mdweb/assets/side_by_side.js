@@ -292,6 +292,7 @@
     document.documentElement.classList.add('sbs-open');
     frames.forEach(addPane);
     layout();
+    syncProxyControls();
     syncBtn.focus();
   }
 
@@ -301,6 +302,7 @@
     document.documentElement.classList.remove('sbs-open');
     clearPanes();
     rowCtx = null;
+    syncProxyControls();
   }
 
   function clearPanes() {
@@ -324,25 +326,128 @@
     refreshBadges();
   }
 
-  // frameSrc is what a frame loads for a link. With web.md.sideBySideProxy on,
-  // a cross-origin http(s) link goes through <base>/proxy, which serves it
-  // from this origin: sites that forbid framing still open. The frame is
-  // sandboxed to an opaque origin (see addPane), and the script the proxy
-  // injects (proxy_shim.js) syncs its scrolling over postMessage. Anything
-  // else loads directly.
+  // One selection drives both surfaces and all external frames.
+  const PROXY_MODES = ['classic', 'static', 'origin', 'sub', 'site', 'shim', 'sw', 'render', 'shot'];
   const proxyPath = (state.basePath || '') + '/proxy';
-  function frameSrc(href) {
-    if (state.sideBySideProxy !== true) return href;
-    let u;
+  const proxyControlsEnabled = state.sideBySideProxy === true && state.sideBySideProxyBar !== false;
+  const opaqueSandbox = 'allow-scripts allow-forms allow-popups';
+  let savedMode;
+  try { savedMode = localStorage.getItem('mdweb.proxyMode'); } catch (_) {}
+  let proxyMode = [new URL(location.href).searchParams.get('proxyMode'), savedMode, state.sideBySideProxyMode, 'classic']
+    .find((mode) => PROXY_MODES.includes(mode));
+
+  function externalURL(href) {
     try {
-      u = new URL(href, location.href);
-    } catch (_) {
-      return href;
-    }
-    if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) return href;
+      const u = new URL(href, location.href);
+      return /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u : null;
+    } catch (_) { return null; }
+  }
+
+  const proxyRoute = (mode) => proxyPath + (mode === 'classic' ? '' : '/' + mode);
+  function frameSrc(href, mode = proxyMode, resolve = false) {
+    const u = externalURL(href);
+    if (state.sideBySideProxy !== true || !u) return href;
     const hash = u.hash;
     u.hash = '';
-    return proxyPath + '?url=' + encodeURIComponent(u.href) + hash;
+    return proxyRoute(mode) + '?url=' + encodeURIComponent(u.href) + (resolve ? '&format=json' : hash);
+  }
+
+  function syncProxyControls() {
+    document.querySelectorAll('[data-proxy-mode]').forEach((button) => {
+      const active = button.dataset.proxyMode === proxyMode;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-checked', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    for (const id of ['proxy-mode-select', 'sbs-proxy-select']) {
+      if ($(id)) $(id).value = proxyMode;
+    }
+    if ($('proxy-route-hint')) $('proxy-route-hint').textContent = proxyRoute(proxyMode);
+    const first = !lightbox.hidden && panes.find((pane) => externalURL(pane.href));
+    const lab = proxyPath + '/lab' + (first ? '?url=' + encodeURIComponent(first.href) : '');
+    for (const id of ['proxy-lab-link', 'sbs-proxy-lab']) {
+      if ($(id)) $(id).href = lab;
+    }
+  }
+
+  function setProxyMode(mode) {
+    if (!proxyControlsEnabled || !PROXY_MODES.includes(mode) || proxyMode === mode) return;
+    proxyMode = mode;
+    try { localStorage.setItem('mdweb.proxyMode', mode); } catch (_) {}
+    const url = new URL(location.href);
+    url.searchParams.set('proxyMode', mode);
+    history.replaceState(history.state, '', url.href);
+    syncProxyControls();
+    if (!lightbox.hidden) panes.filter((pane) => externalURL(pane.href)).forEach(loadPane);
+  }
+
+  function stepProxyMode(delta) {
+    setProxyMode(PROXY_MODES[(PROXY_MODES.indexOf(proxyMode) + delta + PROXY_MODES.length) % PROXY_MODES.length]);
+  }
+
+  document.querySelectorAll('[data-proxy-mode]').forEach((button) => {
+    button.addEventListener('click', () => setProxyMode(button.dataset.proxyMode));
+    button.addEventListener('keydown', (e) => {
+      const delta = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      stepProxyMode(delta);
+      button.parentElement.querySelector('[aria-checked="true"]').focus();
+    });
+  });
+  for (const id of ['proxy-mode-select', 'sbs-proxy-select']) {
+    if ($(id)) $(id).addEventListener('change', (e) => setProxyMode(e.target.value));
+  }
+  for (const prefix of ['proxy', 'sbs-proxy']) {
+    if ($(prefix + '-prev')) $(prefix + '-prev').addEventListener('click', () => stepProxyMode(-1));
+    if ($(prefix + '-next')) $(prefix + '-next').addEventListener('click', () => stepProxyMode(1));
+  }
+
+  const topbar = document.querySelector('.topbar');
+  function measureTopbar() {
+    if (topbar) document.documentElement.style.setProperty('--topbar-h', topbar.offsetHeight + 'px');
+  }
+  if (topbar && window.ResizeObserver) new ResizeObserver(measureTopbar).observe(topbar);
+  window.addEventListener('resize', measureTopbar);
+  measureTopbar();
+  syncProxyControls();
+
+  // Replace the browsing context before changing sandbox privileges. A pending
+  // resolution may never overwrite a newer strategy, removed pane or closed box.
+  async function loadPane(pane) {
+    detach(pane);
+    if (lastSource === pane) lastSource = null;
+    const iframe = make('iframe', 'sbs-iframe');
+    iframe.title = pane.iframe.title;
+    pane.src = frameSrc(pane.href);
+    pane.proxied = pane.src !== pane.href;
+    pane.cross = false;
+    pane.badge.textContent = 'Loading';
+    if (pane.proxied) iframe.setAttribute('sandbox', opaqueSandbox);
+    pane.iframe.replaceWith(iframe);
+    pane.iframe = iframe;
+    iframe.addEventListener('load', () => {
+      if (panes.includes(pane) && pane.iframe === iframe) attach(pane);
+    });
+    const mode = proxyMode;
+    if (pane.proxied && ['origin', 'sub', 'sw'].includes(mode)) {
+      try {
+        const response = await fetch(frameSrc(pane.href, mode, true));
+        if (!response.ok) throw new Error('Proxy resolution failed');
+        const result = await response.json();
+        const target = new URL(result.proxyUrl);
+        if (pane.iframe !== iframe || !panes.includes(pane)) return;
+        if (result.isolatedOrigin === true && target.origin !== location.origin && /^https?:$/.test(target.protocol)) {
+          iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+          if (!target.hash) target.hash = new URL(pane.href, location.href).hash;
+          pane.src = target.href;
+        }
+      } catch (_) {
+        // The normal route remains usable with opaque-origin isolation.
+      }
+    }
+    if (pane.iframe !== iframe || !panes.includes(pane)) return;
+    iframe.src = pane.src;
   }
 
   function addPane(frame) {
@@ -366,18 +471,10 @@
     const wrap = make('div', 'sbs-frame-wrap');
     const iframe = make('iframe', 'sbs-iframe');
     iframe.title = frame.title;
-    // The frame may load through the proxy; "Open in new tab" keeps the real link.
-    const src = frameSrc(frame.src);
-    // A proxied page is served from this origin but must not act as it: no
-    // allow-same-origin, so its scripts run with an opaque origin and cannot
-    // read this server's pages or API. The proxy sends the same sandbox.
-    const proxied = src !== frame.src;
-    if (proxied) iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
     wrap.append(iframe);
     el.append(head, wrap);
 
-    const pane = { el, iframe, badge, src, proxied, remote: null, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
-    iframe.addEventListener('load', () => attach(pane));
+    const pane = { el, iframe, badge, href: frame.src, src: '', proxied: false, remote: null, win: null, doc: null, cross: false, expectedTop: 0, ignoreUntil: 0, observer: null };
     reload.addEventListener('click', () => reloadPane(pane));
     remove.addEventListener('click', () => {
       detach(pane);
@@ -385,10 +482,11 @@
       panes = panes.filter((p) => p !== pane);
       if (!panes.length) closeLightbox();
       else layout();
+      syncProxyControls();
     });
     panes.push(pane);
     grid.append(el);
-    iframe.src = src;
+    loadPane(pane);
   }
 
   function detach(pane) {
@@ -504,6 +602,7 @@
     if (d.sbs === 'key') {
       if (d.key === 'Escape') closeLightbox();
       else if (d.key === 's') setSync(!syncOn);
+      else if (d.key === '[' || d.key === ']') stepProxyMode(d.key === '[' ? -1 : 1);
       return;
     }
     if (d.sbs !== 'metrics') return;
@@ -587,6 +686,10 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     const typing = t && t.nodeType === 1 && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    if (!typing && proxyControlsEnabled && (e.key === '[' || e.key === ']')) {
+      e.preventDefault();
+      stepProxyMode(e.key === '[' ? -1 : 1);
+    }
     if (!typing && (e.key === 's' || e.key === 'S')) {
       e.preventDefault();
       setSync(!syncOn);

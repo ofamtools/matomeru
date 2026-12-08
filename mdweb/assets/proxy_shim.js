@@ -81,7 +81,7 @@
     }
   });
 
-  // Esc and S reach the lightbox wherever the focus is.
+  // Esc, S, [ and ] reach the lightbox wherever the focus is.
   window.addEventListener('keydown', (e) => {
     if (!framed || e.defaultPrevented) return;
     if (e.key === 'Escape') return window.parent.postMessage({ sbs: 'key', key: 'Escape' }, '*');
@@ -89,6 +89,7 @@
     const t = e.target;
     const typing = t && t.nodeType === 1 && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     if (!typing && (e.key === 's' || e.key === 'S')) window.parent.postMessage({ sbs: 'key', key: 's' }, '*');
+    if (!typing && (e.key === '[' || e.key === ']')) window.parent.postMessage({ sbs: 'key', key: e.key }, '*');
   });
 
   // Bubble phase on window: a page's own router gets the click first.

@@ -93,7 +93,9 @@ type Config struct {
 	DisableWebSideBySide bool
 	// DisableWebSideBySideProxy serves /md without the side-by-side /proxy
 	// route (settings.json "web.md.sideBySideProxy": false).
-	DisableWebSideBySideProxy bool
+	DisableWebSideBySideProxy    bool
+	DisableWebSideBySideProxyBar bool
+	WebSideBySideProxyMode       string
 	// ConfigDir holds settings.json, read for the rolling pane handoff
 	// settings (agent.autoHandoff and friends). Empty uses their defaults.
 	ConfigDir string

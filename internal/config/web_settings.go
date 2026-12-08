@@ -45,21 +45,47 @@ func WebMDSideBySideProxy(dir string) bool {
 	return settingBool(dir, SetWebMDSideBySideProxy, true)
 }
 
+// SetWebMDSideBySideProxyBar controls strategy controls on both web surfaces.
+const SetWebMDSideBySideProxyBar = "web.md.sideBySideProxyBar"
+
+// SetWebMDSideBySideProxyMode selects the default web proxy strategy.
+const SetWebMDSideBySideProxyMode = "web.md.sideBySideProxyMode"
+
+// WebMDSideBySideProxyBar defaults to showing strategy controls.
+func WebMDSideBySideProxyBar(dir string) bool {
+	return settingBool(dir, SetWebMDSideBySideProxyBar, true)
+}
+
+// WebMDSideBySideProxyMode returns a supported strategy, or classic.
+func WebMDSideBySideProxyMode(dir string) string {
+	mode, _ := settingValue(dir, SetWebMDSideBySideProxyMode).(string)
+	switch mode {
+	case "classic", "static", "origin", "sub", "site", "shim", "sw", "render", "shot":
+		return mode
+	default:
+		return "classic"
+	}
+}
+
 // settingBool reads one boolean key of dir's settings.json, or def.
 func settingBool(dir, key string, def bool) bool {
-	if dir == "" {
-		return def
-	}
-	raw, err := os.ReadFile(filepath.Join(dir, "settings.json"))
-	if err != nil {
-		return def
-	}
-	var m map[string]any
-	if err := json.Unmarshal(oconfig.StripJSONC(raw), &m); err != nil {
-		return def
-	}
-	if b, ok := m[key].(bool); ok {
+	if b, ok := settingValue(dir, key).(bool); ok {
 		return b
 	}
 	return def
+}
+
+func settingValue(dir, key string) any {
+	if dir == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "settings.json"))
+	if err != nil {
+		return nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal(oconfig.StripJSONC(raw), &m); err != nil {
+		return nil
+	}
+	return m[key]
 }
