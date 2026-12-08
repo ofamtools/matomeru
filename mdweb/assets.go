@@ -170,3 +170,43 @@ func (h *Handler) serveStaticAsset(w http.ResponseWriter, r *http.Request, name 
 	_, _ = w.Write(asset.data)
 	return true
 }
+
+func (h *Handler) handleAssets(w http.ResponseWriter, r *http.Request) {
+	if !requireMethod(w, r, http.MethodGet, http.MethodHead) {
+		return
+	}
+	src := r.URL.Query().Get("src")
+	fileParam := r.URL.Query().Get("file")
+	var docAbs string
+	if fileParam != "" {
+		abs, _, err := h.resolveDocPath(fileParam)
+		if err != nil {
+			writeHTTPError(w, err)
+			return
+		}
+		docAbs = abs
+	} else if h.cfg.AllowAnyLocalFile {
+		writeJSONError(w, http.StatusBadRequest, "missing file parameter")
+		return
+	}
+	target, err := h.resolveRelativeAsset(docAbs, src, false)
+	if err != nil {
+		writeHTTPError(w, err)
+		return
+	}
+	info, err := os.Stat(target)
+	if err != nil || info.IsDir() {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(target)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	if mime, ok := mimeByExt[strings.ToLower(filepath.Ext(target))]; ok {
+		w.Header().Set("Content-Type", mime)
+	}
+	http.ServeContent(w, r, filepath.Base(target), info.ModTime(), f)
+}

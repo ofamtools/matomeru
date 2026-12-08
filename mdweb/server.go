@@ -29,6 +29,10 @@ type Config struct {
 	DisableSideBySide      bool
 	DisableSideBySideProxy bool         // no /proxy route (web.md.sideBySideProxy: false)
 	ProxyClient            *http.Client // upstream client for /proxy; nil uses a default
+	// ProxyHeadersPath overrides the default location of proxy_headers.json.
+	ProxyHeadersPath string
+	// ProxyHeaders supplies rules by host pattern. A non-nil map bypasses the file.
+	ProxyHeaders map[string]map[string]string
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.
@@ -62,14 +66,15 @@ func (p *filePoller) stop() { p.stopOnce.Do(func() { close(p.stopCh) }) }
 
 // Handler serves the interactive Markdown/Mermaid web UI, REST APIs, and SSE streams.
 type Handler struct {
-	cfg       Config
-	rootDir   string
-	evalRoot  string
-	basePath  string
-	index     *IndexStore
-	done      chan struct{}
-	closeOnce sync.Once
-	wg        sync.WaitGroup
+	cfg          Config
+	rootDir      string
+	evalRoot     string
+	basePath     string
+	index        *IndexStore
+	done         chan struct{}
+	closeOnce    sync.Once
+	wg           sync.WaitGroup
+	proxyHeaders proxyHeadersCache
 
 	mu         sync.Mutex
 	seq        int64
@@ -97,6 +102,7 @@ var mimeByExt = map[string]string{
 // NewHandler constructs a new mdweb HTTP handler.
 func NewHandler(cfg Config) *Handler {
 	cfg.AssetsDir = resolveAssetsDir(cfg.AssetsDir)
+	cfg.ProxyHeadersPath = resolveProxyHeadersPath(cfg.ProxyHeadersPath)
 	root := cfg.RootDir
 	if root == "" && !cfg.AllowAnyLocalFile {
 		root = "."
@@ -905,46 +911,6 @@ func (h *Handler) handleActionStream(w http.ResponseWriter, r *http.Request) {
 		h.mu.Unlock()
 	}()
 	h.serveSSE(w, r, "event: connected\ndata: {\"ok\":true}\n\n", sub.ch)
-}
-
-func (h *Handler) handleAssets(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet, http.MethodHead) {
-		return
-	}
-	src := r.URL.Query().Get("src")
-	fileParam := r.URL.Query().Get("file")
-	var docAbs string
-	if fileParam != "" {
-		abs, _, err := h.resolveDocPath(fileParam)
-		if err != nil {
-			writeHTTPError(w, err)
-			return
-		}
-		docAbs = abs
-	} else if h.cfg.AllowAnyLocalFile {
-		writeJSONError(w, http.StatusBadRequest, "missing file parameter")
-		return
-	}
-	target, err := h.resolveRelativeAsset(docAbs, src, false)
-	if err != nil {
-		writeHTTPError(w, err)
-		return
-	}
-	info, err := os.Stat(target)
-	if err != nil || info.IsDir() {
-		http.NotFound(w, r)
-		return
-	}
-	f, err := os.Open(target)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer f.Close()
-	if mime, ok := mimeByExt[strings.ToLower(filepath.Ext(target))]; ok {
-		w.Header().Set("Content-Type", mime)
-	}
-	http.ServeContent(w, r, filepath.Base(target), info.ModTime(), f)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

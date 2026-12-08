@@ -5,9 +5,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
+
+const proxyTestOrigin = "http://mdweb.example.test"
 
 // proxyGet sends one request for target through a handler built from cfg.
 func proxyGet(t *testing.T, cfg Config, method, target string, header http.Header) *httptest.ResponseRecorder {
@@ -15,9 +21,16 @@ func proxyGet(t *testing.T, cfg Config, method, target string, header http.Heade
 	if cfg.RootDir == "" {
 		cfg.RootDir = t.TempDir()
 	}
+	if cfg.ProxyHeaders == nil && cfg.ProxyHeadersPath == "" {
+		cfg.ProxyHeaders = map[string]map[string]string{}
+	}
 	h := NewHandler(cfg)
 	defer h.Close()
-	req := httptest.NewRequest(method, cfg.BasePath+"/proxy?url="+url.QueryEscape(target), nil)
+	return proxyTestRequest(h, method, target, header)
+}
+
+func proxyTestRequest(h *Handler, method, target string, header http.Header) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, proxyTestOrigin+h.basePath+"/proxy?url="+url.QueryEscape(target), nil)
 	for name, values := range header {
 		req.Header[name] = values
 	}
@@ -66,11 +79,11 @@ func TestProxyStripsFrameBlockingHeaders(t *testing.T) {
 
 func TestRewriteCSPKeepsUpgradeOverTLS(t *testing.T) {
 	u, _ := url.Parse("https://example.test/a")
-	got := rewriteCSP("upgrade-insecure-requests; frame-ancestors 'self'; script-src 'nonce-x'", u, false, "")
+	got := rewriteCSP("upgrade-insecure-requests; frame-ancestors 'self'; script-src 'nonce-x'", u, false, "", "")
 	if want := "upgrade-insecure-requests; script-src 'nonce-x' " + proxyShimHash; got != want {
 		t.Errorf("rewriteCSP = %q, want %q", got, want)
 	}
-	if got := rewriteCSP("frame-ancestors 'none'", u, true, ""); got != "" {
+	if got := rewriteCSP("frame-ancestors 'none'", u, true, "", ""); got != "" {
 		t.Errorf("a policy of only frame-ancestors: want empty, got %q", got)
 	}
 }
@@ -170,7 +183,7 @@ func TestProxyForwardsNoCredentials(t *testing.T) {
 	rec := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL, http.Header{
 		"Cookie":          {"mdweb=secret"},
 		"Authorization":   {"Bearer secret"},
-		"Referer":         {"http://localhost/md/view?file=private.md"},
+		"Referer":         {proxyTestOrigin + "/md/view?file=private.md"},
 		"Accept-Language": {"ja"},
 	})
 	if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
@@ -312,15 +325,7 @@ func TestProxySandboxesEveryResponse(t *testing.T) {
 	for _, path := range []string{"/html", "/svg", "/permissive", "/missing"} {
 		for _, method := range []string{http.MethodGet, http.MethodHead} {
 			rec := proxyGet(t, Config{ProxyClient: up.Client()}, method, up.URL+path, nil)
-			policies := rec.Header().Values("Content-Security-Policy")
-			if len(policies) == 0 || policies[len(policies)-1] != proxySandboxCSP {
-				t.Errorf("%s %s: Content-Security-Policy = %q, want its own %q policy", method, path, policies, proxySandboxCSP)
-			}
-			for _, policy := range policies {
-				if strings.Contains(policy, "allow-same-origin") || strings.Contains(policy, "'none'") {
-					t.Errorf("%s %s: policy %q must not grant the origin or block scripts", method, path, policy)
-				}
-			}
+			assertProxySandboxPolicies(t, method, path, rec.Header().Values("Content-Security-Policy"))
 			if method == http.MethodGet && path != "/svg" && !strings.Contains(rec.Body.String(), "<script>app()</script>") {
 				t.Errorf("%s: the page's own script was removed", path)
 			}
@@ -332,8 +337,20 @@ func TestProxySandboxesEveryResponse(t *testing.T) {
 	}
 	// 'unsafe-inline' already allows the shim; a hash would switch it off.
 	rec := proxyGet(t, Config{ProxyClient: up.Client()}, http.MethodGet, up.URL+"/permissive", nil)
-	if got, want := rec.Header().Values("Content-Security-Policy")[0], "script-src "+up.URL+" 'unsafe-inline' https://cdn.example.test http://example.com"; got != want {
+	if got, want := rec.Header().Values("Content-Security-Policy")[0], "script-src "+up.URL+" 'unsafe-inline' https://cdn.example.test "+proxyTestOrigin; got != want {
 		t.Errorf("permissive upstream policy = %q, want %q", got, want)
+	}
+}
+
+func assertProxySandboxPolicies(t *testing.T, method, path string, policies []string) {
+	t.Helper()
+	if len(policies) == 0 || policies[len(policies)-1] != proxySandboxCSP {
+		t.Errorf("%s %s: Content-Security-Policy = %q, want its own %q policy", method, path, policies, proxySandboxCSP)
+	}
+	for _, policy := range policies {
+		if strings.Contains(policy, "allow-same-origin") || strings.Contains(policy, "'none'") {
+			t.Errorf("%s %s: policy %q must not grant the origin or block scripts", method, path, policy)
+		}
 	}
 }
 
@@ -355,7 +372,7 @@ func TestProxyStripsCrossOriginStylesAndProxiesModules(t *testing.T) {
 	if !strings.Contains(body, `href="/_nuxt/entry.css"`) {
 		t.Fatalf("expected stylesheet href preserved: %s", body)
 	}
-	wantMod := `src="http://example.com/md/proxy?url=` + url.QueryEscape(up.URL+"/_nuxt/app.js") + `"`
+	wantMod := `src="` + proxyTestOrigin + `/md/proxy?url=` + url.QueryEscape(up.URL+"/_nuxt/app.js") + `"`
 	if !strings.Contains(body, wantMod) {
 		t.Fatalf("expected module script proxied (%s), got: %s", wantMod, body)
 	}
@@ -385,7 +402,7 @@ func TestAllowProxyShim(t *testing.T) {
 		"default-src 'unsafe-inline' c.test":        "default-src 'unsafe-inline' c.test",
 		"default-src 'none'":                        "default-src 'none'; script-src " + proxyShimHash,
 	} {
-		if got := rewriteCSP(policy, u, false, ""); got != want {
+		if got := rewriteCSP(policy, u, false, "", ""); got != want {
 			t.Errorf("rewriteCSP(%q) = %q, want %q", policy, got, want)
 		}
 	}
@@ -396,5 +413,252 @@ func TestAllowProxyShim(t *testing.T) {
 	}
 	if strings.Contains(strings.ToLower(string(ProxyShimJS)), "</script") {
 		t.Error("proxy_shim.js must not contain </script: it is injected inline")
+	}
+}
+
+func proxyTestClient(handler http.HandlerFunc) *http.Client {
+	return &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		resp := rec.Result()
+		resp.Request = req
+		return resp, nil
+	})}
+}
+
+func TestProxyInjectsMatchingHeaders(t *testing.T) {
+	rules := map[string]map[string]string{
+		"EXACT.EXAMPLE.TEST":     {"Authorization": "mock-exact"},
+		"app.example.test":       {"authorization": "mock-app", "X-App": "exact"},
+		"*.app.example.test":     {"Authorization": "mock-narrow", "X-App": "subdomain"},
+		"*.EXAMPLE.TEST":         {"Authorization": "mock-broad", "X-Shared": "wildcard"},
+		"*.another.example.test": {"X-Shared": "specific"},
+	}
+	tests := []struct {
+		host string
+		want http.Header
+	}{
+		{"Exact.Example.Test:443", http.Header{"Authorization": {"mock-exact"}, "X-Shared": {"wildcard"}}},
+		{"app.example.test", http.Header{"Authorization": {"mock-app"}, "X-App": {"exact"}, "X-Shared": {"wildcard"}}},
+		{"a.b.app.example.test", http.Header{"Authorization": {"mock-narrow"}, "X-App": {"subdomain"}, "X-Shared": {"wildcard"}}},
+		{"a.another.example.test", http.Header{"Authorization": {"mock-broad"}, "X-Shared": {"specific"}}},
+		{"cdn.example.test", http.Header{"Authorization": {"mock-broad"}, "X-Shared": {"wildcard"}}},
+		{"example.test", http.Header{}},
+		{"notexample.test", http.Header{}},
+		{"outside.other.test", http.Header{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.host, func(t *testing.T) {
+			client := proxyTestClient(func(w http.ResponseWriter, r *http.Request) {
+				if !reflect.DeepEqual(r.Header, tt.want) {
+					t.Errorf("upstream headers = %v, want %v", r.Header, tt.want)
+				}
+				w.WriteHeader(http.StatusNoContent)
+			})
+			cfg := Config{ProxyClient: client, ProxyHeaders: rules}
+			if rec := proxyGet(t, cfg, http.MethodGet, "https://"+tt.host+"/page", nil); rec.Code != http.StatusNoContent {
+				t.Fatalf("proxy status = %d, body = %s", rec.Code, rec.Body)
+			}
+		})
+	}
+}
+
+func TestProxyRedirectReappliesHostHeaders(t *testing.T) {
+	const initial = "app.example.test"
+	const intermediate = "api.app.example.test"
+	const unrelated = "other.app.example.test"
+	rules := map[string]map[string]string{
+		initial:      {"Authorization": "mock-initial", "X-Initial": "initial", "Accept": "text/plain"},
+		intermediate: {"Authorization": "mock-intermediate", "X-Intermediate": "intermediate"},
+	}
+	hops := []struct {
+		host, location string
+		headers        map[string]string
+	}{
+		{initial, "https://" + intermediate + "/hop", map[string]string{
+			"Authorization": "mock-initial", "X-Initial": "initial", "X-Intermediate": "", "Accept": "text/plain",
+		}},
+		{intermediate, "https://" + unrelated + "/final", map[string]string{
+			"Authorization": "mock-intermediate", "X-Initial": "", "X-Intermediate": "intermediate", "Accept": "text/html",
+		}},
+		{unrelated, "", map[string]string{
+			"Authorization": "", "X-Initial": "", "X-Intermediate": "", "Accept": "text/html",
+		}},
+	}
+	i := 0
+	client := proxyTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if i >= len(hops) {
+			t.Fatalf("unexpected request to %s", r.URL)
+		}
+		hop := hops[i]
+		i++
+		if host := r.URL.Hostname(); host != hop.host {
+			t.Errorf("redirect host = %q, want %q", host, hop.host)
+		}
+		for name, want := range hop.headers {
+			if got := r.Header.Get(name); got != want {
+				t.Errorf("%s: %s = %q, want %q", hop.host, name, got, want)
+			}
+		}
+		if hop.location != "" {
+			w.Header().Set("Location", hop.location)
+			w.WriteHeader(http.StatusFound)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	cfg := Config{ProxyClient: client, ProxyHeaders: rules}
+	target := "https://" + initial + "/start"
+	rec := proxyGet(t, cfg, http.MethodGet, target, http.Header{"Accept": {"text/html"}})
+	if rec.Code != http.StatusNoContent || i != len(hops) {
+		t.Fatalf("proxy status = %d, hops = %d, want %d", rec.Code, i, len(hops))
+	}
+}
+
+func TestResolveProxyHeadersPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("MTM_CONFIG_DIR", "")
+	if got, want := resolveProxyHeadersPath(""), filepath.Join(home, ".config", "matomeru", "proxy_headers.json"); got != want {
+		t.Errorf("home config path = %q, want %q", got, want)
+	}
+	dir := t.TempDir()
+	t.Setenv("MTM_CONFIG_DIR", dir)
+	if got, want := resolveProxyHeadersPath(""), filepath.Join(dir, "proxy_headers.json"); got != want {
+		t.Errorf("environment config path = %q, want %q", got, want)
+	}
+	if got, want := resolveProxyHeadersPath("overrides.json"), "overrides.json"; got != want {
+		t.Errorf("explicit config path = %q, want %q", got, want)
+	}
+}
+
+func TestProxyHeadersLiveReload(t *testing.T) {
+	const target = "https://app.example.test/"
+	root := t.TempDir()
+	path := filepath.Join(root, "overrides.json")
+	client := proxyTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = w.Write([]byte(r.Header.Get("X-Example")))
+	})
+	cfg := Config{RootDir: root, ProxyClient: client, ProxyHeadersPath: path}
+	h := NewHandler(cfg)
+	defer h.Close()
+
+	write := func(contents string, mtime time.Time) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(label, want string) {
+		t.Helper()
+		rec := proxyTestRequest(h, http.MethodGet, target, nil)
+		if rec.Code != http.StatusOK || rec.Body.String() != want {
+			t.Errorf("%s: proxy status = %d, header = %q, want %q", label, rec.Code, rec.Body, want)
+		}
+	}
+
+	check("missing file", "")
+	first := time.Unix(100, 0)
+	write(`{"app.example.test":{"X-Example":"first"}}`, first)
+	check("created file", "first")
+	second := first.Add(time.Second)
+	write(`{"app.example.test":{"X-Example":"later"}}`, second)
+	check("changed mtime", "later")
+	write(`{"app.example.test":{"X-Example":"a longer value"}}`, second)
+	check("changed size", "a longer value")
+
+	cfg.ProxyHeaders = map[string]map[string]string{}
+	if rec := proxyGet(t, cfg, http.MethodGet, target, nil); rec.Code != http.StatusOK || rec.Body.Len() != 0 {
+		t.Errorf("explicit empty rules must bypass disk: status=%d, header=%q", rec.Code, rec.Body)
+	}
+	write(`{"app.example.test":{"X-Example":"partial"},"*.example.test":true}`, second)
+	check("invalid rules", "")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	check("removed file", "")
+}
+
+func TestProxyRewritesConfiguredAssetHosts(t *testing.T) {
+	const page = "https://app.example.test/pages/view"
+	const endpoint = proxyTestOrigin + "/md/proxy"
+	const stylesheet = "https://app.example.test/assets/theme.css"
+	const script = "https://static.assets.example.test/main.js?v=1&mode=prod"
+	const image = "https://app.example.test/logo.png"
+	client := proxyTestClient(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.String() {
+		case page:
+			w.Header().Set("Content-Type", "text/html")
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; img-src 'self'")
+			_, _ = w.Write([]byte(`<html><head>
+<base href="/assets/">
+<meta http-equiv="Content-Security-Policy" content="style-src-elem 'self'; img-src 'none'">
+<link rel="stylesheet" href="theme.css" crossorigin integrity="mock-sri">
+<script src="//static.assets.example.test/main.js?v=1&amp;mode=prod" crossorigin="anonymous" integrity="mock-sri"></script>
+<link rel="stylesheet" href="https://third.example.test/theme.css">
+<script src="https://third.example.test/external.js" crossorigin integrity="external-sri"></script>
+</head><body>
+<img src="/logo.png" crossorigin integrity="mock-sri">
+<img src="https://third.example.test/photo.png">
+</body></html>`))
+		case stylesheet, script, image:
+			if r.Header.Get("Authorization") != "mock-asset" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("asset"))
+		default:
+			t.Errorf("unexpected upstream request: %s", r.URL)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	cfg := Config{BasePath: "/md", ProxyClient: client, ProxyHeaders: map[string]map[string]string{
+		"app.example.test":      {"Authorization": "mock-asset"},
+		"*.assets.example.test": {"Authorization": "mock-asset"},
+	}}
+	rec := proxyGet(t, cfg, http.MethodGet, page, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("proxy page status = %d, body = %s", rec.Code, rec.Body)
+	}
+	body := rec.Body.String()
+	for _, asset := range []struct{ target, prefix, suffix string }{
+		{stylesheet, `<link rel="stylesheet" href=`, `>`},
+		{script, `<script src=`, `></script>`},
+		{image, `<img src=`, `>`},
+	} {
+		want := asset.prefix + `"` + endpoint + "?url=" + url.QueryEscape(asset.target) + `"` + asset.suffix
+		if !strings.Contains(body, want) {
+			t.Errorf("expected rewritten tag %s", want)
+		}
+		loaded := proxyGet(t, cfg, http.MethodGet, asset.target, nil)
+		if loaded.Code != http.StatusOK || loaded.Body.String() != "asset" {
+			t.Errorf("asset %s: proxy status=%d, body=%q", asset.target, loaded.Code, loaded.Body)
+		}
+	}
+	for _, want := range []string{
+		`<link rel="stylesheet" href="https://third.example.test/theme.css">`,
+		`<script src="https://third.example.test/external.js" crossorigin integrity="external-sri"></script>`,
+		`<img src="https://third.example.test/photo.png">`,
+		`content="style-src-elem https://app.example.test ` + endpoint + `; img-src &#39;none&#39;"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("expected %s", want)
+		}
+	}
+	assertProxyAssetPolicy(t, rec.Header().Get("Content-Security-Policy"), endpoint)
+}
+
+func assertProxyAssetPolicy(t *testing.T, policy, endpoint string) {
+	t.Helper()
+	for _, directive := range []string{"style-src-elem", "img-src", "script-src-elem"} {
+		if !strings.Contains(policy, directive+" https://app.example.test "+endpoint) {
+			t.Errorf("policy %q does not allow %s from the proxy endpoint", policy, directive)
+		}
 	}
 }
