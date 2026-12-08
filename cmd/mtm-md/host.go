@@ -52,6 +52,10 @@ func newMarkdownHost(assetsDir string) *markdownHost {
 }
 
 func (h *markdownHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.WrapHostDispatch(http.HandlerFunc(h.serveLoopback)).ServeHTTP(w, r)
+}
+
+func (h *markdownHost) serveLoopback(w http.ResponseWriter, r *http.Request) {
 	name := r.Host
 	if host, _, err := net.SplitHostPort(r.Host); err == nil {
 		name = host

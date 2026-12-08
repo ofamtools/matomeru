@@ -100,7 +100,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 	mux := http.NewServeMux()
 	webRoutes(mux, mdHandler)
 	mux.Handle("/", LoopbackOnlyMiddleware(mcpui.NewHTTPHandlerWithToolbox(box)))
-	httpSrv := &http.Server{Handler: TailscaleAccessMiddleware(mux)}
+	httpSrv := &http.Server{Handler: TailscaleAccessMiddleware(mdHandler.WrapHostDispatch(mux))}
 
 	tsLn, tsSrv := s.listenTailscaleWeb(httpLn, mdHandler)
 
@@ -132,7 +132,7 @@ func (s *Server) startHTTP(handoff *daemonHandoff, unixLn net.Listener) error {
 // listenTailscaleWeb binds the web-only listener on the host's Tailscale
 // address when Config.TailscaleAccess is on and the host has one. It carries
 // no /mcp route. A failure to bind leaves the daemon on loopback only.
-func (s *Server) listenTailscaleWeb(primary net.Listener, md http.Handler) (net.Listener, *http.Server) {
+func (s *Server) listenTailscaleWeb(primary net.Listener, md *mdweb.Handler) (net.Listener, *http.Server) {
 	if !s.cfg.TailscaleAccess {
 		return nil, nil
 	}
@@ -154,7 +154,7 @@ func (s *Server) listenTailscaleWeb(primary net.Listener, md http.Handler) (net.
 	}
 	mux := http.NewServeMux()
 	webRoutes(mux, md)
-	return ln, &http.Server{Handler: TailscaleAccessMiddleware(mux)}
+	return ln, &http.Server{Handler: TailscaleAccessMiddleware(md.WrapHostDispatch(mux))}
 }
 
 // TailscaleURL returns the base URL of the web routes on the host's Tailscale

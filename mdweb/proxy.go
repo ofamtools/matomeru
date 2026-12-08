@@ -9,28 +9,21 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"maps"
 	"mime"
 	"net"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
 
-// The side-by-side proxy serves an external http(s) page from mdweb's own
-// origin, so the lightbox can frame a site that forbids framing and can sync
-// its scrolling. It is a read-only viewer: it sends no browser credentials
-// upstream and passes no cookies back. Upstream headers can be configured
-// independently for each host.
-//
-// A proxied page's scripts run, but never with mdweb's origin: every response
-// carries proxySandboxCSP, which gives the page an opaque origin. It cannot
-// read mdweb's pages or /api/*, in a frame or opened directly in a tab. The
-// lightbox syncs its scrolling through the injected ProxyShimJS instead.
-// Turn the proxy off with settings.json "web.md.sideBySideProxy": false.
+// Main-origin proxy responses give upstream documents an opaque origin.
+// Live reverse proxies can also run on a separate host or listener.
 const (
-	// proxySandboxCSP is added to every proxied response as its own policy,
+	// proxySandboxCSP is added to main-origin proxy responses as its own policy,
 	// so it holds whatever the upstream's policy says (policies intersect).
 	// It has no allow-same-origin. side_by_side.js sets the same sandbox on
 	// the frame.
@@ -54,7 +47,8 @@ var proxyRequestHeaders = []string{"Accept", "Accept-Language", "User-Agent"}
 var proxyDroppedResponseHeaders = map[string]bool{
 	"Connection": true, "Keep-Alive": true, "Proxy-Authenticate": true, "Proxy-Authorization": true,
 	"Te": true, "Trailer": true, "Transfer-Encoding": true, "Upgrade": true,
-	"Set-Cookie": true, "Set-Cookie2": true,
+	"Set-Cookie": true, "Set-Cookie2": true, "Www-Authenticate": true,
+	"Refresh":         true,
 	"X-Frame-Options": true, "Content-Security-Policy": true, "Content-Security-Policy-Report-Only": true,
 	"Strict-Transport-Security": true, "Clear-Site-Data": true, "Alt-Svc": true, "Service-Worker-Allowed": true,
 }
@@ -66,10 +60,7 @@ var proxyDroppedResponseHeaders = map[string]bool{
 var ProxyShimJS []byte
 
 // proxyShimHash is the CSP source that allows exactly ProxyShimJS inline.
-var proxyShimHash = func() string {
-	sum := sha256.Sum256(ProxyShimJS)
-	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
-}()
+var proxyShimHash = proxyScriptHash(string(ProxyShimJS))
 
 var (
 	proxyBaseTagRE     = regexp.MustCompile(`(?is)<base\b[^>]*\bhref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)[^>]*>`)
@@ -93,7 +84,7 @@ var (
 func parseProxyTarget(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return nil, fmt.Errorf("invalid url: %w", err)
+		return nil, errors.New("invalid upstream URL")
 	}
 	if err := checkProxyURL(u); err != nil {
 		return nil, err
@@ -106,8 +97,8 @@ func checkProxyURL(u *url.URL) error {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return errors.New("url must be an absolute http:// or https:// URL")
 	}
-	if u.Hostname() == "" {
-		return errors.New("url has no host")
+	if u.Hostname() == "" || u.User != nil {
+		return errors.New("url must have a host and no embedded credentials")
 	}
 	return nil
 }
@@ -153,20 +144,48 @@ func (h *Handler) proxyClient(initial *http.Request, rules map[string]map[string
 	return &client
 }
 
-// handleProxy serves GET/HEAD <basePath>/proxy?url=<http(s) URL>.
-func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
-	if h.cfg.DisableSideBySide || h.cfg.DisableSideBySideProxy {
+// handleProxyRoute serves the proxy strategy routes on the mdweb origin.
+func (h *Handler) handleProxyRoute(w http.ResponseWriter, r *http.Request, subPath string) {
+	if !h.proxyEnabled() {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		w.Header().Set("Allow", "GET, HEAD")
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	// A proxied script must not become a service worker for mdweb's origin.
+	w.Header().Set("Content-Security-Policy", proxySandboxCSP)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Header.Get("Service-Worker") != "" {
 		http.Error(w, "service workers are not proxied", http.StatusForbidden)
+		return
+	}
+	strategy := strings.TrimPrefix(subPath, "/")
+	switch {
+	case strategy == "lab":
+		// The lab is a trusted mdweb document. Its previews have their own sandbox.
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; connect-src 'self'; script-src "+proxyScriptHash(proxyLabJS)+"; frame-src http: https:; form-action 'self'; base-uri 'none'")
+		h.handleProxyLab(w, r)
+		return
+	case strings.HasPrefix(subPath, "/site/"):
+		h.handleProxySite(w, r, strings.TrimPrefix(r.URL.EscapedPath(), h.basePath+"/proxy/site/"))
+		return
+	case strategy == "":
+		strategy = "classic"
+	case strategy == "shot.img":
+		strategy = "shot"
+	}
+	switch strategy {
+	case "classic", "static", "origin", "site", "sub", "shim", "sw", "render", "shot":
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("X-Md-Proxy-Strategy", strategy)
+	methods := "GET, HEAD"
+	if strategy == "shim" {
+		methods = "GET, HEAD, POST, OPTIONS"
+		if proxyCORS(w, r, methods) {
+			return
+		}
+	}
+	if !proxyAllowMethod(w, r, methods) {
 		return
 	}
 	target, err := parseProxyTarget(r.URL.Query().Get("url"))
@@ -174,19 +193,82 @@ func (h *Handler) handleProxy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	req, err := proxyUpstreamRequest(r, target)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	if proxyIsCurrentServer(r, target) {
+		http.Error(w, "target resolves to this proxy listener", http.StatusBadRequest)
 		return
 	}
 	rules := h.activeProxyHeaders()
-	resp, err := h.proxyClient(req, rules).Do(req)
+	writeProxyDiagnostics(w.Header(), strategy, target, rules)
+	switch strategy {
+	case "site":
+		http.Redirect(w, r, h.basePath+proxySitePath(target), http.StatusFound)
+	case "origin", "sub", "sw":
+		h.handleProxyOrigin(w, r, target, strategy)
+	case "render", "shot":
+		h.handleProxySnapshot(w, r, target, rules, strategy, subPath == "/shot.img")
+	default:
+		h.handleQueryProxy(w, r, target, rules, strategy)
+	}
+}
+
+func (h *Handler) proxyEnabled() bool {
+	return !h.cfg.DisableSideBySide && !h.cfg.DisableSideBySideProxy
+}
+
+func (h *Handler) handleQueryProxy(w http.ResponseWriter, r *http.Request, target *url.URL, rules map[string]map[string]string, strategy string) {
+	req, err := proxyUpstreamRequest(r, target)
+	if err != nil {
+		http.Error(w, "invalid upstream request", http.StatusBadRequest)
+		return
+	}
+	if strategy == "shim" {
+		if !setProxyRequestBody(w, r, req) {
+			return
+		}
+		rewriteProxyRequestOrigin(r, req, target)
+	}
+	client := h.proxyClient(req, rules)
+	checkRedirect := client.CheckRedirect
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if proxyIsCurrentServer(r, next.URL) {
+			return errors.New("upstream redirected to this proxy listener")
+		}
+		return checkRedirect(next, via)
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		writeProxyFetchError(w, err)
 		return
 	}
 	defer resp.Body.Close()
-	h.writeProxyResponse(w, r, resp, rules)
+	writeProxyDiagnostics(w.Header(), strategy, resp.Request.URL, rules)
+	h.writeProxyResponse(w, r, resp, rules, strategy)
+}
+
+func writeProxyDiagnostics(out http.Header, strategy string, final *url.URL, rules map[string]map[string]string) {
+	out.Set("X-Md-Proxy-Strategy", strategy)
+	out.Set("X-Md-Proxy-Final-Url", final.String())
+	out.Set("X-Md-Proxy-Headers-Applied", proxyHeaderNames(proxyHeadersForHost(rules, final.Hostname())))
+}
+
+func proxyHeaderNames(headers http.Header) string {
+	return strings.Join(slices.Sorted(maps.Keys(headers)), ", ")
+}
+
+func writeProxyUnauthorized(w http.ResponseWriter, target *url.URL, matched bool) {
+	rule := "No matching rule in proxy_headers.json."
+	if matched {
+		rule = "A matching rule exists in proxy_headers.json."
+	}
+	writeProxyHTML(w, http.StatusUnauthorized, "<!doctype html><meta charset=utf-8><title>Upstream authentication required</title><main><h1>Upstream authentication required</h1><p>"+
+		html.EscapeString(target.Hostname())+" returned HTTP 401.</p><p>"+rule+"</p></main>")
+}
+
+func writeProxyHTML(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_, _ = io.WriteString(w, body)
 }
 
 func proxyUpstreamRequest(r *http.Request, target *url.URL) (*http.Request, error) {
@@ -208,17 +290,12 @@ func writeProxyFetchError(w http.ResponseWriter, err error) {
 	if errors.As(err, &netErr) && netErr.Timeout() {
 		status = http.StatusGatewayTimeout
 	}
-	http.Error(w, "proxy: "+err.Error(), status)
+	http.Error(w, "proxy could not fetch the upstream response", status)
 }
 
 func writeProxyResponseHeaders(out http.Header, resp *http.Response, servedInsecure bool, proxyOrigin, assetEndpoint string) {
 	final := resp.Request.URL
-	for name, values := range resp.Header {
-		if proxyDroppedResponseHeaders[name] || strings.HasPrefix(name, "Access-Control-") {
-			continue
-		}
-		out[name] = append([]string(nil), values...)
-	}
+	copyProxyResponseHeaders(out, resp.Header)
 	for _, policy := range resp.Header.Values("Content-Security-Policy") {
 		for _, one := range strings.Split(policy, ",") {
 			if rewritten := rewriteCSP(one, final, servedInsecure, proxyOrigin, assetEndpoint); rewritten != "" {
@@ -226,52 +303,7 @@ func writeProxyResponseHeaders(out http.Header, resp *http.Response, servedInsec
 			}
 		}
 	}
-	out.Add("Content-Security-Policy", proxySandboxCSP)
-	out.Set("X-Md-Proxy-Final-Url", final.String())
-}
 
-func (h *Handler) writeProxyResponse(w http.ResponseWriter, r *http.Request, resp *http.Response, rules map[string]map[string]string) {
-	final := resp.Request.URL
-	proxyOrigin, proxyEndpoint := proxySelfURLs(r, h.basePath)
-	// Only an HTML body the proxy can read is rewritten. Go's transport has
-	// already undone gzip; any other encoding passes through untouched.
-	rewriteHTML := isHTMLContentType(resp.Header.Get("Content-Type")) && resp.Header.Get("Content-Encoding") == ""
-	assetEndpoint := ""
-	if rewriteHTML && proxyHeadersForHost(rules, final.Hostname()) != nil {
-		assetEndpoint = proxyEndpoint
-	} else {
-		rules = nil
-	}
-	out := w.Header()
-	writeProxyResponseHeaders(out, resp, r.TLS == nil, proxyOrigin, assetEndpoint)
-	// Non-HTML assets (ES modules, CSS, fonts) get ACAO: * so opaque-origin
-	// proxied frames can load them; /md/view and /md/api/* never send ACAO.
-	if !rewriteHTML {
-		out.Set("Access-Control-Allow-Origin", "*")
-		w.WriteHeader(resp.StatusCode)
-		if r.Method != http.MethodHead {
-			_, _ = io.Copy(w, io.LimitReader(resp.Body, proxyMaxBody))
-		}
-		return
-	}
-	out.Del("Content-Length")
-	out.Del("Etag")
-	out.Del("Accept-Ranges")
-	if r.Method == http.MethodHead {
-		w.WriteHeader(resp.StatusCode)
-		return
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, proxyMaxBody+1))
-	if err != nil {
-		http.Error(w, "proxy: "+err.Error(), http.StatusBadGateway)
-		return
-	}
-	if len(body) > proxyMaxBody {
-		http.Error(w, fmt.Sprintf("proxy: page is larger than %d MB", proxyMaxBody>>20), http.StatusBadGateway)
-		return
-	}
-	w.WriteHeader(resp.StatusCode)
-	_, _ = w.Write(rewriteProxiedHTML(body, final, r.TLS == nil, proxyOrigin, proxyEndpoint, rules))
 }
 
 func proxySelfURLs(r *http.Request, basePath string) (origin, endpoint string) {
@@ -557,4 +589,9 @@ func rewriteTagAttrToProxy(tag []byte, attrRE *regexp.Regexp, base *url.URL, pro
 	proxied := proxyEndpoint + "?url=" + url.QueryEscape(resolved.String())
 	out := bytes.Join([][]byte{tag[:loc[2]], []byte(`"` + html.EscapeString(proxied) + `"`), tag[loc[3]:]}, nil)
 	return proxyIntegrityRE.ReplaceAll(out, nil)
+}
+
+func proxyScriptHash(script string) string {
+	sum := sha256.Sum256([]byte(script))
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
 }
