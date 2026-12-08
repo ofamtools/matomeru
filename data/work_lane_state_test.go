@@ -101,3 +101,51 @@ func TestTaskLaneStatesForMatchesIndividual(t *testing.T) {
 		}
 	}
 }
+
+// A lane a descendant task also owns is not a lane of the parent or
+// grandparent task, whether linked by the task field or by track, single or
+// batched.
+func TestTaskLaneStatesChildMostOwnerWins(t *testing.T) {
+	s := openTest(t)
+	root := create(t, s, KindTask, map[string]any{"title": "root"})
+	mid := create(t, s, KindTask, map[string]any{"title": "mid", "parent": root.Ref()})
+	leaf := create(t, s, KindTask, map[string]any{"title": "leaf", "parent": mid.Ref()})
+	fieldTrack := create(t, s, KindLane, map[string]any{"title": "field root, track leaf", "laneStatus": "running", "task": root.Ref()})
+	trackTrack := create(t, s, KindLane, map[string]any{"title": "track root and mid", "laneStatus": "review"})
+	own := create(t, s, KindLane, map[string]any{"title": "root only", "laneStatus": "done", "task": root.Ref()})
+	for _, link := range []RelateInput{
+		{From: fieldTrack.Ref(), Kind: RelTrack, To: leaf.Ref()},
+		{From: trackTrack.Ref(), Kind: RelTrack, To: root.Ref()},
+		{From: trackTrack.Ref(), Kind: RelTrack, To: mid.Ref()},
+	} {
+		if _, _, err := s.Relate(link, owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	batch, err := TaskLaneStatesFor(s, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		task *Record
+		want []string
+	}{
+		{root, []string{own.ID}},
+		{mid, []string{trackTrack.ID}},
+		{leaf, []string{fieldTrack.ID}},
+	} {
+		single, err := TaskLaneStates(s, c.task.Ref())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, states := range map[string][]LaneState{"single": single, "batch": batch[c.task.ID]} {
+			var got []string
+			for _, st := range states {
+				got = append(got, st.ID)
+			}
+			if !equalStrings(got, c.want) {
+				t.Errorf("%s %s lanes = %q, want %q", name, c.task.Text("title"), got, c.want)
+			}
+		}
+	}
+}
