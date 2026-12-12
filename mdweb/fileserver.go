@@ -9,7 +9,31 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
+
+// Directory listing sort modes.
+const (
+	DirSortName         = "name"
+	DirSortCreatedDesc  = "created-desc"
+	DirSortModifiedDesc = "modified-desc"
+)
+
+// ParseDirSort normalizes a directory sort order name. Empty input defaults
+// to "name". Accepted values: "name", "created-desc" (alias "created"),
+// "modified-desc" (alias "modified").
+func ParseDirSort(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", DirSortName:
+		return DirSortName, nil
+	case DirSortCreatedDesc, "created":
+		return DirSortCreatedDesc, nil
+	case DirSortModifiedDesc, "modified":
+		return DirSortModifiedDesc, nil
+	default:
+		return "", fmt.Errorf("invalid sort %q (expected name, created-desc, or modified-desc)", raw)
+	}
+}
 
 // fileMimeByExt names the content type of the files a browser should show
 // in place. Extensions it does not list fall back to mime.TypeByExtension and
@@ -148,12 +172,14 @@ type dirCrumb struct {
 }
 
 type dirEntry struct {
-	Name     string
-	Href     template.URL
-	Icon     string
-	IsDir    bool
-	Size     string
-	Modified string
+	Name      string
+	Href      template.URL
+	Icon      string
+	IsDir     bool
+	Size      string
+	Modified  string
+	modTime   time.Time
+	birthTime time.Time
 }
 
 type dirButton struct {
@@ -161,14 +187,21 @@ type dirButton struct {
 	Href  template.URL
 }
 
+type dirSortLink struct {
+	Label  string
+	Href   template.URL
+	Active bool
+}
+
 type dirListing struct {
-	Title   string
-	Crumbs  []dirCrumb
-	Current string
-	Parent  template.URL
-	Buttons []dirButton
-	Entries []dirEntry
-	Error   string
+	Title     string
+	Crumbs    []dirCrumb
+	Current   string
+	Parent    template.URL
+	Buttons   []dirButton
+	SortLinks []dirSortLink
+	Entries   []dirEntry
+	Error     string
 }
 
 // entryHref is where a directory entry leads: the viewer for a Markdown or
@@ -177,9 +210,21 @@ func entryHref(basePath, display string, dir bool) template.URL {
 	return template.URL(PathURL(basePath, display, dir))
 }
 
+func appendSortQuery(href, querySort string) template.URL {
+	if querySort == "" {
+		return template.URL(href)
+	}
+	return template.URL(href + "?sort=" + querySort)
+}
+
 // buildDirListing projects one directory into the value the page draws.
 // display is the directory's display path ("." is the served root).
-func buildDirListing(basePath, rootLabel, display string, entries []os.DirEntry, statDir func(name string) (os.FileInfo, error)) dirListing {
+func buildDirListing(basePath, rootLabel, display, sortOrder, querySort string, entries []os.DirEntry, statDir func(name string) (os.FileInfo, error)) dirListing {
+	if norm, err := ParseDirSort(sortOrder); err == nil {
+		sortOrder = norm
+	} else {
+		sortOrder = DirSortName
+	}
 	display = filepath.ToSlash(display)
 	abs := strings.HasPrefix(display, "/")
 	segs := strings.FieldsFunc(display, func(r rune) bool { return r == '/' })
@@ -201,15 +246,20 @@ func buildDirListing(basePath, rootLabel, display string, entries []os.DirEntry,
 	if abs || root == "" {
 		root = "/"
 	}
-	out.Crumbs = append(out.Crumbs, dirCrumb{Name: root, Href: template.URL(FilesURL(basePath, join(0), true))})
+	out.Crumbs = append(out.Crumbs, dirCrumb{Name: root, Href: appendSortQuery(FilesURL(basePath, join(0), true), querySort)})
 	for i, seg := range segs {
-		out.Crumbs = append(out.Crumbs, dirCrumb{Name: seg, Href: template.URL(FilesURL(basePath, join(i+1), true))})
+		out.Crumbs = append(out.Crumbs, dirCrumb{Name: seg, Href: appendSortQuery(FilesURL(basePath, join(i+1), true), querySort)})
 	}
 	last := out.Crumbs[len(out.Crumbs)-1]
 	out.Current, out.Crumbs = last.Name, out.Crumbs[:len(out.Crumbs)-1]
 	out.Title = out.Current
 	if len(segs) > 0 {
-		out.Parent = template.URL(FilesURL(basePath, join(len(segs)-1), true))
+		out.Parent = appendSortQuery(FilesURL(basePath, join(len(segs)-1), true), querySort)
+	}
+	out.SortLinks = []dirSortLink{
+		{Label: "Name", Href: "?sort=" + DirSortName, Active: sortOrder == DirSortName},
+		{Label: "Created", Href: "?sort=" + DirSortCreatedDesc, Active: sortOrder == DirSortCreatedDesc},
+		{Label: "Modified", Href: "?sort=" + DirSortModifiedDesc, Active: sortOrder == DirSortModifiedDesc},
 	}
 
 	child := func(name string) string {
@@ -228,9 +278,25 @@ func buildDirListing(basePath, rootLabel, display string, entries []os.DirEntry,
 				continue
 			}
 		}
-		e := dirEntry{Name: name, IsDir: info.IsDir(), Href: entryHref(basePath, child(name), info.IsDir())}
-		e.Icon = entryIcon(name, e.IsDir)
-		e.Modified = info.ModTime().Format("2006-01-02 15:04")
+		href := entryHref(basePath, child(name), info.IsDir())
+		if info.IsDir() {
+			href = appendSortQuery(string(href), querySort)
+		}
+		birth := fileBirthTime(info)
+		mod := info.ModTime()
+		ts := mod
+		if sortOrder == DirSortCreatedDesc {
+			ts = birth.Local()
+		}
+		e := dirEntry{
+			Name:      name,
+			IsDir:     info.IsDir(),
+			Href:      href,
+			Icon:      entryIcon(name, info.IsDir()),
+			Modified:  ts.Format("2006-01-02 15:04"),
+			modTime:   mod,
+			birthTime: birth,
+		}
 		if e.IsDir {
 			e.Name += "/"
 		} else {
@@ -252,6 +318,19 @@ func buildDirListing(basePath, rootLabel, display string, entries []os.DirEntry,
 		a, b := out.Entries[i], out.Entries[j]
 		if a.IsDir != b.IsDir {
 			return a.IsDir
+		}
+		switch sortOrder {
+		case DirSortCreatedDesc:
+			if !a.birthTime.Equal(b.birthTime) {
+				return a.birthTime.After(b.birthTime)
+			}
+			if !a.modTime.Equal(b.modTime) {
+				return a.modTime.After(b.modTime)
+			}
+		case DirSortModifiedDesc:
+			if !a.modTime.Equal(b.modTime) {
+				return a.modTime.After(b.modTime)
+			}
 		}
 		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 	})
@@ -301,7 +380,15 @@ func humanSize(n int64) string {
 
 func (h *Handler) serveDirListing(w http.ResponseWriter, r *http.Request, abs, display string) {
 	entries, err := os.ReadDir(abs)
-	listing := buildDirListing(h.basePath, filepath.Base(h.rootDir), display, entries, func(name string) (os.FileInfo, error) {
+	sortOrder, _ := ParseDirSort(h.cfg.DirSort)
+	querySort := ""
+	if raw := strings.TrimSpace(r.URL.Query().Get("sort")); raw != "" {
+		if norm, parseErr := ParseDirSort(raw); parseErr == nil {
+			sortOrder = norm
+			querySort = norm
+		}
+	}
+	listing := buildDirListing(h.basePath, filepath.Base(h.rootDir), display, sortOrder, querySort, entries, func(name string) (os.FileInfo, error) {
 		return os.Stat(filepath.Join(abs, name))
 	})
 	if err != nil {
@@ -331,7 +418,12 @@ a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 nav.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 nav.crumbs .sep{opacity:.6}
-h1{margin:8px 0 16px;font-size:22px;overflow-wrap:anywhere}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0 16px}
+h1{margin:0;font-size:22px;overflow-wrap:anywhere}
+nav.sort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+nav.sort a{padding:2px 8px;border-radius:6px;color:var(--muted)}
+nav.sort a:hover{background:var(--row);text-decoration:none;color:var(--fg)}
+nav.sort a[aria-current="true"]{background:var(--row);color:var(--fg);font-weight:600}
 .buttons{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-weight:600}
 .btn:hover{text-decoration:none;filter:brightness(1.08)}
@@ -352,7 +444,10 @@ a.row:hover{background:var(--row);text-decoration:none}
 <nav class="crumbs" aria-label="Breadcrumb">
 {{range .Crumbs}}<a href="{{.Href}}">{{.Name}}</a><span class="sep">›</span>{{end}}<span aria-current="page">{{.Current}}</span>
 </nav>
+<div class="head">
 <h1>{{.Title}}</h1>
+{{if .SortLinks}}<nav class="sort" aria-label="Sort"><span>Sort:</span>{{range .SortLinks}}<a href="{{.Href}}"{{if .Active}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+</div>
 {{if .Buttons}}<div class="buttons">{{range .Buttons}}<a class="btn" href="{{.Href}}">{{.Label}}</a>{{end}}</div>{{end}}
 <div class="list">
 {{if .Parent}}<a class="row dir parent" href="{{.Parent}}"><span>↩</span><span class="name">..</span><span class="size"></span><span class="time"></span></a>{{end}}

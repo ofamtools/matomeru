@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeTree(t *testing.T, root string, files map[string]string) {
@@ -198,5 +199,69 @@ func TestHumanSize(t *testing.T) {
 		if got := humanSize(n); got != want {
 			t.Errorf("humanSize(%d) = %q, want %q", n, got, want)
 		}
+	}
+}
+
+func TestFileServerDirSort(t *testing.T) {
+	for raw, want := range map[string]string{
+		"":              DirSortName,
+		"name":          DirSortName,
+		"created":       DirSortCreatedDesc,
+		"created-desc":  DirSortCreatedDesc,
+		"modified":      DirSortModifiedDesc,
+		"modified-desc": DirSortModifiedDesc,
+	} {
+		got, err := ParseDirSort(raw)
+		if err != nil || got != want {
+			t.Errorf("ParseDirSort(%q) = (%q, %v), want (%q, nil)", raw, got, err, want)
+		}
+	}
+	if _, err := ParseDirSort("unknown"); err == nil {
+		t.Error("ParseDirSort(unknown) succeeded, want error")
+	}
+
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	writeTree(t, root, map[string]string{
+		"sub/a.txt":     "a",
+		"alpha-old.txt": "old",
+		"zeta-new.txt":  "new",
+	})
+	oldTime := time.Date(2024, 1, 10, 12, 0, 0, 0, time.UTC)
+	newTime := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(filepath.Join(root, "alpha-old.txt"), oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(root, "zeta-new.txt"), newTime, newTime); err != nil {
+		t.Fatal(err)
+	}
+
+	// Default DirSort="created-desc" puts folders first, then newest files first,
+	// without polluting folder URLs with ?sort=...
+	h := NewHandler(Config{RootDir: root, DirSort: DirSortCreatedDesc})
+	defer h.Close()
+	rec := get(h, "/files/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /files/: status %d", rec.Code)
+	}
+	page := rec.Body.String()
+	subIdx, newIdx, oldIdx := strings.Index(page, ">sub/<"), strings.Index(page, ">zeta-new.txt<"), strings.Index(page, ">alpha-old.txt<")
+	if subIdx < 0 || newIdx < subIdx || oldIdx < newIdx {
+		t.Errorf("created-desc order wrong: sub=%d zeta-new=%d alpha-old=%d", subIdx, newIdx, oldIdx)
+	}
+	if !strings.Contains(page, `href="?sort=created-desc" aria-current="true"`) {
+		t.Errorf("created-desc sort link not marked active")
+	}
+	if !strings.Contains(page, `href="/files/sub/"`) {
+		t.Errorf("default DirSort should keep clean folder links")
+	}
+
+	// Query override ?sort=name restores alphabetical order and preserves ?sort=name on folder links.
+	rec = get(h, "/files/?sort=name")
+	page = rec.Body.String()
+	if a, z := strings.Index(page, ">alpha-old.txt<"), strings.Index(page, ">zeta-new.txt<"); a < 0 || z < a {
+		t.Errorf("?sort=name did not restore name order: alpha=%d zeta=%d", a, z)
+	}
+	if !strings.Contains(page, `href="/files/sub/?sort=name"`) {
+		t.Errorf("query ?sort=name should be preserved on folder links")
 	}
 }

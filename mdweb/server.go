@@ -37,6 +37,9 @@ type Config struct {
 	HeadlessRenderer          HeadlessRenderer
 	DisableSideBySideProxyBar bool
 	SideBySideProxyMode       string
+	// DirSort sets the default sort order for /files/ directory listings:
+	// "name" (default), "created-desc", or "modified-desc".
+	DirSort string
 }
 
 // DefaultIndexRefreshInterval is the polling cadence used by mtm's web servers.

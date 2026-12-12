@@ -74,6 +74,75 @@ func TestAccessMiddlewares(t *testing.T) {
 	if got := status(ts, "192.168.1.20:5000", spoof); got != http.StatusForbidden {
 		t.Errorf("tailscale guard trusted forwarding headers: status %d", got)
 	}
+	if got := status(ts, "10.0.0.50:5000", nil); got != http.StatusForbidden {
+		t.Errorf("tailscale guard allowed 10.0.0.50: status %d", got)
+	}
+
+	// Zero AccessOptions matches TailscaleAccessMiddleware.
+	def := AccessMiddleware(ok, AccessOptions{})
+	for remote, want := range map[string]int{
+		"127.0.0.1:5000":    http.StatusOK,
+		"100.64.0.5:41000":  http.StatusOK,
+		"10.0.0.50:5000":    http.StatusForbidden,
+		"192.168.1.20:5000": http.StatusForbidden,
+		"8.8.8.8:5000":      http.StatusForbidden,
+	} {
+		if got := status(def, remote, nil); got != want {
+			t.Errorf("default AccessMiddleware, remote %s: status %d, want %d", remote, got, want)
+		}
+	}
+
+	// AllowLAN permits RFC1918, IPv6 ULA, and link-local, while still refusing public IPs.
+	lan := AccessMiddleware(ok, AccessOptions{AllowLAN: true})
+	for remote, want := range map[string]int{
+		"127.0.0.1:5000":           http.StatusOK,
+		"[::1]:5000":               http.StatusOK,
+		"100.64.0.5:41000":         http.StatusOK,
+		"10.0.0.50:5000":           http.StatusOK,
+		"192.168.1.20:5000":        http.StatusOK,
+		"172.16.5.5:5000":          http.StatusOK,
+		"172.31.255.1:5000":        http.StatusOK,
+		"[::ffff:10.0.0.50]:5000":  http.StatusOK,
+		"[fd12:3456:789a::1]:5000": http.StatusOK,
+		"[fe80::1%en0]:5000":       http.StatusOK,
+		"172.15.255.255:5000":      http.StatusForbidden,
+		"172.32.0.1:5000":          http.StatusForbidden,
+		"8.8.8.8:5000":             http.StatusForbidden,
+		"203.0.113.5:5000":         http.StatusForbidden,
+		"[2001:db8::1]:5000":       http.StatusForbidden,
+		"garbage":                  http.StatusForbidden,
+	} {
+		if got := status(lan, remote, nil); got != want {
+			t.Errorf("lan guard, remote %s: status %d, want %d", remote, got, want)
+		}
+	}
+	if got := status(lan, "8.8.8.8:5000", spoof); got != http.StatusForbidden {
+		t.Errorf("lan guard trusted forwarding headers: status %d", got)
+	}
+
+	// AllowCIDRs permits only matching IPs/subnets (plus loopback and Tailscale).
+	cidrs, err := ParseAllowCIDRs("10.0.0.42, 192.168.50.0/24, fd00:1234::/64")
+	if err != nil {
+		t.Fatalf("ParseAllowCIDRs: %v", err)
+	}
+	cidrGuard := AccessMiddleware(ok, AccessOptions{AllowCIDRs: cidrs})
+	for remote, want := range map[string]int{
+		"127.0.0.1:5000":          http.StatusOK,
+		"100.64.0.5:41000":        http.StatusOK,
+		"10.0.0.42:5000":          http.StatusOK,
+		"[::ffff:10.0.0.42]:5000": http.StatusOK,
+		"192.168.50.99:5000":      http.StatusOK,
+		"[fd00:1234::7]:5000":     http.StatusOK,
+		"10.0.0.43:5000":          http.StatusForbidden,
+		"192.168.1.20:5000":       http.StatusForbidden,
+		"172.16.5.5:5000":         http.StatusForbidden,
+		"8.8.8.8:5000":            http.StatusForbidden,
+		"203.0.113.5:5000":        http.StatusForbidden,
+	} {
+		if got := status(cidrGuard, remote, nil); got != want {
+			t.Errorf("cidr guard, remote %s: status %d, want %d", remote, got, want)
+		}
+	}
 
 	lo := LoopbackOnlyMiddleware(ok)
 	for remote, want := range map[string]int{
@@ -106,6 +175,56 @@ func TestPickTailscaleIP(t *testing.T) {
 	}
 	if got := pickTailscaleIP([]net.Addr{lan, v6}); got.String() != "fd7a:115c:a1e0::5" {
 		t.Errorf("IPv6 fallback: got %v", got)
+	}
+}
+
+func TestParseAllowCIDRsAndPickLANIP(t *testing.T) {
+	if got, err := ParseAllowCIDRs(" , "); err != nil || len(got) != 0 {
+		t.Errorf("empty ParseAllowCIDRs = %v, %v", got, err)
+	}
+	got, err := ParseAllowCIDRs("10.0.0.42, 10.0.0.99/24, ::ffff:192.168.1.5, fd00::1")
+	if err != nil {
+		t.Fatalf("ParseAllowCIDRs valid: %v", err)
+	}
+	want := []string{"10.0.0.42/32", "10.0.0.0/24", "192.168.1.5/32", "fd00::1/128"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i].String() != want[i] {
+			t.Errorf("prefix[%d] = %s, want %s", i, got[i], want[i])
+		}
+	}
+	for _, bad := range []string{"not-an-ip", "10.0.0.1/99", "10.0.0.1, nope"} {
+		if _, err := ParseAllowCIDRs(bad); err == nil {
+			t.Errorf("ParseAllowCIDRs(%q) succeeded, want error", bad)
+		}
+	}
+
+	ipnet := func(s string) net.Addr {
+		ip, n, err := net.ParseCIDR(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n.IP = ip
+		return n
+	}
+	lo := ipnet("127.0.0.1/8")
+	ts := ipnet("100.100.20.30/32")
+	ts6 := ipnet("fd7a:115c:a1e0::5/128")
+	ll := ipnet("fe80::1/64")
+	pub := ipnet("203.0.113.5/24")
+	ula := ipnet("fd12:3456:789a::4/64")
+	lan := ipnet("10.0.0.250/24")
+
+	if got := pickLANIP([]net.Addr{lo, ts, ts6, ll, pub}); got != nil {
+		t.Errorf("no LAN address: got %v", got)
+	}
+	if got := pickLANIP([]net.Addr{lo, ts, ula, lan}); got.String() != "10.0.0.250" {
+		t.Errorf("IPv4 LAN preferred: got %v", got)
+	}
+	if got := pickLANIP([]net.Addr{lo, ts, ts6, ll, ula}); got.String() != "fd12:3456:789a::4" {
+		t.Errorf("IPv6 ULA fallback: got %v", got)
 	}
 }
 
