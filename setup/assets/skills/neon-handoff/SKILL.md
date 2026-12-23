@@ -16,7 +16,6 @@ mtm pane spawn --harness claude-fable --project <PROJECT_ID> --task <TASK_ID> --
   --prompt "<self-contained brief: goal, files, rules, done-when, checks>"
 ```
 
-- Harness order: `claude-fable` / `claude-opus` first, then `codex-sol` / `codex-astra`.
 - `--on-done-notify` mails you on the worker's first `agent.done` (and on every needs-input or blocked). Add `--on-done-persistent` only if you want a mail after every turn.
 - Put the brief, findings and reviews in a document linked to the lane (`mtm document create` + `mtm lane relate <LANE_ID> plan document:<DOC_ID>`), not only in scrollback.
 - Don't run these in a Neon session: `go test`, `gh pr`, `o-release`, `git rebase`, `scp`, bulk lane edits, or writes over 250 lines that aren't specs.

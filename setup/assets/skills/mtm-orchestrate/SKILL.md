@@ -1,6 +1,6 @@
 ---
 name: mtm-orchestrate
-description: Runs multi-agent work in Matomeru panes with verified `mtm pane`, `mtm msg`, `mtm hook` and `mtm agent wait` commands and their MCP `pane.*` / `agent.*` payloads. Use when spawning a worker agent in a pane, sending or reading mailbox messages between panes, waiting on or getting called back by another agent, inspecting, closing or rotating a pane, or following the pre-PR Neon review gate.
+description: Runs multi-agent work in Matomeru panes with verified `mtm pane`, `mtm msg`, `mtm hook` and `mtm agent wait` commands and their MCP `pane.*` / `agent.*` payloads. Use when spawning a worker agent in a pane, sending or reading mailbox messages between panes, waiting on or getting called back by another agent, inspecting, closing or rotating a pane, or following the pre-PR review gate.
 ---
 
 # mtm-orchestrate
@@ -17,7 +17,7 @@ mtm pane spawn --harness claude-fable --project <PROJECT_ID> --task <TASK_ID> --
   --prompt "<self-contained brief: goal, files, rules, done-when, checks>"
 ```
 
-- `--harness` defaults to `zsh`. Worker order: `claude-fable` / `claude-opus`, then `codex-sol` / `codex-astra`.
+- `--harness` defaults to `zsh`.
 - `--lane` writes lane `--claim-->` pane and inherits the lane's task and worktree when `--task` / `--cwd` are omitted. `--task` wins over `--project`.
 - Other flags: `--id`, `--dir`, `--cmd`, `--prompt-context`, `--cols`, `--rows`, `--no-launch`, `--on-done-run`, `--on-done-argv`, `--on-done-webhook`, `--on-done-persistent`.
 - The pane gets `MTM_PANE_ID`, `MTM_TASK_ID`, `MTM_SOCKET` and `MTM_MCP_URL`.
@@ -75,9 +75,9 @@ mtm hook add --on agent.done,agent.blocked --pane <PANE_ID> --notify-pane "$MTM_
 
 `pane.rotate` refreshes the handoff document if stale, marks the old pane deprecated, and spawns a new pane on the same task, lanes and cwd (`newPane --continues--> oldPane`, `newPane --handoff--> document`). Prefer the mailbox over `pane send` for talking to an agent.
 
-## Pre-PR Neon review gate (hard rule)
+## Pre-PR review gate (hard rule)
 
-A worker may commit on its own branch/worktree and push the branch. **No agent runs `gh pr create` until a Neon reviewer approves the diff.** On finishing:
+A worker may commit on its own branch/worktree and push the branch. **No agent runs `gh pr create` until a reviewer approves the diff.** On finishing:
 
 1. `gofmt -l .` plus targeted and hygiene tests, serially through `~/bin/heavy`.
 2. `git push -u origin <branch>`.

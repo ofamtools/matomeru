@@ -45,7 +45,6 @@ func TestConfigureAgents_CreatePreserveAndIdempotent(t *testing.T) {
 			"TestDomainFilenames",
 			"mtm mcp serve",
 			"ofam-wave-release",
-			"neon-handoff",
 			"scannable-output",
 			"report-and-guide",
 			"mtm-graph-map",
