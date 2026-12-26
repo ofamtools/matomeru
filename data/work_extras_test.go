@@ -78,3 +78,77 @@ func equalStrings(a, b []string) bool {
 	}
 	return true
 }
+
+// A lane linked to several tasks of one branch shows only on the child-most
+// of them, and a parent task never pulls in a child lane a descendant owns.
+func TestWorkExtrasChildMostTaskOwnerWins(t *testing.T) {
+	s := openTest(t)
+	task := func(title string, parent *Record) *Record {
+		fields := map[string]any{"title": title}
+		if parent != nil {
+			fields["parent"] = parent.Ref()
+		}
+		return create(t, s, KindTask, fields)
+	}
+	lane := func(title string, parentLane *Record, tasks ...*Record) *Record {
+		t.Helper()
+		fields := map[string]any{"title": title}
+		if parentLane != nil {
+			fields["parentLane"] = parentLane.Ref()
+		}
+		rec := create(t, s, KindLane, fields)
+		for _, tk := range tasks {
+			if _, _, err := s.Relate(RelateInput{From: rec.Ref(), Kind: RelTrack, To: tk.Ref()}, owner); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return rec
+	}
+	root := task("root", nil)
+	mid := task("mid", root)
+	leaf := task("leaf", mid)
+	sibling := task("sibling", root)
+	cycA := task("cycA", nil)
+	cycB := task("cycB", cycA)
+	if _, _, err := s.ApplyProps(cycA.Ref(), map[string]any{"parent": cycB.Ref()}, owner); err != nil {
+		t.Fatal(err)
+	}
+
+	lane("chain3", nil, root, mid, leaf)
+	lane("chain2", nil, root, mid)
+	lane("branches", nil, root, leaf, sibling)
+	lp := lane("Lp", nil, root)
+	lc := lane("Lc", lp, mid)
+	lane("Lg", lc)
+	lane("Lu", lp)
+	lane("cycle", nil, cycA, cycB)
+
+	all, err := WorkExtrasFor(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var flatten func(prefix string, lanes []WorkExtraLane) []string
+	flatten = func(prefix string, lanes []WorkExtraLane) []string {
+		var out []string
+		for _, l := range lanes {
+			out = append(out, prefix+l.Title)
+			out = append(out, flatten(prefix+l.Title+"/", l.Children)...)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		task *Record
+		want []string
+	}{
+		{root, []string{"Lp", "Lp/Lu"}},
+		{mid, []string{"chain2", "Lc", "Lc/Lg"}},
+		{leaf, []string{"chain3", "branches"}},
+		{sibling, []string{"branches"}},
+		{cycA, []string{"cycle"}},
+		{cycB, []string{"cycle"}},
+	} {
+		if got := flatten("", all[c.task.ID].Lanes); !equalStrings(got, c.want) {
+			t.Errorf("%s lanes = %q, want %q", c.task.Text("title"), got, c.want)
+		}
+	}
+}

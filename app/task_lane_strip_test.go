@@ -321,3 +321,59 @@ func TestTaskLaneStripUnderPortalNavTaskRow(t *testing.T) {
 		t.Fatal("setting off: the nav sub-line is still drawn")
 	}
 }
+
+// A parent task's strip and lane count leave out the lanes its child task
+// owns (a lane linked to both, and a child lane under the parent's lane);
+// the child task draws them.
+func TestTaskLaneStripChildMostOwnerWins(t *testing.T) {
+	f := newLaneStripFixture(t)
+	mk := func(kind string, fields map[string]any) data.Record {
+		t.Helper()
+		rec, _, err := f.a.Store.Create(data.CreateInput{Kind: kind, Fields: fields}, User)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return *rec
+	}
+	child := mk(data.KindTask, map[string]any{"title": "Child item", "parent": f.task.Ref()})
+	both := mk(data.KindLane, map[string]any{"title": "Both", "task": child.Ref(), "laneStatus": "running"})
+	if _, _, err := f.a.Store.Relate(data.RelateInput{From: both.Ref(), Kind: data.RelTrack, To: f.task.Ref()}, User); err != nil {
+		t.Fatal(err)
+	}
+	first := f.a.recordLanes(f.task.Ref())[0]
+	mk(data.KindLane, map[string]any{"title": "Under first", "parentLane": first.Ref, "task": child.Ref(), "laneStatus": "review"})
+
+	titles := func(lanes []data.WorkExtraLane) []string {
+		var out []string
+		for _, l := range lanes {
+			out = append(out, l.Title)
+		}
+		return out
+	}
+	parentLanes := f.a.recordLanes(f.task.Ref())
+	if got := titles(parentLanes); !slices.Equal(got, []string{"First", "Second"}) || len(parentLanes[0].Children) != 3 {
+		t.Fatalf("parent lanes = %q with %d under First, want the fixture's own", got, len(parentLanes[0].Children))
+	}
+	if got := titles(f.a.recordLanes(child.Ref())); !slices.Equal(got, []string{"Both", "Under first"}) {
+		t.Fatalf("child lanes = %q", got)
+	}
+	// The parent row is as the fixture drew it: 2 roots, 11 lanes, same strip.
+	row := f.row(t)
+	if row.Node.Facts["taskLaneRootCount"] != 2 || row.Node.Facts["extraLaneCount"] != 11 {
+		t.Fatalf("parent facts = %+v", row.Node.Facts)
+	}
+	if _, next := titleAndNext(t, redraw(f.d)); !laneStripRe.MatchString(ansiRe.ReplaceAllString(next, "")) {
+		t.Fatalf("parent strip = %q", ansiRe.ReplaceAllString(next, ""))
+	}
+	if n := f.a.workExtras()[child.ID].LaneCount(); n != 2 {
+		t.Fatalf("child lane count = %d, want 2", n)
+	}
+	want := views.AppendTaskLaneStripRuns(nil, "Child item", true, f.a.recordLanes(child.Ref()))
+	text := ""
+	for _, r := range want {
+		text += r.Text
+	}
+	if text != "Child item\n▪  ▪" {
+		t.Fatalf("child strip = %q", text)
+	}
+}
