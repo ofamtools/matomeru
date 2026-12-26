@@ -588,7 +588,7 @@ func (a *App) handle(id string, fn func(core.State, core.Command) core.StepResul
 		} else if !skipGen {
 			a.viewMemo.gen++
 		}
-		out.State = a.settle(out.State)
+		out.State = a.settle(a.noteModalModes(s, out.State))
 		a.recordCommandUndoOrigins(beforeRev, out.State)
 		a.amendActionLogContext(logID, logEntry)
 		a.syncPath(out.State)

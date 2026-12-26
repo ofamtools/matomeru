@@ -81,7 +81,7 @@ func checkBackground(t *testing.T, a *App, want background, when string) {
 }
 
 // checkIsolated fails when the open modal's focus or context chain reaches
-// outside the top overlay.
+// outside the topmost overlay.
 func checkIsolated(t *testing.T, a *App, bg background, when string) {
 	t.Helper()
 	s := a.State()
@@ -96,6 +96,11 @@ func checkIsolated(t *testing.T, a *App, bg background, when string) {
 	}
 	if overlay == nil {
 		t.Fatalf("%s: FocusID %q is not inside the modal overlay (modal %q)", when, focus, a.Modal())
+	}
+	// The overlay holding the focus is the topmost one: a focus left in a
+	// lower modal of a stack fails here.
+	if trap := ui.FocusTrap(&root); trap == nil || trap.ID != overlay.ID {
+		t.Fatalf("%s: FocusID %q is in overlay %q, not in the topmost overlay %v (stack %v)", when, focus, overlay.ID, trapID(trap), a.modals.IDs())
 	}
 	facts := a.Shell.AppFacts(s)
 	chain := ui.ContextChain(root, focus, facts)
@@ -114,6 +119,13 @@ func checkIsolated(t *testing.T, a *App, bg background, when string) {
 			t.Fatalf("%s: background node %q is focusable behind the modal", when, n.ID)
 		}
 	}
+}
+
+func trapID(trap *ui.ViewNode) string {
+	if trap == nil {
+		return "(none)"
+	}
+	return trap.ID
 }
 
 func chainScopes(chain []core.ContextFrame) []string {

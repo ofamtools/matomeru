@@ -463,6 +463,7 @@ var actionHandlerCeilings = map[string]int{
 	"app/lane_bars.go":               3,
 	"app/inspector.go":               2, // record.inspect, inspect.subject.step: the subject chain at the focus and the docked record page on it (inspector plan M5); next/prev and every key are data
 	"app/modal_library.go":           2,
+	"app/modal_verbs.go":             1, // modal.open, modal.close, pointer.outside: the core built-ins (same IDs, Keep actions) routed through the modal stack (modal-host-sync F3/F4); one table loop
 	"app/needs_me.go":                2,
 	"app/note_deck.go":               2,
 	"app/outline_scope.go":           4,

@@ -173,6 +173,9 @@ func (a *App) buildScreenHintsOverlay(w, h int) ui.ViewNode {
 		ID:        "screen.hints",
 		WidthPct:  100,
 		HeightPct: 100,
+		// A layer of labels over the screen, not a modal: the focus stays
+		// on what the hints act on (ui.FocusTrap).
+		Facts: map[string]any{ui.FactTrapFocus: false},
 	}, ui.ViewNode{
 		ID:   "screen.hints.body",
 		Kind: ui.KindVStack,

@@ -232,7 +232,9 @@ func buildReminderNotifyOverlay(alerts []data.ReminderAlert, toasts []toast.Toas
 		Tone:     tone,
 		WidthPct: 44,
 		Badges:   []ui.Badge{{Text: fmt.Sprint(len(alerts) + len(toasts)), Tone: badgeTone}},
-		Facts:    map[string]any{"pendingCount": len(alerts), "toastCount": len(toasts)},
+		// A notice, not a modal: it never takes the focus (ui.FocusTrap);
+		// g N opens the alerts modal.
+		Facts: map[string]any{"pendingCount": len(alerts), "toastCount": len(toasts), ui.FactTrapFocus: false},
 	}.Overlay(kids...)
 	if hasTopAnchor {
 		if ov.Props == nil {

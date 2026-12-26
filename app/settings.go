@@ -184,6 +184,7 @@ const (
 	SetFormBoolBadge                   = "form.boolBadge"
 	SetFormEnumAutocomplete            = "form.enumAutocomplete"
 	SetModalStackUnder                 = "modal.stackUnder"
+	SetModalClickOutside               = "modal.clickOutside"
 	SetRefPickerCloseOnPick            = "refPicker.closeOnPick"
 	SetWrapInputs                      = "ui.wrapInputs"
 	SetWrapOutline                     = "ui.wrapOutline"

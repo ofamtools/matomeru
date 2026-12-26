@@ -82,6 +82,7 @@ func (a *App) registerLibraryModalHandlers() {
 			return a.handleModal(s, c)
 		})
 	}
+	a.registerModalStackVerbs() // modal_verbs.go
 }
 
 // applyFormStyles sets how fm draws its fields from the settings:
